@@ -5671,6 +5671,140 @@ t('🛟 ...และปุ่มตรวจไม่ใช่กรอบปร
    dr390.has&&dr390.sx===0&&dr390.doc<=dr390.win+1&&dr390.disp==='block'&&dr390.lab,
    'เลื่อนข้าง '+dr390.sx+'px · doc '+dr390.doc+'/'+dr390.win+' · disp='+dr390.disp);
 
+ /* ==========================================================================
+  * §32 📋 "ใครต้องคีย์เพิ่มอะไร" — รวมทุกใบของเดือนไว้หน้าเดียว ไม่ต้องเปิดใบทีละใบ
+  *
+  * เจ้าของ 29 พ.ย. 69 หลังอ่านสรุปทั้งโปรเจกต์: *"ผมงงงานนี้ไปหมดละ"* แล้วเลือก
+  *   *"หน้าสรุป วันนี้ใครต้องคีย์เพิ่มอะไร"* — ตอบประโยคที่เขาเขียนเองว่าเป็นเหตุผลทั้งหมด
+  *   ของหน้านี้: *"ต้องคีย์เพิ่มตัวไหนบ้าง อีกกี่ลัง ชิ้น … แค่นั้นเลย"*
+  *
+  * ฟิกซ์เจอร์ (ลังละ 12 ชิ้น):
+  *   ใบ 🎯 ตัวกระจาย — CT11 เป้า 3 ลัง คีย์ 2 ลัง            → 📲 ยังไม่ได้คีย์ 1 ลัง
+  *                     CT15 เป้า 2 ลัง คีย์ 2 ลัง คลังจัด 1 ลัง → 🚚 คลังยังไม่จัด 1 ลัง
+  *                     CT17 เป้า 5 ลัง **แต่วันนั้นไม่มีไฟล์**   → ⏳ รอไฟล์ ห้ามนับเป็นยังไม่คีย์
+  *   ใบ 🧾 ตัดบิลรอส่ง — KA97 คีย์ 2 ลัง คลังจัด 2 ลัง         → 🟢 ครบแล้ว
+  * ========================================================================== */
+ const NDPRE = `
+   __as('manager','','ผู้จัดการ');
+   window.__d0=(function(){
+     const t=todayISO(),dd=+t.slice(8,10);
+     if(dd>=14)return t.slice(0,7)+'-10';
+     const y=+t.slice(0,4),m=+t.slice(5,7);
+     return ((m>1)?(y+'-'+('0'+(m-1)).slice(-2)):((y-1)+'-12'))+'-10';
+   })();
+   window.__ym=window.__d0.slice(0,7);
+   window.__D=function(n){return window.__ym+'-'+('0'+(10+n)).slice(-2);};
+   window.__sD='B'+window.__d0.replace(/-/g,'')+'-01';
+   window.__sA='B'+window.__d0.replace(/-/g,'')+'-02';
+   MASTER={items:{FO01:{nm:'ซิตร้า เพิร์ล FO'},FO02:{nm:'ลักส์ โรส FO'},
+                  KN01:{nm:'คนอร์โจ๊ก 45ก'}},
+           det:{FO01:{ps:12},FO02:{ps:12},KN01:{ps:12}}};
+   CSTOCK.slips={};
+   CSTOCK.slips[window.__sD]={id:window.__sD,d:window.__d0,g:'D',own:'Supervisor',
+     by:'admin1',byName:'แอดมิน 1',at:0};
+   CSTOCK.slips[window.__sA]={id:window.__sA,d:window.__d0,g:'A',own:'Supervisor',
+     by:'admin1',byName:'แอดมิน 1',at:0};
+   CSTOCK.lots={
+     L1:{id:'L1',sl:window.__sD,d:window.__d0,code:'FO01',nm:'ซิตร้า เพิร์ล FO',
+         cs:20,pc:0,ln:'CT11',clr:[]},
+     L2:{id:'L2',sl:window.__sD,d:window.__d0,code:'FO02',nm:'ลักส์ โรส FO',
+         cs:20,pc:0,ln:'CT15',clr:[]},
+     L3:{id:'L3',sl:window.__sA,d:window.__d0,code:'KN01',nm:'คนอร์โจ๊ก 45ก',
+         cs:10,pc:0,ln:'KA97',clr:[]}};
+   CSTOCK.key={};CSTOCK.rep={};CSTOCK.gin={};
+   CSTOCK.key[window.__sD+'|'+window.__D(0)+'|CT11']={it:{FO01:{sc:3,sp:0}},by:'sup',at:1};
+   CSTOCK.key[window.__sD+'|'+window.__D(0)+'|CT15']={it:{FO02:{sc:2,sp:0}},by:'sup',at:1};
+   /* วันที่ซุปตั้งเป้าแต่ไม่มีไฟล์เลย — ต้องเป็น "รอไฟล์" ไม่ใช่ "ยังไม่คีย์ 5 ลัง" */
+   CSTOCK.key[window.__sD+'|'+window.__D(1)+'|CT17']={it:{FO01:{sc:5,sp:0}},by:'sup',at:1};
+   window.__mk=function(){
+     const O={},T={};
+     const put=function(no,day,gin,code,line){
+       O[no]={l:line,d:+window.__D(day).slice(8,10),s:'SH'+no,
+         g:gin||undefined,tm:'09:30',w:1,p:0,c:1,n:1};
+       T[no]={};T[no][code]=[1,0,12];};
+     put('7010000001',0,'701','FO01','209611');put('7010000002',0,'701','FO01','209611');
+     put('7020000001',0,'702','FO02','209615');put('7020000002',0,'','FO02','209615');
+     put('7030000001',0,'703','KN01','2096_97');put('7030000002',0,'703','KN01','2096_97');
+     return {ord:O,det:T,meta:null,none:0};
+   };
+   OT.cache={};OT.cache[window.__ym]=window.__mk();
+   OT.cache[spGpPrevYm(window.__ym)]={ord:{},det:{},meta:null,none:0};
+   OT.months=Object.keys(OT.cache);spRfBust();
+   STOREDAILY={data:{},ord:{}};
+   SP.sid='';SP.view='mon';SP.ym=window.__ym;SP.yr=window.__ym.slice(0,4);SP.need={};
+   renderSpord();`;
+
+ const nd=await ev(a=>{
+   eval(a.setup);setup();eval(a.pre);
+   const sum=o=>Object.keys(o||{}).reduce((s,c)=>s+(+o[c]||0),0);
+   const before=JSON.stringify(CSTOCK);const p0=window.__posts.length;
+   const N=spNeed(window.__ym);
+   const box=[...document.querySelectorAll('#spBody .panel')]
+     .filter(x=>x.textContent.indexOf('ต้องคีย์เพิ่มอะไรบ้าง')>=0)[0];
+   const tx=box?box.textContent.replace(/\s+/g,' '):'';
+   const row=ln=>N.rows.filter(r=>r.ln===ln)[0]||null;
+   /* กางสินค้าของ CT11 — ต้องไม่วาดหน้าใหม่ */
+   const p1=document.querySelector('#spBody .panel');
+   spNeedTog('CT11');
+   const tb=document.getElementById('spnd-CT11');
+   const det=tb?tb.querySelector('.sp-lnd'):null;
+   const tog={same:p1===document.querySelector('#spBody .panel'),
+     on:!!(tb&&tb.classList.contains('on')),
+     disp:det?getComputedStyle(det).display:'',
+     txt:det?det.textContent.replace(/\s+/g,' '):''};
+   spNeedTog('CT11');
+   return {
+     has:!!box,btn:box?box.querySelectorAll('button,input,textarea').length:-1,
+     nSlip:N.nSlip,nRow:N.rows.length,ok:N.ok.join(','),
+     wait:N.nWait,waitTxt:N.waitList.join(' · '),
+     ct11:row('CT11')?{nd:sum(row('CT11').need),ns:sum(row('CT11').sh)}:null,
+     ct15:row('CT15')?{nd:sum(row('CT15').need),ns:sum(row('CT15').sh)}:null,
+     ct17:!!row('CT17'),
+     totNeed:sum(N.need),totSh:sum(N.sh),
+     tog:tog,frac:/\d+[.,]\d+\s*ลัง/.test(tx),tx:tx.slice(0,300),
+     frozen:JSON.stringify(CSTOCK)===before,posts:window.__posts.length-p0};
+ },{setup:PRE,pre:NDPRE});
+ t('📋 หน้าสรุปทั้งเดือนขึ้นเองในหน้ารายการใบ — ไม่มีปุ่มให้กด ไม่มีช่องให้กรอก',
+   nd.has&&nd.btn===0&&nd.nSlip===2,'has='+nd.has+' ปุ่ม='+nd.btn+' ใบ='+nd.nSlip);
+ t('📲 "ยังไม่ได้คีย์ตามเป้า" = เป้าของซุป − ที่เซลล์คีย์ (CT11 เป้า 3 คีย์ 2 ⇒ 1 ลัง)',
+   !!nd.ct11&&nd.ct11.nd===12&&nd.ct11.ns===0,
+   'CT11 ยังไม่คีย์='+(nd.ct11||{}).nd+'ชิ้น คลังยังไม่จัด='+(nd.ct11||{}).ns);
+ t('🚚 "คีย์แล้ว คลังยังไม่จัด" = ที่คีย์ − ที่คลังจัด (CT15 คีย์ 2 จัด 1 ⇒ 1 ลัง)',
+   !!nd.ct15&&nd.ct15.ns===12&&nd.ct15.nd===0,
+   'CT15 ยังไม่คีย์='+(nd.ct15||{}).nd+'ชิ้น คลังยังไม่จัด='+(nd.ct15||{}).ns);
+ t('🔑 สองช่องแยกกัน ไม่รวมเป็นตัวเดียว — ยอดรวมของแต่ละช่องตรงตามของมันเอง',
+   nd.totNeed===12&&nd.totSh===12&&/ยังไม่ได้คีย์ตามเป้า/.test(nd.tx)&&
+   /คลังยังไม่จัด/.test(nd.tx),'need='+nd.totNeed+' sh='+nd.totSh);
+ t('⏳ วันที่มีเป้าแต่ยังไม่มีไฟล์ = "รอไฟล์" ห้ามนับเป็นยังไม่คีย์ (ไม่รู้ ≠ ศูนย์)',
+   nd.wait===1&&!nd.ct17&&/CT17/.test(nd.waitTxt)&&nd.totNeed===12,
+   'รอไฟล์='+nd.wait+' ('+nd.waitTxt+') · CT17 โผล่ในตาราง='+nd.ct17);
+ t('🟢 สายที่ไม่มีอะไรค้าง ต้องบอกว่าครบแล้ว ไม่ใช่หายไปเฉย ๆ',
+   nd.ok==='KA97'&&nd.nRow===2,'ครบแล้ว='+nd.ok+' · แถว='+nd.nRow);
+ t('🔎 กดที่ชื่อสายแล้วเห็นสินค้า และ **ไม่วาดหน้าใหม่**',
+   nd.tog.same&&nd.tog.on&&nd.tog.disp!=='none'&&
+   /ซิตร้า/.test(nd.tog.txt)&&/ต้องคีย์อีก/.test(nd.tog.txt),
+   'ไม่วาดใหม่='+nd.tog.same+' on='+nd.tog.on+' disp='+nd.tog.disp);
+ t('📦 ไม่มีเศษลังหลุดออกจอ',!nd.frac,nd.tx);
+ t('🔒 อ่านอย่างเดียว — CSTOCK ไม่ขยับ และไม่ส่งอะไรขึ้นเซิร์ฟเวอร์',
+   nd.frozen===true&&nd.posts===0,'frozen='+nd.frozen+' posts='+nd.posts);
+ const nd390=await (async()=>{
+   await pg.setViewportSize({width:390,height:844});
+   const o=await ev(()=>{
+     const box=[...document.querySelectorAll('#spBody .panel')]
+       .filter(x=>x.textContent.indexOf('ต้องคีย์เพิ่มอะไรบ้าง')>=0)[0];
+     const wr=box?box.querySelector('.tblwrap'):null;
+     const tds=box?[...box.querySelectorAll('tbody.sp-lng .sp-lnh td')]:[];
+     return {has:!!box,sx:wr?(wr.scrollWidth-wr.clientWidth):-1,
+       win:window.innerWidth,doc:document.documentElement.scrollWidth,
+       lab:tds.length>0&&tds.every(td=>!!td.getAttribute('data-l'))};
+   });
+   await pg.setViewportSize({width:1280,height:950});
+   return o;
+ })();
+ t('📱 บนมือถือพับเป็นการ์ดรายสาย ไม่ต้องเลื่อนข้าง และทุกช่องมีป้ายกำกับ',
+   nd390.has&&nd390.sx===0&&nd390.doc<=nd390.win+1&&nd390.lab,
+   'เลื่อนข้าง '+nd390.sx+'px · doc '+nd390.doc+'/'+nd390.win+' · ป้าย='+nd390.lab);
+
  let bad=0;A.forEach(([c,n,x])=>{if(!c)bad++;console.log((c?'  ✓ ':'  ✗ FAIL: ')+n.replace(/<[^>]*>/g,'')+(x&&!c?' → '+x:''));});
  const re=errs.filter(e=>!/localStorage/.test(e));
  if(re.length){console.log('PAGE ERRORS:');re.forEach(e=>console.log('   '+e));bad+=re.length;}

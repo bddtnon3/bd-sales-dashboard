@@ -14045,6 +14045,8 @@ function spTrack(sid,ymd){
     const blind=done&&rSrc==="order"&&od&&od.nodet>0&&!Object.keys(od.pcs).length;
     return {ln:ln,tgt:T,tgtCs:{cs:T.cs,pc:T.pc},rep:R,repCs:rSplit,rSrc:rSrc,od:od,
       has:has,done:done,blind:blind,short:d.short,over:d.over,shPc:shPc,ovPc:ovPc,ord:O,
+       
+      shPcs:d.shPcs,ovPcs:d.ovPcs,
       rec:rp[ln]||null,n:(rp[ln]&&rp[ln].n)||0,
       st:!has?"noTgt":(!done?"wait":(blind?"unk":(shPc>0?"short":(ovPc>0?"over":"ok"))))};
   });
@@ -15988,6 +15990,7 @@ function renderSpord(){
         <span style="flex:1"></span>${spAlBtnHtml()}${
           spMgr()?'<button class="upload-btn" onclick="spNewOrder()">➕ สร้างออเดอร์ใหม่</button>':""}
         </div></div>
+      ${spNeedHtml(SP.ym)}
       <div class="panel" style="margin-top:14px">${inM.map(x=>spSlipCard(x)).join("")||
         '<div class="insight">เดือนนี้ยังไม่มีใบออเดอร์</div>'}</div>`;
     return;
@@ -18682,6 +18685,126 @@ function spDriftHtml(sid){
     <div class="psub">แถวรวมเทียบ<b>ต่อรหัสสินค้าทั้งใบ</b> จึงไม่ใช่ผลบวกของช่องดริฟรายวัน —
       รหัสเดียวกันขาดวันนี้แล้วเกินวันหลัง หักกันเองได้</div></div>`);
   return h.join("");
+}
+ 
+function spNeed(ym){
+  const O={rows:[],ym:ym,nSlip:0,need:{},sh:{},nWait:0,waitList:[],ok:[]};
+  const M={},get=ln=>M[ln]||(M[ln]={ln:ln,need:{},sh:{},nm:{},src:{}});
+  spSlips().filter(x=>spYm(x)===ym).forEach(sl=>{
+    const sid=sl.id;O.nSlip++;
+     
+    const tit=spDateShort(sl.d)||sid;
+    const nm={};spSlipCodes(sid).forEach(c=>{nm[c.code]=c.nm||oname(c.code)||("รหัส "+c.code);});
+    const tgtOn=spHasTgt(sid);
+    let S=null;try{S=spBackScan(sid,1);}catch(e){S=null;}
+    if(!S)return;
+    const seen={};
+    (S.rows||[]).forEach(r=>{
+      seen[r.d]=1;
+      const tg=tgtOn?spKeyByLine(sid,r.d):{};
+      (r.rows||[]).forEach(L=>{
+        const Lo=get(L.ln),mark=c=>{Lo.nm[c]=nm[c]||("รหัส "+c);(Lo.src[c]=Lo.src[c]||{})[tit]=1;};
+         
+        if(tgtOn&&tg[L.ln]){
+          const T=spItPcs(tg[L.ln].it,ym);
+          Object.keys(T.pcs).forEach(c=>{
+            const v=Math.round(T.pcs[c]-(+((L.pcs||{})[c])||0));
+            if(v>0){Lo.need[c]=(Lo.need[c]||0)+v;mark(c);}
+          });
+        }
+         
+        Object.keys(L.pcs||{}).forEach(c=>{
+          const v=Math.round((+L.pcs[c]||0)-(+((L.gpcs||{})[c])||0));
+          if(v>0){Lo.sh[c]=(Lo.sh[c]||0)+v;mark(c);}
+        });
+      });
+    });
+     
+    if(tgtOn)spDays(sid).forEach(d=>{
+      if(seen[d])return;
+      const tg=spKeyByLine(sid,d);
+      Object.keys(tg).forEach(ln=>{
+        O.nWait++;
+        if(O.waitList.length<6)O.waitList.push(ln+" · "+fmtDate(d));
+      });
+    });
+  });
+  Object.keys(M).forEach(ln=>{
+    const L=M[ln];
+    const nd=Object.keys(L.need).reduce((a,c)=>a+L.need[c],0);
+    const ns=Object.keys(L.sh).reduce((a,c)=>a+L.sh[c],0);
+    if(!nd&&!ns){O.ok.push(ln);return;}
+    Object.keys(L.need).forEach(c=>{O.need[c]=(O.need[c]||0)+L.need[c];});
+    Object.keys(L.sh).forEach(c=>{O.sh[c]=(O.sh[c]||0)+L.sh[c];});
+    O.rows.push({ln:ln,need:L.need,sh:L.sh,nm:L.nm,src:L.src,nd:nd,ns:ns});
+  });
+  O.rows.sort((a,b)=>(b.nd+b.ns)-(a.nd+a.ns)||String(a.ln).localeCompare(String(b.ln)));
+  O.ok.sort();
+  return O;
+}
+ 
+function spNeedTog(ln){
+  if(!SP.need)SP.need={};
+  SP.need[ln]=!SP.need[ln];
+  const b=document.getElementById("spnd-"+ln),c=document.getElementById("spndc-"+ln);
+  if(b)b.classList.toggle("on",!!SP.need[ln]);
+  if(c)c.textContent=SP.need[ln]?"▾":"▸";
+}
+function spNeedHtml(ym){
+  let D;try{D=spNeed(ym);}catch(e){return "";}
+  if(!D.nSlip)return "";
+  const T=m=>spSumTxt(m,ym);
+  const mine=(spRole()==="sales")?spMyLine():"";
+  const wait=D.nWait?`<div class="psub" style="margin-top:6px">⏳ อีก <b>${D.nWait}</b> สาย-วัน
+    ยังไม่มีไฟล์ของวันนั้น จึงยังเทียบไม่ได้ — ไม่ได้แปลว่ายังไม่คีย์${
+    D.waitList.length?" ("+anaEsc(D.waitList.join(" · "))+(D.nWait>D.waitList.length?" …":"")+")":""}</div>`:"";
+  if(!D.rows.length)return `<div class="panel" style="margin-top:14px">
+    <h3>📋 ต้องคีย์เพิ่มอะไรบ้าง <span class="psub">· ทุกใบในเดือนนี้</span></h3>
+    <div class="insight" style="margin-top:8px"><b class="sp-ok">🟢 ครบทุกสาย</b> —
+      ไม่มีสายไหนค้างคีย์ และของที่คีย์ไปคลังจัดออกครบแล้ว</div>${wait}</div>`;
+  const cell=(m,tot,col)=>tot
+    ? `<b style="color:${col}">${T(m)}</b>`
+    : '<span class="psub">—</span>';
+  const sub=r=>{
+    const out=[];
+    const line=(c,v,ic,col)=>`<tr><td class="l">${anaEsc(r.nm[c]||c)}
+      <span class="psub" style="display:block">รหัส ${anaEsc(c)}${
+        r.src[c]?" · ใบ "+anaEsc(Object.keys(r.src[c]).join(" · ")):""}</span></td>
+      <td style="text-align:right"><b style="color:${col}">${ic} ${spBalOne(v,spPsOf(c,ym))}</b></td></tr>`;
+    Object.keys(r.need).sort((a,b)=>r.need[b]-r.need[a])
+      .forEach(c=>out.push(line(c,r.need[c],"📲 ต้องคีย์อีก","var(--bad)")));
+    Object.keys(r.sh).sort((a,b)=>r.sh[b]-r.sh[a])
+      .forEach(c=>out.push(line(c,r.sh[c],"🚚 คลังยังไม่จัด","var(--bad)")));
+    return `<div class="sp-lndw"><table class="sp-kt"><tbody>${out.join("")}</tbody></table></div>`;
+  };
+  return `<div class="panel" style="margin-top:14px">
+    <h3>📋 ต้องคีย์เพิ่มอะไรบ้าง <span class="psub">· ทุกใบในเดือนนี้</span></h3>
+    <div class="psub">${D.nSlip} ใบ · <b>${D.rows.length}</b> สายยังมีงานค้าง ·
+      กดที่ชื่อสายเพื่อดูว่าเป็นสินค้าอะไร</div>
+    <div class="cards" style="margin-top:10px">
+      <div class="card" style="border-top:3px solid var(--bad)">
+        <div class="k">📲 ยังไม่ได้คีย์ตามเป้า</div>
+        <div class="v down">${T(D.need)}</div><div class="s">เทียบกับเป้าที่ซุปตั้งไว้</div></div>
+      <div class="card" style="border-top:3px solid var(--bad)">
+        <div class="k">🚚 คีย์แล้ว คลังยังไม่จัด</div>
+        <div class="v down">${T(D.sh)}</div><div class="s">ต้องคีย์ใหม่ในวันถัดไป</div></div>
+    </div>
+    <div class="tblwrap" style="margin-top:10px"><table class="sp-kt sp-lnt"><thead><tr>
+      <th class="l">สาย</th><th>📲 ยังไม่ได้คีย์ตามเป้า</th><th>🚚 คลังยังไม่จัด</th>
+      </tr></thead>
+      ${D.rows.map(r=>`<tbody class="sp-lng${SP.need&&SP.need[r.ln]?" on":""}" id="spnd-${anaEsc(r.ln)}">
+        <tr class="sp-lnh" onclick="spNeedTog('${anaEsc(r.ln)}')">
+          <td class="l" data-l="สาย"><span class="sp-car" id="spndc-${anaEsc(r.ln)}">${
+            SP.need&&SP.need[r.ln]?"▾":"▸"}</span> <b>${anaEsc(r.ln)}</b>${
+            (mine&&r.ln===mine)?' <span class="sp-tag">สายคุณ</span>':""}
+            <span class="psub" style="display:block">${
+              Object.keys(r.need).length+Object.keys(r.sh).length} รายการ</span></td>
+          <td data-l="ยังไม่ได้คีย์ตามเป้า">${cell(r.need,r.nd,"var(--bad)")}</td>
+          <td data-l="คลังยังไม่จัด">${cell(r.sh,r.ns,"var(--bad)")}</td></tr>
+        <tr class="sp-lnd"><td colspan="3">${sub(r)}</td></tr></tbody>`).join("")}
+    </table></div>
+    ${D.ok.length?`<div class="psub" style="margin-top:6px"><b class="sp-ok">🟢 ครบแล้ว</b> —
+      ${anaEsc(D.ok.join(" · "))}</div>`:""}${wait}</div>`;
 }
  
 function spGinPasteFill(sid,ymd){
