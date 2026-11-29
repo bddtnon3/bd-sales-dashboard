@@ -14453,7 +14453,10 @@ function otTake(ix,x,col,ocol,dd,gin){
   if(!no||no==="NA"||!dd)return;
   const key=otTail(no,"BDD01");
   const o=ix[key]||(ix[key]={ym:dd.slice(0,7),d:+dd.slice(8,10),
-    l:String(x[col.pj]==null?"":x[col.pj]).trim(),
+    /* ⚠️ ต้องเป็น "คีย์สาย" แบบเดียวกับที่ทั้งเว็บใช้ (dsLineKey → 209611 / 2096_97)
+       ไฟล์เขียน 209697 แต่ KA97 ถูกเก็บเป็น 2096_97 ทั้งระบบ — เทียบตรง ๆ จะหาไม่เจอ
+       (กฎเดียวกับที่หน้าโปรโมชั่นเตือนไว้ด้านล่าง · ฝั่งอ่านก็ normalise ซ้ำใน spMissPool) */
+    l:dsLineKey(String(x[col.pj]==null?"":x[col.pj]).trim()),
     s:col.out!=null?String(x[col.out]==null?"":x[col.out]).trim():"",
     g:"",t:"",i:"",c:0,v:0,x:0,cd:{},pk:{}});
   if(gin&&!o.g)o.g=gin;
@@ -15879,6 +15882,34 @@ function spItPcs(it,ym){
   });
   return o;
 }
+/* ============================================================================
+ * 📦 จำนวน "หนึ่งรหัส ในหนึ่งใบ" คืนเป็น **ชิ้นเต็ม** เสมอ — ห้ามบวกเศษของลังสะสมไว้
+ *
+ * เจ้าของ 29 พ.ย. 69: *"ตรวจสอบกับระบบที่เราสร้างขึ้นมา ข้อมูลมันตรงกันไหม"* — เทียบยอด
+ * ที่ระบบคำนวณกับไฟล์จริง (ใบจัดของ 2 ไฟล์ + เลข GIN 52 เลขที่แอดมินยืนยัน) แล้วเจอว่า
+ * **เฉพาะรหัสที่ลังละ 72 ชิ้น เพี้ยนไป ±5 ชิ้น** ส่วนรหัสลังละ 8/12/36 ตรงเป๊ะ:
+ *   65771383 ไฟล์ 652 · ระบบ 657   |   65786539 ไฟล์ 1,656 · ระบบ 1,651
+ *   65776493 ไฟล์ 648 · ระบบ 653   |   65786541 ไฟล์ 1,584 · ระบบ 1,579
+ * ยอดรวมทั้งใบยัง "ตรง" (12,668 ชิ้น) เพราะ +5 กับ −5 หักกันพอดี — แต่ผลลัพธ์ต่อรหัสผิด
+ * และมันสร้าง **"เกิน 5 ชิ้น" ปลอม ๆ** บนรหัส 65786541 ที่จริง ๆ ตรงเป๊ะ
+ *
+ * 🔍 ต้นเหตุ: `api/ordtrk` เก็บ `det[รหัส]=[ขาย,แถม,ขนาดลัง]` เป็น **เศษของลัง ปัดสามตำแหน่ง**
+ *    (`otCeq` → `Math.round(x*1000)/1000`) · บนลังละ 72 ชิ้น
+ *      1 ชิ้น = 0.0138889 ลัง → เก็บ 0.014 → คืนเป็นชิ้นได้ 1.008
+ *      6 ชิ้น = 0.0833333 ลัง → เก็บ 0.083 → คืนเป็นชิ้นได้ 5.976
+ *    เดิมโค้ดบวก `q*ps` ทั้งเศษสะสมไว้ แล้วค่อยปัดครั้งเดียวตอนท้าย ⇒ คลาดทีละ 0.008-0.024
+ *    ต่อใบ คูณ 250-290 ใบ กลายเป็นหลายชิ้น · ลังละ 12 ไม่เห็นผลเพราะ 1/12 ปัดแล้วยังกลับได้พอดี
+ *
+ * ✅ กฎ: จำนวนของหนึ่งรหัสในหนึ่งใบ **เป็นชิ้นเต็มเสมอ** (ไฟล์ไม่มีครึ่งชิ้น) จึงปัดเป็นชิ้นเต็ม
+ *    **ทีละใบ** ก่อนบวก — แก้ตอน "อ่าน" ไม่ต้องอัพไฟล์ใหม่ (กฎเดียวกับ poClosedKind / kpiGhost)
+ *    วัดแล้วได้ตัวเลขตรงไฟล์ทั้ง 6 รหัสที่ทดสอบ รวมสี่รหัสที่เคยเพี้ยน
+ * ⚠️ ความคลาดจากที่เก็บไว้ไม่เกิน 0.0005 ลัง = 0.036 ชิ้น บนลังละ 72 จึงปัดกลับได้ตรงเสมอ
+ * ⚠️ ทุกจุดที่แปลง `det` → ชิ้น ต้องเรียกตัวนี้ (spOrdPcs · spNoDetPcs · spBackDay)
+ * ==========================================================================*/
+function spDetPcs(q,ps){
+  const v=(+q||0)*(+ps||0);
+  return v?Math.round(v):0;
+}
 /* เลขออเดอร์ที่เซลล์กรอก → ชิ้น ต่อรหัส **เฉพาะรหัสที่อยู่ในใบนี้** */
 function spOrdPcs(nos,codes,ym,line){
   const o={pcs:{},n:0,nodet:0,unk:[]};
@@ -15900,7 +15931,7 @@ function spOrdPcs(nos,codes,ym,line){
       if(!q)return;
       const ps=spPsOf(c,ym)||(+a[2]||0);
       if(!ps){if(o.unk.indexOf(c)<0)o.unk.push(c);return;}
-      o.pcs[c]=(o.pcs[c]||0)+q*ps;
+      o.pcs[c]=(o.pcs[c]||0)+spDetPcs(q,ps);
     });
   });
   return o;
@@ -19591,7 +19622,7 @@ function spNoDetPcs(no,ms){
       if(!n)return;
       const ps=spPsOf(c,ym)||(+a[2]||0);
       if(!ps){bad=1;return;}
-      m[c]=(m[c]||0)+n*ps;
+      m[c]=(m[c]||0)+spDetPcs(n,ps);
     });
     if(bad||!Object.keys(m).length)return null;
     return {pcs:m,ym:ym};
@@ -19731,11 +19762,17 @@ function spMissHave(rec,ln,ym){
 /* ใบทั้งหมดที่ "สายนี้ วันนี้" คีย์ไว้ ตามไฟล์ — คืน map ของเลขใบเต็ม → เรคอร์ดย่อ */
 function spMissPool(lc,ymd){
   const out={},ym=ymd.slice(0,7),dd=+ymd.slice(8,10);
-  /* ① ใบจัดของ + ไฟล์รายการสั่งซื้อ (ผ่าน api/ordtrk) */
+  /* ① ใบจัดของ + ไฟล์รายการสั่งซื้อ (ผ่าน api/ordtrk)
+     ⚠️ ที่เก็บเขียน `l` เป็น **รหัส PJP ดิบจากไฟล์** (`209697`) แต่ทั้งเว็บเรียกสาย KA97 ว่า
+        `2096_97` (FOCUS_MAP) — เทียบตรง ๆ จึงไม่เจอ และใบของสาย KA97/KA98/KA99 หายไปทั้งสาย
+        วัดในเบราว์เซอร์จริง: `l:"209697"` → เจอ 0 ใบ · `l:"2096_97"` → เจอ 2 ใบ
+        กระทบใบ 🧾 ตัดบิลรอส่ง / 🚚 ส่งแล้วรอตัดบิล ทั้งหมด เพราะ SP_SIDE ให้สองแบบนั้นเป็นสาย KA
+        แก้ตอน "อ่าน" ผ่าน dsLineKey ⇒ ข้อมูลที่อัพไปแล้วใช้ได้ทันที ไม่ต้องอัพใหม่
+        (otTake เขียนคีย์ที่ normalise แล้วด้วย แต่ของเก่าในบล็อบยังเป็นรหัสดิบ) */
   const O=spOtOrd(ym);
   if(O)Object.keys(O).forEach(k=>{
     const r=O[k];if(!r)return;
-    if(String(r.l||"")!==String(lc))return;
+    if(dsLineKey(String(r.l||""))!==String(lc))return;
     if((+r.d||0)!==dd)return;
     const full=otFull(k,"BDD01");
     out[full]={full:full,rf:r.rf||"",s:r.s||"",cx:!!r.cx,ot:r,src:"gin"};
@@ -20443,7 +20480,7 @@ function spBackDay(sid,ymd,codes,lines,made){
         if(!q)return;
         const ps=spPsOf(c,ym)||(+a[2]||0);
         if(!ps){if(o.unkPs.indexOf(c)<0)o.unkPs.push(c);return;}
-        const v=q*ps;
+        const v=spDetPcs(q,ps);
         o.pcs[c]=(o.pcs[c]||0)+v;L.pcs[c]=(L.pcs[c]||0)+v;
         if(hasG){o.gpcs[c]=(o.gpcs[c]||0)+v;L.gpcs[c]=(L.gpcs[c]||0)+v;}
       });
@@ -21641,6 +21678,34 @@ function spDrift(sid){
     x.keyed=r.pcs||{};x.gin=r.gpcs||{};
     x.nOrd=+r.nOrd||0;x.nGin=+r.nGin||0;
     x.noDet=!!r.noDet;x.chk=!!r.chk;x.lock=+r.gLock||0;x.src=r.src||"";
+    x.nLate=+r.nLate||0;x.ginLate=r.ginLate||{};
+  });
+  /* ============================================================================
+   * 📅 เลข GIN หนึ่งเลขคร่อมวันที่เซลล์คีย์สองวันได้ ⇒ "เทียบรายวัน" ของสองวันนั้นไม่ได้
+   *
+   * วัดกับไฟล์จริง (52 เลขที่แอดมินยืนยัน): **คร่อมสองวัน 2 เลข** — GIN 68 (18+19 พ.ย.
+   * 20 ใบ) และ GIN 238 (27+28 พ.ย. 21 ใบ) · ระบบให้หนึ่งเลขอยู่วันเดียวตามกฎ spGinDay
+   * (วันของใบที่ใหม่ที่สุด) ส่วน "เซลล์คีย์" นับตามวันของใบเอง ⇒ ของที่คีย์วันที่ 18 ไปโผล่
+   * เป็น "คลังจัด" ของวันที่ 19 · ผลคือ 18 พ.ย. อ่านว่า 93.8% (ขาด 93 ชิ้น) และ
+   * 19 พ.ย. อ่านว่า **108.2% (เกิน 95 ชิ้น)** ทั้งที่ยอดรวมทั้งใบถูกต้องเป๊ะ
+   *
+   * ⚠️ ไม่มีทางแยกได้จากข้อมูลที่เก็บไว้: ผลตรวจ (`CSTOCK.gin[].rows`) รวมยอดเป็น
+   *    สาย|รหัส แล้ว ไม่เหลือรายใบให้แยกตามวัน · จึง **บอกไปตรง ๆ แล้วไม่ตัดสินวันนั้น**
+   *    (กฎเดิม: รายงาน ห้ามเดา และ "ยังเทียบไม่ได้" ≠ ขาด ≠ เกิน)
+   * ✅ ยอดรวมท้ายตารางยังถูกต้อง เพราะเทียบต่อรหัสทั้งใบ ไม่สนว่าวันไหน
+   * ==========================================================================*/
+  ord.forEach(d=>{
+    const x=map[d];if(!x.nLate)return;
+    Object.keys(x.ginLate||{}).forEach(g=>{
+      const gd=+x.ginLate[g]||0;if(!gd)return;
+      const to=String(d).slice(0,8)+("0"+gd).slice(-2);
+      if(to===d)return;
+      x.xferOut=(x.xferOut||0)+1;                       /* วันนี้ส่งงานไปโผล่วันอื่น */
+      const y=put(to);
+      y.xferIn=(y.xferIn||0)+1;
+      if(!y.xferFrom)y.xferFrom=[];
+      if(y.xferFrom.indexOf(d)<0)y.xferFrom.push(d);
+    });
   });
   /* วันที่ยังไม่มีไฟล์ / ยังไม่มีใบเลย — ต้องอยู่ในตาราง ไม่ใช่หายไปเฉย ๆ */
   (B.skip||[]).forEach(s=>{
@@ -21652,7 +21717,7 @@ function spDrift(sid){
         (เสาร์อาทิตย์ที่ไม่มีรอบ ก็เข้าพวกนี้) จึงนับรวมไว้บรรทัดเดียว ไม่ขึ้นเป็นแถวเปล่า
         สามอย่างนี้คนละเรื่องกันและห้ามยุบรวม: ไม่มีงาน / รอไฟล์ / คีย์แล้วแต่ไม่ตรง */
   const WK={};spDays(sid).forEach(d=>{WK[d]=1;});
-  const S={rows:[],days:0,ok:0,short:0,over:0,wait:0,unk:0,nofile:0,idle:0,
+  const S={rows:[],days:0,ok:0,short:0,over:0,wait:0,unk:0,nofile:0,idle:0,xfer:0,
     tgt:0,keyed:0,gin:0,tgMap:{},keyMap:{},ginMap:{},tgUnk:[],worst:null,
     gOn:B.gOn||0,gOff:B.gOff||0,d0:B.d0,d1:B.d1,ym:ym,
     bal:{keyed:B.keyed,gin:B.gin,sh:B.sh,ov:B.ov,st:B.st,pct:B.pct},
@@ -21682,16 +21747,21 @@ function spDrift(sid){
     const nSh=Object.keys(x.sh).length,nOv=Object.keys(x.ov).length;
     x.shPc=Object.keys(x.sh).reduce((a,c)=>a+x.sh[c],0);
     x.ovPc=Object.keys(x.ov).reduce((a,c)=>a+x.ov[c],0);
-    /* สถานะ: ไฟล์ยังไม่มี/ยังไม่รู้รายการ = ตอบไม่ได้ · ไม่ใช่ 0 และไม่ใช่ "ตรง" */
-    x.st=x.noFile?"nofile":(x.noDet?"unk":(nSh?"short":(nOv?"over":(x.k?"ok":"wait"))));
-    x.pct=(x.st==="nofile"||x.st==="unk"||!x.k)?null:Math.round(x.g/x.k*1000)/10;
+    /* สถานะ: ไฟล์ยังไม่มี/ยังไม่รู้รายการ = ตอบไม่ได้ · ไม่ใช่ 0 และไม่ใช่ "ตรง"
+       ⚠️ วันที่เลข GIN คร่อมวัน (xfer) ก็ตอบรายวันไม่ได้ — ห้ามอ่านว่าขาดหรือเกิน */
+    x.xfer=!!(x.xferIn||x.xferOut);
+    x.st=x.noFile?"nofile":(x.noDet?"unk":(x.xfer?"xfer":
+      (nSh?"short":(nOv?"over":(x.k?"ok":"wait")))));
+    x.pct=(x.st==="nofile"||x.st==="unk"||x.st==="xfer"||!x.k)
+      ?null:Math.round(x.g/x.k*1000)/10;
     /* ยอดรวมนับ **ทุกวัน** เสมอ แม้วันที่ไม่ขึ้นเป็นแถว — ไม่งั้นแถวรวมจะไม่เท่าแถบสรุป */
     S.tgt+=x.t;S.keyed+=x.k;S.gin+=x.g;
     x.tgUnk.forEach(c=>{if(S.tgUnk.indexOf(c)<0)S.tgUnk.push(c);});
     x.work=!!(WK[d]||x.nOrd||x.k||x.g||x.chk||x.t);
     if(!x.work){S.idle++;return;}
     S.days++;S[x.st==="nofile"?"nofile":x.st]++;
-    const gap=x.shPc+x.ovPc;
+    /* ⚠️ วันที่เทียบรายวันไม่ได้ ห้ามเข้า "ขาดมากสุด" — ตัวเลขนั้นไม่ใช่ของวันนั้นจริง */
+    const gap=(x.st==="xfer")?0:(x.shPc+x.ovPc);
     if(gap&&(!S.worst||gap>S.worst.gap))
       S.worst={d:d,gap:gap,sh:x.shPc,ov:x.ovPc,shM:x.sh,ovM:x.ov};
     S.rows.push(x);
@@ -21711,6 +21781,13 @@ function spDriftHtml(sid){
   const gapCell=x=>{
     if(x.st==="nofile")return '<span class="psub">รอไฟล์</span>';
     if(x.st==="unk")return '<span class="psub">ยังเทียบไม่ได้</span>';
+    /* 📅 เลข GIN คร่อมวัน — ตัวเลขรายวันไม่ใช่ของวันนั้นทั้งก้อน บอกไปตรง ๆ ห้ามตัดสิน */
+    if(x.st==="xfer")return '<span class="psub">เทียบรายวันไม่ได้'+
+      '<span style="display:block">เลข GIN คร่อมวัน'+
+      (x.xferFrom&&x.xferFrom.length
+        ?" — รับงานของ "+anaEsc(x.xferFrom.map(fmtDate).join(", "))
+        :" — งานวันนี้คลังไปจัดในรอบวันหลัง")+"</span>"+
+      '<span style="display:block">ดูยอดรวมท้ายตาราง</span></span>';
     if(!x.k&&!x.g)return '<span class="psub">—</span>';
     const b=[];
     if(x.shPc>0)b.push('<b class="down">🔴 ขาด '+T(x.sh)+"</b>");
@@ -21727,6 +21804,7 @@ function spDriftHtml(sid){
       วันที่มีงาน <b>${D.days}</b> วัน · 🟢 ตรงกัน <b>${D.ok}</b> ·
       🔴 ขาด <b>${D.short}</b> · 🟠 เกิน <b>${D.over}</b> ·
       ⏳ รอไฟล์ <b>${D.nofile+D.unk}</b> วัน${
+      D.xfer?" · 📅 เทียบรายวันไม่ได้ <b>"+D.xfer+"</b> วัน":""}${
       D.wait?" · ยังไม่มีใบของรอบนี้ <b>"+D.wait+"</b> วัน":""}${
       D.idle?' · <span class="psub">อีก '+D.idle+" วันไม่มีงานในใบนี้</span>":""}</div>`);
   if(D.worst)h.push(`<div class="psub" style="margin-top:4px">ดริฟมากที่สุด
@@ -21773,7 +21851,9 @@ function spDriftHtml(sid){
     ? "⚠️ วันที่ยังไม่ได้ใส่เลข GIN ยอดคลังจัดยังเป็น <b>(ประเมิน)</b> — ใส่เลขของวันนั้นแล้วตัวเลขจะล็อกทันที"
     : "✅ ทุกวันของใบนี้ล็อกด้วยเลข GIN ที่ยืนยันแล้ว"}</div>
     <div class="psub">แถวรวมเทียบ<b>ต่อรหัสสินค้าทั้งใบ</b> จึงไม่ใช่ผลบวกของช่องดริฟรายวัน —
-      รหัสเดียวกันขาดวันนี้แล้วเกินวันหลัง หักกันเองได้</div></div>`);
+      รหัสเดียวกันขาดวันนี้แล้วเกินวันหลัง หักกันเองได้</div>${D.xfer
+    ?'<div class="psub">📅 วันที่ขึ้นว่า "เทียบรายวันไม่ได้" คือวันที่เลข GIN เดียวกัน'+
+      "คร่อมสองวันที่เซลล์คีย์ — ยอดรวมท้ายตารางยังถูกต้อง</div>":""}</div>`);
   return h.join("");
 }
 /* ============================================================================

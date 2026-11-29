@@ -12871,7 +12871,8 @@ function otTake(ix,x,col,ocol,dd,gin){
   if(!no||no==="NA"||!dd)return;
   const key=otTail(no,"BDD01");
   const o=ix[key]||(ix[key]={ym:dd.slice(0,7),d:+dd.slice(8,10),
-    l:String(x[col.pj]==null?"":x[col.pj]).trim(),
+     
+    l:dsLineKey(String(x[col.pj]==null?"":x[col.pj]).trim()),
     s:col.out!=null?String(x[col.out]==null?"":x[col.out]).trim():"",
     g:"",t:"",i:"",c:0,v:0,x:0,cd:{},pk:{}});
   if(gin&&!o.g)o.g=gin;
@@ -13959,6 +13960,11 @@ function spItPcs(it,ym){
   return o;
 }
  
+function spDetPcs(q,ps){
+  const v=(+q||0)*(+ps||0);
+  return v?Math.round(v):0;
+}
+ 
 function spOrdPcs(nos,codes,ym,line){
   const o={pcs:{},n:0,nodet:0,unk:[]};
   const C=(typeof OT!=="undefined"&&OT&&OT.cache)?OT.cache[ym]:null;
@@ -13979,7 +13985,7 @@ function spOrdPcs(nos,codes,ym,line){
       if(!q)return;
       const ps=spPsOf(c,ym)||(+a[2]||0);
       if(!ps){if(o.unk.indexOf(c)<0)o.unk.push(c);return;}
-      o.pcs[c]=(o.pcs[c]||0)+q*ps;
+      o.pcs[c]=(o.pcs[c]||0)+spDetPcs(q,ps);
     });
   });
   return o;
@@ -16971,7 +16977,7 @@ function spNoDetPcs(no,ms){
       if(!n)return;
       const ps=spPsOf(c,ym)||(+a[2]||0);
       if(!ps){bad=1;return;}
-      m[c]=(m[c]||0)+n*ps;
+      m[c]=(m[c]||0)+spDetPcs(n,ps);
     });
     if(bad||!Object.keys(m).length)return null;
     return {pcs:m,ym:ym};
@@ -17067,7 +17073,7 @@ function spMissPool(lc,ymd){
   const O=spOtOrd(ym);
   if(O)Object.keys(O).forEach(k=>{
     const r=O[k];if(!r)return;
-    if(String(r.l||"")!==String(lc))return;
+    if(dsLineKey(String(r.l||""))!==String(lc))return;
     if((+r.d||0)!==dd)return;
     const full=otFull(k,"BDD01");
     out[full]={full:full,rf:r.rf||"",s:r.s||"",cx:!!r.cx,ot:r,src:"gin"};
@@ -17563,7 +17569,7 @@ function spBackDay(sid,ymd,codes,lines,made){
         if(!q)return;
         const ps=spPsOf(c,ym)||(+a[2]||0);
         if(!ps){if(o.unkPs.indexOf(c)<0)o.unkPs.push(c);return;}
-        const v=q*ps;
+        const v=spDetPcs(q,ps);
         o.pcs[c]=(o.pcs[c]||0)+v;L.pcs[c]=(L.pcs[c]||0)+v;
         if(hasG){o.gpcs[c]=(o.gpcs[c]||0)+v;L.gpcs[c]=(L.gpcs[c]||0)+v;}
       });
@@ -18556,6 +18562,21 @@ function spDrift(sid){
     x.keyed=r.pcs||{};x.gin=r.gpcs||{};
     x.nOrd=+r.nOrd||0;x.nGin=+r.nGin||0;
     x.noDet=!!r.noDet;x.chk=!!r.chk;x.lock=+r.gLock||0;x.src=r.src||"";
+    x.nLate=+r.nLate||0;x.ginLate=r.ginLate||{};
+  });
+   
+  ord.forEach(d=>{
+    const x=map[d];if(!x.nLate)return;
+    Object.keys(x.ginLate||{}).forEach(g=>{
+      const gd=+x.ginLate[g]||0;if(!gd)return;
+      const to=String(d).slice(0,8)+("0"+gd).slice(-2);
+      if(to===d)return;
+      x.xferOut=(x.xferOut||0)+1;                        
+      const y=put(to);
+      y.xferIn=(y.xferIn||0)+1;
+      if(!y.xferFrom)y.xferFrom=[];
+      if(y.xferFrom.indexOf(d)<0)y.xferFrom.push(d);
+    });
   });
    
   (B.skip||[]).forEach(s=>{
@@ -18564,7 +18585,7 @@ function spDrift(sid){
   });
    
   const WK={};spDays(sid).forEach(d=>{WK[d]=1;});
-  const S={rows:[],days:0,ok:0,short:0,over:0,wait:0,unk:0,nofile:0,idle:0,
+  const S={rows:[],days:0,ok:0,short:0,over:0,wait:0,unk:0,nofile:0,idle:0,xfer:0,
     tgt:0,keyed:0,gin:0,tgMap:{},keyMap:{},ginMap:{},tgUnk:[],worst:null,
     gOn:B.gOn||0,gOff:B.gOff||0,d0:B.d0,d1:B.d1,ym:ym,
     bal:{keyed:B.keyed,gin:B.gin,sh:B.sh,ov:B.ov,st:B.st,pct:B.pct},
@@ -18595,15 +18616,19 @@ function spDrift(sid){
     x.shPc=Object.keys(x.sh).reduce((a,c)=>a+x.sh[c],0);
     x.ovPc=Object.keys(x.ov).reduce((a,c)=>a+x.ov[c],0);
      
-    x.st=x.noFile?"nofile":(x.noDet?"unk":(nSh?"short":(nOv?"over":(x.k?"ok":"wait"))));
-    x.pct=(x.st==="nofile"||x.st==="unk"||!x.k)?null:Math.round(x.g/x.k*1000)/10;
+    x.xfer=!!(x.xferIn||x.xferOut);
+    x.st=x.noFile?"nofile":(x.noDet?"unk":(x.xfer?"xfer":
+      (nSh?"short":(nOv?"over":(x.k?"ok":"wait")))));
+    x.pct=(x.st==="nofile"||x.st==="unk"||x.st==="xfer"||!x.k)
+      ?null:Math.round(x.g/x.k*1000)/10;
      
     S.tgt+=x.t;S.keyed+=x.k;S.gin+=x.g;
     x.tgUnk.forEach(c=>{if(S.tgUnk.indexOf(c)<0)S.tgUnk.push(c);});
     x.work=!!(WK[d]||x.nOrd||x.k||x.g||x.chk||x.t);
     if(!x.work){S.idle++;return;}
     S.days++;S[x.st==="nofile"?"nofile":x.st]++;
-    const gap=x.shPc+x.ovPc;
+     
+    const gap=(x.st==="xfer")?0:(x.shPc+x.ovPc);
     if(gap&&(!S.worst||gap>S.worst.gap))
       S.worst={d:d,gap:gap,sh:x.shPc,ov:x.ovPc,shM:x.sh,ovM:x.ov};
     S.rows.push(x);
@@ -18622,6 +18647,13 @@ function spDriftHtml(sid){
   const gapCell=x=>{
     if(x.st==="nofile")return '<span class="psub">รอไฟล์</span>';
     if(x.st==="unk")return '<span class="psub">ยังเทียบไม่ได้</span>';
+     
+    if(x.st==="xfer")return '<span class="psub">เทียบรายวันไม่ได้'+
+      '<span style="display:block">เลข GIN คร่อมวัน'+
+      (x.xferFrom&&x.xferFrom.length
+        ?" — รับงานของ "+anaEsc(x.xferFrom.map(fmtDate).join(", "))
+        :" — งานวันนี้คลังไปจัดในรอบวันหลัง")+"</span>"+
+      '<span style="display:block">ดูยอดรวมท้ายตาราง</span></span>';
     if(!x.k&&!x.g)return '<span class="psub">—</span>';
     const b=[];
     if(x.shPc>0)b.push('<b class="down">🔴 ขาด '+T(x.sh)+"</b>");
@@ -18638,6 +18670,7 @@ function spDriftHtml(sid){
       วันที่มีงาน <b>${D.days}</b> วัน · 🟢 ตรงกัน <b>${D.ok}</b> ·
       🔴 ขาด <b>${D.short}</b> · 🟠 เกิน <b>${D.over}</b> ·
       ⏳ รอไฟล์ <b>${D.nofile+D.unk}</b> วัน${
+      D.xfer?" · 📅 เทียบรายวันไม่ได้ <b>"+D.xfer+"</b> วัน":""}${
       D.wait?" · ยังไม่มีใบของรอบนี้ <b>"+D.wait+"</b> วัน":""}${
       D.idle?' · <span class="psub">อีก '+D.idle+" วันไม่มีงานในใบนี้</span>":""}</div>`);
   if(D.worst)h.push(`<div class="psub" style="margin-top:4px">ดริฟมากที่สุด
@@ -18683,7 +18716,9 @@ function spDriftHtml(sid){
     ? "⚠️ วันที่ยังไม่ได้ใส่เลข GIN ยอดคลังจัดยังเป็น <b>(ประเมิน)</b> — ใส่เลขของวันนั้นแล้วตัวเลขจะล็อกทันที"
     : "✅ ทุกวันของใบนี้ล็อกด้วยเลข GIN ที่ยืนยันแล้ว"}</div>
     <div class="psub">แถวรวมเทียบ<b>ต่อรหัสสินค้าทั้งใบ</b> จึงไม่ใช่ผลบวกของช่องดริฟรายวัน —
-      รหัสเดียวกันขาดวันนี้แล้วเกินวันหลัง หักกันเองได้</div></div>`);
+      รหัสเดียวกันขาดวันนี้แล้วเกินวันหลัง หักกันเองได้</div>${D.xfer
+    ?'<div class="psub">📅 วันที่ขึ้นว่า "เทียบรายวันไม่ได้" คือวันที่เลข GIN เดียวกัน'+
+      "คร่อมสองวันที่เซลล์คีย์ — ยอดรวมท้ายตารางยังถูกต้อง</div>":""}</div>`);
   return h.join("");
 }
  

@@ -5805,6 +5805,178 @@ t('🛟 ...และปุ่มตรวจไม่ใช่กรอบปร
    nd390.has&&nd390.sx===0&&nd390.doc<=nd390.win+1&&nd390.lab,
    'เลื่อนข้าง '+nd390.sx+'px · doc '+nd390.doc+'/'+nd390.win+' · ป้าย='+nd390.lab);
 
+
+ /* ==========================================================================
+  * §33 🔢 เทียบยอดที่ระบบคำนวณ กับไฟล์จริง — สามจุดที่เจอตอนตรวจ 29 พ.ย. 69
+  *
+  * เจ้าของ: *"ตรวจสอบกับระบบที่เราสร้างขึ้นมา ข้อมูลมันตรงกันไหม และตรรกะที่ผมให้ไว้
+  *   มันครบถ้วนไหม"* — ยัดข้อมูลจากไฟล์จริง (ใบจัดของ 2 ไฟล์ · เลข GIN 52 เลขที่แอดมิน
+  *   ยืนยัน · 1,320 ใบ) ให้ระบบคำนวณเอง แล้วเทียบกับที่คำนวณจากไฟล์ตรง ๆ
+  *   ใบ 1,320 = 1,320 ✓ · ยอดรวม 12,668 / 12,537 ชิ้น ✓ แต่เจอสามเรื่อง:
+  *   ① รหัสลังละ 72 เพี้ยน ±5 ชิ้น (det เก็บเป็นเศษของลัง ปัด 3 ตำแหน่ง) → spDetPcs
+  *   ② สาย KA97 หาใบไม่เจอเลย (ไฟล์เขียน 209697 · ระบบใช้ 2096_97) → dsLineKey
+  *   ③ เลข GIN คร่อมสองวัน ทำวันหนึ่งอ่านว่า "เกิน 108%" ทั้งที่ยอดรวมถูก → st "xfer"
+  * ========================================================================*/
+ const dp=await ev(()=>{
+   __reset();
+   const t=todayISO(),ym=t.slice(0,7),d0=ym+'-10',D=n=>ym+'-'+('0'+(10+n)).slice(-2);
+   const sid='B'+d0.replace(/-/g,'')+'-01';
+   /* P72 ลังละ 72 ชิ้น · P12 ลังละ 12 — ของจริงเพี้ยนแค่ลังละ 72 */
+   MASTER={items:{P72:{nm:'ซิตร้าเพิร์ล 10ML'},P12:{nm:'ซิตร้า AHA 320มล'}},
+     det:{P72:{ps:72},P12:{ps:12}}};
+   CSTOCK.slips[sid]={id:sid,d:d0,g:'D',own:'Supervisor',by:'admin1',byName:'แอดมิน 1',
+     at:Date.parse(d0+'T00:05:00+07:00')};
+   CSTOCK.lots={
+     L1:{id:'L1',sl:sid,d:d0,code:'P72',nm:'ซิตร้าเพิร์ล 10ML',cs:50,pc:0,ln:'CT11',clr:[]},
+     L2:{id:'L2',sl:sid,d:d0,code:'P12',nm:'ซิตร้า AHA 320มล',cs:50,pc:0,ln:'CT11',clr:[]}};
+   CSTOCK.key={};CSTOCK.rep={};CSTOCK.gin={};
+   /* 240 ใบ ใบละ 6 ชิ้น ของ P72 — เก็บแบบที่ api/ordtrk เก็บจริง: เศษของลัง ปัด 3 ตำแหน่ง
+      6/72 = 0.0833333 → 0.083 → คืนเป็นชิ้นได้ 5.976 ⇒ วิธีเดิมขาดไป 0.024 ต่อใบ */
+   const R3=v=>Math.round(v*1000)/1000;
+   const O={},T={};
+   for(let i=1;i<=240;i++){
+     const no='7010'+String(100000+i);
+     O[no]={l:'209611',d:+D(0).slice(8,10),s:'SH'+i,g:'801',tm:'09:30',w:1,p:0,c:1,n:1};
+     T[no]={P72:[R3(6/72),0,72],P12:[R3(12/12),0,12]};
+   }
+   OT.cache={};OT.cache[ym]={ord:O,det:T,meta:null,none:0};
+   OT.cache[spGpPrevYm(ym)]={ord:{},det:{},meta:null,none:0};
+   OT.months=Object.keys(OT.cache);spRfBust();
+   /* spOrdFind หาเลขจาก STOREDAILY.ord (ไฟล์ยอดขาย) — ใส่ให้ครบเพื่อทดสอบ spOrdPcs */
+   STOREDAILY={data:{},ord:{}};
+   Object.keys(O).forEach(k=>{STOREDAILY.ord[otFull(k,'BDD01')]=
+     {l:'209611',k:D(0),d:D(0),s:O[k].s,cs:1,pc:0};});
+   spRfBust();
+   /* ผลตรวจของแอดมิน: คลังจัดครบตามที่คีย์ — P72 240x6 = 1,440 ชิ้น = 20 ลัง
+      P12 240x1 ลัง = 240 ลัง (เก็บเป็น ลัง/แพ็ค/ชิ้น ดิบ จึงไม่มีปัญหาปัดเศษ) */
+   CSTOCK.gin[sid+'|'+D(0)]={g:['801'],by:'admin1',byName:'แอดมิน 1',
+     at:Date.parse(D(0)+'T18:00:00+07:00'),
+     rows:{'CT11|P72':{sc:20,ss:0,sp:0,fc:0,fs:0,fp:0,xc:20,xs:0,xp:0,yc:0,ys:0,yp:0,
+             nm:'ซิตร้าเพิร์ล 10ML',pk:72},
+           'CT11|P12':{sc:240,ss:0,sp:0,fc:0,fs:0,fp:0,xc:240,xs:0,xp:0,yc:0,ys:0,yp:0,
+             nm:'ซิตร้า AHA 320มล',pk:12}}};
+   SP.sid=sid;SP.view='slip';SP.ym=ym;SP.yr=ym.slice(0,4);SP.sec='adm';CURTAB='spord';
+   const B=spBal(sid);
+   const row=c=>(B.rows||[]).filter(r=>r.code===c)[0]||{};
+   /* วิธีเดิม (บวกเศษไว้ แล้วปัดครั้งเดียว) กับวิธีใหม่ (ปัดชิ้นเต็มทีละใบ) */
+   let oldWay=0;Object.keys(T).forEach(k=>{oldWay+=T[k].P72[0]*72;});
+   /* ช่อง "คีย์จริง" ของตารางติดตาม (spTrack → spOrdPcs) ก็ต้องปัดทีละใบเหมือนกัน */
+   const nos=Object.keys(O).map(k=>otFull(k,'BDD01'));
+   const OP=spOrdPcs(nos,{P72:1,P12:1},ym,spLineCode('CT11'));
+   return {p72:row('P72'),p12:row('P12'),
+     op72:Math.round(+OP.pcs.P72||0),op12:Math.round(+OP.pcs.P12||0),opN:OP.n,
+     keyed:B.keyed,gin:B.gin,short:B.short,over:B.overG,st:B.st,nOrd:B.nOrd,
+     oldWay:Math.round(oldWay),detOne:spDetPcs(R3(6/72),72)};
+ });
+ t('🔢 จำนวนต่อใบปัดเป็นชิ้นเต็ม — รหัสลังละ 72 อ่านกลับได้ตรงไฟล์ (240 ใบ × 6 = 1,440 ชิ้น)',
+   dp.p72.k===1440&&dp.detOne===6,
+   'เซลล์คีย์ P72='+dp.p72.k+' (ควร 1440) · ปัดทีละใบ='+dp.detOne+' ชิ้น');
+ t('🔍 วิธีเดิมที่บวกเศษสะสมไว้ ให้ตัวเลขผิดจริง — เทสนี้จับได้',
+   dp.oldWay!==1440,'วิธีเดิมได้ '+dp.oldWay+' ชิ้น');
+ t('🟢 คลังจัดครบ ⇒ ไม่มี "เกิน" ปลอมจากการปัดเศษ',
+   dp.p72.g===1440&&dp.p72.d===0&&dp.short===0&&dp.over===0&&dp.st==='ok',
+   'P72 จัด='+dp.p72.g+' ต่าง='+dp.p72.d+' · ขาด='+dp.short+' เกิน='+dp.over+' ('+dp.st+')');
+ t('📦 รหัสลังละ 12 ไม่เคยเพี้ยน และยังตรงเหมือนเดิม',
+   dp.p12.k===2880&&dp.p12.g===2880&&dp.p12.d===0,
+   'P12 คีย์='+dp.p12.k+' จัด='+dp.p12.g);
+ t('🧾 ช่อง "คีย์จริง" ในตารางติดตาม (spOrdPcs) ก็ต้องปัดทีละใบ — ไม่งั้นเพี้ยนคนละตัวเลขกัน',
+   dp.opN===240&&dp.op72===1440&&dp.op12===2880,
+   'จากเลขออเดอร์ '+dp.opN+' ใบ · P72='+dp.op72+' (ควร 1440) · P12='+dp.op12);
+
+ /* ② สาย KA97 — ไฟล์เขียนรหัส PJP ดิบ (209697) แต่ทั้งเว็บเรียก 2096_97 */
+ const kaw=await ev(()=>{
+   __reset();
+   const t=todayISO(),ym=t.slice(0,7),d0=ym+'-10',D=n=>ym+'-'+('0'+(10+n)).slice(-2);
+   const sid='B'+d0.replace(/-/g,'')+'-02';
+   MASTER={items:{KN01:{nm:'คนอร์โจ๊ก 45ก'}},det:{KN01:{ps:12}}};
+   CSTOCK.slips[sid]={id:sid,d:d0,g:'A',own:'Supervisor',by:'admin1',byName:'แอดมิน 1',at:0};
+   CSTOCK.lots={L1:{id:'L1',sl:sid,d:d0,code:'KN01',nm:'คนอร์โจ๊ก 45ก',cs:10,pc:0,
+     ln:'KA97',clr:[]}};
+   CSTOCK.key={};CSTOCK.rep={};CSTOCK.gin={};
+   const res={};
+   ['209697','2096_97'].forEach(l=>{
+     const O={},T={};
+     ['7030000001','7030000002'].forEach(n=>{
+       O[n]={l:l,d:+D(0).slice(8,10),s:'SH'+n,g:'703',tm:'09:30',w:1,p:0,c:1,n:1};
+       T[n]={KN01:[1,0,12]};});
+     OT.cache={};OT.cache[ym]={ord:O,det:T,meta:null,none:0};
+     OT.cache[spGpPrevYm(ym)]={ord:{},det:{},meta:null,none:0};
+     OT.months=Object.keys(OT.cache);spRfBust();STOREDAILY={data:{},ord:{}};
+     const B=spBal(sid);
+     res[l]={pool:Object.keys(spMissPool(spLineCode('KA97'),D(0))).length,
+       nOrd:B.nOrd,keyed:B.keyed};
+   });
+   return {lc:spLineCode('KA97'),raw:res['209697'],norm:res['2096_97'],
+     lines:spSlipLines(sid)};
+ });
+ t('🧾 สาย KA97: ไฟล์เขียนรหัส PJP ดิบ (209697) ก็ต้องเจอใบ — ทั้งเว็บเก็บเป็น 2096_97',
+   kaw.lc==='2096_97'&&kaw.raw.pool===2&&kaw.raw.nOrd===2&&kaw.raw.keyed===24,
+   'คีย์สาย='+kaw.lc+' · ดิบ เจอ '+kaw.raw.pool+' ใบ นับ '+kaw.raw.nOrd+
+   ' คีย์ '+kaw.raw.keyed+' ชิ้น');
+ t('🧾 เขียนแบบ normalise แล้วก็ต้องได้เท่ากัน (ของเก่าของใหม่อ่านได้เหมือนกัน)',
+   kaw.norm.pool===2&&kaw.norm.nOrd===kaw.raw.nOrd&&kaw.norm.keyed===kaw.raw.keyed,
+   'normalise เจอ '+kaw.norm.pool+' ใบ คีย์ '+kaw.norm.keyed);
+ t('🧾 ใบ 🧾/🚚 เป็นสาย KA เท่านั้น จึงเป็นสายที่พลาดทั้งหมดถ้าคีย์ไม่ตรง',
+   JSON.stringify(kaw.lines)==='["KA97","KA98","KA99"]',JSON.stringify(kaw.lines));
+
+ /* ③ เลข GIN คร่อมสองวันที่เซลล์คีย์ — วัดกับไฟล์จริงเจอ 2 เลขจาก 52 (GIN 68, 238) */
+ const xf=await ev(()=>{
+   __reset();
+   const t=todayISO(),ym=t.slice(0,7),d0=ym+'-10',D=n=>ym+'-'+('0'+(10+n)).slice(-2);
+   const sid='B'+d0.replace(/-/g,'')+'-03';
+   MASTER={items:{FO01:{nm:'ซิตร้า FO'}},det:{FO01:{ps:12}}};
+   CSTOCK.slips[sid]={id:sid,d:d0,g:'D',own:'Supervisor',by:'admin1',byName:'แอดมิน 1',
+     at:Date.parse(d0+'T00:05:00+07:00')};
+   CSTOCK.lots={L1:{id:'L1',sl:sid,d:d0,code:'FO01',nm:'ซิตร้า FO',cs:20,pc:0,
+     ln:'CT11',clr:[]}};
+   CSTOCK.key={};CSTOCK.rep={};CSTOCK.gin={};
+   /* GIN 901 ถือใบของวันที่ D(0) 4 ใบ และ D(1) 4 ใบ ⇒ วันของเลขนี้ = D(1) (ใบใหม่สุด)
+      GIN 902 อยู่วันที่ D(2) วันเดียว — วันนั้นต้องเทียบได้ปกติ */
+   const O={},T={};
+   const put=(no,day,gin)=>{O[no]={l:'209611',d:+D(day).slice(8,10),s:'SH'+no,
+     g:gin,tm:'09:30',w:1,p:0,c:1,n:1};T[no]={FO01:[1,0,12]};};
+   for(let i=1;i<=4;i++)put('9000'+i+'0001',0,'900');   /* วันแรก เลขของตัวเอง */
+   for(let i=1;i<=4;i++)put('9010'+i+'0001',0,'901');   /* วันแรก แต่ไปอยู่เลข 901 */
+   for(let i=1;i<=4;i++)put('9010'+i+'0002',1,'901');   /* วันสอง เลข 901 เหมือนกัน */
+   for(let i=1;i<=4;i++)put('9020'+i+'0003',2,'902');   /* วันสาม เลขของตัวเอง */
+   OT.cache={};OT.cache[ym]={ord:O,det:T,meta:null,none:0};
+   OT.cache[spGpPrevYm(ym)]={ord:{},det:{},meta:null,none:0};
+   OT.months=Object.keys(OT.cache);spRfBust();STOREDAILY={data:{},ord:{}};
+   /* แอดมินตรวจทุกวัน (เหมือนของจริง) · เลข 901 ใส่ไว้วันเดียวตามกฎ "หนึ่งเลข = หนึ่งวัน"
+      คือวันที่ D(1) ⇒ ยอดจัดทั้งเลข 8 ลัง ไปอยู่วันนั้น ส่วนวันแรกได้แค่เลข 900 ของตัวเอง */
+   const chk=(ymd,gs,cs)=>{CSTOCK.gin[sid+'|'+ymd]={g:gs,by:'admin1',byName:'แอดมิน 1',
+     at:Date.parse(ymd+'T18:00:00+07:00'),
+     rows:{'CT11|FO01':{sc:cs,ss:0,sp:0,fc:0,fs:0,fp:0,xc:cs,xs:0,xp:0,yc:0,ys:0,yp:0,
+       nm:'ซิตร้า FO',pk:12}}};};
+   chk(D(0),['900'],4);
+   const _unused={g:['901'],by:'admin1',byName:'แอดมิน 1',
+     at:Date.parse(D(1)+'T18:00:00+07:00'),
+     rows:{}};
+   chk(D(1),['901'],8);
+   chk(D(2),['902'],4);
+   SP.sid=sid;SP.view='slip';SP.ym=ym;SP.yr=ym.slice(0,4);SP.sec='adm';CURTAB='spord';
+   const Dr=spDrift(sid),B=spBal(sid);
+   const pick=d=>(Dr.rows||[]).filter(r=>r.d===d)[0]||{};
+   const html=spDriftHtml(sid);
+   return {a:pick(D(0)),b:pick(D(1)),c:pick(D(2)),xfer:Dr.xfer,
+     keyed:Dr.keyed,gin:Dr.gin,bKeyed:B.keyed,bGin:B.gin,short:B.short,over:B.overG,
+     say:/เทียบรายวันไม่ได้/.test(html)&&/คร่อมวัน/.test(html),
+     /* อ่าน % ทุกตัวในตาราง แล้วดูว่ามีตัวไหนเกิน 100 — regex หยาบจะจับ "100.0%" ไปด้วย */
+     pctMax:(html.match(/(\d+(?:\.\d+)?)%/g)||[])
+       .reduce((m,x)=>Math.max(m,parseFloat(x)),0)};
+ });
+ t('📅 เลข GIN คร่อมสองวัน — ทั้งสองวันต้องขึ้นว่าเทียบรายวันไม่ได้ ไม่ใช่ ขาด/เกิน',
+   xf.a.st==='xfer'&&xf.b.st==='xfer'&&xf.a.pct===null&&xf.b.pct===null,
+   'วันแรก='+xf.a.st+'/'+xf.a.pct+' วันสอง='+xf.b.st+'/'+xf.b.pct+' · xfer='+xf.xfer);
+ t('📅 วันที่เลขไม่คร่อม ยังเทียบได้ปกติ — ห้ามเหมารวม',
+   xf.c.st==='ok'&&xf.c.pct===100,'วันที่สาม='+xf.c.st+' '+xf.c.pct+'%');
+ t('✅ ยอดรวมทั้งใบยังถูก และไม่มี % เกินร้อยหลุดออกจอ',
+   xf.keyed===192&&xf.gin===192&&xf.bKeyed===192&&xf.bGin===192&&
+   xf.short===0&&xf.over===0&&xf.pctMax<=100.05,
+   'ดริฟรวม '+xf.keyed+'/'+xf.gin+' · spBal '+xf.bKeyed+'/'+xf.bGin+
+   ' ขาด '+xf.short+' เกิน '+xf.over+' · % สูงสุดในตาราง='+xf.pctMax);
+ t('📣 ตารางบอกเหตุออกมาเป็นคำ ไม่ปล่อยให้เดา',xf.say===true,'ข้อความ='+xf.say);
+
  let bad=0;A.forEach(([c,n,x])=>{if(!c)bad++;console.log((c?'  ✓ ':'  ✗ FAIL: ')+n.replace(/<[^>]*>/g,'')+(x&&!c?' → '+x:''));});
  const re=errs.filter(e=>!/localStorage/.test(e));
  if(re.length){console.log('PAGE ERRORS:');re.forEach(e=>console.log('   '+e));bad+=re.length;}
