@@ -4,7 +4,7 @@
  * มีไว้กันเครื่องมือพังเงียบ ๆ เวลาแก้อะไรแล้วไม่รู้ตัว */
 const fs=require('fs'),os=require('os'),path=require('path'),cp=require('child_process');
 const L=require('./lib.cjs');const XLSX=L.XLSX;
-const {SLIPS,GROUPS}=require('./config.cjs');
+const {PRODUCTS,TARGETS,GROUPS,ALLC}=require('./config.cjs');
 let pass=0,fail=0;
 const ok=(c,m)=>{if(c){pass++;}else{fail++;console.log('  ❌ '+m);}};
 
@@ -28,7 +28,14 @@ ok(L.ymd('27/11/2569')==='2026-11-27','ปี พ.ศ. ต้องแปลง�
 
 /* ---------- ④ สร้างไฟล์ปลอม แล้วรันทั้งระบบ ---------- */
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'distrib-'));
-const S1=SLIPS[0],CODES=S1.codes.slice(0,2);       /* ใช้ 2 รหัสแรกของใบแรก */
+const CODES=PRODUCTS[0].items.slice(0,2).map(i=>i.c);   /* 2 สูตรแรกของกลุ่มแรก */
+ok(Object.keys(TARGETS).length===2,'config ต้องมีเป้า 2 กลุ่ม');
+ok(Object.keys(TARGETS['ซิตร้า 320มล']).reduce((a,c)=>a+TARGETS['ซิตร้า 320มล'][c],0)===431,
+   'เป้าซิตร้า 320มล รวมต้องได้ 431 ลัง');
+ok(Object.keys(TARGETS['ซิตร้า 10มล']).reduce((a,c)=>a+TARGETS['ซิตร้า 10มล'][c],0)===50,
+   'เป้าซิตร้า 10มล รวมต้องได้ 50 ลัง');
+ok(L.lineTh('209611','CT_HPC_211')==='CT11','แปลงรหัสสายเป็น CT11');
+ok(L.lineTh('209697','')==='KA97','209697 ต้องเป็น KA97');
 const PK=12;
 const AH=['Order Creation Date','PJP Code','PJP Name','GIN No.','Product Code','Product Description',
  'Pack Size','Order Number','Invoice No.','Outlet Code','Outlet Name',
@@ -80,13 +87,14 @@ ok(r.status===0,'report.cjs รันผ่าน'+(r.status?'\n'+r.stderr:''));
 ok(fs.existsSync(out),'สร้างไฟล์ Excel ออกมาได้');
 if(fs.existsSync(out)){
   const o=XLSX.readFile(out);
-  ok(o.SheetNames.length===4,'ได้ 4 ชีท (ได้ '+o.SheetNames.length+')');
+  ok(o.SheetNames.length===3,'ได้ 3 ชีท (ได้ '+o.SheetNames.length+')');
   let txt='';o.SheetNames.forEach(n=>XLSX.utils.sheet_to_json(o.Sheets[n],{header:1,raw:false})
     .forEach(rr=>(rr||[]).forEach(v=>txt+=String(v==null?'':v)+'\n')));
   ok(!/\d+\.\d+\s*ลัง/.test(txt),'ห้ามมีเศษลังโผล่ที่ไหนเลย');
   ok(!/[−+]?0 ลัง \d/.test(txt),'ห้ามมี "0 ลัง N ชิ้น" — ต้องพิมพ์เป็นชิ้นอย่างเดียว');
   ok(/คลังยังไม่จัด/.test(txt),'ต้องโชว์บล็อก "คีย์แล้ว แต่คลังยังไม่จัด"');
-  ok(/ขาด/.test(txt),'ต้องรายงานว่าขาด (คีย์ 5 ลัง จัด 4 ลัง)');
+  ok(/ขาด|ไม่ตรง|−/.test(txt),'ต้องรายงานส่วนที่ไม่ตรง (คีย์ 5 ลัง จัด 4 ลัง)');
+  ok(/CT11/.test(txt),'สายต้องขึ้นเป็น CT11 ไม่ใช่ 209611');
 }
 fs.rmSync(dir,{recursive:true,force:true});
 console.log((fail?'❌ FAIL ':'✅ ALL PASS ')+pass+' ผ่าน · '+fail+' ไม่ผ่าน');

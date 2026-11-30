@@ -69,6 +69,17 @@ function pcs(cs,sh,pc,pk,shr){
   return c*p+s*(shr||0)+q;
 }
 
+/* ชื่อสายจากรหัส PJP — KA97 ถูกเก็บเป็น 2096_97 ทั้งระบบ จึงต้องแปลงเสมอ */
+const LINES={'11':'CT11','12':'CT12','13':'CT13','14':'CT14','15':'CT15','16':'CT16',
+ '17':'CT17','19':'CT19','22':'CT22','97':'KA97','98':'KA98','99':'KA99'};
+function lineTh(pj,pn){
+  const a=String(pj||'').match(/(\d{2})\s*$/);
+  if(a&&LINES[a[1]])return LINES[a[1]];
+  const b=String(pn||'').match(/(\d{2})\s*$/);
+  if(b&&LINES[b[1]])return LINES[b[1]];
+  return String(pj||pn||'').trim();
+}
+
 /* ===================== ① ใบจัดของ ===================== */
 const AL_H={d:'Order Creation Date',pj:'PJP Code',pn:'PJP Name',gin:'GIN No.',
   code:'Product Code',nm:'Product Description',pk:'Pack Size',no:'Order Number',inv:'Invoice No.',
@@ -173,5 +184,5 @@ function readGinList(txt){
   return out;
 }
 
-module.exports={XLSX,req,hdrNorm,hdrIx,ymd,shrink,pcs,
+module.exports={XLSX,req,hdrNorm,hdrIx,ymd,shrink,pcs,lineTh,LINES,
   readAlloc,mergeAlloc,readTxn,readSales,readGinList,AL_H};
