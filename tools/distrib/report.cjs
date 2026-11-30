@@ -100,6 +100,7 @@ const sgn=(c,v)=>(v>0?'+':v<0?'−':'')+one(c,Math.abs(v));
 
 /* ---------- เขียน Excel ---------- */
 const wb=new E.Workbook();
+wb.calcProperties={fullCalcOnLoad:true};  /* ให้ Excel คิดสูตรใหม่ทันทีที่เปิด */
 const C={hd:'FF1F4E79',hd2:'FF2E75B6',ok:'FFD6F0DA',bad:'FFFBD5D5',over:'FFFDE8CC',
   grey:'FFF2F2F2',band:'FFDEEAF6',warn:'FFFFF2CC',tgt:'FFFFFF00'};
 const B1={top:{style:'thin',color:{argb:'FFBFBFBF'}},left:{style:'thin',color:{argb:'FFBFBFBF'}},
@@ -127,65 +128,73 @@ const short=c=>String(nm[c]||c).replace(/\s*FO\d*\s*/g,' ').replace(/\s+/g,' ').
 
 /* ====================== ชีท 1 · สรุป ====================== */
 {const ws=wb.addWorksheet('1·สรุป',{views:[{state:'frozen',ySplit:6}]});
- ws.columns=[{width:22},{width:34},{width:9},{width:12},{width:15},{width:15},{width:17},{width:15}];
+ ws.columns=[{width:20},{width:34},{width:8},{width:14},{width:15},{width:15},{width:22},{width:15},
+   {width:10,hidden:true},{width:10,hidden:true}];
  title(ws,'ออเดอร์ตัวกระจาย — ยอดสะสมทั้งช่วง '+SPAN,
   'นับเฉพาะเลข GIN ที่แอดมินยืนยัน '+Object.keys(GIN).length+' เลข · '+
   Object.keys(ords).length+' ใบออเดอร์ · ทุกตัวเลขอ่านจากไฟล์ · จำนวนถัวเฉลี่ยกันได้ในกลุ่มเดียวกัน');
 
- /* ---- ส่วน ก: 2 กลุ่มที่มีเป้า ---- */
- row(ws,['🎯 เทียบกับเป้าจริง — 2 รายการนี้เท่านั้น'],{hd:1,h:26});
- ws.mergeCells('A'+ws.rowCount+':H'+ws.rowCount);
- row(ws,['กลุ่มสินค้า','สูตร','ลังละ','เป้า (ลัง)','📲 เซลล์คีย์','🚚 คลังจัด','🔴 ยังขาดอีก','🧾 ออกบิลจริง'],
-  {hd:1,al:A(8),wrap:1});
- const NEED=[];
- PRODUCTS.forEach(p=>{const T=TARGETS[p.g];if(!T)return;
-  const cs=p.items.map(i=>i.c),pk=ps[cs[0]]||0;
-  let tp=0,gp=0;const SHORT={};
-  p.items.forEach(it=>{const c=it.c,t=(T[c]||0)*(ps[c]||0),g=G[c]||0,d=t-g;
-   tp+=t;gp+=g;SHORT[c]=Math.max(0,d);
-   row(ws,['',it.th+'  ('+short(c)+')',ps[c],T[c]||0,one(c,K[c]),one(c,g),
-     d>0?one(c,d):'🟢 ครบ',one(c,B[c])],
-    {al:A(8),wrap:1,fill:[null,null,null,C.tgt,null,null,d>0?C.bad:C.ok,null]});});
-  const d=tp-gp,DM={};cs.forEach(c=>DM[c]=0);DM[cs[0]]=d;
-  row(ws,[p.g,'รวมกลุ่ม — ถัวเฉลี่ยทุกสูตรแล้ว',pk,Math.round(tp/(pk||1)),
-    gSum(cs,K),gSum(cs,G),d>0?'🔴 ขาด '+gSum(cs,DM):'🟢 ครบ',gSum(cs,B)],
-   {b:1,sz:11,h:26,al:A(8),
-    fill:[C.band,C.grey,C.grey,C.tgt,C.grey,C.grey,d>0?C.bad:C.ok,C.grey]});
-  if(d>0)NEED.push({g:p.g,cs:cs,d:d,dm:DM,items:p.items.map(it=>({th:it.th,c:it.c,
-    d:(T[it.c]||0)*(ps[it.c]||0)-(G[it.c]||0)}))});
-  blank(ws);});
+ /* ---- สูตร Excel: (เป้า ลัง × ลังละ) − คลังจัด(ชิ้น) -> ขาด/เกิน เป็น ลัง+ชิ้น ----
+    ช่อง I/J ซ่อนไว้ เก็บจำนวน "ชิ้น" ไว้ให้สูตรใช้ เพราะช่องที่โชว์เป็นข้อความ
+    พิมพ์เป้าในช่อง D แล้วช่อง G คิดให้เองทันที */
+ const fRes=r=>{const d='(D'+r+'*C'+r+'-I'+r+')';
+  const w='INT(ABS'+d+'/C'+r+')',q='MOD(ABS'+d+',C'+r+')';
+  const t='IF('+w+'=0,'+q+'&" ชิ้น",'+w+'&" ลัง"&IF('+q+'=0,""," "&'+q+'&" ชิ้น"))';
+  return 'IF(D'+r+'="","— ใส่เป้าในช่องซ้าย",IF('+d+'=0,"🟢 ครบ",IF('+d+'>0,"🔴 ขาด "&'+t+
+    ',"🟠 เกิน "&'+t+')))';};
+ const cellTxt=(c,t,g)=>{if(t===undefined||t===null||t==='')return '— ใส่เป้าในช่องซ้าย';
+   const d=t*(ps[c]||0)-g;return d===0?'🟢 ครบ':(d>0?'🔴 ขาด '+one(c,d):'🟠 เกิน '+one(c,-d));};
+ const gTxt=(cs,tp,gp)=>{const d=tp-gp;if(tp===0)return '— ใส่เป้าในช่องซ้าย';
+   const M={};cs.forEach(x=>M[x]=0);M[cs[0]]=Math.abs(d);
+   return d===0?'🟢 ครบ':(d>0?'🔴 ขาด '+gSum(cs,M):'🟠 เกิน '+gSum(cs,M));};
+ const fillOf=t=>/ขาด/.test(t)?C.bad:(/เกิน/.test(t)?C.over:(/ครบ/.test(t)?C.ok:C.warn));
 
- /* ---- ส่วน ข: กลุ่มที่เหลือ รายงานยอดอย่างเดียว ---- */
- row(ws,['📦 กลุ่มที่เหลือ — รายงานยอดสะสม ไม่มีเป้าให้เทียบ'],{hd:1,h:26});
- ws.mergeCells('A'+ws.rowCount+':H'+ws.rowCount);
- row(ws,['กลุ่มสินค้า','สูตร','ลังละ','','📲 เซลล์คีย์','🚚 คลังจัด','คลังจัด − คีย์','🧾 ออกบิลจริง'],
-  {hd:1,al:A(8),wrap:1});
- PRODUCTS.forEach(p=>{if(TARGETS[p.g])return;
-  const cs=p.items.map(i=>i.c),pk=ps[cs[0]]||0;let kp=0,gp=0;const DF={};
-  p.items.forEach(it=>{const c=it.c,v=(G[c]||0)-(K[c]||0);kp+=K[c]||0;gp+=G[c]||0;DF[c]=v;
-   row(ws,['',it.th+'  ('+short(c)+')',ps[c],'',one(c,K[c]),one(c,G[c]),
-     v?sgn(c,v):'🟢 ตรง',one(c,B[c])],
-    {al:A(8),wrap:1,fill:[null,null,null,null,null,null,v<0?C.bad:(v>0?C.over:C.ok),null]});});
-  /* ผลต่างสุทธิทั้งกลุ่ม — ไม่ใช่ผลรวมค่าสัมบูรณ์ เพราะสองสูตรอาจต่างคนละทาง */
-  const v=gp-kp,AM={};cs.forEach(c=>AM[c]=0);AM[cs[0]]=Math.abs(v);
-  row(ws,[p.g,'รวมกลุ่ม','','',gSum(cs,K),gSum(cs,G),
-    v?(v<0?'🔴 ขาด ':'🟠 เกิน ')+gSum(cs,AM):'🟢 ตรง',gSum(cs,B)],
-   {b:1,sz:11,h:26,al:A(8),
-    fill:[C.band,C.grey,C.grey,C.grey,C.grey,C.grey,v?(v<0?C.bad:C.over):C.ok,C.grey]});
-  blank(ws);});
+ function table(head,note,groups){
+  row(ws,[head],{hd:1,h:26});ws.mergeCells('A'+ws.rowCount+':H'+ws.rowCount);
+  if(note){row(ws,[note],{allfill:C.warn,h:22});ws.mergeCells('A'+ws.rowCount+':H'+ws.rowCount);}
+  row(ws,['กลุ่มสินค้า','สูตร','ลังละ','➡ เป้า (ลัง)','📲 เซลล์คีย์','🚚 คลังจัด',
+    'ผล — ขาด / เกิน','🧾 ออกบิลจริง','ชิ้นจัด','ชิ้นคีย์'],{hd:1,al:A(10),wrap:1});
+  groups.forEach(p=>{
+   const T=TARGETS[p.g]||{},cs=p.items.map(i=>i.c),pk=ps[cs[0]]||0;
+   const rn=[];let gp=0,tp=0;
+   p.items.forEach(it=>{const c=it.c,g=G[c]||0,k=K[c]||0,t=T[c];
+    gp+=g;tp+=(t||0);
+    const txt=cellTxt(c,t,g);
+    row(ws,['',it.th+'  ('+short(c)+')',ps[c],(t===undefined?null:t),
+      one(c,k),one(c,g),'',one(c,B[c]),Math.round(g),Math.round(k)],
+     {al:A(10),wrap:1,fill:[null,null,null,C.tgt,null,null,fillOf(txt),null,null,null]});
+    const r=ws.rowCount;rn.push(r);
+    ws.getCell('G'+r).value={formula:fRes(r),result:txt};});
+   const txt=gTxt(cs,tp*pk,gp);
+   row(ws,[p.g,'รวมกลุ่ม — ถัวเฉลี่ยทุกสูตรแล้ว',pk,null,gSum(cs,K),gSum(cs,G),'',gSum(cs,B),null,null],
+    {b:1,sz:11,h:26,al:A(10),
+     fill:[C.band,C.grey,C.grey,C.tgt,C.grey,C.grey,fillOf(txt),C.grey,null,null]});
+   const tr=ws.rowCount,f=rn[0],l=rn[rn.length-1];
+   ws.getCell('D'+tr).value={formula:'SUM(D'+f+':D'+l+')',result:tp||null};
+   ws.getCell('I'+tr).value={formula:'SUM(I'+f+':I'+l+')',result:Math.round(gp)};
+   ws.getCell('J'+tr).value={formula:'SUM(J'+f+':J'+l+')',result:0};
+   ws.getCell('G'+tr).value={formula:fRes(tr),result:txt};
+   blank(ws);});
+ }
 
- /* ---- ต้องคีย์เพิ่ม ---- */
- row(ws,['📋 ต้องคีย์เพิ่มอีกเท่าไหร่'],{hd:1,h:26});
- ws.mergeCells('A'+ws.rowCount+':H'+ws.rowCount);
- if(!NEED.length)row(ws,['🟢 ครบทั้ง 2 รายการแล้ว ไม่ต้องคีย์เพิ่ม','','','','','','',''],
-   {allfill:C.ok,b:1,h:24});
- NEED.forEach(n=>{
-  row(ws,[n.g,'รวมทั้งกลุ่ม — คีย์สูตรไหนก็ได้','','','','',gSum(n.cs,n.dm),''],
-   {b:1,al:A(8),h:26,fill:[C.bad,null,null,null,null,null,C.bad,null]});
-  n.items.forEach(it=>{if(it.d<=0){row(ws,['','  '+it.th,'','','','','🟢 ครบแล้ว',''],
-    {al:A(8),fill:[null,null,null,null,null,null,C.ok,null]});return;}
-   row(ws,['','  '+it.th+'  ('+short(it.c)+')','','','','',one(it.c,it.d),''],
-    {al:A(8),wrap:1,fill:[null,null,null,null,null,null,C.bad,null]});});});
+ /* ===== ตารางที่ 1 — มีเป้าจริงแล้ว ===== */
+ const g1=PRODUCTS.filter(p=>TARGETS[p.g]),g2=PRODUCTS.filter(p=>!TARGETS[p.g]);
+ table('🎯 ตารางที่ 1 — เทียบกับเป้าจริง (ซิตร้า 320มล · ซิตร้า 10มล)',
+  'เป้าในช่องเหลืองแก้ได้ · แก้แล้วช่อง "ผล" คิดให้ใหม่เองทันที',g1);
+ ws.addRow([]).height=16;
+ /* ===== ตารางที่ 2 — ยังไม่มีเป้า กรอกเองได้ ===== */
+ table('📦 ตารางที่ 2 — กลุ่มที่เหลือ (ยังไม่มีเป้า)',
+  '✏️ พิมพ์เป้าลงช่องเหลือง "เป้า (ลัง)" ได้เลย แล้วช่อง "ผล" จะบอกเองว่าขาดหรือเกินกี่ลังกี่ชิ้น',g2);
+
+ /* สีตามคำในช่องผล — เผื่อพิมพ์เป้าใหม่แล้วสีเปลี่ยนตาม */
+ const last=ws.rowCount;
+ ws.addConditionalFormatting({ref:'G7:G'+last,rules:[
+  {type:'containsText',operator:'containsText',text:'ขาด',priority:1,
+   style:{fill:{type:'pattern',pattern:'solid',bgColor:{argb:C.bad}}}},
+  {type:'containsText',operator:'containsText',text:'เกิน',priority:2,
+   style:{fill:{type:'pattern',pattern:'solid',bgColor:{argb:C.over}}}},
+  {type:'containsText',operator:'containsText',text:'ครบ',priority:3,
+   style:{fill:{type:'pattern',pattern:'solid',bgColor:{argb:C.ok}}}}]});
 
  /* ---- คีย์แล้ว คลังยังไม่จัด ---- */
  const pure=CUT.gNo.filter(o=>Object.keys(o.cs).every(c=>inS[c]));
@@ -242,7 +251,9 @@ const short=c=>String(nm[c]||c).replace(/\s*FO\d*\s*/g,' ').replace(/\s+/g,' ').
 {const ws=wb.addWorksheet('3·วิธีการดู',{views:[{state:'frozen',ySplit:4}]});
  ws.columns=[{width:26},{width:92}];
  title(ws,'วิธีการดู','อ่านหน้านี้ครั้งเดียว');
- [['ชีท 1 สรุป','ส่วนบน = 2 รายการที่มีเป้าจริง (ซิตร้า 320มล · ซิตร้า 10มล) เทียบเป้าและบอกว่ายังขาดอีกเท่าไหร่ · ส่วนล่าง = กลุ่มที่เหลือ รายงานยอดสะสมอย่างเดียว'],
+ [['ชีท 1 · ตารางที่ 1','ซิตร้า 320มล และ ซิตร้า 10มล — มีเป้าจริงแล้ว ช่อง "ผล" บอกว่ายังขาดอีกเท่าไหร่'],
+  ['ชีท 1 · ตารางที่ 2','กลุ่มที่เหลือ — ยังไม่มีเป้า'],
+  ['✏️ ช่องเหลือง "เป้า (ลัง)"','พิมพ์ตัวเลขลงไปได้เลย ช่อง "ผล" จะคิดให้เองทันทีว่าขาดหรือเกินกี่ลังกี่ชิ้น และสีจะเปลี่ยนตาม (แดง=ขาด · ส้ม=เกิน · เขียว=ครบ) · แถวรวมกลุ่มบวกให้เองจากแถวรายสูตร'],
   ['ชีท 2 ที่ไม่ตรง','เฉพาะรายการที่เซลล์คีย์ไม่ตรงกับคลังจัด — มาจากสายไหน วันไหน'],
   ['',''],
   ['ช่วงข้อมูล',SPAN+' · ยอดเป็นยอดสะสมทั้งช่วง ไม่ได้แยกตามใบออเดอร์'],
