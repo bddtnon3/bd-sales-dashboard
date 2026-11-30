@@ -34,6 +34,19 @@ from them: *"คุณช่วยปรับระบบการทำงา�
 and `~/.claude/uploads` both vanish — so **anything agreed with the owner (targets, thresholds,
 confirmed numbers, the reading rules) belongs in the repo, committed**, and only the raw data files
 (which carry shop names, so they must never be committed) are re-attached each time.
+**It is not the owner's devices.** He asked on 30 Nov 26 whether losing work was caused by
+switching between his MacBook M1, his M3 and his iPhone — *"ผมใช้ macbook M1 M3 Iphone 17 promax
+เพื่อสั่งการคุณโดยเฉพาะ"*. Measured on the machine that was running at the time: it had booted
+**32 minutes earlier**, mid-conversation, and `~/.claude/uploads` had been created at the moment he
+re-sent the files. The machine is replaced from time to time and takes the disk with it; his
+devices are only screens. The one thing that really does depend on what he does is **starting a new
+chat**: a new session has no memory of an earlier one, from any device, while reopening the same
+chat shows the whole history from any device. Tell him that, with the evidence, rather than
+guessing at the devices.
+**`tools/distrib/LOG.md` is the answer to "remember what I told you"** — a dated log of every
+instruction and the reason behind it, written for the owner to read. Read it before touching this
+work, and append to it whenever he decides something; a rule that exists only in a chat is a rule
+that will be lost.
 **`tools/distrib/`** is the worked example and the pattern to follow:
 `config.cjs` (the 4 ตัวกระจาย slips with their targets, the brand+size groups that net, the
 thresholds) · `gin-list.txt` (the admin's confirmed GIN numbers, in his own wording) ·
