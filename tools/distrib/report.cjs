@@ -58,9 +58,13 @@ AL.rows.forEach(r=>{const g=String(r.g||'');
   const o=O[r.no]=O[r.no]||{no:r.no,d:r.d,g:g,ln:L.lineTh(r.pj,r.pn),cs:{},rows:[]};
   if(g&&!o.g)o.g=g;o.cs[r.code]=1;o.rows.push(r);});
 const ginW={};Object.keys(GW).forEach(g=>ginW[g]=Object.keys(GW[g]).length);
-const CUT={gOther:[],gNo:[],wide:[],mix:[],cx:[]},KEEP=[];
+/* วันสุดท้ายที่แอดมินยืนยันเลข GIN ไว้ — วันหลังจากนี้คือ "รอแอดมินยืนยัน" ไม่ใช่ "ไม่ใช่ของเรา" */
+const LASTG=Object.keys(GIN).map(g=>GIN[g]).sort().pop()||'';
+const CUT={gOther:[],gNo:[],wide:[],mix:[],cx:[]},KEEP=[],NEWDAY=[];
 Object.keys(O).forEach(no=>{const o=O[no];
   if(!Object.keys(o.cs).some(c=>inS[c]))return;
+  const pureBill=Object.keys(o.cs).every(c=>inS[c]);
+  if(LASTG&&o.d>LASTG&&pureBill){NEWDAY.push(o);return;}
   if(!o.g){CUT.gNo.push(o);return;}
   if(!GIN[o.g]){CUT.gOther.push(o);return;}
   if(ginW[o.g]>=RULES.WIDE){CUT.wide.push(o);return;}
@@ -210,6 +214,20 @@ const short=c=>String(nm[c]||c).replace(/\s*FO\d*\s*/g,' ').replace(/\s+/g,' ').
   Object.keys(m).sort((a,b)=>ALLC.indexOf(a)-ALLC.indexOf(b)).forEach(c=>
    row(ws,['',(TH[c]||'')+'  ('+short(c)+')','','','','',one(c,m[c]),''],
     {al:A(8),wrap:1,fill:[null,null,null,null,null,null,C.warn,null]}));}
+ /* ---- วันที่ยังไม่มีเลข GIN ยืนยัน ---- */
+ if(NEWDAY.length){const m={},ds={},ln={};
+  NEWDAY.forEach(o=>{ds[o.d]=1;ln[o.ln]=1;o.rows.forEach(r=>{if(!inS[r.code])return;
+    const v=pcsOf(r,'k');if(v!==null)m[r.code]=(m[r.code]||0)+v;});});
+  blank(ws);
+  row(ws,['📅 วันใหม่ที่ยังไม่มีเลข GIN ยืนยันจากแอดมิน — ยังไม่นับเข้ายอด'],{hd:1,h:24});
+  ws.mergeCells('A'+ws.rowCount+':H'+ws.rowCount);
+  row(ws,[NEWDAY.length+' ใบ','วัน '+Object.keys(ds).sort().map(dTh).join(', ')+
+    ' · สาย '+Object.keys(ln).sort().join(', '),'','','','','',
+    'ส่งเลข GIN ของวันนี้มา แล้วจะนับเข้ายอดให้ทันที'],
+   {b:1,al:A(8),wrap:1,h:26,fill:[C.band,C.band,null,null,null,null,null,C.band]});
+  Object.keys(m).sort((a,b)=>ALLC.indexOf(a)-ALLC.indexOf(b)).forEach(c=>
+   row(ws,['',(TH[c]||'')+'  ('+short(c)+')','','','','',one(c,m[c]),''],
+    {al:A(8),wrap:1,fill:[null,null,null,null,null,null,C.band,null]}));}
  if(noPs.length||badUnit){blank(ws);
   row(ws,['⚠️ อ่านหน่วยไม่ได้ '+badUnit+' แถว'+
    (noPs.length?' · ไม่รู้ขนาดลัง '+noPs.length+' รหัส':'')+' — ไม่ได้เดาให้ และไม่ได้นับรวม'],
@@ -271,6 +289,7 @@ const short=c=>String(nm[c]||c).replace(/\s*FO\d*\s*/g,' ').replace(/\s+/g,' ').
 /* ---------- บันทึก ---------- */
 const out=OUT||path.join(process.cwd(),'BD-distrib-report.xlsx');
 console.log('\nช่วง '+SPAN+' · ออเดอร์ตัวกระจาย '+KEEP.length+' ใบ');
+if(NEWDAY.length)console.log('📅 วันใหม่ที่ยังไม่มี GIN ยืนยัน: '+NEWDAY.length+' ใบ (หลัง '+LASTG+')');
 console.log('ตัดออก: GIN อื่น '+CUT.gOther.length+' · ยังไม่มี GIN '+CUT.gNo.length+
   ' · GIN ถือสินค้าทั้งวัน '+CUT.wide.length+' · บิลคละสินค้า '+CUT.mix.length+
   ' · ยกเลิก '+CUT.cx.length+' ใบ');
