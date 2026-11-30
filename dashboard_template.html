@@ -126,6 +126,91 @@ tbody tr:hover{background:var(--bg)}
 .sep-row td{background:var(--bg);font-size:11.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
 .note{font-size:12.5px;color:var(--warn);font-weight:600;margin-bottom:12px}
 
+/* ============================================================================
+ * 💸 DT Discount — ปุ่มใหญ่ กดง่าย (เจ้าของสั่ง 30 พ.ย. 69: *"ทำปุ่มให้กดง่ายขึ้น
+ * ตัวเลือกให้จับ จับตัดอักษรละเอียด"*) · ทุกตัวเลือกสูงอย่างน้อย 44px = ขนาดนิ้ว
+ * ⚠️ ห้ามให้แถวตัวเลือกเลื่อนซ้ายขวา — ใช้ flex-wrap เหมือน .tabs/.seg (กฎเดิมของเว็บ)
+ * ==========================================================================*/
+.dt-step{margin-bottom:16px}
+.dt-h{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:800;margin:0 0 4px}
+.dt-h .no{display:inline-flex;width:26px;height:26px;border-radius:50%;background:var(--blue);
+  color:#fff;align-items:center;justify-content:center;font-size:13px;flex:0 0 auto}
+.dt-h .ok{color:var(--good)}
+.dt-sub{font-size:12.5px;color:var(--muted);margin:0 0 11px;line-height:1.6}
+.dt-pick{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.dt-opt{min-height:44px;display:inline-flex;align-items:center;gap:7px;background:#fff;
+  border:1.5px solid var(--line);border-radius:11px;padding:8px 15px;font-size:14px;
+  font-weight:700;color:var(--ink);white-space:nowrap}
+.dt-opt:hover{border-color:var(--blue);background:var(--blue-soft)}
+.dt-opt.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.dt-opt.on .n{color:#dbe8fb}
+.dt-opt .n{font-weight:600;color:var(--muted);font-size:12px}
+.dt-opt.big{font-size:15.5px;padding:11px 18px;min-height:52px}
+.dt-f{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 10px}
+.dt-fld{flex:1 1 180px;min-width:0}
+.dt-fld label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:0 0 5px}
+.dt-fld input,.dt-fld select{width:100%;min-height:44px;padding:9px 12px;border:1.5px solid var(--line);
+  border-radius:10px;font-size:15px;font-weight:600;background:var(--bg)}
+.dt-fld input:focus,.dt-fld select:focus{outline:none;border-color:var(--blue);background:#fff}
+.dt-fld input:not(:placeholder-shown){background:#fff;border-color:#B9D0F3}
+.dt-srch{display:flex;gap:8px;align-items:center;margin:0 0 9px}
+.dt-srch input{flex:1 1 auto;min-height:44px;padding:9px 13px;border:1.5px solid var(--line);
+  border-radius:10px;font-size:15px;background:var(--bg)}
+.dt-srch input:focus{outline:none;border-color:var(--blue);background:#fff}
+.dt-list{max-height:330px;overflow:auto;border:1px solid var(--line);border-radius:11px}
+.dt-row{display:flex;align-items:center;gap:10px;width:100%;background:#fff;border:0;
+  border-bottom:1px solid var(--line);padding:11px 13px;text-align:left;min-height:52px}
+.dt-row:last-child{border-bottom:0}
+.dt-row:hover{background:var(--blue-soft)}
+.dt-row.on{background:#E7F6EE}
+.dt-row .nm{flex:1 1 auto;min-width:0;font-size:13.5px;font-weight:700;line-height:1.4;
+  overflow:hidden;text-overflow:ellipsis}
+.dt-row .nm small{display:block;font-weight:600;color:var(--muted);font-size:11.5px}
+.dt-row .q{flex:0 0 auto;font-size:13px;font-weight:800;text-align:right}
+.dt-row .q small{font-weight:600;color:var(--muted)}
+.dt-row .go{flex:0 0 auto;background:var(--blue);color:#fff;border:0;border-radius:9px;
+  padding:8px 12px;font-size:12.5px;font-weight:800;white-space:nowrap}
+.dt-sel{display:flex;align-items:center;gap:10px;background:#E7F6EE;border:1.5px solid #BEE6CD;
+  border-radius:11px;padding:10px 13px;margin:0 0 10px;min-height:52px}
+.dt-sel .nm{flex:1 1 auto;min-width:0;font-size:13.5px;font-weight:800;line-height:1.4}
+.dt-sel .nm small{display:block;font-weight:600;color:#3d6b51;font-size:11.5px}
+.dt-ladder{border:1px solid var(--line);border-radius:11px;overflow:hidden;margin:0 0 4px}
+.dt-ladder table{font-size:13px}
+.dt-ladder th,.dt-ladder td{padding:7px 10px;text-align:center}
+.dt-ladder th{background:#f7f9fc;font-weight:700}
+.dt-ladder td:first-child,.dt-ladder th:first-child{text-align:left}
+.dt-err,.dt-warn,.dt-good{border-radius:11px;padding:11px 14px;margin:0 0 10px;font-size:13.5px;
+  font-weight:600;line-height:1.65}
+.dt-err{background:#FDECEA;border:1.5px solid #F3C9C4;color:#8d2b2b}
+.dt-warn{background:#FFF8E6;border:1.5px solid #F0DCA0;color:#7a5900}
+.dt-good{background:#E7F6EE;border:1.5px solid #BEE6CD;color:#15663d}
+.dt-err ul,.dt-warn ul{margin:5px 0 0 18px}
+.dt-err li,.dt-warn li{margin:3px 0}
+.dt-dl{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 0}
+.dt-dl button{min-height:50px;font-size:15px}
+.dt-big{background:var(--good);color:#fff;border:0;border-radius:11px;padding:13px 20px;
+  font-size:15.5px;font-weight:800;min-height:50px}
+.dt-big:hover{background:#17804a}
+.dt-big[disabled]{background:#C5CEDB;color:#fff}
+.dt-cnt{display:flex;flex-wrap:wrap;gap:9px;margin:0 0 10px}
+.dt-cnt>div{flex:1 1 130px;background:var(--bg);border:1px solid var(--line);border-radius:11px;
+  padding:10px 13px}
+.dt-cnt .k{font-size:11.5px;font-weight:700;color:var(--muted)}
+.dt-cnt .v{font-size:20px;font-weight:800;margin-top:2px}
+.dt-cnt .s{font-size:11.5px;font-weight:600;color:var(--muted)}
+.dt-saved{display:flex;flex-wrap:wrap;gap:9px}
+.dt-saved>div{flex:1 1 260px;border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;
+  background:#fff}
+.dt-saved b{font-size:13.5px}
+.dt-saved .m{font-size:12px;color:var(--muted);font-weight:600;margin:2px 0 7px;line-height:1.55}
+.dt-saved .a{display:flex;gap:7px;flex-wrap:wrap}
+@media(max-width:720px){
+  .dt-fld{flex:1 1 100%}
+  .dt-opt{font-size:13.5px;padding:8px 13px}
+  .dt-row{flex-wrap:wrap}
+  .dt-row .nm{flex:1 1 100%}
+}
+
 /* modal */
 #modal{position:fixed;inset:0;background:rgba(16,42,93,.45);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
 .modal-card{background:#fff;border-radius:16px;max-width:480px;width:100%;padding:0;display:flex;flex-direction:column;max-height:90vh;overflow:hidden}
@@ -2815,6 +2900,13 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
       <div id="dcInfo"></div>
       <div id="dcBody"></div>
     </div>
+    <!-- 💸 DT Discount — ตั้งโปรโมชั่นของศูนย์เองตอนสิ้นเดือน แล้วสร้างไฟล์ไปอัพ dcode
+         ทุกอย่างอ่านจากข้อมูลที่เว็บมีอยู่แล้ว (สต็อก · Product Master · ร้าน/PJP)
+         ไม่ต้องอัพไฟล์ใหม่เลย — ดู tools/dtdiscount/NOTES.md -->
+    <div id="dtdView" class="hidden">
+      <div class="tabs2" id="dtdTabs"></div>
+      <div id="dtdBody"></div>
+    </div>
   </main>
   <footer>BD Sales Dashboard · v1 · ข้อมูลจาก Unilever (อัพโหลดผ่านเว็บ) · สร้างสำหรับ BD Distribution</footer>
 </div>
@@ -3251,6 +3343,27 @@ let PLAN = __PLANDATA__;
       ห้ามเก็บทุกรหัส — วัดจากไฟล์จริง 8 วันมี 7,810 แถว (วัน|สาย|รหัส|ร้าน) ถ้าเก็บหมด
       ก้อน state จะโตเดือนละหลาย MB แล้วชน request cap ของ Vercel */
 let PROMO = __PROMODATA__;
+/* ============================================================================
+ * 💸 DT Discount — โปรโมชั่นที่ "ศูนย์ตั้งเอง" ใน dcode ทุกสิ้นเดือน
+ *
+ * ธุรกิจ (เจ้าของอธิบายเอง 30 พ.ย. 69): *"ต่อจากนี้เวลาสินค้าหมดโปรโมชั่นเดือนนั้น ๆ แล้ว
+ * สินค้าที่เป็นของแถมอยู่ในคลัง free จะไม่สามารถแถมไปตามระบบได้ จึงเป็นหน้าที่ของศูนย์ทุกสิ้นเดือน
+ * ต้องมานั่งใส่โปรโมชั่น และไฟล์นี้คือ macro และมันใช้ยากมาก sup ค่อนข้างจะงงและ low tech
+ * ผมเลยจะให้ลองทำเป็นระบบในเวปให้กรอกง่าย ๆ แล้วให้คุณคำนวณเป็นไฟล์ไปอัพ"*
+ *
+ * DTD = { items:{id:{...}}, del:{id:ts}, up }
+ *   items  หนึ่งเรคอร์ด = "ชุดโปรหนึ่งชุด" ที่ตั้งไว้ครั้งหนึ่ง (เก็บเพื่อให้เดือนหน้ากดคัดลอกได้)
+ *          {id,nm,m, buy,bt,min,minU, gt,gv,gvU,gc, steps,fe, d1,d2,dc,
+ *           sel:{ty:[],ln:[],man:[],ex:[]}, ver, by,byName,at,up}
+ *   del    tombstone — ลบต้องเป็นค่า ไม่ใช่ลบ key (กฎเดียวกับ PLAN/PROMO)
+ *
+ * ⚠️ หัวหน้าเซลล์ (role "sup") ไม่ใช่ manager จึงส่ง state ทั้งก้อนไม่ได้
+ *    ทุกการเขียนไปที่ **api/dtd.js** ทีละใบเดียว เหมือน api/promo.js
+ * ⚠️ ไฟล์ที่ส่ง dcode "ไม่ได้เก็บ" ที่นี่ — สร้างสด ๆ ตอนกดดาวน์โหลดจาก items + สต็อก + ร้าน
+ *    เพราะหนึ่งใบกาง (ร้าน × ขั้น) ได้เป็นหมื่นแถว ถ้าเก็บลง state จะชน request cap ของ Vercel
+ * ⚠️ รายละเอียดทุกกฎที่วัดจากมาโครและคู่มือจริง อยู่ใน tools/dtdiscount/NOTES.md
+ * ==========================================================================*/
+let DTD = __DTDDATA__;
 /* ============================================================================
  * PJP — แผนการเข้าเยี่ยมร้านของเซลล์ (อัพเดือนละครั้ง 2 ไฟล์)
  *
@@ -4123,6 +4236,12 @@ const TAB_GROUPS=[
     {t:"otrk",nm:"สถานะออเดอร์ (ขาย)",role:["manager","sales","sup","wh","ds"]}]},
   {k:"spord",nm:"📦 ออเดอร์พิเศษ",tabs:[
     {t:"spord",nm:"ออเดอร์พิเศษ",role:["manager","sales","sup","wh","ds"]}]},
+  /* 💸 DT Discount (30 พ.ย. 69) — เจ้าของสั่งให้อยู่ในปุ่มใหญ่ 🚚 ขายออก (2nd Sale)
+     *"อยู่ในส่วน 2nd sale ขึ้นว่า DT Discount สร้างเวปเทสเลย"*
+     งานของ "หัวหน้าเซลล์ + แอดมิน/ผู้จัดการ" ทุกสิ้นเดือน — role ต้องเขียนเป็นอาเรย์
+     เพราะ sup เป็น team role และ tabOk ปิดทุกแท็บที่ไม่เอ่ยชื่อ role นั้นไว้ตรง ๆ */
+  {k:"dtd",nm:"💸 DT Discount",tabs:[
+    {t:"dtd",nm:"DT Discount",role:["manager","sup"]}]},
   {k:"plan",nm:"🗓 ปฏิทินงาน",badge:true,tabs:[{t:"plan",nm:"ปฏิทินงาน"}]},
   {k:"shop",nm:"🏪 สมัครร้านค้าใหม่",nmSales:"🏪 ร้านใหม่ของฉัน",tabs:[
     {t:"lead",nm:"ใบสมัครร้านค้า",role:"manager"},
@@ -4190,7 +4309,7 @@ function bumSiteOk(){return BD_SITE==="admin";}
    สต็อค ปฏิทิน แค่ 4 ตัวนี้ก็พอ เอาให้ข้อมูลเหมือนเดิมให้หมดนะ และเพิ่มหัวข้อนึงเข้าไปหน่อย
    นั่นคือ DCODE"*) — แท็บย่อยในกลุ่มยังอยู่ครบเหมือนเว็บเดิม ไม่ได้ตัดอะไรออก
    เว็บเดิม = ทุกกลุ่มเหมือนเดิมทุกอย่าง ยกเว้นกลุ่มที่ติด site:"admin" (DCODE) */
-const ADMIN_SITE_GROUPS=["sales","order","otrk","spord","stock","price","plan","dcode"];
+const ADMIN_SITE_GROUPS=["sales","order","otrk","spord","dtd","stock","price","plan","dcode"];
 function tabGrpOnSite(g){
   if(BD_SITE==="admin")return ADMIN_SITE_GROUPS.indexOf(g.k)>=0;
   return g.site!=="admin";
@@ -4252,7 +4371,7 @@ function tabVisible(){
  * ==========================================================================*/
 const TAB_SUPERS=[
   {k:"buy", nm:"🛒 ซื้อเข้า",  sub:"1st Sale", g:["order","psib","stock"]},
-  {k:"sell",nm:"🚚 ขายออก",   sub:"2nd Sale", g:["sales","otrk","spord"]},
+  {k:"sell",nm:"🚚 ขายออก",   sub:"2nd Sale", g:["sales","otrk","spord","dtd"]},
   {k:"field",nm:"🎯 งานเซลล์", sub:"หน้างาน",  g:["pjp","kpi","promo","shop","eb"]},
   {k:"etc", nm:"📎 อื่น ๆ",    sub:"",         g:["price","plan","dcode"]}];
 function tabSupOf(gk){
@@ -4367,6 +4486,7 @@ function _switchTab(t){
   document.getElementById("priceView").classList.toggle("hidden",t!=="price");
   document.getElementById("costView").classList.toggle("hidden",t!=="cost");
   document.getElementById("dcodeView").classList.toggle("hidden",t!=="dcode");
+  document.getElementById("dtdView").classList.toggle("hidden",t!=="dtd");
   /* ตารางกรอกออเดอร์ DCODE มี 10 คอลัมน์ — ขยายหน้าจอเฉพาะแท็บนี้ ไม่แตะหน้าอื่น */
   {const mn=document.querySelector("main");if(mn)mn.classList.toggle("wide",t==="dcode");}
   if(t==="kpi")renderKPI();
@@ -4392,6 +4512,7 @@ function _switchTab(t){
   if(t==="price")renderPrice();
   if(t==="cost")renderCost();
   if(t==="dcode")renderDcode();
+  if(t==="dtd")renderDtd();
 }
 /* เพดาน Ghost order ของ Unilever — ไฟล์ Incentive เขียนไว้เองสองที่:
    หัวคอลัมน์ Q "%Ghost order (Target < =10%)" และชีต "condition details" ("Ghost order <=10%")
@@ -24635,7 +24756,8 @@ function parsePjpDcode(name,rows,H){
   const cCode=need("Outlet Code"),cName=need("Outlet Name"),cSec=need("Section Code"),
     cSecN=need("Section Name"),cPjp=need("PJP"),
     cLa=col("Coordinate latitude"),cLo=col("Coordinate longitude"),cSal=col("Salesman Name"),
-    cSub=col("Outlet Subtype Name"),cSt=col("Outlet Status"),cE=col("eRTM Flag/B2B Flag"),
+    cSub=col("Outlet Subtype Name"),cTy=col("Outlet Type Name"),
+    cSt=col("Outlet Status"),cE=col("eRTM Flag/B2B Flag"),
     cPh=col("Business Phone Number"),cAd=col("Address"),cRd=col("Street/Road"),
     cPs=col("Perfect Store"),cPsd=col("Perfect Store Description"),cCity=col("City");
   const S=(r,i)=>i<0?"":String(r[i]==null?"":r[i]).trim();
@@ -24668,6 +24790,11 @@ function parsePjpDcode(name,rows,H){
     if(g){o.la=Math.round(g.la*1e6)/1e6;o.lo=Math.round(g.lo*1e6)/1e6;geo++;}
     const put=(k,ix)=>{const v=S(r,ix);if(v)o[k]=v;};
     put("a",cAd);put("ph",cPh);put("t",cSub);put("ps",cPs);put("psd",cPsd);
+    /* 💸 DT Discount (30 พ.ย. 69): ประเภทร้าน "ใหญ่" (คอลัมน์ Outlet Type Name, 9 ค่า)
+       — มาโคร DT Discount ให้เลือกร้านด้วยช่องนี้ ส่วน t คือประเภทย่อย (16 ค่า)
+       วัดจากไฟล์จริง 2,891 ร้าน: ประเภทย่อยทุกค่าโยงไปประเภทใหญ่ได้ค่าเดียว ไม่กำกวม
+       เป็นการ "เติมฟิลด์" บนเรคอร์ดเดิม ไม่ใช่ section ใหม่ (merge แบบเดิมคุ้มครองอยู่แล้ว) */
+    put("ty",cTy);
     put("e",cE);put("st",cSt);put("d",cCity);put("sd",cRd);
     if(cSal>=0){const v=S(r,cSal);if(v){o.sal=v.replace(/^\d+-/,"").trim();o.emp=(v.split("-")[0]||"").trim();}}
     if(pjpRaw)o.pj=pjpRaw;
@@ -24675,7 +24802,7 @@ function parsePjpDcode(name,rows,H){
     const old=P.out[code];
     if(old&&old.up!==now){                            /* ของที่ไฟล์นี้ไม่มี แต่ไฟล์อื่นเคยเติมไว้ ห้ามหาย */
       if(o.la==null&&old.la!=null){o.la=old.la;o.lo=old.lo;}
-      ["a","ph","t","ps","psd","e","st","d","sd","sal","emp","pj","rt2"].forEach(k=>{
+      ["a","ph","t","ty","ps","psd","e","st","d","sd","sal","emp","pj","rt2"].forEach(k=>{
         if(!o[k]&&old[k])o[k]=old[k];});
       if(old.sal&&o.sal&&old.sal!==o.sal)nameDiff[line]=o.sal+" (ระบบเก็บ "+old.sal+")";
     }
@@ -24759,6 +24886,7 @@ function parseOutlet(name,buf){
   const c={code:pjCol(H,["ลูกค้า","outlet code","customer"]),n:pjCol(H,["ชื่อ","outlet name"]),
     a:pjCol(H,["ถนน","ที่อยู่","street"]),lo:pjCol(H,["longitude"]),la:pjCol(H,["latitude"]),
     ph:pjCol(H,["โทรศั","มือถือ","phone"]),t:pjCol(H,["ชื่อประเภทย่อยของลูกค้า"]),
+    ty:pjColEq(H,["outlet type name","ชื่อประเภทของลูกค้า"]),
     ps:pjCol(H,["perfect store"]),psd:pjCol(H,["perfect store description"]),
     e:pjCol(H,["ertm"]),st:pjCol(H,["สถานะ"]),dis:pjCol(H,["อำเภอทางภูมิศ","อำเภอ"]),
     sub:pjCol(H,["geo district name"]),sal:pjCol(H,["ชื่อพนักงานขาย"]),
@@ -24778,7 +24906,7 @@ function parseOutlet(name,buf){
     const o={n:String(r[c.n]||"").trim(),up:now};
     if(g){o.la=Math.round(g.la*1e6)/1e6;o.lo=Math.round(g.lo*1e6)/1e6;geo++;}
     const put=(k,i2)=>{if(i2>=0){const v=String(r[i2]||"").trim();if(v)o[k]=v;}};
-    put("a",c.a);put("ph",c.ph);put("t",c.t);put("ps",c.ps);put("psd",c.psd);
+    put("a",c.a);put("ph",c.ph);put("t",c.t);put("ty",c.ty);put("ps",c.ps);put("psd",c.psd);
     put("e",c.e);put("st",c.st);put("d",c.dis);put("sd",c.sub);
     if(c.sal>=0){const v=String(r[c.sal]||"").replace(/\//g," ").trim();if(v)o.sal=v;}
     {const v=pjCode1(c.pj>=0?r[c.pj]:"");if(v)o.pj=v;}
@@ -24797,6 +24925,7 @@ function parseOutlet(name,buf){
       if(fresh&&!o.pj&&old.pj){o.pj=old.pj;if(old.emp&&!o.emp)o.emp=old.emp;}
       /* ของที่ไฟล์นี้ไม่มีแต่ไฟล์อื่นเคยเติมไว้ (สายจากไฟล์ PJP · พิกัดที่ไฟล์ PJP เติมให้) ห้ามหาย */
       if(old&&!fresh){if(old.rt&&!o.rt)o.rt=old.rt;
+        if(!o.ty&&old.ty)o.ty=old.ty;      /* ประเภทใหญ่ที่ไฟล์อื่นเคยให้มา ห้ามหาย */
         if(o.la==null&&old.la!=null){o.la=old.la;o.lo=old.lo;}}
       P.out[code]=o;if(!fresh)n++;}
     else{dup++;if(!old.pj&&o.pj){old.pj=o.pj;if(o.emp&&!old.emp)old.emp=o.emp;}}
@@ -28861,6 +28990,806 @@ function parseAnalytics(name,buf){
   initAnalytics();if(!document.getElementById("anaView").classList.contains("hidden"))renderAnalytics();
   render();
   syncToServer();
+}
+
+/* ============================================================================
+ * 💸 DT Discount — ตั้งโปรโมชั่นของศูนย์เอง แล้วสร้างไฟล์ไปอัพ dcode
+ *
+ * เจ้าของสั่ง 30 พ.ย. 69: *"อยู่ในส่วน 2nd sale ขึ้นว่า DT Discount สร้างเวปเทสเลย
+ * ทำปุ่มให้กดง่ายขึ้นตัวเลือกให้จับ จับตัดอักษรละเอียด ศึกษาปุ่มเสิจในเวปดูแล้ว
+ * ดันขึ้นเวปจริงได้เลย"* และก่อนนั้น *"sup ค่อนข้างจะงงและ low tech … ให้คุณคำนวณ
+ * เป็นไฟล์ไปอัพ โดยไฟล์นี้จะใช้ควบคู่กันกับ stock และ product master data
+ * และออกแบบให้ template ใช้ง่ายที่สุด"*
+ *
+ * ทำไมต้องมีหน้านี้: ทุกสิ้นเดือนโปรของ Unilever หมดรอบ **ของแถมที่ค้างในคลัง Free
+ * แถมออกตามระบบไม่ได้อีก** ศูนย์ต้องตั้งโปรของตัวเองใน dcode ("Customer Discount")
+ * เพื่อเคลียร์ของนั้นออก — และ **บริษัทไม่ชดเชยให้** เพราะศูนย์ได้ทุนถูกไปแล้วตั้งแต่ขาซื้อ
+ * ⇒ ทุกชิ้นที่แถมออกไปคือเงินของศูนย์เอง ตัวเลข "อาจแถมสูงสุดกี่ชิ้น" จึงสำคัญที่สุด
+ *    และเป็นตัวเลขที่ **มาโครไม่ได้คำนวณให้** (โชว์สต็อกไว้ข้าง ๆ แต่ไม่คูณจำนวนร้าน)
+ *
+ * ไม่ต้องอัพไฟล์ใหม่เลย — อ่านจากของที่เว็บมีอยู่แล้วทั้งหมด:
+ *   สต็อก Sound/Free → STOCKD.rows (wh:"sale"/"gift")
+ *   ขนาดลัง         → spPsOf (MASTER.det → ไฟล์ราคา → ไฟล์ใบจัดของ)
+ *   ร้าน + ประเภท + สาย → PJP.out
+ * (มาโครต้องวาง Outlet & PJP Master กับ Stock Inquiry II เองทุกครั้ง และ **ไม่มีขนาดลัง**
+ *  ซึ่งเป็นปัญหาจริง เพราะไฟล์ที่ dcode รับกรอกเป็น "ชิ้น" ล้วน แต่ซุปคิดเป็นลัง)
+ *
+ * กฎทุกข้อวัดจากมาโคร V2.3.1 + คู่มือ 29 หน้า → tools/dtdiscount/NOTES.md
+ * ⚠️ 1 บรรทัดในไฟล์ = 1 รหัสร้าน · จำนวนแถว = ร้าน × ขั้น · เพดาน 50,000 แถว/ไฟล์
+ * ⚠️ dcode **ไม่รองรับ** "ครบ xx ชิ้น + รวมยอดทั้งบิล" — ต้องกันไว้ ไม่ใช่ปล่อยให้ไปเด้งทีหลัง
+ * ⚠️ โปรมีผล "วันรุ่งขึ้น" จึงตั้งวันเริ่มย้อนหลังไม่ได้
+ * ==========================================================================*/
+const DT_LVL="P";               /* Product Hierarchy level — มีค่าเดียวในไฟล์ Lists ของมาโคร */
+const DT_UOM="PCS";             /* UOM — มีค่าเดียว ⇒ ทุกจำนวนในไฟล์เป็น "ชิ้น" */
+const DT_ROWMAX=50000;          /* คู่มือ V2.3 (ของเดิม 2,500) */
+const DT_STEPMAX=30;
+const DT_H1=["Discount Code","Outlet Code*","Product Hierarchy level","Product Hierarchy value",
+  "Min Buy*","Get Type*","Get Value*","Product Code","UOM","Start Date*","End Date*"];
+const DT_H2=["Discount Code","Outlet Code*","Product Hierarchy level","Product Hierarchy value",
+  "Min Buy*","Buy Type*","Get Type*","Get Value*","Product Code","UOM","For Every",
+  "Start Date*","End Date*"];
+/* สถานะหน้าจอ — ไม่ sync ขึ้นเซิร์ฟเวอร์ (กฎเดียวกับ ORD/SP/PE/PSIV) */
+let DT={sec:"new",pick:"",pq:"",fq:"",id:"",
+  f:{nm:"",m:"",buy:"",bn:"",bt:"A",min:0,minU:"pc",gt:"F",gv:0,gvU:"pc",gc:"",gn:"",
+     steps:1,fe:"N",d1:"",d2:"",dc:""},
+  ty:{},ln:{},man:"",ex:"",ver:"V2"};
+function dtOk(){
+  if(typeof DTD!=="object"||!DTD)DTD={items:{},del:{},up:0};
+  if(!DTD.items)DTD.items={};
+  if(!DTD.del)DTD.del={};
+  return DTD;
+}
+/* ใครแก้ได้ — หัวหน้าเซลล์ (งานประจำของเขา) + ผู้จัดการ/แอดมิน
+   ⚠️ ตรวจ "ในฟังก์ชัน" ไม่ใช่แค่ซ่อนปุ่ม และสิทธิ์จริงอยู่ที่ api/dtd.js ฝั่งเซิร์ฟเวอร์ */
+function dtCanEdit(){const r=(S.user&&S.user.role)||"";return r==="manager"||r==="sup";}
+/* ----------------------------------------------------------------------------
+ * 🔎 ค้นหา — "จับตัดอักษรละเอียด" ตามที่เจ้าของสั่ง
+ * ฐานเดิมคือ psiHit (จับทั้งรหัสและชื่อ แบบมีตัวอักษรนี้อยู่ในนั้น) แต่เพิ่มสองอย่าง:
+ *   ① **ยุบช่องว่างออกทั้งสองฝั่ง** เพราะชื่อสินค้าของ dcode เขียนติดกันหมด
+ *      (ซิตร้าเพิร์ลสปอตเลสเซรั่ม12X6X10ML) ถ้าไม่ยุบ พิมพ์ "ซิตร้า เพิร์ล" จะหาไม่เจอ
+ *   ② **ทุกคำที่พิมพ์ต้องเจอครบ (AND)** พิมพ์ "โอโม 1300" จึงเจอเฉพาะโอโมขนาด 1300
+ * ⚠️ ใช้ \u0001 คั่นรหัสกับชื่อ เพื่อให้คำหนึ่งคำคาบสองช่องไม่ได้ (คำที่พิมพ์ไม่มีอักขระนี้)
+ * -------------------------------------------------------------------------- */
+function dtNorm(s){return String(s==null?"":s).replace(/[\s ]+/g,"").toLowerCase();}
+function dtHit(code,name,q){
+  const t=String(q==null?"":q).trim();
+  if(!t)return true;
+  const hay=dtNorm(code)+"\u0001"+dtNorm(name);
+  const w=t.split(/[\s,]+/).filter(Boolean);
+  for(let i=0;i<w.length;i++)if(hay.indexOf(dtNorm(w[i]))<0)return false;
+  return true;
+}
+/* รหัสร้าน/รหัสสินค้า ที่พิมพ์หรือวางมาเป็นก้อน — คั่นด้วยอะไรก็ได้ */
+function dtIds(s){
+  const seen={},out=[];
+  String(s||"").split(/[^A-Za-z0-9]+/).forEach(v=>{
+    const c=String(v||"").trim();
+    if(c&&!seen[c]){seen[c]=1;out.push(c);}});
+  return out;
+}
+/* ----------------------------------------------------------------------------
+ * 📦 สต็อก — อ่านจากไฟล์ที่อัพไว้แล้ว ห้ามคำนวณใหม่ (กฎเดิมของหน้าสต็อก)
+ *   wh "sale" = คลังขาย Sound · "gift" = คลังแถม Free
+ * -------------------------------------------------------------------------- */
+function dtHasStk(){return !!(((STOCKD&&STOCKD.rows)||[]).length);}
+function dtStkRows(wh){
+  const rows=(STOCKD&&STOCKD.rows)||[];
+  return (Array.isArray(rows)?rows:[]).filter(r=>r&&r.wh===wh);
+}
+function dtStk(code,wh){
+  const c=String(code||"").trim();if(!c)return null;
+  const rows=dtStkRows(wh);
+  let hit=null;
+  for(let i=0;i<rows.length&&!hit;i++)if(rows[i].c===c)hit=rows[i];
+  if(!hit)return null;
+  const n=stkParse(hit.i),ps=spPsOf(c);
+  return {c:c,n:hit.n||"",cs:n.cs,pc:n.pc,ps:ps,
+    pcs:(ps>0)?(n.cs*ps+n.pc):null,raw:String(hit.i==null?"":hit.i).trim()||"-"};
+}
+/* ชื่อสินค้าจากที่ไหนก็ได้ที่เว็บรู้ — สต็อก → master → ชื่อที่เคยเก็บไว้ */
+function dtNameOf(code){
+  const c=String(code||"").trim();if(!c)return "";
+  const a=dtStk(c,"sale")||dtStk(c,"gift");
+  if(a&&a.n)return a.n;
+  const m=((MASTER&&MASTER.items)||{})[c];
+  if(m)return String(m);
+  return String(((ORDERS&&ORDERS.names)||{})[c]||"");
+}
+/* 🎁 ของที่ค้างอยู่ในคลังแถม (Free) — "รายการที่ต้องเคลียร์ทุกสิ้นเดือน" คือหัวใจของหน้านี้
+   ของที่เหลือ 0 ไม่ต้องขึ้น · เรียงของมากไปน้อย เพราะก้อนใหญ่คือสิ่งที่ต้องรีบระบาย */
+function dtFree(){
+  const out=[];
+  dtStkRows("gift").forEach(r=>{
+    const n=stkParse(r.i);
+    if(!n.cs&&!n.pc)return;
+    const ps=spPsOf(r.c);
+    out.push({c:r.c,n:r.n||"",cs:n.cs,pc:n.pc,ps:ps,
+      pcs:(ps>0)?(n.cs*ps+n.pc):null,cat:r.cat||"",br:r.br||""});
+  });
+  out.sort((a,b)=>(b.cs-a.cs)||(b.pc-a.pc)||String(a.c).localeCompare(String(b.c)));
+  return out;
+}
+/* ----------------------------------------------------------------------------
+ * 🏪 ร้านค้า — จาก PJP.out (ไฟล์ Master ร้าน/PJP ที่อัพเดือนละครั้งอยู่แล้ว)
+ *
+ * ⚠️ มาโครให้เลือกด้วย **Outlet Type Name** (9 ค่า) · เว็บเก็บ **Outlet Subtype Name**
+ *    (o.t, 16 ค่า) มานาน · วัดจากไฟล์จริง 2,891 ร้าน: ประเภทย่อยทุกค่าโยงไปประเภทใหญ่ได้
+ *    ค่าเดียว ไม่มีค่ากำกวมเลย ⇒ เลือกด้วยประเภทย่อยให้ผลลัพธ์เดียวกัน (และละเอียดกว่า)
+ *    เพราะสิ่งที่ dcode รับคือ "รหัสร้าน" อยู่แล้ว ไม่ใช่ชื่อประเภท
+ *    ตั้งแต่ 30 พ.ย. 69 ตัวอ่าน Master เก็บ **ty** (ประเภทใหญ่) ไว้ด้วย พออัพไฟล์รอบหน้า
+ *    ชิปจะกลายเป็น 9 ประเภทเหมือนมาโครเอง โดยไม่ต้องแก้โค้ดอีก
+ * ⚠️ นับแต่ร้าน Active (เกณฑ์เดียวกับ pmActive — /^active$/ ห้ามใช้ /active/i เพราะจับ
+ *    "Inactive" ด้วย ซึ่งเคยทำให้เป้าทุกสายเพี้ยน)
+ * ⚠️ ไม่ memoise — วนแค่ ~2,900 ร้าน (วัดแล้วไม่ถึงมิลลิวินาที) และ PJP.out ถูกแก้ในที่เดิม
+ *    การ cache ด้วย identity จึงเชื่อไม่ได้ (บทเรียน psiOrdDates)
+ * -------------------------------------------------------------------------- */
+function dtTyOf(o){return String((o&&(o.ty||o.t))||"").trim();}
+function dtShopIdx(){
+  const out=((typeof PJP!=="undefined"&&PJP&&PJP.out)||{});
+  const ty={},ln={},list=[];let big=false,off=0;
+  Object.keys(out).forEach(c=>{
+    const o=out[c];if(!o)return;
+    if(o.ty)big=true;
+    if(!pmActive(o.st)){off++;return;}
+    const t=dtTyOf(o)||"(ไม่ระบุประเภท)",L=String(o.rt||"");
+    ty[t]=(ty[t]||0)+1;
+    if(L)ln[L]=(ln[L]||0)+1;
+    list.push({c:c,n:o.n||"",t:t,rt:L});
+  });
+  return {ty:ty,ln:ln,list:list,big:big,off:off};
+}
+/* รหัสร้านที่จะลงไฟล์ — วิธีที่ 1 ติ๊กประเภท/สาย · วิธีที่ 2 วางรหัสร้านเอง (ชนะวิธีที่ 1)
+   แล้วหัก "ยกเว้นร้าน" ออกท้ายสุด · รหัสที่ไม่อยู่ใน Master = **นับและบอก** ห้ามตัดเงียบ */
+function dtCodes(){
+  const X=dtShopIdx(),ty=DT.ty||{},ln=DT.ln||{};
+  const anyTy=Object.keys(ty).some(k=>ty[k]),anyLn=Object.keys(ln).some(k=>ln[k]);
+  const man=dtIds(DT.man),exL=dtIds(DT.ex),ex={};
+  exL.forEach(c=>{ex[c]=1;});
+  let codes=[];const unk=[];
+  if(man.length){
+    const have={};X.list.forEach(x=>{have[x.c]=1;});
+    man.forEach(c=>{if(have[c])codes.push(c);else unk.push(c);});
+  }else if(anyTy||anyLn){
+    X.list.forEach(x=>{
+      if(anyTy&&!ty[x.t])return;
+      if(anyLn&&!ln[x.rt])return;
+      codes.push(x.c);
+    });
+  }
+  const seen={},keep=[];let cut=0;
+  codes.forEach(c=>{
+    if(ex[c]){cut++;return;}
+    if(seen[c])return;
+    seen[c]=1;keep.push(c);
+  });
+  keep.sort();
+  return {codes:keep,unk:unk,cut:cut,man:man.length,byMan:!!man.length,idx:X,
+    anyTy:anyTy,anyLn:anyLn};
+}
+/* ----------------------------------------------------------------------------
+ * 🧮 ตัวเลขของโปร
+ *
+ * ขั้นบันได (SLAB): มาโครเขียนกฎไว้เองว่า *"ใส่ 12 = แตก 12 ขั้น (Min Buy และ Get Value
+ * × 1…12) · **ใช้กับของแถมเท่านั้น**"* ⇒ ส่วนลด % ไม่กางขั้น เพราะเปอร์เซ็นต์คูณกันไม่ได้
+ *
+ * หน่วย: ไฟล์กรอกเป็น "ชิ้น" ล้วน (UOM=PCS) แต่ซุปคิดเป็นลัง จึงมีปุ่มเลือกหน่วย
+ * ⚠️ รหัสที่ไม่รู้ขนาดลัง **คืน null** และหน้าจอต้องบอกว่าทำไม — ห้ามเดาเป็น 1
+ * -------------------------------------------------------------------------- */
+function dtSteps(){
+  const f=DT.f;
+  if(f.gt!=="F")return 1;
+  return Math.max(1,Math.min(DT_STEPMAX,Math.round(+f.steps||1)));
+}
+function dtMinVal(){
+  const f=DT.f,v=+f.min||0;
+  if(!(v>0))return null;
+  if(f.bt==="A")return Math.round(v*100)/100;
+  if(f.minU==="cs"){const ps=spPsOf(f.buy);return (ps>0)?Math.round(v*ps):null;}
+  return Math.round(v);
+}
+function dtGvVal(){
+  const f=DT.f,v=+f.gv||0;
+  if(!(v>0))return null;
+  if(f.gt==="P")return Math.round(v*100)/100;
+  if(f.gvU==="cs"){const ps=spPsOf(f.gc);return (ps>0)?Math.round(v*ps):null;}
+  return Math.round(v);
+}
+function dtLadder(){
+  const f=DT.f,min=dtMinVal(),gv=dtGvVal(),n=dtSteps(),out=[];
+  if(min==null||gv==null)return out;
+  for(let i=1;i<=n;i++)out.push({i:i,min:Math.round(min*i*100)/100,
+    gv:(f.gt==="F")?Math.round(gv*i):gv});
+  return out;
+}
+/* 💰 ของแถมพอไหม — ตัวเลขที่มาโครไม่คำนวณให้ และเป็นเงินของศูนย์เอง
+   เพดานต่อร้าน = ขั้นสูงสุด (slab ไม่ใช่สะสม: ร้านได้ขั้นที่ไปถึงขั้นเดียว)
+   For Every = Y (ไม่จำกัดโควต้า) ⇒ คิดเพดานไม่ได้เลย ต้องบอกว่า "ไม่รู้" ไม่ใช่ตอบ 0 */
+function dtFreeNeed(){
+  const f=DT.f;
+  if(f.gt!=="F")return null;
+  const gv=dtGvVal();if(gv==null)return null;
+  const C=dtCodes(),st=dtSteps(),per=gv*st;
+  const g=dtStk(f.gc,"gift"),s=dtStk(f.gc,"sale");
+  return {per:per,shops:C.codes.length,
+    max:(f.fe==="Y")?null:per*C.codes.length,
+    free:g,sound:s,
+    have:(g&&g.pcs!=null)?g.pcs:((s&&s.pcs!=null)?s.pcs:null),
+    where:g?"gift":(s?"sale":null)};
+}
+/* ----------------------------------------------------------------------------
+ * ✅ ตรวจก่อนออกไฟล์ — ทุกข้อเป็นกฎที่วัดมาจากคู่มือ/มาโครจริง
+ *   err  = ออกไฟล์ไม่ได้   ·   warn = ออกได้แต่ต้องรู้ไว้
+ * -------------------------------------------------------------------------- */
+function dtCheck(){
+  const f=DT.f,E=[],W=[],C=dtCodes();
+  const st=dtSteps(),min=dtMinVal(),gv=dtGvVal();
+  /* ① เงื่อนไขที่ dcode ไม่รองรับ — กันไว้ตรงนี้ ไม่ใช่ปล่อยไปเด้งที่ dcode */
+  if(f.bt==="Q"&&!f.buy)
+    E.push("dcode <b>ไม่รองรับ</b> เงื่อนไข “ครบ xx ชิ้น + รวมยอดทั้งบิล” — ต้องเลือกสินค้าที่ต้องซื้อ หรือเปลี่ยนไปนับเป็น <b>ยอดเงิน (บาท)</b>");
+  if(f.bt==="Q"&&f.minU==="cs"&&!(spPsOf(f.buy)>0))
+    E.push("ยังไม่รู้ขนาดลังของรหัส <b>"+anaEsc(f.buy||"-")+"</b> จึงแปลงลังเป็นชิ้นไม่ได้ — เลือกหน่วยเป็น <b>ชิ้น</b> หรืออัพไฟล์ Product Master สักครั้ง");
+  else if(min==null)
+    E.push(((+f.min||0)>0)?"จำนวนที่ต้องซื้อ อ่านไม่ออก":"ยังไม่ได้ใส่ว่า <b>ต้องซื้อครบเท่าไหร่</b>");
+  /* ② ได้อะไร */
+  if(f.gt==="F"){
+    if(!f.gc)E.push("ยังไม่ได้เลือก <b>รหัสของแถม</b>");
+    if(f.gvU==="cs"&&!(spPsOf(f.gc)>0))
+      E.push("ยังไม่รู้ขนาดลังของของแถม <b>"+anaEsc(f.gc||"-")+"</b> จึงแปลงลังเป็นชิ้นไม่ได้ — เลือกหน่วยเป็น <b>ชิ้น</b>");
+    else if(gv==null)E.push("ยังไม่ได้ใส่ว่า <b>แถมกี่ชิ้น</b>");
+  }else{
+    if(gv==null)E.push("ยังไม่ได้ใส่ <b>เปอร์เซ็นต์ส่วนลด</b>");
+    else if(gv>100)E.push("ส่วนลด "+gv+"% เกิน 100%");
+  }
+  /* ③ กฎคลัง — ผิดบ่อยที่สุดในมาโคร (คู่มือเขียนไว้เป็นตารางเลย)
+     สินค้าที่ต้องซื้อ → Sound · ของแถมที่เป็นสินค้า Unilever (UTT) → Free
+     ของแถมที่ไม่ใช่ Unilever (พรีเมียม/GCODE/POSM) → Sound */
+  if(f.buy){
+    const bs=dtStk(f.buy,"sale"),bg=dtStk(f.buy,"gift");
+    if(!bs&&!bg)W.push("ไม่พบรหัส <b>"+anaEsc(f.buy)+"</b> ในไฟล์สต็อกล่าสุด — ตรวจรหัสอีกครั้ง หรืออัพไฟล์สต็อกของวันนี้");
+    else if(!bs)W.push("รหัส <b>"+anaEsc(f.buy)+"</b> เจอแต่ในคลังแถม (Free) — <b>สินค้าที่ลูกค้าต้องซื้อต้องอยู่คลังขาย (Sound)</b>");
+    else if(!bs.cs&&!bs.pc)W.push("รหัส <b>"+anaEsc(f.buy)+"</b> ในคลังขายเหลือ 0 — ลูกค้าจะซื้อครบเงื่อนไขไม่ได้");
+  }
+  if(f.gt==="F"&&f.gc){
+    const utt=/^\d+$/.test(f.gc);              /* รหัสตัวเลขล้วน = สินค้า Unilever · G… = ของพรีเมียม */
+    const gg=dtStk(f.gc,"gift"),gs=dtStk(f.gc,"sale");
+    if(!gg&&!gs)W.push("ไม่พบรหัสของแถม <b>"+anaEsc(f.gc)+"</b> ในไฟล์สต็อกล่าสุด");
+    else if(utt&&!gg)W.push("ของแถม <b>"+anaEsc(f.gc)+"</b> เป็นสินค้า Unilever แต่ไม่อยู่ในคลังแถม (Free) — กฎของ dcode คือ <b>ของแถม UTT ต้องอยู่คลัง Free</b>");
+    else if(!utt&&!gs)W.push("ของแถม <b>"+anaEsc(f.gc)+"</b> ไม่ใช่สินค้า Unilever (รหัสขึ้นต้นด้วยตัวอักษร) — กฎของ dcode คือของแถมแบบนี้ <b>ต้องอยู่คลังขาย (Sound)</b>");
+  }
+  /* ④ ร้าน */
+  if(!dtShopIdx().list.length)
+    E.push("ยังไม่มีรายชื่อร้านในระบบ — อัพไฟล์ <b>ร้านค้า + แผน PJP</b> สักครั้งก่อน");
+  else if(!C.codes.length)
+    E.push(C.byMan?"รหัสร้านที่วางมา ไม่มีร้านไหนอยู่ในระบบเลย":"ยังไม่ได้เลือกร้าน — ติ๊ก <b>ประเภทร้าน</b> หรือ <b>สายวิ่ง</b> หรือวางรหัสร้านเอง");
+  if(C.unk.length)
+    W.push("รหัสร้าน "+C.unk.length+" รหัสที่วางมา ไม่อยู่ในระบบ จึงไม่ได้ลงไฟล์: "+
+      C.unk.slice(0,8).map(anaEsc).join(", ")+(C.unk.length>8?" …":""));
+  /* ⑤ จำนวนแถว */
+  const rows=C.codes.length*st;
+  if(rows>DT_ROWMAX)
+    E.push("ไฟล์นี้จะมี <b>"+rows.toLocaleString()+" แถว</b> เกินเพดาน "+DT_ROWMAX.toLocaleString()+
+      " แถว/ไฟล์ — ลดจำนวนขั้น หรือแบ่งร้านออกเป็นหลายไฟล์");
+  /* ⑥ วันที่ — โปรมีผลวันรุ่งขึ้น จึงตั้งย้อนหลังไม่ได้ */
+  const tm=dtTomorrow();
+  if(!f.d1||!f.d2)E.push("ยังไม่ได้ใส่ <b>ช่วงวันที่</b>");
+  else{
+    if(f.d1>f.d2)E.push("วันเริ่มอยู่หลังวันสิ้นสุด");
+    if(f.d1<tm)W.push("โปรใน dcode <b>มีผลวันรุ่งขึ้น</b> — วันเริ่ม "+fmtDate(f.d1)+" เป็นวันที่ผ่านมาแล้วหรือวันนี้ ปกติต้องเริ่ม "+fmtDate(tm)+" เป็นต้นไป");
+  }
+  /* ⑦ V1 ไม่มีคอลัมน์ Buy Type ⇒ บอกเป็น "ชิ้น" ไม่ได้ */
+  if(DT.ver==="V1"&&f.bt==="Q")
+    E.push("ไฟล์แบบ <b>V1</b> ไม่มีคอลัมน์ Buy Type จึงบอกว่านับเป็นชิ้นไม่ได้ — ใช้ <b>V2</b> หรือเปลี่ยนเงื่อนไขเป็นยอดเงิน");
+  /* ⑧ ของแถมพอไหม — ตัวเลขที่สำคัญที่สุดของหน้านี้ */
+  const N=dtFreeNeed();
+  if(N){
+    if(N.max==null)
+      W.push("ตั้ง <b>ไม่จำกัดโควต้า</b> ไว้ — ระบบคิดเพดานของแถมให้ไม่ได้ (ร้านหนึ่งซื้อมากเท่าไหร่ก็แถมไปเรื่อย ๆ) ของในคลังอาจไม่พอโดยไม่รู้ตัว");
+    else if(N.have==null)
+      W.push("ยังไม่รู้ขนาดลังของของแถม จึงเทียบกับของในคลังเป็นชิ้นไม่ได้ — ระบบไม่เดาให้");
+    else if(N.max>N.have)
+      W.push("⚠️ <b>ของแถมอาจไม่พอ</b> — ถ้าทุกร้านซื้อถึงขั้นสูงสุด จะต้องแถม "+
+        N.max.toLocaleString()+" ชิ้น แต่ในคลังมี "+N.have.toLocaleString()+" ชิ้น (ขาด "+
+        (N.max-N.have).toLocaleString()+" ชิ้น) — ลดจำนวนขั้น ลดจำนวนร้าน หรือเพิ่มเงื่อนไขการซื้อ");
+  }
+  return {err:E,warn:W,rows:rows,steps:st,min:min,gv:gv,codes:C,need:N};
+}
+/* ----------------------------------------------------------------------------
+ * 📄 แถวในไฟล์ที่ dcode รับ — หัวตารางคัดมาจากชีท V1/V2 ของมาโครเป๊ะตัวอักษร
+ *   1 แถว = 1 รหัสร้าน × 1 ขั้น
+ *   รหัสทุกช่องเขียนเป็น "ข้อความ" ไม่ใช่ตัวเลข (บทเรียนเดียวกับไฟล์ DCODE คอลัมน์ A–D)
+ *   ช่อง Product Hierarchy level/value ปล่อยว่างเมื่อเป็น "รวมยอดทั้งบิล" (ไม่มีสินค้า)
+ *   UOM ใส่เฉพาะกรณีของแถม — แถวส่วนลดในไฟล์ของมาโครส่วนใหญ่ปล่อยว่าง
+ * -------------------------------------------------------------------------- */
+function dtRows(ver){
+  const f=DT.f,C=dtCodes(),L=dtLadder();
+  const v2=(ver||DT.ver)!=="V1";
+  const head=v2?DT_H2.slice():DT_H1.slice();
+  const body=[];
+  const lvl=f.buy?DT_LVL:"",val=f.buy?String(f.buy):"";
+  const pc=(f.gt==="F")?String(f.gc||""):"";
+  const uom=(f.gt==="F")?DT_UOM:"";
+  const dc=String(f.dc||"");
+  C.codes.forEach(out=>{
+    L.forEach(s=>{
+      body.push(v2
+        ?[dc,String(out),lvl,val,s.min,f.bt,f.gt,s.gv,pc,uom,f.fe,f.d1,f.d2]
+        :[dc,String(out),lvl,val,s.min,f.gt,s.gv,pc,uom,f.d1,f.d2]);
+    });
+  });
+  return {head:head,body:body,ver:v2?"V2":"V1"};
+}
+function dtXlsx(ver){
+  if(!dtCanEdit()){alert("บัญชีนี้แก้ส่วนนี้ไม่ได้");return;}
+  const K=dtCheck();
+  if(K.err.length){alert("ยังออกไฟล์ไม่ได้ — มี "+K.err.length+" เรื่องที่ต้องแก้ก่อน (ดูกล่องแดงในหน้า)");return;}
+  const R=dtRows(ver);
+  if(!R.body.length){alert("ไม่มีแถวที่จะออกไฟล์");return;}
+  const wb=XLSX.utils.book_new();
+  const ws=XLSX.utils.aoa_to_sheet([R.head].concat(R.body));
+  ws["!cols"]=R.head.map(h=>({wch:Math.max(11,Math.min(26,String(h).length+3))}));
+  XLSX.utils.book_append_sheet(wb,ws,R.ver);
+  const d=new Date(),p=n=>String(n).padStart(2,"0");
+  const stamp=d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"_"+p(d.getHours())+p(d.getMinutes());
+  XLSX.writeFile(wb,fnAscii("DT_Discount_"+R.ver+"_"+stamp,"DT_Discount")+".xlsx");
+  toast("สร้างไฟล์ "+R.ver+" แล้ว "+R.body.length.toLocaleString()+" แถว");
+}
+/* ----------------------------------------------------------------------------
+ * 💾 บันทึก / คัดลอก — เก็บไว้เพื่อให้เดือนหน้าไม่ต้องกรอกใหม่ทั้งหมด
+ * ⚠️ เขียนผ่าน api/dtd.js ทีละใบเดียว (หัวหน้าเซลล์ส่ง state ทั้งก้อนไม่ได้)
+ * ⚠️ ลบ = tombstone ที่เซิร์ฟเวอร์ ไม่ใช่ลบ key (แท็บเก่าจะปลุกกลับมาได้)
+ * -------------------------------------------------------------------------- */
+function dtNewId(){
+  return "D"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+}
+function dtItemOf(){
+  const f=DT.f;
+  return {nm:String(f.nm||"").trim(),m:f.m||todayISO().slice(0,7),
+    buy:f.buy,bt:f.bt,min:+f.min||0,minU:f.minU,
+    gt:f.gt,gv:+f.gv||0,gvU:f.gvU,gc:f.gc,
+    steps:dtSteps(),fe:f.fe,d1:f.d1,d2:f.d2,dc:String(f.dc||"").trim(),ver:DT.ver,
+    sel:{ty:Object.keys(DT.ty||{}).filter(k=>DT.ty[k]),
+         ln:Object.keys(DT.ln||{}).filter(k=>DT.ln[k]),
+         man:dtIds(DT.man),ex:dtIds(DT.ex)}};
+}
+async function dtSave(){
+  if(!dtCanEdit()){alert("บัญชีนี้แก้ส่วนนี้ไม่ได้");return;}
+  const it=dtItemOf();
+  if(!it.nm){alert("ใส่ชื่อโปรไว้สักหน่อย เพื่อให้เดือนหน้าหาเจอ เช่น “โอโมน้ำ 1300 ซื้อ 8 แถม 1”");return;}
+  const id=DT.id||dtNewId();
+  const b=document.getElementById("dtSaveBtn");
+  if(b){b.disabled=true;b.textContent="กำลังบันทึก…";}
+  try{
+    const r=await bdPost("/api/dtd",{act:"save",id:id,item:it});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.error||("HTTP "+r.status));
+    const D=dtOk();
+    D.items[id]=Object.assign({},it,{id:id,at:(D.items[id]&&D.items[id].at)||Date.now(),
+      up:Date.now(),by:(S.user&&S.user.id)||"",byName:(S.user&&S.user.name)||""});
+    delete D.del[id];
+    DT.id=id;
+    toast("บันทึกโปรแล้ว");
+  }catch(e){
+    alert("บันทึกไม่สำเร็จ: "+((e&&e.message)||e)+"\nลองกดบันทึกอีกครั้ง — ที่กรอกไว้ยังอยู่ครบ");
+  }
+  renderDtd();
+}
+async function dtDel(id){
+  if(!dtCanEdit()){alert("บัญชีนี้แก้ส่วนนี้ไม่ได้");return;}
+  const D=dtOk(),it=D.items[id];
+  if(!it)return;
+  if(!confirm("ลบโปร “"+(it.nm||id)+"” ออกจากรายการที่บันทึกไว้?"))return;
+  try{
+    const r=await bdPost("/api/dtd",{act:"del",id:id});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.error||("HTTP "+r.status));
+    delete D.items[id];D.del[id]=Date.now();
+    if(DT.id===id)DT.id="";
+    toast("ลบแล้ว");
+  }catch(e){alert("ลบไม่สำเร็จ: "+((e&&e.message)||e));}
+  renderDtd();
+}
+/* คัดลอกของเดือนก่อนมาแก้ — ได้ id ใหม่และเดือนนี้ ไม่ทับใบเดิม */
+function dtLoad(id,copy){
+  const it=(dtOk().items||{})[id];
+  if(!it)return;
+  const f=DT.f;
+  f.nm=copy?((it.nm||"")+" (คัดลอก)"):(it.nm||"");
+  f.m=copy?"":(it.m||"");          /* เดือนของใบที่คัดลอก = เดือนที่วันเริ่มตกอยู่ (ตั้งด้านล่าง) */
+  f.buy=it.buy||"";f.bn=dtNameOf(it.buy);
+  f.bt=(it.bt==="Q")?"Q":"A";f.min=+it.min||0;f.minU=(it.minU==="cs")?"cs":"pc";
+  f.gt=(it.gt==="P")?"P":"F";f.gv=+it.gv||0;f.gvU=(it.gvU==="cs")?"cs":"pc";
+  f.gc=it.gc||"";f.gn=dtNameOf(it.gc);
+  f.steps=+it.steps||1;f.fe=(it.fe==="Y")?"Y":"N";f.dc=it.dc||"";
+  if(copy){f.d1=dtTomorrow();f.m=f.d1.slice(0,7);f.d2=dtMonthEnd(f.m);}
+  else{f.d1=it.d1||dtTomorrow();f.d2=it.d2||dtMonthEnd(f.d1.slice(0,7));}
+  DT.ver=(it.ver==="V1")?"V1":"V2";
+  DT.ty={};((it.sel&&it.sel.ty)||[]).forEach(k=>{DT.ty[k]=1;});
+  DT.ln={};((it.sel&&it.sel.ln)||[]).forEach(k=>{DT.ln[k]=1;});
+  DT.man=((it.sel&&it.sel.man)||[]).join(" ");
+  DT.ex=((it.sel&&it.sel.ex)||[]).join(" ");
+  DT.id=copy?"":id;
+  DT.sec="new";DT.pick="";
+  renderDtd();
+  toast(copy?"คัดลอกมาแล้ว — แก้ตัวเลขแล้วกดออกไฟล์":"เปิดโปรนี้มาแก้แล้ว");
+}
+/* ----------------------------------------------------------------------------
+ * 📅 วันที่ — ใช้ ymdOf เสมอ ห้าม toISOString() (ศูนย์อยู่ UTC+7 จะคลาดไปหนึ่งวัน)
+ * -------------------------------------------------------------------------- */
+function dtTomorrow(){const d=new Date();d.setDate(d.getDate()+1);return ymdOf(d);}
+function dtMonthEnd(ym){
+  const s=String(ym||todayISO().slice(0,7)).split("-");
+  const y=+s[0]||(new Date()).getFullYear(),m=+s[1]||((new Date()).getMonth()+1);
+  return ymdOf(new Date(y,m,0));
+}
+function dtMonths(){
+  const now=todayISO().slice(0,7),seen={},out=[];
+  const add=m=>{if(/^\d{4}-\d{2}$/.test(m)&&!seen[m]){seen[m]=1;out.push(m);}};
+  const d=new Date();
+  for(let i=-1;i<=2;i++){const x=new Date(d.getFullYear(),d.getMonth()+i,1);
+    add(x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0"));}
+  Object.keys(dtOk().items||{}).forEach(id=>add((dtOk().items[id]||{}).m));
+  out.sort();
+  if(out.indexOf(now)<0)add(now);
+  return out;
+}
+/* ----------------------------------------------------------------------------
+ * 🖥 หน้าจอ
+ * ⚠️ พิมพ์แล้วห้าม re-render ทั้งหน้า (caret จะเด้ง) — ช่องพิมพ์เรียก dtIn()
+ *    ซึ่งเขียนค่าแล้วอัพเดตเฉพาะกล่องสรุป/กล่องตรวจ · ปุ่มกับชิปเรียก dtSet() แล้ววาดใหม่
+ * -------------------------------------------------------------------------- */
+function dtSec(s){DT.sec=s;DT.pick="";renderDtd();}
+function dtSet(k,v){
+  const f=DT.f;
+  if(k==="gt"){f.gt=(v==="P")?"P":"F";if(f.gt==="P")f.steps=1;}
+  else if(k==="bt"){f.bt=(v==="Q")?"Q":"A";}
+  else if(k==="minU"){f.minU=(v==="cs")?"cs":"pc";}
+  else if(k==="gvU"){f.gvU=(v==="cs")?"cs":"pc";}
+  else if(k==="fe"){f.fe=(v==="Y")?"Y":"N";}
+  else if(k==="ver"){DT.ver=(v==="V1")?"V1":"V2";}
+  else if(k==="m"){
+    /* เลือกเดือนแล้ว วันเริ่ม/สิ้นสุดต้องอยู่ในเดือนนั้น และไม่ย้อนก่อนพรุ่งนี้ถ้าเลี่ยงได้
+       เดือนที่ผ่านไปแล้วยังเลือกได้ (ไว้ดูของเก่า) แต่จะติดคำเตือน "โปรมีผลวันรุ่งขึ้น" เอง */
+    f.m=v;
+    const first=v+"-01",end=dtMonthEnd(v),tm=dtTomorrow();
+    f.d1=(tm>first&&tm<=end)?tm:first;
+    f.d2=end;
+  }
+  else if(k==="wholebill"){f.buy="";f.bn="";f.bt="A";f.minU="pc";}
+  DT.pick="";
+  renderDtd();
+}
+function dtIn(k,v){
+  const f=DT.f;
+  if(k==="min"||k==="gv"||k==="steps")f[k]=String(v).replace(/[^\d.]/g,"");
+  else f[k]=v;
+  dtLive();
+}
+function dtTog(kind,key){
+  const m=(kind==="ty")?(DT.ty=DT.ty||{}):(DT.ln=DT.ln||{});
+  if(m[key])delete m[key];else m[key]=1;
+  renderDtd();
+}
+function dtTogAll(kind,on){
+  const X=dtShopIdx();
+  const keys=(kind==="ty")?Object.keys(X.ty):Object.keys(X.ln);
+  const m={};
+  if(on)keys.forEach(k=>{m[k]=1;});
+  if(kind==="ty")DT.ty=m;else DT.ln=m;
+  renderDtd();
+}
+function dtPickOpen(which){DT.pick=(DT.pick===which)?"":which;DT.pq="";renderDtd();}
+function dtPickGo(which,code,name){
+  const f=DT.f;
+  if(which==="buy"){f.buy=code;f.bn=name||dtNameOf(code);}
+  else{f.gc=code;f.gn=name||dtNameOf(code);}
+  DT.pick="";
+  renderDtd();
+}
+function dtPickLive(){
+  const el=document.getElementById("dtPickList");
+  if(!el)return;
+  el.innerHTML=dtPickRows(DT.pick);
+}
+function dtFreeLive(){
+  const el=document.getElementById("dtFreeList");
+  if(!el)return;
+  el.innerHTML=dtFreeRows();
+}
+/* กล่องสรุป + กล่องตรวจ อัพเดตเองตอนพิมพ์ โดยไม่แตะโครงหน้า */
+function dtLive(){
+  const a=document.getElementById("dtLive");
+  if(a)a.innerHTML=dtLiveHtml();
+  const b=document.getElementById("dtChk");
+  if(b)b.innerHTML=dtChkHtml();
+}
+function dtQty(cs,pc,ps){
+  const t=spCsTxt(cs,pc);
+  return (ps>0)?(t+' <small class="psub">· ลังละ '+ps+' ชิ้น</small>'):
+    (t+' <small class="psub" title="ยังไม่รู้ขนาดลังของรหัสนี้">· ไม่รู้ขนาดลัง</small>');
+}
+/* ① รายการของค้างคลังแถม — ปุ่มเดียวกดแล้วเติมรหัสของแถมเข้าฟอร์มให้ */
+function dtFreeRows(){
+  const L=dtFree(),q=DT.fq||"";
+  const hit=L.filter(x=>dtHit(x.c,x.n,q));
+  if(!L.length)return '<div class="dt-row"><div class="nm">ไม่มีของค้างในคลังแถมเลย — ไม่ต้องตั้งโปรเคลียร์ของ<small>ถ้าคิดว่าควรมี ให้อัพไฟล์สต็อกของวันนี้อีกครั้ง</small></div></div>';
+  if(!hit.length)return '<div class="dt-row"><div class="nm">ไม่เจอ “'+anaEsc(q)+'” ในของค้างคลังแถม<small>พิมพ์ได้ทั้งรหัสและชื่อสินค้า เว้นวรรคได้ เช่น “โอโม 1300”</small></div></div>';
+  return hit.slice(0,400).map(x=>`<button type="button" class="dt-row${DT.f.gc===x.c?" on":""}"
+    onclick="dtPickGo('gc','${anaEsc(x.c)}','${anaEsc(x.n).replace(/'/g,"&#39;")}')">
+    <div class="nm">${anaEsc(x.n||x.c)}<small>รหัส ${anaEsc(x.c)}${x.br?" · "+anaEsc(x.br):""}</small></div>
+    <div class="q">${dtQty(x.cs,x.pc,x.ps)}</div>
+    <div class="go">${DT.f.gc===x.c?"✓ เลือกแล้ว":"เลือกตัวนี้"}</div></button>`).join("");
+}
+/* ตัวเลือกสินค้า (คลังขาย Sound) — ใช้กับช่อง "ต้องซื้ออะไร" และช่องของแถมแบบพิมพ์เอง */
+function dtPickRows(which){
+  const q=DT.pq||"";
+  const wh=(which==="buy")?"sale":"gift";
+  const rows=dtStkRows(wh);
+  const seen={},L=[];
+  rows.forEach(r=>{
+    if(seen[r.c])return;seen[r.c]=1;
+    const n=stkParse(r.i),ps=spPsOf(r.c);
+    L.push({c:r.c,n:r.n||"",cs:n.cs,pc:n.pc,ps:ps});
+  });
+  const hit=L.filter(x=>dtHit(x.c,x.n,q));
+  if(!L.length)return '<div class="dt-row"><div class="nm">ยังไม่มีไฟล์สต็อกในระบบ<small>อัพไฟล์สต็อกของ dcode สักครั้งก่อน</small></div></div>';
+  if(!hit.length)return '<div class="dt-row"><div class="nm">ไม่เจอ “'+anaEsc(q)+'”<small>พิมพ์ได้ทั้งรหัสและชื่อ เว้นวรรคได้ · ทุกคำที่พิมพ์ต้องอยู่ในชื่อนั้น</small></div></div>';
+  const cur=(which==="buy")?DT.f.buy:DT.f.gc;
+  return hit.slice(0,400).map(x=>`<button type="button" class="dt-row${cur===x.c?" on":""}"
+    onclick="dtPickGo('${which}','${anaEsc(x.c)}','${anaEsc(x.n).replace(/'/g,"&#39;")}')">
+    <div class="nm">${anaEsc(x.n||x.c)}<small>รหัส ${anaEsc(x.c)}</small></div>
+    <div class="q">${dtQty(x.cs,x.pc,x.ps)}</div>
+    <div class="go">${cur===x.c?"✓ เลือกแล้ว":"เลือกตัวนี้"}</div></button>`).join("");
+}
+function dtPickBox(which,title){
+  if(DT.pick!==which)return "";
+  return `<div class="dt-srch">
+      <input id="dtPickQ" type="search" placeholder="${title}" value="${anaEsc(DT.pq||"")}"
+        oninput="DT.pq=this.value;dtPickLive()" autocomplete="off">
+      <button type="button" class="btn-ghost" onclick="dtPickOpen('')">ปิด</button>
+    </div>
+    <div class="dt-list" id="dtPickList">${dtPickRows(which)}</div>`;
+}
+/* กล่องสรุป "โปรนี้คืออะไร" + ขั้นบันได */
+function dtLiveHtml(){
+  const f=DT.f,L=dtLadder(),min=dtMinVal(),gv=dtGvVal();
+  const what=f.buy?("สินค้า "+anaEsc(f.bn||f.buy)):"<b>รวมยอดทั้งบิล</b>";
+  const unit=(f.bt==="A")?"บาท":"ชิ้น";
+  const get=(f.gt==="F")
+    ?("แถม <b>"+(gv==null?"?":gv.toLocaleString())+" ชิ้น</b> ("+anaEsc(f.gn||f.gc||"ยังไม่เลือกของแถม")+")")
+    :("ลด <b>"+(gv==null?"?":gv)+"%</b>");
+  let h=`<div class="dt-good">📝 ซื้อ ${what} ครบ <b>${min==null?"?":min.toLocaleString()} ${unit}</b> → ${get}`;
+  if(f.gt==="F"&&dtSteps()>1)h+=` · ขั้นบันได <b>${dtSteps()} ขั้น</b>`;
+  if(f.gt==="F")h+=` · ${f.fe==="Y"?"<b>ไม่จำกัดโควต้า</b>":"จำกัดโควต้า"}`;
+  h+="</div>";
+  if(L.length){
+    const show=L.slice(0,12);
+    h+=`<div class="dt-ladder"><table><thead><tr><th>ขั้น</th><th>ซื้อครบ (${unit})</th>
+      <th>${f.gt==="F"?"แถม (ชิ้น)":"ส่วนลด (%)"}</th></tr></thead><tbody>`+
+      show.map(s=>`<tr><td>${s.i}</td><td>${s.min.toLocaleString()}</td>
+        <td>${s.gv.toLocaleString()}</td></tr>`).join("")+
+      (L.length>show.length?`<tr><td colspan="3">… อีก ${L.length-show.length} ขั้น</td></tr>`:"")+
+      `</tbody></table></div>`;
+  }
+  return h;
+}
+/* กล่องตรวจ + ตัวเลขที่ต้องเห็นก่อนกดออกไฟล์ */
+function dtChkHtml(){
+  const K=dtCheck(),C=K.codes,N=K.need;
+  let h=`<div class="dt-cnt">
+    <div><div class="k">🏪 ร้านที่เลือก</div><div class="v">${C.codes.length.toLocaleString()}</div>
+      <div class="s">ร้าน${C.cut?" · ยกเว้น "+C.cut:""}</div></div>
+    <div><div class="k">🪜 ขั้นบันได</div><div class="v">${K.steps}</div><div class="s">ขั้น</div></div>
+    <div><div class="k">📄 แถวในไฟล์</div><div class="v${K.rows>DT_ROWMAX?" down":""}">${K.rows.toLocaleString()}</div>
+      <div class="s">เพดาน ${DT_ROWMAX.toLocaleString()}</div></div>`;
+  if(N){
+    const bad=(N.max!=null&&N.have!=null&&N.max>N.have);
+    h+=`<div><div class="k">🎁 อาจแถมสูงสุด</div>
+      <div class="v${bad?" down":""}">${N.max==null?"ไม่จำกัด":N.max.toLocaleString()}</div>
+      <div class="s">ชิ้น · ในคลัง ${N.have==null?"?":N.have.toLocaleString()}</div></div>`;
+  }
+  h+=`</div>`;
+  if(K.err.length)h+=`<div class="dt-err"><b>❌ ยังออกไฟล์ไม่ได้</b><ul>`+
+    K.err.map(x=>"<li>"+x+"</li>").join("")+`</ul></div>`;
+  if(K.warn.length)h+=`<div class="dt-warn"><b>⚠️ ต้องรู้ไว้ก่อนอัพ</b><ul>`+
+    K.warn.map(x=>"<li>"+x+"</li>").join("")+`</ul></div>`;
+  if(!K.err.length&&!K.warn.length)h+=`<div class="dt-good">✅ ตรวจแล้วเรียบร้อย กดออกไฟล์ได้เลย</div>`;
+  return h;
+}
+/* ③ เลือกร้าน */
+function dtShopHtml(){
+  const X=dtShopIdx(),C=dtCodes();
+  const tys=Object.keys(X.ty).sort((a,b)=>X.ty[b]-X.ty[a]);
+  const lns=FOCUS_ORDER.filter(k=>X.ln[k]).concat(Object.keys(X.ln).filter(k=>FOCUS_ORDER.indexOf(k)<0));
+  const chip=(kind,k,lab,n)=>`<button type="button" class="dt-opt${((kind==="ty")?DT.ty:DT.ln)[k]?" on":""}"
+    onclick="dtTog('${kind}','${String(k).replace(/'/g,"&#39;")}')">${anaEsc(lab)}
+    <span class="n">${n.toLocaleString()}</span></button>`;
+  let h=`<div class="dt-step"><div class="dt-h"><span class="no">3</span>🏪 โปรนี้ให้ร้านไหน</div>
+    <div class="dt-sub">ติ๊ก <b>${X.big?"ประเภทร้าน":"ประเภทร้าน (ประเภทย่อย)"}</b> หรือ <b>สายวิ่ง</b>
+      ก็ได้ · ติ๊กทั้งสองอย่าง = เอาร้านที่ตรงทั้งคู่ · ตัวเลขในชิปคือจำนวนร้าน Active</div>`;
+  if(!X.list.length)h+=`<div class="dt-err">ยังไม่มีรายชื่อร้านในระบบ — อัพไฟล์ <b>ร้านค้า + แผน PJP</b> สักครั้งก่อน</div>`;
+  else{
+    h+=`<div class="dt-pick">${tys.map(k=>chip("ty",k,k,X.ty[k])).join("")}</div>
+      <div class="dt-pick" style="margin-bottom:14px">
+        <button type="button" class="btn-mini" onclick="dtTogAll('ty',1)">เลือกทุกประเภท</button>
+        <button type="button" class="btn-mini" onclick="dtTogAll('ty',0)">ล้างประเภท</button></div>
+      <div class="dt-pick">${lns.map(k=>chip("ln",k,(FOCUS_MAP[k]||k),X.ln[k])).join("")}</div>
+      <div class="dt-pick" style="margin-bottom:14px">
+        <button type="button" class="btn-mini" onclick="dtTogAll('ln',1)">เลือกทุกสาย</button>
+        <button type="button" class="btn-mini" onclick="dtTogAll('ln',0)">ล้างสาย</button></div>
+      <div class="dt-f">
+        <div class="dt-fld"><label>หรือวางรหัสร้านเอง (ชนะการติ๊กด้านบน)</label>
+          <input id="dtMan" type="text" placeholder="2488705 2490866 …" value="${anaEsc(DT.man||"")}"
+            oninput="DT.man=this.value;dtLive()" autocomplete="off"></div>
+        <div class="dt-fld"><label>ยกเว้นร้าน (ไม่ต้องให้โปรนี้)</label>
+          <input id="dtEx" type="text" placeholder="วางรหัสร้านที่จะยกเว้น" value="${anaEsc(DT.ex||"")}"
+            oninput="DT.ex=this.value;dtLive()" autocomplete="off"></div>
+      </div>`;
+    if(X.off)h+=`<div class="dt-sub">ข้ามร้านที่ไม่ Active ไป ${X.off.toLocaleString()} ร้าน</div>`;
+    if(!X.big)h+=`<div class="dt-sub">ตอนนี้เลือกด้วย <b>ประเภทย่อย</b> เพราะไฟล์ร้านที่อัพไว้ยังไม่มีช่องประเภทใหญ่ — อัพไฟล์ร้านค้ารอบหน้าแล้วจะขึ้นเป็นประเภทใหญ่เอง (ผลลัพธ์เหมือนกัน เพราะสิ่งที่ dcode รับคือรหัสร้าน)</div>`;
+  }
+  return h+`</div>`;
+}
+/* ② ตั้งโปร */
+function dtFormHtml(){
+  const f=DT.f;
+  const seg=(k,v,lab)=>`<button type="button" class="dt-opt${f[k]===v?" on":""}" onclick="dtSet('${k}','${v}')">${lab}</button>`;
+  let h="";
+  /* ---- ① ของแถม / ส่วนลด ---- */
+  h+=`<div class="dt-step"><div class="dt-h"><span class="no">1</span>🎁 ลูกค้าจะได้อะไร</div>
+    <div class="dt-pick">${seg("gt","F","🎁 ของแถม")}${seg("gt","P","💯 ส่วนลด %")}</div>`;
+  if(f.gt==="F"){
+    h+=`<div class="dt-sub">เลือกของที่ค้างอยู่ในคลังแถม (Free) — เรียงของมากไปน้อย
+      นี่คือรายการที่ต้องเคลียร์ทุกสิ้นเดือน</div>`;
+    if(!dtHasStk())h+=`<div class="dt-warn">ยังไม่มีไฟล์สต็อกในระบบ — อัพไฟล์สต็อกของ dcode สักครั้ง แล้วรายการของค้างจะขึ้นเอง (<b>รอไฟล์</b> ไม่ใช่ว่าของหมด)</div>`;
+    else{
+      if(f.gc)h+=`<div class="dt-sel"><div class="nm">${anaEsc(f.gn||f.gc)}
+        <small>รหัสของแถม ${anaEsc(f.gc)}${(()=>{const g=dtStk(f.gc,"gift");
+          return g?(" · ในคลังแถม "+g.raw+" (ลัง/ชิ้น)"):" · ไม่พบในคลังแถม";})()}</small></div>
+        <button type="button" class="btn-mini" onclick="DT.f.gc='';DT.f.gn='';renderDtd()">เปลี่ยน</button></div>`;
+      h+=`<div class="dt-srch">
+          <input id="dtFreeQ" type="search" placeholder="🔎 ค้นของแถม — พิมพ์รหัสหรือชื่อ เช่น โอโม 1300"
+            value="${anaEsc(DT.fq||"")}" oninput="DT.fq=this.value;dtFreeLive()" autocomplete="off">
+        </div><div class="dt-list" id="dtFreeList">${dtFreeRows()}</div>`;
+    }
+    h+=`<div class="dt-f" style="margin-top:12px">
+      <div class="dt-fld"><label>แถมเท่าไหร่ (ขั้นที่ 1)</label>
+        <input id="dtGv" type="text" inputmode="decimal" placeholder="1" value="${anaEsc(f.gv||"")}"
+          oninput="dtIn('gv',this.value)" autocomplete="off"></div>
+      <div class="dt-fld"><label>หน่วยของแถม</label>
+        <div class="dt-pick">${seg("gvU","pc","ชิ้น")}${seg("gvU","cs","ลัง")}</div></div>
+      <div class="dt-fld"><label>กี่ขั้น (ซื้อมากก็แถมมากขึ้นตามสัดส่วน)</label>
+        <input id="dtSteps" type="text" inputmode="numeric" placeholder="1" value="${anaEsc(f.steps||"")}"
+          oninput="dtIn('steps',this.value)" autocomplete="off"></div>
+      <div class="dt-fld"><label>โควต้าต่อบิล</label>
+        <div class="dt-pick">${seg("fe","N","จำกัดตามขั้น")}${seg("fe","Y","ไม่จำกัด")}</div></div>
+    </div>`;
+  }else{
+    h+=`<div class="dt-f">
+      <div class="dt-fld"><label>ลดกี่เปอร์เซ็นต์</label>
+        <input id="dtGv" type="text" inputmode="decimal" placeholder="2.21" value="${anaEsc(f.gv||"")}"
+          oninput="dtIn('gv',this.value)" autocomplete="off"></div></div>
+      <div class="dt-sub">ส่วนลด % <b>ไม่กางขั้นบันได</b> เพราะเปอร์เซ็นต์คูณกันไม่ได้ —
+        ถ้าต้องการหลายขั้น (ครบ 5,000 ลด 2.21% · ครบ 10,000 ลด 3%) ให้ตั้งเป็นโปรแยกใบ แล้วออกไฟล์รวมกัน</div>`;
+  }
+  h+=`</div>`;
+  /* ---- ② ต้องซื้ออะไร ---- */
+  h+=`<div class="dt-step"><div class="dt-h"><span class="no">2</span>🛒 ลูกค้าต้องซื้ออะไร ครบเท่าไหร่</div>
+    <div class="dt-pick">${seg("bt","A","💰 ครบเป็นยอดเงิน (บาท)")}${seg("bt","Q","🔢 ครบเป็นจำนวน (ชิ้น/ลัง)")}</div>`;
+  if(f.buy)h+=`<div class="dt-sel"><div class="nm">${anaEsc(f.bn||f.buy)}
+      <small>รหัสที่ต้องซื้อ ${anaEsc(f.buy)}${(()=>{const s=dtStk(f.buy,"sale");
+        return s?(" · คลังขาย "+s.raw+" (ลัง/ชิ้น)"):" · ไม่พบในคลังขาย";})()}</small></div>
+      <button type="button" class="btn-mini" onclick="dtPickOpen('buy')">เปลี่ยน</button></div>`;
+  else h+=`<div class="dt-pick">
+      <button type="button" class="dt-opt big" onclick="dtPickOpen('buy')">🔎 เลือกสินค้าที่ต้องซื้อ</button>
+      <button type="button" class="dt-opt big" onclick="dtSet('wholebill','1')">🧾 รวมยอดทั้งบิล</button>
+    </div>`;
+  h+=dtPickBox("buy","🔎 ค้นสินค้าคลังขาย — พิมพ์รหัสหรือชื่อ");
+  if(!f.buy)h+=`<div class="dt-sub">“รวมยอดทั้งบิล” ใช้ได้เฉพาะเงื่อนไข <b>เป็นยอดเงิน</b> —
+    dcode ไม่รองรับ “ครบ xx ชิ้น รวมยอดทั้งบิล”</div>`;
+  h+=`<div class="dt-f">
+      <div class="dt-fld"><label>ต้องซื้อครบ (ขั้นที่ 1)</label>
+        <input id="dtMin" type="text" inputmode="decimal" placeholder="${f.bt==="A"?"200":"8"}"
+          value="${anaEsc(f.min||"")}" oninput="dtIn('min',this.value)" autocomplete="off"></div>`;
+  if(f.bt==="Q")h+=`<div class="dt-fld"><label>หน่วย</label>
+      <div class="dt-pick">${seg("minU","pc","ชิ้น")}${seg("minU","cs","ลัง")}</div></div>`;
+  else h+=`<div class="dt-fld"><label>หน่วย</label>
+      <div class="dt-pick"><button type="button" class="dt-opt on" disabled>บาท</button></div></div>`;
+  h+=`</div></div>`;
+  return h;
+}
+/* ④ ช่วงวันที่ + ตรวจ + ออกไฟล์ */
+function dtOutHtml(){
+  const f=DT.f;
+  const ms=dtMonths();
+  let h=`<div class="dt-step"><div class="dt-h"><span class="no">4</span>📅 ช่วงวันที่ แล้วออกไฟล์</div>
+    <div class="dt-f">
+      <div class="dt-fld"><label>เดือนของโปร</label>
+        <select onchange="dtSet('m',this.value)">${ms.map(m=>`<option value="${m}"${
+          f.m===m?" selected":""}>${fmtMonth(m)}</option>`).join("")}</select></div>
+      <div class="dt-fld"><label>วันเริ่ม</label>
+        <input type="date" value="${anaEsc(f.d1||"")}" onchange="DT.f.d1=this.value;renderDtd()"></div>
+      <div class="dt-fld"><label>วันสิ้นสุด</label>
+        <input type="date" value="${anaEsc(f.d2||"")}" onchange="DT.f.d2=this.value;renderDtd()"></div>
+      <div class="dt-fld"><label>ชื่อโปร (เก็บไว้ให้เดือนหน้าคัดลอก)</label>
+        <input id="dtNm" type="text" placeholder="โอโมน้ำ 1300 ซื้อ 8 แถม 1" value="${anaEsc(f.nm||"")}"
+          oninput="dtIn('nm',this.value)" autocomplete="off"></div>
+      <div class="dt-fld"><label>Discount Code (ไม่บังคับ)</label>
+        <input id="dtDc" type="text" placeholder="ปล่อยว่างได้" value="${anaEsc(f.dc||"")}"
+          oninput="dtIn('dc',this.value)" autocomplete="off"></div>
+    </div>
+    <div class="dt-f"><div class="dt-fld"><label>รูปแบบไฟล์ที่ dcode รับ</label>
+      <div class="dt-pick">
+        <button type="button" class="dt-opt${DT.ver==="V2"?" on":""}" onclick="dtSet('ver','V2')">V2 · 13 คอลัมน์</button>
+        <button type="button" class="dt-opt${DT.ver==="V1"?" on":""}" onclick="dtSet('ver','V1')">V1 · 11 คอลัมน์</button>
+      </div></div></div>
+    <div id="dtChk">${dtChkHtml()}</div>
+    <div class="dt-dl">
+      <button type="button" class="dt-big" onclick="dtXlsx()">📥 ดาวน์โหลดไฟล์ ${DT.ver}</button>
+      <button type="button" class="btn-ghost" id="dtSaveBtn" onclick="dtSave()">💾 บันทึกโปรนี้ไว้</button>
+    </div></div>`;
+  return h;
+}
+/* 📒 โปรที่บันทึกไว้ */
+function dtSavedHtml(){
+  const D=dtOk(),ids=Object.keys(D.items||{}).filter(id=>!(D.del||{})[id]);
+  ids.sort((a,b)=>((D.items[b].up||0)-(D.items[a].up||0)));
+  if(!ids.length)return `<div class="panel"><h3>📒 โปรที่บันทึกไว้</h3>
+    <div class="psub">ยังไม่มีโปรที่บันทึกไว้ — ตั้งโปรที่หน้า 🎁 ตั้งโปร แล้วกด <b>💾 บันทึกโปรนี้ไว้</b>
+    เดือนหน้าจะกดคัดลอกมาแก้ตัวเลขได้ ไม่ต้องกรอกใหม่หมด</div></div>`;
+  return `<div class="panel"><h3>📒 โปรที่บันทึกไว้ (${ids.length})</h3>
+    <div class="psub">กด <b>คัดลอก</b> เพื่อเอาโปรเดิมมาตั้งใหม่ในเดือนนี้ · ไฟล์ไม่ได้เก็บไว้ ระบบสร้างใหม่ทุกครั้งจากสต็อกและรายชื่อร้านล่าสุด</div>
+    <div class="dt-saved">${ids.map(id=>{
+      const it=D.items[id];
+      const what=it.buy?("ซื้อ "+anaEsc(dtNameOf(it.buy)||it.buy)):"รวมยอดทั้งบิล";
+      const unit=(it.bt==="A")?"บาท":((it.minU==="cs")?"ลัง":"ชิ้น");
+      const get=(it.gt==="F")
+        ?("แถม "+(+it.gv||0)+" "+((it.gvU==="cs")?"ลัง":"ชิ้น")+" ("+anaEsc(dtNameOf(it.gc)||it.gc||"-")+")")
+        :("ลด "+(+it.gv||0)+"%");
+      return `<div><b>${anaEsc(it.nm||id)}</b>
+        <div class="m">${anaEsc(fmtMonth(it.m))} · ${what} ครบ ${(+it.min||0).toLocaleString()} ${unit} → ${get}${
+          (it.steps>1)?(" · "+it.steps+" ขั้น"):""}<br>
+          ร้าน: ${((it.sel&&it.sel.man)||[]).length?(((it.sel.man)||[]).length+" รหัสที่ระบุเอง"):
+            ((((it.sel&&it.sel.ty)||[]).length?(((it.sel.ty)||[]).length+" ประเภท"):"")+
+             (((it.sel&&it.sel.ln)||[]).length?((((it.sel&&it.sel.ty)||[]).length?" · ":"")+((it.sel.ln)||[]).length+" สาย"):"")||"ยังไม่ได้เลือก")}
+          ${it.byName?("<br>บันทึกโดย "+anaEsc(it.byName)):""}</div>
+        <div class="a">
+          <button type="button" class="btn-go btn-mini" onclick="dtLoad('${id}',1)">คัดลอกมาใช้</button>
+          <button type="button" class="btn-mini" onclick="dtLoad('${id}',0)">เปิดมาแก้</button>
+          ${dtCanEdit()?`<button type="button" class="btn-mini sp-cancel" onclick="dtDel('${id}')">🗑 ลบ</button>`:""}
+        </div></div>`;}).join("")}</div></div>`;
+}
+function renderDtd(){
+  const body=document.getElementById("dtdBody"),tabs=document.getElementById("dtdTabs");
+  if(!body)return;
+  dtOk();
+  /* วันที่ตั้งต้น: พรุ่งนี้ → สิ้นเดือน (โปรมีผลวันรุ่งขึ้น) */
+  const f=DT.f;
+  /* โปรมีผลวันรุ่งขึ้น จึงเริ่มที่พรุ่งนี้ และ "เดือนของโปร" = เดือนที่โปรเริ่ม
+     ⚠️ วันสิ้นสุดต้องไม่ย้อนก่อนวันเริ่ม — สิ้นเดือนนี้ 30 พ.ย. แต่พรุ่งนี้คือ 1 ธ.ค.
+        (เทสจับได้: ตั้งต้นเดิมให้ d1 > d2 ทุกวันสุดท้ายของเดือน) */
+  if(!f.d1)f.d1=dtTomorrow();
+  if(!f.m)f.m=f.d1.slice(0,7);
+  if(!f.d2||f.d2<f.d1)f.d2=dtMonthEnd(f.d1.slice(0,7));
+  if(tabs){
+    const b=(k,t)=>`<button type="button" class="tab2${DT.sec===k?" on":""}" onclick="dtSec('${k}')">${t}</button>`;
+    tabs.innerHTML=b("new","🎁 ตั้งโปร")+b("saved","📒 โปรที่บันทึกไว้");
+    tabs.style.display="";
+  }
+  if(!dtCanEdit()){
+    body.innerHTML=`<div class="panel"><h3>💸 DT Discount</h3>
+      <div class="psub">บัญชีนี้เปิดส่วนนี้ไม่ได้</div></div>`;
+    return;
+  }
+  if(DT.sec==="saved"){body.innerHTML=dtSavedHtml();return;}
+  body.innerHTML=`<div class="panel">
+      <h3>💸 ตั้งโปรของศูนย์เอง แล้วสร้างไฟล์ไปอัพ dcode</h3>
+      <div class="psub">ใช้ตอนโปรของเดือนหมดรอบ แต่ของแถมยังค้างอยู่ในคลัง —
+        กรอก 4 ขั้นแล้วกดดาวน์โหลด ระบบคิดขั้นบันได หน่วย และรายชื่อร้านให้เอง</div>
+      ${dtFormHtml()}
+      ${dtShopHtml()}
+      <div id="dtLive">${dtLiveHtml()}</div>
+      ${dtOutHtml()}
+    </div>`;
 }
 
 /* focus login credential list for reference (manager can view via console) */

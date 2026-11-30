@@ -2116,6 +2116,18 @@ t('🛟 ...และปุ่มตรวจไม่ใช่กรอบปร
    o.chips=[...document.querySelectorAll('#spTabs .tab2')].map(x=>x.textContent.trim());
    o.cal=[...document.querySelectorAll('#spBody .sp-cal .cal-day[onclick]')]
      .map(x=>x.textContent.trim()+':'+x.className.replace(/cal-day\s*/,'').replace(/\s*today\s*/,' ').trim());
+   /* ⚠️ สามวันที่ซุปตั้งไว้ "คาบเดือนได้" — ถ้าวันนี้เป็นวันที่ 1 หรือวันท้ายเดือน วันเมื่อวาน
+      กับวัน +9 จะอยู่คนละเดือนกับปฏิทินที่เปิดอยู่ แล้วสีที่ต้องเจอก็ไม่โผล่
+      เก็บสีของ "ทุกเดือนที่เกี่ยวข้อง" จึงนิ่งไม่ว่าจะรันวันไหน (บทเรียนเดิมของ §8) */
+   o.calAll=[];
+   {const seen={},keepCm=SP.cm;
+    [T(-1).slice(0,7),T(0).slice(0,7),T(9).slice(0,7)].forEach(ym=>{
+      if(seen[ym])return;seen[ym]=1;
+      SP.cm=ym;renderSpord();
+      [...document.querySelectorAll('#spBody .sp-cal .cal-day[onclick]')].forEach(x=>
+        o.calAll.push(ym+'/'+x.textContent.trim()+':'+
+          x.className.replace(/cal-day\s*/,'').replace(/\s*today\s*/,' ').trim()));});
+    SP.cm=keepCm;renderSpord();}
    o.tx=document.getElementById('spBody').textContent.replace(/\s+/g,' ');
    o.cards=document.querySelectorAll('#spBody .sp-rc').length;
    o.noBox=!!document.getElementById('spRNo_CT11');
@@ -2137,8 +2149,9 @@ t('🛟 ...และปุ่มตรวจไม่ใช่กรอบปร
  t('🔑 เห็นงานย้อนหลังและวันข้างหน้าที่ซุปตั้งไว้ข้ามสัปดาห์',
    rep2.days.length===3&&/ล่วงหน้า/.test(rep2.tx)&&rep2.cal.length>=2,
    rep2.days.join(',')+' | '+rep2.cal.join(' | '));
- t('🔑 ปฏิทินของเซลล์ลงสี: ยังไม่คีย์ = แดง · คีย์แล้วรอตรวจ = เขียว',
-   rep2.cal.some(x=>/\bjr\b/.test(x))&&rep2.cal.some(x=>/\bjk\b/.test(x)),rep2.cal.join(' | '));
+ t('🔑 ปฏิทินของเซลล์ลงสี: ยังไม่คีย์ = แดง · คีย์แล้วรอตรวจ = เหลือง',
+   rep2.calAll.some(x=>/\bjr\b/.test(x))&&rep2.calAll.some(x=>/\bjk\b/.test(x)),
+   rep2.calAll.filter(x=>/\bj[rkg]\b/.test(x)).join(' | '));
  t('🔒 ...แต่ไม่เห็นวันของสายอื่น (ซุปตั้งเป้า CT12 ไว้ในวันเดียวกัน)',
    rep2.days.indexOf(rep2.T0)>=0&&rep2.days.length===3,rep2.days.join(','));
  t('🔑 หน้าเซลล์เหลือแค่ช่องใส่เลขออเดอร์ ไม่มีการ์ดกรอกจำนวนแล้ว (27 พ.ย. 69)',
@@ -5886,7 +5899,10 @@ t('🛟 ...และปุ่มตรวจไม่ใช่กรอบปร
  /* ② สาย KA97 — ไฟล์เขียนรหัส PJP ดิบ (209697) แต่ทั้งเว็บเรียก 2096_97 */
  const kaw=await ev(()=>{
    __reset();
-   const t=todayISO(),ym=t.slice(0,7),d0=ym+'-10',D=n=>ym+'-'+('0'+(10+n)).slice(-2);
+   /* ⚠️ ต้องใช้ "วันนี้" ตรง ๆ ห้ามตรึงเป็นวันที่ 10 — spBackDays ไล่จากวันที่สร้างใบถึงวันนี้
+      ใบที่สร้างวันที่ 10 จึงยังไม่ถึงถ้ารันวันที่ 1-9 แล้วช่วงวันว่างเปล่า (เจอ 0 ใบ)
+      เทสที่พังเฉพาะต้นเดือน แย่กว่าไม่มีเทส (กฎเดิมของโปรเจกต์) */
+   const t=todayISO(),ym=t.slice(0,7),d0=t,D=n=>t;
    const sid='B'+d0.replace(/-/g,'')+'-02';
    MASTER={items:{KN01:{nm:'คนอร์โจ๊ก 45ก'}},det:{KN01:{ps:12}}};
    CSTOCK.slips[sid]={id:sid,d:d0,g:'A',own:'Supervisor',by:'admin1',byName:'แอดมิน 1',at:0};

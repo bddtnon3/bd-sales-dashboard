@@ -193,6 +193,11 @@ s = must(s, "let CSTOCK = __CSTOCKDATA__;", "CSTOCK decl")
 s = must(s, "let PROMO = __PROMODATA__;", "PROMO decl")
   .replace("let PROMO = __PROMODATA__;", "let PROMO = {items:{},res:{},del:{},sales:{}};");
 
+// DTD — 💸 DT Discount: โปรที่ศูนย์ตั้งเองตอนสิ้นเดือน (เก็บไว้ให้เดือนหน้าคัดลอก)
+// ไฟล์ที่ส่ง dcode ไม่ได้เก็บที่นี่ — สร้างสดทุกครั้งจากสต็อก + รายชื่อร้านล่าสุด
+s = must(s, "let DTD = __DTDDATA__;", "DTD decl")
+  .replace("let DTD = __DTDDATA__;", "let DTD = {items:{},del:{},up:0};");
+
 // accounts -> server side
 const ACC_BLOCK = `/* ====================== ACCOUNTS ====================== */
 /* v1 simple client-side auth. username = display code, password = code(lower)+"@bd" */
@@ -274,7 +279,7 @@ async function loadData(){
     const r=await fetch("/api/data",{headers:{"Authorization":"Bearer "+TOKEN}});
     if(r.status===401){logout();return;}
     const d=await r.json();
-    if(d&&d.DATA){DATA=d.DATA;STORE=d.STORE||{months:[],stores:[]};KPI=d.KPI||{months:[],lines:{},data:{},meta:{},del:{},workdays:26};ORDERS=d.ORDERS||{dates:[],data:{},names:{}};STOCKD=d.STOCKD||{date:null,rows:[],names:{}};REQUESTS=d.REQUESTS||{data:{}};MASTER=d.MASTER||{items:{}};ANALYTICS=d.ANALYTICS||{months:[],lines:{},data:{}};STOREPROD=d.STOREPROD||{months:[],cat:{},stores:{},data:{}};STOREDAILY=d.STOREDAILY||{data:{}};PSTORE=d.PSTORE||{rounds:{}};EB2B=d.EB2B||{asof:null,up:0,lines:{},data:{}};POSTATUS=d.POSTATUS||{dates:[],data:{}};LEADS=d.LEADS||{meta:{},sales:{},del:{}};DCI=d.DCI||{periods:[],data:{}};MINSTOCK=d.MINSTOCK||{man:{}};PLAN=d.PLAN||{items:{},done:{},del:{}};PROMO=d.PROMO||{items:{},res:{},del:{},sales:{}};PJP=d.PJP||{out:{},plan:{},done:{},cfg:{}};CSTOCK=d.CSTOCK||{lots:{},del:{},slips:{},sdel:{},ex:{},up:0};PSI=d.PSI||{rows:{},days:{},up:0};}
+    if(d&&d.DATA){DATA=d.DATA;STORE=d.STORE||{months:[],stores:[]};KPI=d.KPI||{months:[],lines:{},data:{},meta:{},del:{},workdays:26};ORDERS=d.ORDERS||{dates:[],data:{},names:{}};STOCKD=d.STOCKD||{date:null,rows:[],names:{}};REQUESTS=d.REQUESTS||{data:{}};MASTER=d.MASTER||{items:{}};ANALYTICS=d.ANALYTICS||{months:[],lines:{},data:{}};STOREPROD=d.STOREPROD||{months:[],cat:{},stores:{},data:{}};STOREDAILY=d.STOREDAILY||{data:{}};PSTORE=d.PSTORE||{rounds:{}};EB2B=d.EB2B||{asof:null,up:0,lines:{},data:{}};POSTATUS=d.POSTATUS||{dates:[],data:{}};LEADS=d.LEADS||{meta:{},sales:{},del:{}};DCI=d.DCI||{periods:[],data:{}};MINSTOCK=d.MINSTOCK||{man:{}};PLAN=d.PLAN||{items:{},done:{},del:{}};PROMO=d.PROMO||{items:{},res:{},del:{},sales:{}};DTD=d.DTD||{items:{},del:{},up:0};PJP=d.PJP||{out:{},plan:{},done:{},cfg:{}};CSTOCK=d.CSTOCK||{lots:{},del:{},slips:{},sdel:{},ex:{},up:0};PSI=d.PSI||{rows:{},days:{},up:0};}
     LEADSRAW=[];LEADSLOADED=false;   /* shop applications are re-fetched per session */
     if(!DATA.focus_order||!DATA.focus_order.length)DATA.focus_order=["209611","209612","209613","209614","209615","209616","209617","209619","209622","2096_97","209698","209699"];
     buildStoreIdx();initKeys();render();initKPI();initOrder();initAnalytics();initPlan();initPromo();initPjp();navReset();
@@ -297,7 +302,7 @@ function _bigSecs(o){
 async function _doSync(try2){
   if(!TOKEN)return;
   const SEC={DATA,STORE,KPI,ORDERS,STOCKD,REQUESTS,MASTER,ANALYTICS,STOREPROD,STOREDAILY,
-             PSTORE,EB2B,POSTATUS,LEADS,DCI,MINSTOCK,PLAN,PROMO,PJP,CSTOCK,PSI};
+             PSTORE,EB2B,POSTATUS,LEADS,DCI,MINSTOCK,PLAN,PROMO,DTD,PJP,CSTOCK,PSI};
   try{
     const payload=JSON.stringify(SEC);
     let body=payload,gz=0,headers={"Content-Type":"application/json","Authorization":"Bearer "+TOKEN};

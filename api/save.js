@@ -352,6 +352,21 @@ function mergeState(server, c) {
   const prOrd = newestByUp(sPr.ord, cPr.ord);
   const PROMO = { items: prItems, res: prRes, del: prDel, sales: prSales, ord: prOrd };
 
+  // 💸 DT Discount — โปรที่ศูนย์ตั้งเองตอนสิ้นเดือน (หัวหน้าเซลล์เป็นคนกรอก, api/dtd.js เป็นคนเขียน)
+  // รูปเดียวกับ PLAN/PROMO และด้วยเหตุผลเดียวกัน: นิยามของใบหนึ่งใบ กับ tombstone ถูกเขียนคนละเวลา
+  // ⚠️ ไฟล์ที่ส่ง dcode **ไม่ได้เก็บที่นี่** — หนึ่งใบกาง (ร้าน × ขั้น) ได้เป็นหมื่นแถว
+  //    หน้าเว็บสร้างไฟล์สดจากสต็อก + รายชื่อร้านล่าสุดทุกครั้ง จึงไม่มีอะไรมาบวม state
+  // ⚠️ แท็บเก่าที่ยังไม่รู้จัก DTD ส่ง undefined มา ⇒ ของเดิมบนเซิร์ฟเวอร์อยู่ครบ
+  const sDt = s.DTD || {}, cDt = c.DTD || {};
+  const dtItems = newestByUp(sDt.items, cDt.items);
+  const dtDel = keyMerge(sDt.del, cDt.del);
+  for (const k of Object.keys(dtDel)) {
+    const it = dtItems[k];
+    if (it && (it.up || it.at || 0) > dtDel[k]) delete dtDel[k];      // re-saved after the delete
+    else delete dtItems[k];
+  }
+  const DTD = { items: dtItems, del: dtDel, up: Math.max(sDt.up || 0, cDt.up || 0) };
+
   // PJP — the monthly visit plan.
   //   out  : one record per outlet, newest upload of THAT outlet wins. A Master file that no
   //          longer lists a shop must not delete it (the shop may still be on an older plan).
@@ -483,6 +498,7 @@ function mergeState(server, c) {
     MINSTOCK,
     PLAN,
     PROMO,
+    DTD,
     PJP,
     CSTOCK,
     PSI,

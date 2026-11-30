@@ -1992,5 +1992,93 @@ console.log("TEST 33 — 📥 PSI (คลังรับของเข้าจ
         "ok");
 }
 
+console.log("TEST 34 — 💸 DT Discount: โปรที่ศูนย์ตั้งเองตอนสิ้นเดือน (DTD.items / DTD.del)");
+{
+  const srv = JSON.parse(JSON.stringify(server));
+  srv.DTD = {
+    items: {
+      dA: { nm: "โอโมน้ำ 1300 ซื้อ 8 แถม 1", m: "2026-11", buy: "64329248", bt: "Q", min: 8, minU: "pc",
+            gt: "F", gv: 1, gvU: "pc", gc: "64329248", steps: 10, fe: "N",
+            d1: "2026-11-25", d2: "2026-11-30", dc: "", ver: "V2",
+            sel: { ty: ["SS HPC - MPS_Mom & Pop Small"], ln: [], man: [], ex: [] },
+            by: "sup", byName: "หัวหน้าเซลล์", at: 1000, up: 1000 },
+      dB: { nm: "บรีสน้ำ ครบ 5000 ลด 2.21%", m: "2026-11", buy: "64391615", bt: "A", min: 5000, minU: "pc",
+            gt: "P", gv: 2.21, gvU: "pc", gc: "", steps: 1, fe: "N",
+            d1: "2026-11-25", d2: "2026-11-30", dc: "", ver: "V2",
+            sel: { ty: [], ln: ["209611"], man: [], ex: [] },
+            by: "manager", byName: "ผู้จัดการฝ่ายขาย", at: 1100, up: 1100 },
+    },
+    del: {}, up: 1100,
+  };
+
+  // ① แท็บเก่าที่ยังไม่รู้จัก DTD เลย (เปิดค้างไว้ก่อนมีหน้านี้) ห้ามลบโปรทิ้ง
+  const oldTab = JSON.parse(JSON.stringify(srv));
+  delete oldTab.DTD;
+  const d1 = mergeState(srv, oldTab);
+  check("แท็บที่ไม่รู้จัก DTD เลย ลบโปรที่ตั้งไว้ไม่ได้",
+        Object.keys(d1.DTD.items).length === 2, Object.keys(d1.DTD.items).join(","));
+
+  // ② หัวหน้าเซลล์เพิ่มใบใหม่ ของเดิมต้องอยู่ครบ
+  const add = JSON.parse(JSON.stringify(srv));
+  add.DTD.items.dC = { nm: "ซิตร้า ครบ 12 ชิ้น แถม 1", m: "2026-12", buy: "65691961", bt: "Q", min: 12,
+    minU: "pc", gt: "F", gv: 1, gvU: "pc", gc: "65691961", steps: 5, fe: "N",
+    d1: "2026-12-25", d2: "2026-12-31", dc: "", ver: "V2",
+    sel: { ty: [], ln: ["209612"], man: [], ex: [] }, by: "sup", byName: "หัวหน้าเซลล์", at: 2000, up: 2000 };
+  const d2 = mergeState(srv, add);
+  check("ใบใหม่เข้ามาแล้ว และสองใบเดิมยังอยู่",
+        !!d2.DTD.items.dA && !!d2.DTD.items.dB && !!d2.DTD.items.dC, Object.keys(d2.DTD.items).join(","));
+
+  // ③ แก้ใบเดิม แล้วแท็บเก่าต้องย้อนกลับไม่ได้
+  const edit = JSON.parse(JSON.stringify(d2));
+  edit.DTD.items.dA = { ...edit.DTD.items.dA, steps: 4, up: 3000 };
+  const d3 = mergeState(d2, edit);
+  check("แก้จำนวนขั้นแล้วมีผล", d3.DTD.items.dA.steps === 4);
+  check("แท็บเก่าย้อนการแก้ไม่ได้", mergeState(d3, d2).DTD.items.dA.steps === 4,
+        mergeState(d3, d2).DTD.items.dA.steps);
+
+  // ④ ลบต้องเป็น tombstone — ลบ key เปล่า ๆ ไม่พอ
+  const plain = JSON.parse(JSON.stringify(d3));
+  delete plain.DTD.items.dB;
+  check("ลบ key เฉย ๆ ไม่ทำให้ใบหาย", !!mergeState(d3, plain).DTD.items.dB);
+  const tomb = JSON.parse(JSON.stringify(plain));
+  tomb.DTD.del = { dB: 4000 };
+  const d4 = mergeState(d3, tomb);
+  check("tombstone ลบได้จริง", !d4.DTD.items.dB && !!d4.DTD.items.dA);
+  check("แท็บเก่าปลุกใบที่ลบแล้วกลับมาไม่ได้", !mergeState(d4, d3).DTD.items.dB);
+
+  // ⑤ บันทึกใบเดิมใหม่หลังลบ = ใบกลับมา (เหมือน PLAN/PROMO)
+  const again = JSON.parse(JSON.stringify(d4));
+  again.DTD.items.dB = { ...d3.DTD.items.dB, up: 5000 };
+  const d5 = mergeState(d4, again);
+  check("บันทึกใบเดิมใหม่หลังลบ ใบกลับมาได้", !!d5.DTD.items.dB && !d5.DTD.del.dB);
+
+  // ⑥ ตั้งโปรแล้วห้ามกระทบส่วนอื่น (ไฟล์ที่ส่ง dcode ไม่ได้เก็บใน state เลย)
+  check("ตั้งโปร DT Discount ไม่แตะส่วนอื่น",
+        Object.keys(d5.ORDERS.data).length === Object.keys(srv.ORDERS.data).length &&
+        Object.keys(d5.REQUESTS.data).length === Object.keys(srv.REQUESTS.data).length &&
+        d5.STORE.stores.length === srv.STORE.stores.length &&
+        Object.keys(d5.PROMO.items || {}).length === Object.keys((srv.PROMO || {}).items || {}).length);
+  check("DTD เก็บแต่นิยามของใบ ไม่ได้เก็บแถวที่กางไว้",
+        JSON.stringify(d5.DTD).length < 4000, JSON.stringify(d5.DTD).length);
+  check("looksEmpty: เซฟที่มีแต่ DTD ไม่นับเป็นข้อมูลจริง (กฎเดียวกับ PLAN/PROMO)",
+        looksEmpty({ DATA: {}, DTD: srv.DTD }) === true);
+
+  // ⑦ api/dtd.js ต้องเขียน "ทีละใบ" ผ่าน snapshot จริง และห้ามแตะ bd-data อื่น
+  const dSrc = readFileSync(new URL("../api/dtd.js", import.meta.url), "utf8");
+  check("api/dtd.js เดินตาม lib/snapshot.js และตอบ 503 ถ้าอ่านไม่ได้",
+        /newestReal/.test(dSrc) && /cur\.fail/.test(dSrc) && /503/.test(dSrc));
+  check("api/dtd.js ไม่มี branch ถอยไปใช้ seed บนทางเขียน (ไม่ import seed-data เลย)",
+        !/seed-data/.test(dSrc) && !/\bSEED\b/.test(dSrc));
+  check("api/dtd.js รับแต่ manager กับ sup", /role !== "manager" && role !== "sup"/.test(dSrc));
+  check("api/dtd.js ลบได้เฉพาะ manager", /act === "del" && role !== "manager"/.test(dSrc));
+  check("api/dtd.js ประกอบใบใหม่เอง ไม่รับ object ดิบจาก client",
+        /function clean\(/.test(dSrc) && !/Object\.assign\(\{\}, *body\.item/.test(dSrc));
+  check("api/dtd.js กัน “ครบ xx ชิ้น + รวมยอดทั้งบิล” ที่ฝั่งเซิร์ฟเวอร์ด้วย",
+        /bt === "Q" && !it\.buy/.test(dSrc));
+  check("api/dtd.js เอา by/byName จาก claims ไม่ใช่จาก body",
+        /claims\.name/.test(dSrc) && !/body\.by/.test(dSrc));
+  check("api/dtd.js ไม่แตะ PROMO / CSTOCK / PSI", !/PROMO|CSTOCK|PSI/.test(dSrc));
+}
+
 console.log("\n" + (fail === 0 ? "ALL PASS (" + pass + " checks) — ข้อมูลเก่าไม่หาย" : fail + " FAILED of " + (pass + fail)));
 process.exit(fail === 0 ? 0 : 1);

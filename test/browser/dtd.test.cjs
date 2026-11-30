@@ -1,0 +1,531 @@
+/* 💸 DT Discount — ตั้งโปรของศูนย์เอง แล้วสร้างไฟล์ไปอัพ dcode
+ *
+ * เจ้าของสั่ง 30 พ.ย. 69: *"อยู่ในส่วน 2nd sale ขึ้นว่า DT Discount สร้างเวปเทสเลย
+ * ทำปุ่มให้กดง่ายขึ้นตัวเลือกให้จับ จับตัดอักษรละเอียด ศึกษาปุ่มเสิจในเวปดูแล้ว
+ * ดันขึ้นเวปจริงได้เลย"*
+ *
+ * 🔑 สิ่งที่เทสต์นี้กันไว้ เป็นกฎที่วัดจากมาโคร V2.3.1 + คู่มือจริง (tools/dtdiscount/NOTES.md):
+ *    ① หัวตารางไฟล์ต้องตรงตัวอักษรกับชีท V1/V2 ของมาโคร
+ *    ② dcode ไม่รองรับ "ครบ xx ชิ้น + รวมยอดทั้งบิล" — ต้องกันไว้ ไม่ใช่ปล่อยไปเด้งทีหลัง
+ *    ③ ไฟล์กรอกเป็น "ชิ้น" ล้วน — ลังต้องแปลงด้วยขนาดลังของรหัสนั้น · ไม่รู้ = หยุด ห้ามเดา
+ *    ④ ขั้นบันไดคูณเฉพาะของแถม · ส่วนลด % ไม่กางขั้น
+ *    ⑤ "อาจแถมสูงสุดกี่ชิ้น" ต้องคิดให้ (มาโครไม่คิด) และไม่จำกัดโควต้า = ไม่รู้ ไม่ใช่ 0
+ *    ⑥ หน้านี้อ่านอย่างเดียว — ข้อมูลเดิมทุกก้อนต้องเหมือนเดิมเป๊ะหลังกดทุกปุ่ม
+ * ⛔ ข้อมูลตัวอย่างสร้างขึ้นเองทั้งหมด (รหัสสมมติ ชื่อร้านสมมติ) — รีโปเป็นสาธารณะ
+ * ต้องติดตั้งก่อน: npm i --no-save playwright-core
+ */
+const fs=require('fs');const path=require('path');
+const {chromium}=require('playwright-core');
+const ROOT=path.resolve(__dirname,'..','..');
+const PAGE=path.join(ROOT,'public','index.html');
+const BROWSER=require('./_chrome.cjs').chromePath();
+const ORIGIN='https://bd-dtd.test/';
+
+(async()=>{
+ const b=await chromium.launch({executablePath:BROWSER,args:['--no-sandbox']});
+ const ctx=await b.newContext({viewport:{width:1280,height:900},timezoneId:'Asia/Bangkok'});
+ const pg=await ctx.newPage();
+ const errs=[];pg.on('pageerror',e=>errs.push(String(e)));
+ const html=fs.readFileSync(PAGE,'utf8');
+ await pg.route(ORIGIN+'**',r=>r.fulfill({status:200,contentType:'text/html; charset=utf-8',body:html}));
+ await pg.goto(ORIGIN,{waitUntil:'domcontentloaded'});
+ const A=[];const t=(n,c,x)=>A.push([!!c,n,x===undefined?'':String(x)]);
+ const ev=(f,a)=>pg.evaluate(f,a);
+
+ /* ---------- ข้อมูลตั้งต้น (สมมติทั้งหมด) ----------
+    คลังขาย Sound: 60100012 (ลังละ 12) · 60200072 (ลังละ 72) · 60300000 (ไม่รู้ขนาดลัง)
+    คลังแถม Free : 60900012 (ลังละ 12, 5 ลัง = 60 ชิ้น) · 60910008 (ลังละ 8) · 60920000 (เหลือ 0 ไม่ต้องขึ้น)
+    ของแถมที่ไม่ใช่ Unilever: G0000009 อยู่คลังขาย (กฎของ dcode)
+    ร้าน 6 ร้าน 2 ประเภท 2 สาย + 1 ร้าน Inactive                                         */
+ await ev(()=>{
+   document.getElementById('login').classList.add('hidden');
+   document.getElementById('app').classList.remove('hidden');
+   window.Chart=function(){return{destroy(){}}};
+   window.alert=m=>{window.__alert=String(m);};
+   window.confirm=()=>true;
+   window.__posts=[];
+   /* XLSX ตัวจริงโหลดจาก CDN ซึ่งในเทสต์ไปไม่ถึง — ใส่ตัวปลอมที่จดว่าเขียนอะไรลงไฟล์
+      จะได้ตรวจหัวตาราง/เนื้อแถว/ชื่อไฟล์ได้ โดยไม่ต้องพึ่งไลบรารีภายนอก */
+   window.__xl=null;
+   window.XLSX={utils:{
+     book_new:()=>({SheetNames:[],Sheets:{}}),
+     aoa_to_sheet:a=>({__aoa:a}),
+     book_append_sheet:(wb,ws,nm)=>{wb.SheetNames.push(nm);wb.Sheets[nm]=ws;}},
+     writeFile:(wb,fn)=>{window.__xl={fn:fn,sheet:wb.SheetNames[0],
+       aoa:wb.Sheets[wb.SheetNames[0]].__aoa};}};
+   window.bdPost=async(u,b)=>{window.__posts.push({u:u,b:b});
+     return {ok:true,status:200,json:async()=>({ok:true})};};
+   S.user={id:'manager',role:'manager',name:'ผู้จัดการ'};
+   MASTER={items:{60100012:'สินค้าทดสอบ 60100012',60200072:'สินค้าทดสอบ 60200072'},
+     det:{60100012:{ps:12},60200072:{ps:72},60900012:{ps:12},60910008:{ps:8},G0000009:{ps:1}}};
+   STOCKD={date:'2026-11-30',src:'dcode',up:Date.now(),names:{},rows:[
+     {c:'60100012',n:'โอโมน้ำ ทดสอบ 6X1300มล',wh:'sale',d:'',e:'',h:'',i:'40/0',lo:0,v:0,j:0,po:'',cat:'HOME',br:'OMO'},
+     {c:'60200072',n:'ซิตร้าทดสอบเซรั่ม 12X6X10ML',wh:'sale',d:'',e:'',h:'',i:'10/0',lo:0,v:0,j:0,cat:'SKIN',br:'CITRA'},
+     {c:'60300000',n:'สินค้าที่ไม่รู้ขนาดลัง 1X1',wh:'sale',d:'',e:'',h:'',i:'7/0',lo:0,v:0,j:0,cat:'',br:''},
+     {c:'G0000009',n:'พัดลมพรีเมียมทดสอบ',wh:'sale',d:'',e:'',h:'',i:'3/0',lo:0,v:0,j:0,cat:'',br:''},
+     {c:'60900012',n:'โอโมน้ำ ทดสอบแถม 6X1300มล',wh:'gift',d:'',e:'',h:'',i:'5/0',lo:0,v:0,j:0,cat:'HOME',br:'OMO'},
+     {c:'60910008',n:'บรีสน้ำ ทดสอบแถม 8X450มล',wh:'gift',d:'',e:'',h:'',i:'2/3',lo:0,v:0,j:0,cat:'HOME',br:'BREEZE'},
+     {c:'60920000',n:'ของแถมที่หมดแล้ว',wh:'gift',d:'',e:'',h:'',i:'0/0',lo:1,v:0,j:0,cat:'',br:''}]};
+   if(typeof stkBust==='function')stkBust();
+   PJP={out:{
+     T001:{n:'ร้านทดสอบ หนึ่ง',t:'TEST - SMALL',rt:'209611',st:'Active'},
+     T002:{n:'ร้านทดสอบ สอง',t:'TEST - SMALL',rt:'209611',st:'Active'},
+     T003:{n:'ร้านทดสอบ สาม',t:'TEST - SMALL',rt:'209612',st:'Active'},
+     T004:{n:'ร้านทดสอบ สี่',t:'TEST - BIG',rt:'209612',st:'Active'},
+     T005:{n:'ร้านทดสอบ ห้า',t:'TEST - BIG',rt:'209612',st:'Active'},
+     T006:{n:'ร้านทดสอบ หก',t:'TEST - BIG',rt:'209611',st:'Active'},
+     T099:{n:'ร้านปิดไปแล้ว',t:'TEST - SMALL',rt:'209611',st:'Inactive'}},
+     plan:{},done:{},cfg:{}};
+   DTD={items:{},del:{},up:0};
+   switchTab('dtd');
+ });
+
+ /* ================= ① แท็บอยู่ที่ถูกที่ และใครเห็น ================= */
+ const tab=await ev(()=>({sup:tabSupOf('dtd'),cur:CURTAB,
+   onSell:(TAB_SUPERS.filter(s=>s.k==='sell')[0]||{g:[]}).g.indexOf('dtd')>=0,
+   adminSite:ADMIN_SITE_GROUPS.indexOf('dtd')>=0,
+   lit:!!document.querySelector('#tabSup button.sup.on[data-sup="sell"]'),
+   grpBtn:!!document.querySelector('#tabTop button[data-grp="dtd"]')}));
+ t('แท็บ DT Discount อยู่ในปุ่มใหญ่ 🚚 ขายออก (2nd Sale)',tab.sup==='sell'&&tab.onSell,tab.sup);
+ t('เปิดแท็บแล้ว CURTAB เป็น dtd',tab.cur==='dtd',tab.cur);
+ t('ปุ่มใหญ่ ขายออก ติดไฟอยู่ และมีปุ่มหมวด DT Discount ในแถวถัดมา',tab.lit&&tab.grpBtn);
+ t('มีบนเว็บแอดมินด้วย (แอดมิน 1-4 ทำงานนี้เหมือนกัน)',tab.adminSite);
+ const roles=await ev(()=>{
+   const was=S.user;const out={};
+   [['manager','manager'],['sup','sup'],['sales','209611'],['wh','wh1'],['ds','ds1']].forEach(r=>{
+     S.user={id:r[1],role:r[0],name:'x'};
+     out[r[0]]=tabVisible().some(x=>x.g.k==='dtd');});
+   S.user=was;return out;});
+ t('ผู้จัดการ/แอดมิน เห็นแท็บนี้',roles.manager===true);
+ t('หัวหน้าเซลล์ (sup) เห็นแท็บนี้ — เป็นงานประจำของเขา',roles.sup===true);
+ t('เซลล์ไม่เห็น',roles.sales===false);
+ t('ทีมคลัง / ทีมสายส่ง ไม่เห็น',roles.wh===false&&roles.ds===false);
+
+ /* ================= ② ของค้างคลังแถม (Free) = หน้าแรกของงาน ================= */
+ const free=await ev(()=>{
+   const L=dtFree();
+   return {n:L.length,first:L[0]&&L[0].c,pcs:L[0]&&L[0].pcs,
+     codes:L.map(x=>x.c).join(','),
+     html:document.getElementById('dtFreeList')?document.getElementById('dtFreeList').innerHTML:''};});
+ t('รายการของค้างคลังแถม ขึ้นเฉพาะที่ยังมีของ (60920000 เหลือ 0 ไม่ขึ้น)',
+   free.n===2&&free.codes==='60900012,60910008',free.codes);
+ t('เรียงของมากไปน้อย — ก้อนใหญ่ต้องอยู่บนสุด',free.first==='60900012',free.first);
+ t('แปลงเป็นชิ้นด้วยขนาดลังของรหัสนั้นเอง (5 ลัง × 12 = 60 ชิ้น)',free.pcs===60,free.pcs);
+ t('รายการขึ้นบนหน้าจอจริง พร้อมปุ่มเลือก',
+   /60900012/.test(free.html)&&/เลือกตัวนี้/.test(free.html));
+ t('บอกขนาดลังที่ใช้คิดไว้บนแถว (ตรวจเองได้)',/ลังละ 12 ชิ้น/.test(free.html));
+
+ /* ================= ③ ค้นหา "จับตัดอักษรละเอียด" ================= */
+ const srch=await ev(()=>({
+   byCode:dtHit('60900012','โอโมน้ำ ทดสอบแถม 6X1300มล','6090'),
+   byName:dtHit('60900012','โอโมน้ำ ทดสอบแถม 6X1300มล','โอโม'),
+   partial:dtHit('60900012','โอโมน้ำ ทดสอบแถม 6X1300มล','ทดส'),
+   twoWords:dtHit('60900012','โอโมน้ำ ทดสอบแถม 6X1300มล','โอโม 1300'),
+   spaceless:dtHit('60200072','ซิตร้าทดสอบเซรั่ม 12X6X10ML','ซิตร้า เซรั่ม'),
+   caseless:dtHit('60200072','ซิตร้าทดสอบเซรั่ม 12X6X10ML','10ml'),
+   miss:dtHit('60900012','โอโมน้ำ ทดสอบแถม 6X1300มล','บรีส'),
+   andMiss:dtHit('60900012','โอโมน้ำ ทดสอบแถม 6X1300มล','โอโม บรีส'),
+   blank:dtHit('60900012','x',''),
+   noSpan:dtHit('60900012','0012abc','600120012')}));
+ t('ค้นด้วยรหัสได้ (บางส่วนก็เจอ)',srch.byCode===true);
+ t('ค้นด้วยชื่อสินค้าได้',srch.byName===true);
+ t('ตัดอักษรละเอียด — พิมพ์ครึ่งคำก็เจอ',srch.partial===true);
+ t('พิมพ์หลายคำ = ต้องเจอครบทุกคำ',srch.twoWords===true&&srch.andMiss===false);
+ t('ยุบช่องว่าง — ชื่อ dcode เขียนติดกัน พิมพ์เว้นวรรคก็ยังเจอ',srch.spaceless===true);
+ t('ไม่สนตัวพิมพ์ใหญ่เล็ก',srch.caseless===true);
+ t('คำที่ไม่มีอยู่ ต้องไม่เจอ',srch.miss===false);
+ t('ช่องค้นว่าง = เอาทั้งหมด',srch.blank===true);
+ t('คำหนึ่งคำคาบระหว่างรหัสกับชื่อไม่ได้ (กันผลลัพธ์ปลอม)',srch.noSpan===false);
+ const sr=await ev(()=>{DT.fq='บรีส';dtFreeLive();
+   const h=document.getElementById('dtFreeList').innerHTML;
+   DT.fq='';dtFreeLive();
+   return {h:h,back:document.getElementById('dtFreeList').innerHTML};});
+ t('พิมพ์ในช่องค้นแล้วรายการกรองให้จริง',/60910008/.test(sr.h)&&!/60900012/.test(sr.h));
+ t('ล้างช่องค้นแล้วกลับมาครบ',/60900012/.test(sr.back)&&/60910008/.test(sr.back));
+ const miss=await ev(()=>{DT.fq='ไม่มีของนี้';dtFreeLive();
+   const h=document.getElementById('dtFreeList').innerHTML;DT.fq='';dtFreeLive();return h;});
+ t('หาไม่เจอต้องบอกเป็นคำ ไม่ใช่ปล่อยว่าง',/ไม่เจอ/.test(miss)&&/พิมพ์ได้ทั้งรหัสและชื่อ/.test(miss));
+
+ /* ================= ④ กดเลือกของแถมจากรายการ ================= */
+ const picked=await ev(()=>{dtPickGo('gc','60900012','โอโมน้ำ ทดสอบแถม 6X1300มล');
+   return {gc:DT.f.gc,gn:DT.f.gn,sel:!!document.querySelector('.dt-sel')};});
+ t('กดแถวแล้วรหัสของแถมเข้าฟอร์มให้เลย',picked.gc==='60900012'&&/โอโม/.test(picked.gn));
+ t('หน้าจอโชว์ของที่เลือกไว้ชัด ๆ',picked.sel===true);
+
+ /* ================= ⑤ หน่วย: ลัง → ชิ้น ด้วยขนาดลังของรหัสนั้น ================= */
+ const unit=await ev(()=>{
+   const out={};
+   DT.f.buy='60200072';DT.f.bn='ซิตร้า';DT.f.bt='Q';DT.f.min=2;DT.f.minU='cs';
+   out.cs=dtMinVal();                      /* 2 ลัง × 72 = 144 ชิ้น */
+   DT.f.minU='pc';DT.f.min=8;out.pc=dtMinVal();
+   DT.f.buy='60300000';DT.f.min=2;DT.f.minU='cs';out.unknown=dtMinVal();
+   out.errUnknown=dtCheck().err.join(' | ');
+   DT.f.buy='60100012';DT.f.bn='โอโม';DT.f.minU='pc';DT.f.min=8;
+   DT.f.gvU='cs';DT.f.gv=1;out.gvCs=dtGvVal();      /* 60900012 ลังละ 12 */
+   DT.f.gvU='pc';DT.f.gv=1;out.gvPc=dtGvVal();
+   DT.f.bt='A';DT.f.min=200;out.baht=dtMinVal();
+   return out;});
+ t('2 ลัง ของรหัสลังละ 72 = 144 ชิ้น',unit.cs===144,unit.cs);
+ t('หน่วยชิ้น ใส่ตรง ๆ',unit.pc===8,unit.pc);
+ t('รหัสที่ไม่รู้ขนาดลัง แปลงไม่ได้ ต้องคืน null ไม่ใช่เดาเป็น 1',unit.unknown===null,String(unit.unknown));
+ t('…และต้องบอกบนจอว่าทำไม พร้อมชื่อรหัส',/ขนาดลัง/.test(unit.errUnknown)&&/60300000/.test(unit.errUnknown),
+   unit.errUnknown.slice(0,120));
+ t('ของแถม 1 ลัง = 12 ชิ้น (ขนาดลังของรหัสของแถมเอง)',unit.gvCs===12,unit.gvCs);
+ t('ของแถม 1 ชิ้น = 1 ชิ้น',unit.gvPc===1,unit.gvPc);
+ t('ยอดเงินไม่ต้องแปลงหน่วย',unit.baht===200,unit.baht);
+
+ /* ================= ⑥ ขั้นบันได — คูณเฉพาะของแถม ================= */
+ const lad=await ev(()=>{
+   DT.f.bt='Q';DT.f.min=8;DT.f.minU='pc';DT.f.gt='F';DT.f.gv=1;DT.f.gvU='pc';DT.f.steps=10;
+   const F=dtLadder();
+   DT.f.gt='P';DT.f.gv=2.21;DT.f.steps=10;
+   const P=dtLadder(),ps=dtSteps();
+   DT.f.gt='F';DT.f.gv=1;DT.f.steps=10;
+   return {n:F.length,first:F[0],last:F[F.length-1],pn:P.length,psteps:ps};});
+ t('ของแถม: โควต้า 10 = 10 ขั้น',lad.n===10,lad.n);
+ t('ขั้นที่ 1 = ซื้อ 8 แถม 1',lad.first.min===8&&lad.first.gv===1,JSON.stringify(lad.first));
+ t('ขั้นที่ 10 = ซื้อ 80 แถม 10 (คูณขั้นที่ 1 ตามที่มาโครกำหนด)',
+   lad.last.min===80&&lad.last.gv===10,JSON.stringify(lad.last));
+ t('ส่วนลด % ไม่กางขั้น — เปอร์เซ็นต์คูณกันไม่ได้',lad.pn===1&&lad.psteps===1,lad.pn+'/'+lad.psteps);
+
+ /* ================= ⑦ เงื่อนไขที่ dcode ไม่รองรับ ต้องกันไว้ ================= */
+ const nope=await ev(()=>{
+   const was=DT.f.buy;
+   DT.f.buy='';DT.f.bt='Q';DT.f.min=8;
+   const e1=dtCheck().err.join(' | ');
+   DT.f.bt='A';DT.f.min=200;
+   const e2=dtCheck().err.join(' | ');
+   DT.f.buy=was;DT.f.bt='Q';DT.f.min=8;DT.f.minU='pc';
+   return {q:e1,a:e2};});
+ t('“ครบ xx ชิ้น + รวมยอดทั้งบิล” ถูกกันไว้ พร้อมบอกทางออก',
+   /ไม่รองรับ/.test(nope.q)&&/ยอดเงิน/.test(nope.q),nope.q.slice(0,140));
+ t('“ครบ xxx บาท + รวมยอดทั้งบิล” ทำได้ ไม่ถูกกัน',!/ไม่รองรับ/.test(nope.a),nope.a.slice(0,100));
+
+ /* ================= ⑧ เลือกร้าน ================= */
+ const shop=await ev(()=>{
+   const X=dtShopIdx();
+   DT.ty={};DT.ln={};DT.man='';DT.ex='';
+   const none=dtCodes().codes.length;
+   DT.ty={'TEST - SMALL':1};
+   const bySmall=dtCodes().codes.join(',');
+   DT.ln={'209611':1};
+   const both=dtCodes().codes.join(',');
+   DT.ty={};DT.ln={'209612':1};
+   const byLine=dtCodes().codes.join(',');
+   DT.ty={};DT.ln={};DT.man='T001 T004 ZZZZ';
+   const man=dtCodes();
+   DT.man='';DT.ty={'TEST - SMALL':1,'TEST - BIG':1};DT.ex='T001,T002';
+   const ex=dtCodes();
+   DT.ex='';DT.ty={'TEST - SMALL':1,'TEST - BIG':1};DT.ln={};
+   return {ty:X.ty,ln:X.ln,off:X.off,big:X.big,none:none,bySmall:bySmall,both:both,
+     byLine:byLine,man:man.codes.join(','),unk:man.unk.join(','),
+     ex:ex.codes.join(','),cut:ex.cut,all:dtCodes().codes.length};});
+ t('นับร้านตามประเภท (Active เท่านั้น)',shop.ty['TEST - SMALL']===3&&shop.ty['TEST - BIG']===3,
+   JSON.stringify(shop.ty));
+ t('ร้านที่ไม่ Active ถูกข้าม และนับไว้บอก',shop.off===1,shop.off);
+ t('ยังไม่ติ๊กอะไร = 0 ร้าน (ไม่ใช่เหมาทั้งศูนย์)',shop.none===0,shop.none);
+ t('ติ๊กประเภทเดียว ได้ร้านของประเภทนั้น',shop.bySmall==='T001,T002,T003',shop.bySmall);
+ t('ติ๊กทั้งประเภทและสาย = เอาร้านที่ตรงทั้งคู่',shop.both==='T001,T002',shop.both);
+ t('ติ๊กสายเดียว ได้ร้านของสายนั้น',shop.byLine==='T003,T004,T005',shop.byLine);
+ t('วางรหัสร้านเอง ชนะการติ๊ก',shop.man==='T001,T004',shop.man);
+ t('รหัสร้านที่ไม่อยู่ในระบบ ต้องนับและบอก ไม่ตัดเงียบ',shop.unk==='ZZZZ',shop.unk);
+ t('ยกเว้นร้านได้ และบอกว่ายกเว้นไปกี่ร้าน',shop.ex==='T003,T004,T005,T006'&&shop.cut===2,
+   shop.ex+' cut='+shop.cut);
+ t('ติ๊กทุกประเภท = ร้าน Active ทั้งหมด',shop.all===6,shop.all);
+
+ /* ================= ⑨ จำนวนแถว + เพดาน 50,000 ================= */
+ const rows=await ev(()=>{
+   DT.f.gt='F';DT.f.gc='60900012';DT.f.gv=1;DT.f.gvU='pc';DT.f.steps=3;
+   const K=dtCheck();
+   DT.f.steps=30;
+   const many={};
+   const keep={};Object.keys(PJP.out).forEach(k=>{keep[k]=PJP.out[k];});
+   for(let i=0;i<2000;i++)PJP.out['X'+i]={n:'ร้าน '+i,t:'TEST - BIG',rt:'209611',st:'Active'};
+   const K2=dtCheck();
+   PJP.out=keep;
+   DT.f.steps=3;
+   return {rows:K.rows,steps:K.steps,big:K2.rows,bigErr:K2.err.join(' | ')};});
+ t('จำนวนแถว = ร้าน × ขั้น (6 × 3 = 18)',rows.rows===18&&rows.steps===3,rows.rows);
+ t('เกินเพดาน 50,000 แถว ต้องกันไว้ พร้อมบอกตัวเลขจริง',
+   rows.big>50000&&/50,000/.test(rows.bigErr)&&new RegExp(rows.big.toLocaleString()).test(rows.bigErr),
+   rows.big+' | '+rows.bigErr.slice(0,120));
+
+ /* ================= ⑩ หัวตารางและเนื้อไฟล์ ต้องตรงกับมาโครเป๊ะ ================= */
+ const out=await ev(()=>{
+   DT.ty={'TEST - SMALL':1};DT.ln={};DT.man='';DT.ex='';
+   DT.f.buy='60100012';DT.f.bt='Q';DT.f.min=8;DT.f.minU='pc';
+   DT.f.gt='F';DT.f.gc='60900012';DT.f.gv=1;DT.f.gvU='pc';DT.f.steps=2;DT.f.fe='N';
+   DT.f.d1='2026-12-26';DT.f.d2='2026-12-31';DT.f.dc='';
+   DT.ver='V2';const R2=dtRows();
+   DT.ver='V1';DT.f.bt='A';DT.f.min=200;const R1=dtRows();
+   DT.ver='V2';DT.f.bt='Q';DT.f.min=8;
+   DT.f.gt='P';DT.f.gv=2.21;const RP=dtRows();
+   DT.f.gt='F';DT.f.gv=1;DT.f.steps=2;
+   DT.f.buy='';DT.f.bt='A';DT.f.min=200;const RW=dtRows();
+   DT.f.buy='60100012';DT.f.bt='Q';DT.f.min=8;
+   return {h2:R2.head.join('|'),h1:R1.head.join('|'),
+     n2:R2.body.length,r0:R2.body[0],r1:R2.body[1],
+     types:R2.body[0].map(v=>typeof v).join(','),
+     p0:RP.body[0],w0:RW.body[0],n1:R1.body[0].length};});
+ t('หัวตาราง V2 ตรงตัวอักษรกับชีท V2 ของมาโคร (13 คอลัมน์)',
+   out.h2==='Discount Code|Outlet Code*|Product Hierarchy level|Product Hierarchy value|Min Buy*|Buy Type*|Get Type*|Get Value*|Product Code|UOM|For Every|Start Date*|End Date*',
+   out.h2);
+ t('หัวตาราง V1 ตรงตัวอักษรกับชีท V1 ของมาโคร (11 คอลัมน์)',
+   out.h1==='Discount Code|Outlet Code*|Product Hierarchy level|Product Hierarchy value|Min Buy*|Get Type*|Get Value*|Product Code|UOM|Start Date*|End Date*',
+   out.h1);
+ t('1 บรรทัด = 1 ร้าน × 1 ขั้น (3 ร้าน × 2 ขั้น = 6 แถว)',out.n2===6,out.n2);
+ t('แถวแรกถูกทุกช่อง',
+   out.r0[1]==='T001'&&out.r0[2]==='P'&&out.r0[3]==='60100012'&&out.r0[4]===8&&
+   out.r0[5]==='Q'&&out.r0[6]==='F'&&out.r0[7]===1&&out.r0[8]==='60900012'&&
+   out.r0[9]==='PCS'&&out.r0[10]==='N'&&out.r0[11]==='2026-12-26'&&out.r0[12]==='2026-12-31',
+   JSON.stringify(out.r0));
+ t('ขั้นที่ 2 คูณทั้ง Min Buy และ Get Value',out.r1[4]===16&&out.r1[7]===2,JSON.stringify(out.r1));
+ t('รหัสทุกช่องเป็นข้อความ จำนวนเป็นตัวเลข (รหัสร้านนำหน้าด้วย 0 จะไม่หาย)',
+   out.types==='string,string,string,string,number,string,string,number,string,string,string,string,string',
+   out.types);
+ t('แถวส่วนลด: ไม่มี Product Code และไม่ใส่ UOM',
+   out.p0[6]==='P'&&out.p0[7]===2.21&&out.p0[8]===''&&out.p0[9]==='',JSON.stringify(out.p0));
+ t('รวมยอดทั้งบิล: ช่อง Hierarchy ว่างทั้งสองช่อง',
+   out.w0[2]===''&&out.w0[3]==='',JSON.stringify(out.w0));
+ t('V1 มี 11 ช่องต่อแถวจริง',out.n1===11,out.n1);
+ const v1q=await ev(()=>{DT.ver='V1';DT.f.bt='Q';const e=dtCheck().err.join(' | ');
+   DT.ver='V2';return e;});
+ t('V1 ไม่มีช่อง Buy Type จึงบอก "เป็นชิ้น" ไม่ได้ — ต้องกันไว้',
+   /V1/.test(v1q)&&/Buy Type/.test(v1q),v1q.slice(0,140));
+
+ /* ================= ⑪ ของแถมพอไหม — ตัวเลขที่มาโครไม่คิดให้ ================= */
+ const need=await ev(()=>{
+   DT.ty={'TEST - SMALL':1,'TEST - BIG':1};DT.ln={};DT.man='';DT.ex='';
+   DT.f.gt='F';DT.f.gc='60900012';DT.f.gv=1;DT.f.gvU='pc';DT.f.steps=3;DT.f.fe='N';
+   const a=dtFreeNeed(),ka=dtCheck();
+   DT.f.steps=20;const bq=dtFreeNeed(),kb=dtCheck();
+   DT.f.steps=3;DT.f.fe='Y';const c=dtFreeNeed(),kc=dtCheck();
+   DT.f.fe='N';
+   return {per:a.per,shops:a.shops,max:a.max,have:a.have,okWarn:ka.warn.join(' | '),
+     bigMax:bq.max,bigWarn:kb.warn.join(' | '),unlim:c.max,unlimWarn:kc.warn.join(' | ')};});
+ t('เพดานต่อร้าน = ขั้นสูงสุด (slab ไม่ใช่สะสม) 1 × 3 = 3 ชิ้น',need.per===3,need.per);
+ t('อาจแถมสูงสุด = ร้าน × เพดานต่อร้าน (6 × 3 = 18 ชิ้น)',need.max===18&&need.shops===6,need.max);
+ t('เทียบกับของในคลังแถมจริง (5 ลัง × 12 = 60 ชิ้น)',need.have===60,need.have);
+ t('ของพอ ก็ไม่ต้องเตือนเรื่องของแถม',!/ของแถมอาจไม่พอ/.test(need.okWarn),need.okWarn.slice(0,100));
+ t('ของไม่พอ ต้องเตือน พร้อมบอกว่าขาดกี่ชิ้น',
+   need.bigMax===120&&/ของแถมอาจไม่พอ/.test(need.bigWarn)&&/60 ชิ้น/.test(need.bigWarn),
+   need.bigMax+' | '+need.bigWarn.slice(0,160));
+ t('ไม่จำกัดโควต้า = คิดเพดานไม่ได้ ต้องบอกว่าไม่รู้ ไม่ใช่ตอบ 0',
+   need.unlim===null&&/ไม่จำกัดโควต้า/.test(need.unlimWarn),
+   String(need.unlim)+' | '+need.unlimWarn.slice(0,120));
+ const nops=await ev(()=>{DT.f.gc='60300000';DT.f.gvU='pc';DT.f.gv=1;
+   const w=dtCheck().warn.join(' | ');DT.f.gc='60900012';return w;});
+ t('ของแถมที่ไม่รู้ขนาดลัง ต้องบอกว่าเทียบไม่ได้ ไม่เดาให้',
+   /ไม่รู้ขนาดลัง/.test(nops)||/ไม่เดา/.test(nops),nops.slice(0,140));
+
+ /* ================= ⑫ กฎคลังของแถม (ผิดบ่อยที่สุดในมาโคร) ================= */
+ const wh=await ev(()=>{
+   const o={};
+   DT.f.buy='60900012';const w1=dtCheck().warn.join(' | ');o.buyInFree=w1;
+   DT.f.buy='60100012';DT.f.gt='F';DT.f.gc='60200072';o.uttNotFree=dtCheck().warn.join(' | ');
+   DT.f.gc='G0000009';o.premium=dtCheck().warn.join(' | ');
+   DT.f.gc='60900012';o.clean=dtCheck().warn.join(' | ');
+   DT.f.buy='NOPE';o.noSuch=dtCheck().warn.join(' | ');
+   DT.f.buy='60100012';
+   return o;});
+ t('สินค้าที่ต้องซื้อ อยู่คลังแถม = เตือนว่าต้องอยู่คลังขาย (Sound)',
+   /Sound/.test(wh.buyInFree),wh.buyInFree.slice(0,140));
+ t('ของแถมที่เป็นสินค้า Unilever แต่ไม่อยู่คลัง Free = เตือน',
+   /Free/.test(wh.uttNotFree)&&/60200072/.test(wh.uttNotFree),wh.uttNotFree.slice(0,150));
+ t('ของแถมพรีเมียม (รหัสขึ้นต้นตัวอักษร) อยู่คลังขายได้ ไม่ต้องเตือน',
+   !/G0000009/.test(wh.premium),wh.premium.slice(0,120));
+ t('ตั้งถูกตามกฎ ไม่มีคำเตือนเรื่องคลัง',!/คลัง/.test(wh.clean),wh.clean.slice(0,120));
+ t('รหัสที่ไม่มีในไฟล์สต็อก ต้องบอก ไม่ใช่เงียบ',/ไม่พบรหัส/.test(wh.noSuch),wh.noSuch.slice(0,120));
+
+ /* ================= ⑬ วันที่ — โปรมีผลวันรุ่งขึ้น ================= */
+ const dates=await ev(()=>{
+   const o={tm:dtTomorrow(),me:dtMonthEnd('2026-02')};
+   const keep=DT.f.d1;
+   DT.f.d1=todayISO();o.today=dtCheck().warn.join(' | ');
+   DT.f.d1=o.tm;o.ok=dtCheck().warn.join(' | ');
+   DT.f.d1='2026-12-31';DT.f.d2='2026-12-01';o.rev=dtCheck().err.join(' | ');
+   DT.f.d1=keep;DT.f.d2='2026-12-31';
+   return o;});
+ t('วันพรุ่งนี้คิดจากปฏิทินเครื่อง (ไม่ใช่ UTC — ศูนย์อยู่ UTC+7)',
+   /^\d{4}-\d{2}-\d{2}$/.test(dates.tm),dates.tm);
+ t('สิ้นเดือนคิดถูก (ก.พ. 2026 = 28)',dates.me==='2026-02-28',dates.me);
+ t('ตั้งวันเริ่มเป็นวันนี้ ต้องเตือนว่าโปรมีผลวันรุ่งขึ้น',/วันรุ่งขึ้น/.test(dates.today),
+   dates.today.slice(0,140));
+ t('ตั้งวันเริ่มพรุ่งนี้ ไม่ต้องเตือน',!/วันรุ่งขึ้น/.test(dates.ok),dates.ok.slice(0,100));
+ t('วันเริ่มอยู่หลังวันสิ้นสุด = กันไว้',/วันเริ่มอยู่หลัง/.test(dates.rev),dates.rev.slice(0,100));
+
+ /* ================= ⑭ หน้าจอ: สรุป · กล่องตรวจ · ไม่มีเศษลัง ================= */
+ const scr=await ev(()=>{
+   DT.ty={'TEST - SMALL':1};DT.ln={};DT.man='';DT.ex='';
+   DT.f.buy='60100012';DT.f.bn='โอโมน้ำ ทดสอบ';DT.f.bt='Q';DT.f.min=8;DT.f.minU='pc';
+   DT.f.gt='F';DT.f.gc='60900012';DT.f.gn='โอโมน้ำ ทดสอบแถม';DT.f.gv=1;DT.f.gvU='pc';
+   DT.f.steps=3;DT.f.fe='N';DT.f.d1=dtTomorrow();DT.f.d2='2026-12-31';DT.f.nm='เทส';
+   renderDtd();
+   const body=document.getElementById('dtdBody').innerHTML;
+   return {body:body,live:document.getElementById('dtLive').innerHTML,
+     chk:document.getElementById('dtChk').innerHTML,
+     steps:document.querySelectorAll('#dtdBody .dt-step').length,
+     dl:!!document.querySelector('#dtdBody .dt-big')};});
+ t('หน้าแบ่งเป็น 4 ขั้นชัดเจน',scr.steps===4,scr.steps);
+ t('กล่องสรุปบอกเป็นประโยคที่คนอ่านได้',
+   /ซื้อ/.test(scr.live)&&/8 ชิ้น/.test(scr.live)&&/แถม/.test(scr.live),scr.live.slice(0,200));
+ t('โชว์ตารางขั้นบันไดให้ตรวจเอง',/ขั้นบันได/.test(scr.live)&&/<table/.test(scr.live));
+ t('กล่องตรวจโชว์ ร้าน · ขั้น · แถว · อาจแถมสูงสุด',
+   /ร้านที่เลือก/.test(scr.chk)&&/ขั้นบันได/.test(scr.chk)&&/แถวในไฟล์/.test(scr.chk)&&
+   /อาจแถมสูงสุด/.test(scr.chk));
+ t('ตั้งครบแล้วบอกว่าออกไฟล์ได้',/ตรวจแล้วเรียบร้อย/.test(scr.chk),scr.chk.slice(-160));
+ t('มีปุ่มดาวน์โหลดใหญ่ ๆ',scr.dl===true);
+ t('ไม่มีเศษลังโผล่ที่ไหนเลยในหน้านี้',!/\d+\.\d+\s*ลัง/.test(scr.body),
+   (scr.body.match(/\d+\.\d+\s*ลัง/)||[''])[0]);
+ t('ไม่มี "0 ลัง N ชิ้น" (ต้องพิมพ์เป็นชิ้นอย่างเดียว)',!/[−+]?0 ลัง \d/.test(scr.body));
+ t('หน้าจอไม่เล่าวิธีทำงานของระบบ (ไม่มีชื่อไฟล์ PSI/allocation/BUM)',
+   !/PSI|allocation|BUM|bd-data/i.test(scr.body));
+
+ /* ================= ⑮ พิมพ์แล้วหน้าต้องไม่วาดใหม่ (caret ไม่เด้ง) ================= */
+ const typing=await ev(()=>{
+   const el=document.getElementById('dtMin');if(!el)return {no:1};
+   el.focus();el.value='12';el.dispatchEvent(new Event('input',{bubbles:true}));
+   const same=document.getElementById('dtMin')===el;
+   return {same:same,act:document.activeElement===el,val:DT.f.min,
+     live:/12 ชิ้น/.test(document.getElementById('dtLive').innerHTML)};});
+ t('พิมพ์ในช่องจำนวน ช่องเดิมไม่ถูกวาดใหม่',typing.same===true);
+ t('…โฟกัสยังอยู่ที่ช่องเดิม',typing.act===true);
+ t('…ค่าเข้าฟอร์มแล้ว',String(typing.val)==='12',typing.val);
+ t('…และกล่องสรุปอัพเดตให้ทันที',typing.live===true);
+
+ /* ================= ⑯ หน้านี้อ่านอย่างเดียว — ข้อมูลเดิมต้องไม่ขยับ ================= */
+ const ro=await ev(()=>{
+   const snap=s=>JSON.stringify(s);
+   const before={st:snap(STOCKD),pj:snap(PJP),ms:snap(MASTER),dt:snap(DTD),
+     ord:snap(typeof ORDERS!=='undefined'?ORDERS:{}),cs:snap(typeof CSTOCK!=='undefined'?CSTOCK:{})};
+   const keepDT=snap(DT);
+   const n0=window.__posts.length;
+   /* กดทุกปุ่มที่กดได้ในหน้า ยกเว้นปุ่มบันทึก (ปุ่มนั้นมีหน้าที่เขียนอยู่แล้ว) */
+   document.querySelectorAll('#dtdBody button').forEach(btn=>{
+     if(btn.id==='dtSaveBtn')return;
+     try{btn.click();}catch(e){}});
+   renderDtd();
+   dtCheck();dtRows('V1');dtRows('V2');dtFree();dtShopIdx();dtCodes();dtFreeNeed();
+   const after={st:snap(STOCKD),pj:snap(PJP),ms:snap(MASTER),dt:snap(DTD),
+     ord:snap(typeof ORDERS!=='undefined'?ORDERS:{}),cs:snap(typeof CSTOCK!=='undefined'?CSTOCK:{})};
+   const out={same:Object.keys(before).filter(k=>before[k]!==after[k]).join(','),
+     posts:window.__posts.length-n0};
+   DT=JSON.parse(keepDT);renderDtd();        /* คืนสถานะฟอร์มให้บล็อกถัดไป */
+   return out;});
+ t('กดทุกปุ่มในหน้า แล้วข้อมูลทุกก้อนยังเหมือนเดิมเป๊ะ (สต็อก · ร้าน · master · ออเดอร์ · สต็อคกลาง)',
+   ro.same==='',ro.same);
+ t('กดปุ่มดู/เลือก/ออกไฟล์ ไม่ยิงอะไรขึ้นเซิร์ฟเวอร์เลย',ro.posts===0,ro.posts);
+
+ /* ================= ⑰ บันทึก / คัดลอก ================= */
+ const save=await ev(async()=>{
+   DT.sec='new';DT.id='';DT.f.nm='';renderDtd();
+   window.__alert='';
+   const n0=window.__posts.length;
+   await dtSave();                               /* ไม่มีชื่อ = ต้องเตือน ไม่ส่งอะไร */
+   const noName={alert:window.__alert,posts:window.__posts.length-n0};
+   DT.f.nm='โอโมน้ำ ซื้อ 8 แถม 1';
+   DT.ty={'TEST - SMALL':1};DT.ln={};DT.man='';DT.ex='';
+   DT.f.buy='60100012';DT.f.bt='Q';DT.f.min=8;DT.f.minU='pc';
+   DT.f.gt='F';DT.f.gc='60900012';DT.f.gv=1;DT.f.gvU='pc';DT.f.steps=3;
+   await dtSave();
+   const p=window.__posts[window.__posts.length-1];
+   const ids=Object.keys(DTD.items);
+   return {noName:noName,url:p.u,act:p.b.act,item:p.b.item,ids:ids.length,id:ids[0]};});
+ t('ไม่ใส่ชื่อโปร = เตือนและไม่ส่งอะไรขึ้นเซิร์ฟเวอร์',
+   /ชื่อโปร/.test(save.noName.alert)&&save.noName.posts===0,save.noName.alert);
+ t('บันทึกยิงไปที่ api/dtd ทีละใบเดียว',save.url==='/api/dtd'&&save.act==='save',save.url);
+ t('ส่งเฉพาะนิยามของใบ ไม่ได้ส่งแถวที่กางแล้วขึ้นไป',
+   !('rows' in save.item)&&JSON.stringify(save.item).length<1500,JSON.stringify(save.item).length);
+ t('ใบที่บันทึกเก็บทั้งเงื่อนไข หน่วย และร้านที่เลือก',
+   save.item.buy==='60100012'&&save.item.gc==='60900012'&&save.item.steps===3&&
+   save.item.sel.ty.join(',')==='TEST - SMALL',JSON.stringify(save.item.sel));
+ const copy=await ev(()=>{
+   const id=Object.keys(DTD.items)[0];
+   DT.f.nm='';DT.f.gc='';DT.ty={};DT.f.steps=1;
+   dtLoad(id,1);
+   const c={nm:DT.f.nm,gc:DT.f.gc,steps:DT.f.steps,ty:Object.keys(DT.ty).join(','),
+     m:DT.f.m,d1:DT.f.d1,d2:DT.f.d2,id:DT.id};
+   dtLoad(id,0);
+   return {copy:c,open:{id:DT.id,nm:DT.f.nm},ym:todayISO().slice(0,7),today:todayISO()};});
+ t('คัดลอกมาใช้: ได้เงื่อนไขเดิมครบ',
+   copy.copy.gc==='60900012'&&copy.copy.steps===3&&copy.copy.ty==='TEST - SMALL',
+   JSON.stringify(copy.copy));
+ t('คัดลอกแล้วเป็นใบใหม่ ไม่ทับใบเดิม (id ว่าง) และเดือนของโปรตรงกับเดือนที่เริ่ม',
+   copy.copy.id===''&&copy.copy.m===copy.copy.d1.slice(0,7),copy.copy.id+' '+copy.copy.m+' '+copy.copy.d1);
+ t('คัดลอกแล้ววันเริ่มเป็นพรุ่งนี้',copy.copy.d1>copy.today,copy.copy.d1);
+ t('วันสิ้นสุดไม่ย้อนก่อนวันเริ่ม (วันสุดท้ายของเดือนก็ต้องถูก)',
+   copy.copy.d2>=copy.copy.d1,copy.copy.d1+' → '+copy.copy.d2);
+ t('เปิดมาแก้: ผูกกับใบเดิม (id เดิม)',copy.open.id!==''&&/โอโม/.test(copy.open.nm),copy.open.id);
+ const saved=await ev(()=>{DT.sec='saved';renderDtd();
+   const h=document.getElementById('dtdBody').innerHTML;DT.sec='new';renderDtd();return h;});
+ t('หน้า "โปรที่บันทึกไว้" โชว์ใบที่เก็บไว้ พร้อมปุ่มคัดลอก',
+   /โอโม/.test(saved)&&/คัดลอกมาใช้/.test(saved));
+ t('…และบอกว่าไฟล์ไม่ได้เก็บไว้ ระบบสร้างใหม่ทุกครั้ง',/สร้างใหม่ทุกครั้ง/.test(saved));
+
+ /* ================= ⑱ สิทธิ์ตรวจในฟังก์ชัน ไม่ใช่แค่ซ่อนปุ่ม ================= */
+ const perm=await ev(async()=>{
+   const was=S.user;
+   S.user={id:'209611',role:'sales',name:'เซลล์'};
+   const can=dtCanEdit();
+   renderDtd();const h=document.getElementById('dtdBody').innerHTML;
+   window.__alert='';const n0=window.__posts.length;
+   await dtSave();dtXlsx();
+   const out={can:can,h:h,alert:window.__alert,sent:window.__posts.length-n0};
+   S.user=was;renderDtd();
+   return out;});
+ t('บัญชีที่ไม่มีสิทธิ์ เรียกฟังก์ชันตรง ๆ ก็เขียนไม่ได้',perm.can===false&&perm.sent===0);
+ t('…และขึ้นข้อความตามบ้าน ไม่เล่าว่าใครมีสิทธิ์',
+   /บัญชีนี้เปิดส่วนนี้ไม่ได้/.test(perm.h)&&!/ผู้จัดการเท่านั้น/.test(perm.h));
+ t('…กดออกไฟล์ก็ถูกปฏิเสธเป็นคำพูด',/แก้ส่วนนี้ไม่ได้/.test(perm.alert),perm.alert);
+
+ /* ================= ⑲ ไม่มีไฟล์ = "รอไฟล์" ไม่ใช่ของหมด ================= */
+ const nofile=await ev(()=>{
+   const keepS=STOCKD,keepP=PJP;
+   STOCKD={date:null,rows:[],names:{}};if(typeof stkBust==='function')stkBust();
+   PJP={out:{},plan:{},done:{},cfg:{}};
+   renderDtd();
+   const h=document.getElementById('dtdBody').innerHTML;
+   const e=dtCheck().err.join(' | ');
+   STOCKD=keepS;PJP=keepP;if(typeof stkBust==='function')stkBust();
+   renderDtd();
+   return {h:h,e:e,gt:DT.f.gt};});
+ t('ยังไม่มีไฟล์สต็อก ต้องบอก "อัพไฟล์สักครั้ง" และย้ำว่าไม่ใช่ของหมด',
+   /ยังไม่มีไฟล์สต็อก/.test(nofile.h)&&/รอไฟล์/.test(nofile.h),
+   (nofile.h.match(/ยังไม่มีไฟล์สต็อก[^<]*/)||['(ไม่เจอข้อความ) gt='+nofile.gt])[0].slice(0,120));
+ t('ยังไม่มีรายชื่อร้าน ต้องบอกว่าต้องอัพไฟล์ร้านค้า',/ร้านค้า/.test(nofile.e)&&/PJP/.test(nofile.e),
+   nofile.e.slice(0,140));
+
+ /* ================= ⑳ มือถือ 390px — แถวตัวเลือกต้องไม่เลื่อนซ้ายขวา ================= */
+ await pg.setViewportSize({width:390,height:844});
+ const m=await ev(()=>{
+   renderDtd();
+   const doc=document.documentElement;
+   const rows=[...document.querySelectorAll('#dtdBody .dt-pick')];
+   let overflow=0,outside=0;
+   rows.forEach(r=>{
+     if(r.scrollWidth>r.clientWidth+1)overflow++;
+     const rb=r.getBoundingClientRect();
+     [...r.children].forEach(c=>{const cb=c.getBoundingClientRect();
+       if(cb.right>rb.right+1||cb.left<rb.left-1)outside++;});
+   });
+   const small=[...document.querySelectorAll('#dtdBody .dt-opt,#dtdBody .dt-big')]
+     .filter(x=>x.getBoundingClientRect().height<40).length;
+   const ovx=[...document.querySelectorAll('#dtdBody .dt-pick')]
+     .map(x=>getComputedStyle(x).overflowX).filter(v=>v==='auto').length;
+   return {scroll:doc.scrollWidth>doc.clientWidth+1,rows:rows.length,
+     overflow:overflow,outside:outside,small:small,ovx:ovx};});
+ t('ที่ 390px หน้าไม่เลื่อนแนวนอน',m.scroll===false);
+ t('แถวตัวเลือกทุกแถวพับลงบรรทัดใหม่ ไม่เลื่อนซ้ายขวา',m.overflow===0&&m.ovx===0,
+   m.overflow+'/'+m.ovx);
+ t('ทุกตัวเลือกอยู่ในกรอบแถวของตัวเอง (กดโดนจริง)',m.outside===0&&m.rows>0,
+   m.outside+' of '+m.rows+' rows');
+ t('ปุ่มทุกปุ่มสูงอย่างน้อย 40px (ขนาดนิ้ว)',m.small===0,m.small);
+ await pg.setViewportSize({width:1280,height:900});
+
+ t('ไม่มี error ในหน้าเว็บตลอดการเทส',errs.length===0,errs.join(' | '));
+
+ await b.close();
+ let bad=0;A.forEach(([okk,n,x])=>{if(!okk)bad++;console.log((okk?'  ✓ ':'  ✗ FAIL: ')+n+(x?' → '+x:''));});
+ console.log(bad?('\n'+bad+' FAILED of '+A.length):('\nALL PASS ('+A.length+' checks)'));
+ process.exit(bad?1:0);
+})().catch(e=>{console.error(e);process.exit(1);});

@@ -14,11 +14,12 @@ the app UI; the sales team sees everything live. Features (all are tabs in one p
 earns from them).
 **ราคา & ทุน** (the two monthly Unilever price files: the หัวเสือ quote prices the depot sells at —
 also published to shop customers as a public catalogue — and the BUM cost file, manager-only).
-The pages sit in **12 top-level tab groups** on the main site, gathered since 28 Nov 26 under
+The pages sit in **13 top-level tab groups** on the main site, gathered since 28 Nov 26 under
 **4 big buttons** — 🛒 ซื้อเข้า (1st Sale) · 🚚 ขายออก (2nd Sale) · 🎯 งานเซลล์ · 📎 อื่น ๆ
 (`TAB_SUPERS`, see "The tab bar itself" below) — (among them **📥 สถานะออเดอร์ (ซื้อ)**
 between 🛒 การสั่งของ and 📦 สต็อก, and **📋 สถานะออเดอร์ (ขาย)** and **📦 ออเดอร์พิเศษ**, in that
-order right after 💰 ราคา & ทุน) (`TAB_GROUPS`/`renderTabs`), several of
+order right after 💰 ราคา & ทุน, and **💸 DT Discount** right after
+📦 ออเดอร์พิเศษ) (`TAB_GROUPS`/`renderTabs`), several of
 which open a row of sub-tabs. The per-page keys (`CURTAB`) did not change when the grouping was added —
 see `HANDOFF.md` §5 before touching the tab bar. A 10th group, **🧾 DCODE**, carries `site:"admin"` and
 exists only on the **admin site** (`/admin`, see "Admin site + DCODE" below).
@@ -143,7 +144,9 @@ The owner was badly burned by data loss once; data safety is the #1 priority.
   and a tab that never heard of the free-goods fields must not drop another key's `fr`/`dt`),
   the product master's per-code detail (`MASTER.det` — an old-format master upload must not erase the
   weights and case sizes the dcode file gave), the shared planner (`PLAN.items`/`done`/`del`), the monthly promotions and their prize
-  money (`PROMO.items`/`res`/`del`), the PJP visit plan (`PJP.out`/`plan`/`done`/`cfg` — a new
+  money (`PROMO.items`/`res`/`del`), the depot's own month-end promotions (`DTD.items`/`del` — a
+  tab from before the section existed must not erase them, and a delete needs a tombstone),
+  the PJP visit plan (`PJP.out`/`plan`/`done`/`cfg` — a new
   month must not erase the last one, a Master file must not delete a shop it stopped listing, an
   untick must not be undone by a stale tab, and a tab from before visit notes existed must not
   strip a rep's note off the record it shares with the tick), central stock (`CSTOCK.lots`/`del` and
@@ -354,6 +357,92 @@ screen. Two separate fixes, and the distinction now has a name:
   **Do not "fix" this later** — it is a decision, not an oversight. If he ever reverses it, the
   server check in `api/price.js` must change too; hiding the page while the browser still receives
   the data would be theatre.
+
+## 💸 DT Discount — the depot's own month-end promotion (30 Nov 26)
+The owner's problem, in his words: *"ต่อจากนี้เวลาสินค้าหมดโปรโมชั่นเดือนนั้น ๆ แล้วสินค้าที่เป็น
+ของแถมอยู่ในคลัง free จะไม่สามารถแถมไปตามระบบได้ จึงเป็นหน้าที่ของศูนย์ทุกสิ้นเดือนต้องมานั่งใส่
+โปรโมชั่น และไฟล์นี้คือ macro และมันใช้ยากมาก sup ค่อนข้างจะงงและ low tech ผมเลยจะให้ลองทำเป็น
+ระบบในเวปให้กรอกง่าย ๆ แล้วให้คุณคำนวณเป็นไฟล์ไปอัพ โดยไฟล์นี้จะใช้ควบคู่กันกับ stock และ
+product master data และออกแบบให้ template ใช้ง่ายที่สุด"* — then *"อยู่ในส่วน 2nd sale ขึ้นว่า
+DT Discount … ทำปุ่มให้กดง่ายขึ้นตัวเลือกให้จับ จับตัดอักษรละเอียด ศึกษาปุ่มเสิจในเวปดูแล้ว"*.
+It replaces `Macro_DT_Discount_V2.3.1.xlsb` (12 sheets) — **every rule below was measured from
+that macro and its 29-page manual before anything was written, and the measurements are in
+`tools/dtdiscount/NOTES.md`**, which is the file to read before touching this.
+- **What it is for.** When Unilever's monthly promo ends, free goods still sitting in the Free
+  warehouse can no longer be given away automatically; the depot sets its own promotion in dcode
+  ("Customer Discount", priced Net3) to clear them. The manual states in bold that **the company
+  does not reimburse the discount or the free goods** — the depot bought the stock cheap on the
+  way in — so every piece given away is the depot's own money. That is why the single most
+  important figure on the page is **"อาจแถมสูงสุดกี่ชิ้น"**, which the macro does **not** compute:
+  it prints the free stock beside the form but never multiplies it by the shop count. Measured on
+  the macro's own example row (buy 8 get 1, quota 10 = 10 pieces a shop): choosing all 2,422
+  MOM & POP shops risks **24,220 pieces** against 5 cases in Free.
+- **It is tab `dtd`, in the 🚚 ขายออก (2nd Sale) bucket**, role `["manager","sup"]` (`sup` is a team
+  role so it must be named explicitly, the `tabOk` rule), and it is on the admin site too
+  (`ADMIN_SITE_GROUPS`). Two sub-tabs: 🎁 ตั้งโปร and 📒 โปรที่บันทึกไว้.
+- **No new file to upload — that is the whole point.** The macro makes the user paste in
+  Outlet & PJP Master and Stock Inquiry II every time, and it has **no pack size at all** while the
+  file it produces is in **pieces only** (`UOM = PCS`) and the supervisor thinks in cases. The page
+  reads what the app already holds: `STOCKD.rows` (`wh:"sale"` = Sound, `wh:"gift"` = Free),
+  **`spPsOf`** for the case size (MASTER → price file → picking file, the one owner of that number),
+  and `PJP.out` for shops, their type and their route.
+- **The two output formats are copied verbatim from the macro's own `V1`/`V2` sheets** (`DT_H1`,
+  `DT_H2`) and the test compares them character for character. V1 is 11 columns, V2 is 13 (it adds
+  `Buy Type*` after Min Buy and `For Every` after UOM). Allowed values come from the macro's
+  `Lists` sheet: level `P` · Buy Type `Q`/`A` · Get Type `F`/`P` · `UOM = PCS` · For Every `Y`/`N` ·
+  dates `yyyy-mm-dd`. **1 row = 1 outlet × 1 slab**, cap **50,000 rows** per file, and the promo
+  takes effect **the next day**. Codes are written as text and quantities as numbers, so a shop
+  code with a leading zero cannot be turned into a number (the DCODE columns A–D lesson).
+- **Six rules the page enforces, each one measured:**
+  ① **dcode does not support "ครบ xx ชิ้น + รวมยอดทั้งบิล"** — blocked in `dtCheck` **and** in
+  `api/dtd.js`, never left to fail at upload; the other three combinations are fine.
+  ② **The ladder multiplies Min Buy and Get Value, and only for free goods** — the macro says so
+  itself (*"ใส่ 12 = แตก 12 ขั้น … ใช้กับของแถมเท่านั้น"*); a percentage cannot be multiplied, so
+  `dtSteps()` forces 1 for `Get Type = P` and the page says to use separate setups instead.
+  ③ **Cases → pieces per code with that code's own case size, and a code whose case size is unknown
+  stops the file with the code named** — never guessed at 1.
+  ④ **The warehouse rules are checked from the stock file**: the bought product must be in Sound, a
+  Unilever (all-digit) free item in Free, a non-Unilever free item (`G…`, premium, POSM) in Sound.
+  These are warnings with the reason, because the stock file can be a day old.
+  ⑤ **`For Every = Y` means no quota, so the ceiling cannot be computed** — the page says that in
+  words rather than printing 0 (ไม่รู้ ≠ ศูนย์).
+  ⑥ **A start date before tomorrow is flagged**, since the promo only takes effect the next day.
+- **The page is read-only over everything else** and its state lives on the non-synced `DT`.
+  Only 💾 บันทึกโปรนี้ไว้ writes, through `api/dtd.js`, one setup at a time. **The generated rows are
+  never stored** — one setup fans out to tens of thousands of rows, which would hit Vercel's
+  request cap; the file is rebuilt from the latest stock and shop list every time, which is also
+  why next month's copy is correct without re-reading anything.
+- **`DTD = {items:{id:{…}}, del:{id:ts}, up}`**, merged in `api/save.js` exactly like `PLAN`/`PROMO`
+  (newest `up` wins per id, tombstones applied after the union, re-saving after a delete wins).
+- **📅 The default end date must never fall before the start date** — found by the test, not by
+  reading: the promo starts **tomorrow** while "end of this month" is today when today is the last
+  day of the month, so on 30 Nov the defaults were 1 Dec → 30 Nov. The month of a promo is now the
+  month its start date falls in, and `dtSet("m")` keeps both dates inside the month picked.
+- **🔎 The search is the way in, and it is deliberately finer than `psiHit`** (the owner asked for
+  *"ตัวเลือกให้จับ จับตัดอักษรละเอียด ศึกษาปุ่มเสิจในเวปดูแล้ว"*): `dtHit` matches a substring of the
+  code **or** the name, **collapses all spaces on both sides** — dcode writes names unspaced
+  (`ซิตร้าเพิร์ลสปอตเลสเซรั่ม12X6X10ML`), so "ซิตร้า เซรั่ม" would otherwise find nothing — and
+  requires **every** word typed to be present, so "โอโม 1300" narrows instead of widening. Code and
+  name are joined by `\u0001` so one word cannot straddle the two and invent a match. A miss says so
+  in words. Typing never re-renders the page: the list is rewritten into its own `<div>`
+  (`dtFreeLive`/`dtPickLive`) and the summary/check boxes into theirs (`dtLive`), so the caret stays.
+- **🏪 Shops are selected by type or by route, and the output is outlet codes either way.** The macro
+  selects by **Outlet Type Name** (9 values) while the app has long stored **Outlet Subtype Name**
+  (`o.t`, 16 values). Measured on the real 2,891-shop file: **every subtype maps to exactly one
+  type, 0 ambiguous**, so selecting by subtype gives the same answer — what dcode receives is outlet
+  codes, not a type name. Both Master readers now also store **`ty`** (the big type) on the existing
+  `PJP.out[code]` record — a field, not a new section — and `ty` is in `parsePjpDcode`'s carry-over
+  list and in `parseOutlet`'s, so a later file cannot drop it; the chips become the macro's own 9
+  types by themselves after the next monthly upload, and the page says which it is using. Only
+  `Active` shops count (`pmActive`, the `/^active$/` rule — `/active/i` matches "Inactive").
+  Pasted outlet codes beat the chips, exclusions are applied last, and **codes that are not in the
+  Master are counted and named**, never dropped silently.
+- Prove it with **`node test/browser/dtd.test.cjs`** (115 checks, self-contained with made-up codes
+  and shop names — the repo is public) plus the `DTD` cases in `merge-safety` (356). The suite also
+  measures the page at **390px**: no horizontal scroll, every option inside its own wrapping row,
+  and no button under 40px. ⚠️ Two sibling suites count the groups and will move with this list:
+  `dcode.test.cjs` (the admin site's and the main site's group lists) and `promotrk.test.cjs`
+  (what a `sup` account sees).
 
 ## Accounts
 `lib/accounts.js` is the only real account list (passwords never reach the browser; any one can be
@@ -768,7 +857,7 @@ code, never printed.
   `pmMonths()` includes seed months, so a month nobody has imported yet can still be selected —
   it used to hard-code `PROMO_SEED[0]` and offer October for ever.
   Rules: `HANDOFF.md` §5.
-  The tab bar itself is rendered from **`TAB_GROUPS`** (`renderTabs`/`switchGroup`): 11 groups,
+  The tab bar itself is rendered from **`TAB_GROUPS`** (`renderTabs`/`switchGroup`): 12 groups,
   each holding one or more pages, role-gated per page. Adding a page means adding it to that
   table — never add a hand-written `.tab` button back into the markup. Retiring a finished
   feature means removing its entry there and nothing else: the eB2B opening contest ended in
@@ -784,10 +873,10 @@ code, never printed.
   มาก ช่วยจัดเรียงหน่อยได้ไหม เสนอมาก่อนว่าจะจัดแยกแบบไหนดีให้ไม่งง ใช้ข้อมูลที่แจ้งไป"*; he chose
   this of the options offered). **The split is his own vocabulary** — 🛒 ซื้อเข้า **1st Sale**
   (การสั่งของ · สถานะออเดอร์ (ซื้อ) · สต็อก) · 🚚 ขายออก **2nd Sale** (ยอดขาย · สถานะออเดอร์ (ขาย) ·
-  ออเดอร์พิเศษ) · 🎯 งานเซลล์ หน้างาน (PJP · KPI · โปรโมชั่น · ร้านใหม่ · eB2B) · 📎 อื่น ๆ
+  ออเดอร์พิเศษ · DT Discount) · 🎯 งานเซลล์ หน้างาน (PJP · KPI · โปรโมชั่น · ร้านใหม่ · eB2B) · 📎 อื่น ๆ
   (ราคา & ทุน · ปฏิทินงาน · DCODE) — the same two words `saleScopeHtml` teaches on the two
   order-status pages, so the tab bar and those banners cannot contradict each other.
-  **Nothing was removed: all 12 groups are still there**, one level down. Four rules:
+  **Nothing was removed: all 13 groups are still there**, one level down. Four rules:
   the lit button is **derived from `CURTAB` through `tabSupOf`, never stored** (a separate variable
   would disagree the moment anything else switched page — this is the opposite of the `PJ.ym`/`PJ.d`
   and `SP.cm`/`SP.day` cases, which really are two questions); a group that is in no bucket falls
@@ -3261,6 +3350,13 @@ code, never printed.
 - `api/promo.js` — the supervisor (`sup`) writes ONE promotion per call (`PROMO.items[id]`), or the
   manager deletes one (`PROMO.del[id]`). It rebuilds the record from known fields only and must
   never write `PROMO.sales`.
+- `api/dtd.js` — the supervisor (`sup`) or a manager writes ONE DT Discount setup per call
+  (`DTD.items[id]`), or a manager tombstones one (`DTD.del[id]`). Same shape and same rules as
+  `api/promo.js`: the record is rebuilt field by field from known keys only, `by`/`byName` come
+  from the verified claims, and it walks `lib/snapshot.js` (503 and write nothing on an unreadable
+  store). It also refuses, **on the server**, the one combination dcode does not support
+  (`Buy Type = Q` with no product), so a hand-made request cannot store a setup that would be
+  rejected on upload. It stores only the SETUP — never the generated rows.
 - `api/promoimg.js` — manager/supervisor upload of one promotion slide to its own `bd-promoimg-*`
   blob (prefix in `lib/snapshot.js`). It never reads, merges or writes `bd-data-*`; only the URL
   it returns is saved into the state, by an ordinary manager save.
