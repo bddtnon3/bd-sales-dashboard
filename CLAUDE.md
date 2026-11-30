@@ -27,6 +27,27 @@ exists only on the **admin site** (`/admin`, see "Admin site + DCODE" below).
 Non-technical business owner. **Always respond in Thai**, keep it simple, avoid jargon.
 Say what you're about to do before anything side-effectful (commit, push, deploy).
 
+## 🧰 Analysis the owner asks for by hand lives in `tools/`, NEVER in a scratch directory
+The owner, 30 Nov 26, after a container recycle wiped the uploaded files and every script built
+from them: *"คุณช่วยปรับระบบการทำงานของเราใหม่หน่อย ห้ามรีเซตข้อมูลที่เราคุยกัน ไม่งั้นมันจะต่องานได้
+ยังไง หลายรอบมากแล้ว ทำไมต้องข้อมูลหายหมด"*. The session's machine is ephemeral — the scratchpad
+and `~/.claude/uploads` both vanish — so **anything agreed with the owner (targets, thresholds,
+confirmed numbers, the reading rules) belongs in the repo, committed**, and only the raw data files
+(which carry shop names, so they must never be committed) are re-attached each time.
+**`tools/distrib/`** is the worked example and the pattern to follow:
+`config.cjs` (the 4 ตัวกระจาย slips with their targets, the brand+size groups that net, the
+thresholds) · `gin-list.txt` (the admin's confirmed GIN numbers, in his own wording) ·
+`lib.cjs` (readers whose column names are copied from the template's `AL_H`, so the tool and the
+web read a file by the same rules — one rulebook, never two) · `report.cjs` (one command, any
+number of files in any order) · `README.md` (every measured rule and why) ·
+`selftest.cjs` (22 checks on self-made fixtures — `node tools/distrib/selftest.cjs` must print
+`ALL PASS`; the repo is public so no real file ever enters it).
+Three rules that cost real rounds to learn and are written into that README:
+the sales file's `(CS) × Pack Size` **equals** its `(Pcs)` on 100% of rows, so adding both
+double-counts; `mergeAlloc` must **keep rows with no GIN** (they are "keyed, warehouse has not
+picked yet" — dropping them hid that gap entirely); and **when a figure the owner has already seen
+moves, say why it moved before showing the new one**.
+
 ## Also read `HANDOFF.md`
 `HANDOFF.md` holds the project history and the *reasons* behind current behaviour: the data-loss
 incident and the safeguards it produced, business rules that are easy to get wrong (Drop O/P/Q,
