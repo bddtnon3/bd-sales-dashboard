@@ -70,7 +70,7 @@ const BROWSER=require('./_chrome.cjs').chromePath();
     '2026-10-20':{'209611':{by:'ชลศิต',items:{'50000003':{cs:2,pc:0}}}}}};
   initOrder();ORD.date='2026-10-08';ORD.rbWin=7;ORD.rbGot=false;
   PO_SEQ=null;pgBust();
-  _switchTab('order');ordSetSec('req');renderOrder();
+  _switchTab('order');ordSetSec('back');renderOrder();
  `);
 
  const snap=()=>ev(()=>JSON.stringify({O:ORDERS,P:POSTATUS,S:STOCKD,R:REQUESTS}));
@@ -200,6 +200,71 @@ const BROWSER=require('./_chrome.cjs').chromePath();
  const db=await ev(()=>({db:document.getElementById('dropBack').style.display!=='none',
    rb:document.getElementById('reqBack').style.display!=='none'}));
  t('ลิสต์ Drop ค้าง กับลิสต์นี้ อยู่คู่กันทั้งคู่ (คนละต้นทาง ห้ามยุบรวม)',db.db&&db.rb,JSON.stringify(db));
+
+ /* ---------- 9) 🔁 แท็บของตัวเอง ต่อจากคำขอจากเซลล์ (เจ้าของสั่ง 1 ธ.ค. 69) ----------
+    *"หน้า drop และ ของที่สั่งไม่ได้ แยกไปเป็นอีก tab นึงต่อจากคำขอจากเซลล์
+      และปรับให้แบ่งสีใช้ง่าย ลด text ออกไปไม่ให้ลายตาแบบนี้"* */
+ const tab=await ev(()=>{
+   const back=document.getElementById('ordSecBack'),req=document.getElementById('ordSecReq');
+   const btns=[...document.querySelectorAll('#ordSubTabs .pos-st')].map(b=>b.dataset.k);
+   ordSetSec('req');
+   const onReq={back:back.classList.contains('hidden'),
+     reqShown:!req.classList.contains('hidden'),
+     on:(document.querySelector('#ordSubTabs .pos-st.on')||{}).dataset.k};
+   ordSetSec('back');
+   const onBack={back:!back.classList.contains('hidden'),
+     reqHidden:req.classList.contains('hidden'),
+     on:(document.querySelector('#ordSubTabs .pos-st.on')||{}).dataset.k};
+   return {btns:btns,
+     inBack:back.contains(document.getElementById('dropBack'))&&
+            back.contains(document.getElementById('reqBack')),
+     inReq:req.contains(document.getElementById('dropBack'))||
+           req.contains(document.getElementById('reqBack')),
+     reqKeeps:!!req.querySelector('#salesRequests'),
+     onReq:onReq,onBack:onBack};});
+ t('🔁 มีแท็บย่อยของตัวเอง และอยู่ต่อจาก 📥 คำขอสินค้าจากเซลล์ ทันที',
+   tab.btns[0]==='req'&&tab.btns[1]==='back',tab.btns.join(','));
+ t('...สองลิสต์ย้ายเข้าไปอยู่ในแท็บนั้นจริง ไม่เหลือในแท็บคำขอแล้ว',
+   tab.inBack&&!tab.inReq,JSON.stringify({inBack:tab.inBack,inReq:tab.inReq}));
+ t('...แท็บคำขอยังมีตารางคำขอของเซลล์เหมือนเดิม',tab.reqKeeps);
+ t('...สลับแท็บแล้วซ่อน/แสดงถูกตัว และปุ่มที่ติดไฟตรงกัน',
+   tab.onReq.back&&tab.onReq.reqShown&&tab.onReq.on==='req'&&
+   tab.onBack.back&&tab.onBack.reqHidden&&tab.onBack.on==='back',
+   JSON.stringify(tab));
+
+ /* ---------- 10) ลด text + แบ่งสี ---------- */
+ const look=await ev(()=>{
+   ordSetSec('back');renderOrder();
+   const pick=id=>{
+     const el=document.getElementById(id);
+     const head=el.querySelector('.ob-head');
+     return {cards:el.querySelectorAll('.ob-cards .ob-c').length,
+       colours:[...el.querySelectorAll('.ob-cards .ob-c')]
+         .map(c=>c.className.replace('ob-c','').trim()).join(','),
+       headLen:head?head.innerText.replace(/\s+/g,' ').trim().length:-1,
+       border:getComputedStyle(el).borderLeftWidth,
+       rows:el.querySelectorAll('tbody tr').length,
+       clear:/✅/.test(el.innerText),
+       para:el.querySelectorAll(':scope > .psub').length};};
+   return {d:pick('dropBack'),r:pick('reqBack'),
+     badge:(document.getElementById('obBadge')||{}).textContent};});
+ /* ⚠️ กล่องที่ "ไม่มีอะไรค้าง" ไม่ต้องขึ้นการ์ดศูนย์สี่ใบ — ขึ้นบรรทัดเขียวบอกว่าเคลียร์แล้ว
+    อ่านง่ายกว่า และเป็นเหตุผลเดียวกับที่ย่อ text ลง */
+ t('กล่องที่มีรายการ ขึ้นการ์ดตัวเลข 4 ใบ แทนย่อหน้าสีเทา',
+   look.r.rows>0&&look.r.cards===4,look.r.rows+' แถว · '+look.r.cards+' การ์ด');
+ t('...การ์ดแบ่งสีจริง (ไม่ใช่เทาหมดทุกใบ)',
+   /bad|warn|good/.test(look.r.colours),look.r.colours);
+ t('...กล่องที่ไม่มีอะไรค้าง ขึ้นบรรทัดเขียวบอกว่าเคลียร์แล้ว ไม่ใช่ตารางเปล่า',
+   look.d.rows===0&&look.d.cards===0&&look.d.clear,
+   look.d.rows+' แถว · '+look.d.cards+' การ์ด · เขียว='+look.d.clear);
+ t('...หัวกล่องสั้นลงเหลือบรรทัดเดียว (ไม่เกิน 150 ตัวอักษร)',
+   look.d.headLen>0&&look.d.headLen<=150&&look.r.headLen>0&&look.r.headLen<=150,
+   look.d.headLen+' / '+look.r.headLen);
+ t('...ไม่มีย่อหน้าสีเทายาว ๆ เหลืออยู่ในกล่องแล้ว',
+   look.d.para===0&&look.r.para===0,look.d.para+' / '+look.r.para);
+ t('...กล่องมีแถบสีซ้ายแยกกันสองสี',
+   look.d.border==='5px'&&look.r.border==='5px',look.d.border+' / '+look.r.border);
+ t('...ปุ่มแท็บมีตัวเลขบอกจำนวนที่ยังต้องตาม',/^\d+$/.test(look.badge||''),look.badge);
 
  let bad=0;A.forEach(([c,n,x])=>{if(!c)bad++;console.log((c?'  ✓ ':'  ✗ FAIL: ')+n+(x&&!c?' → '+x:''));});
  const real=errs.filter(e=>!/localStorage/.test(e));

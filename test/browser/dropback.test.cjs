@@ -62,7 +62,7 @@ const BROWSER=require('./_chrome.cjs').chromePath();
     items:{'20000001':{s:1},'10000001':{x:'00FFFF'}}}}};
   initOrder();ORD.date='2026-10-06';ORD.dbWin=7;ORD.dbGot=false;
   PO_SEQ=null;pgBust();
-  _switchTab('order');ordSetSec('req');renderOrder();
+  _switchTab('order');ordSetSec('back');renderOrder();
  `);
 
  const snap=()=>ev(()=>JSON.stringify({O:ORDERS,P:POSTATUS,S:STOCKD,R:REQUESTS}));
@@ -132,9 +132,9 @@ const BROWSER=require('./_chrome.cjs').chromePath();
    /ยังไม่เปิดให้สั่ง/.test(rA.act||'')&&!/สั่งเพิ่มรอบนี้เลย/.test(rA.act||''),rA.act);
  t('⚠️ A: สั่งซ้ำไปแล้วรอผล ต้องไม่ถูกป้ายสีบัง — ต้องเห็นทั้งสองอย่าง',
    /สั่งซ้ำแล้ว รอผล/.test(rA.act||'')&&/ยังไม่เปิดให้สั่ง/.test(rA.act||''),rA.act);
- t('บอกว่าเช็คกับใบสั่งวันไหน (poRoundFor อาจหยิบใบคนละวัน)',
-   /ต้องทำอะไร.*เช็คกับ|เช็คกับใบสั่งวันที่/.test(ui.txt.replace(/\n/g,' ')),
-   (ui.txt.split('\n').find(l=>/เช็คกับ/.test(l))||'(ไม่มี)'));
+ t('บอกว่าเทียบกับใบสั่งวันไหน (poRoundFor อาจหยิบใบคนละวัน)',
+   /เทียบกับใบสั่ง|เช็คกับใบสั่งวันที่/.test(ui.txt.replace(/\n/g,' ')),
+   (ui.txt.split('\n').find(l=>/เทียบกับใบสั่ง|เช็คกับ/.test(l))||'(ไม่มี)'));
  t('E: ใบสั่งคาดเทา = ของขาด → เตือนว่าสั่งไปก็ไม่ได้',/ของขาด/.test(rE.act||''),rE.act);
  t('H: ใบสั่งเปิดปกติ → บอกตรง ๆ ว่ายังไม่ได้สั่งซ้ำ ให้สั่งเพิ่ม',
    /ยังไม่ได้สั่งซ้ำ/.test(rH.act||'')&&/สั่งเพิ่มรอบนี้/.test(rH.act||''),rH.act);

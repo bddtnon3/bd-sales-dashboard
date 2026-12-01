@@ -651,7 +651,7 @@ code, never printed.
   the real forms via `ORDER_BLANK_A=…/ใบ24.xlsm ORDER_BLANK_B=…/ใบ25.xlsm`, which never enter the repo).
   Note the real BUM file is ~28 MB with a 239 MB `sheet1.xml`: the browser parses it in ~45 s and
   ~650 MB of heap, so never load it into a test by spreading its bytes into a JS array.
-  **การสั่งของ** has five sub-tabs (`ordSetSec`): sales requests / order form / Drop / auto-PO /
+  **การสั่งของ** has six sub-tabs (`ordSetSec`): sales requests / 🔁 ของค้างต้องตาม / order form / Drop / auto-PO /
   **📅 รายการสั่งก่อนหมดโปร**. A sixth,
   **📊 ประวัติการสั่งของ** (`renderOrdHist`), was lifted out on 27 Nov 26 at the owner's request
   (*"ให้ย้ายหมวด ประวัติการสั่งของ ขึ้นมาแยก ให้ไปอยู่ข้าง ๆ ภาพรวมสั่งของ และวิเคราะห์การสั่งของ"*)
@@ -717,6 +717,32 @@ code, never printed.
   the same afternoon — Drop ค้าง must keep its strict `>`. Read-only over
   ORDERS/POSTATUS/STOCKD/REQUESTS like its twin. Prove it with
   **`node test/browser/reqback.test.cjs`** (30 checks, self-contained).
+  **🔁 Both lists moved OUT of the request tab into their own sub-tab on 1 Dec 26**
+  (`ORD_SECS.back` → `#ordSecBack`, the button right after 📥 คำขอสินค้าจากเซลล์; owner:
+  *"ในหน้าคำขอสินค้าจากเซลล์ หน้า drop และ ของที่สั่งไม่ได้ แยกไปเป็นอีก tab นึงต่อจากคำขอจากเซลล์
+  และปรับให้แบ่งสีใช้ง่าย ลด text ออกไปไม่ให้ลายตาแบบนี้"*). They are **one job** — what has to be
+  re-ordered tomorrow — so they share a tab, but they are still **two lists with two sources and
+  must never be merged** (the rule below). Only the `<div>`s and one `ORD_SECS` entry moved:
+  `renderOrder` still draws both **every time, even while the tab is hidden**, which is the existing
+  rule for every box on this page. The tab button carries a red count of what is still outstanding
+  (`obBadge`, read off `ORD._obD`/`ORD._obR`, both on the non-synced `ORD`).
+  **The header was four grey paragraphs and is now a colour band + four count cards**
+  (`obHead`/`obCards`/`obBar`/`obSort`, one pair of helpers used by both boxes so they cannot
+  drift): every figure the owner acts on — 🔴 ยังไม่ได้เลย · 🟡 ได้บางส่วน · ✅ ได้แล้ว ·
+  📦 ลังที่ยังค้าง — is a card he can read at a glance instead of a number buried mid-sentence, and
+  the two panels carry a red / amber left bar so they are told apart while scrolling. Three rules:
+  **what is MISSING is never shortened away** — "ไม่มีใบ Drop ในช่วงนี้" and "ยังไม่ได้อัพใบสั่ง"
+  stay as amber chips on the one grey line, or an empty screen reads as "nothing outstanding";
+  **a box with nothing outstanding shows one green line, not four zero cards**; and **a caution the
+  user must act on cannot move into a `title`** — the sibling-code note *(รหัส … — เช็กว่าตัวเดียวกัน
+  ไหม)* stays visible because the name match is not 100% and a phone has no hover (the test caught
+  exactly that when it was first tucked away). What DID move into `title` is repeated explanation:
+  the reason text beside a pill that already states the reason, "(ก่อนหน้านี้: …)", and the full
+  sort note. Prove it with **`node test/browser/reqback.test.cjs`** (41 checks — the tab order, that
+  both boxes are in it and out of the request tab, that switching hides the right one, the cards,
+  the colours, the header length and the badge) and **`node test/browser/dropback.test.cjs`**
+  (45 checks). ⚠️ Both suites must open the page with `ordSetSec('back')`; the arrow-key cursor
+  only picks up rows in the **visible** tab, so `rcRows()` finds nothing from the request tab.
   The first one opens with **🔁 Drop ค้าง** (`renderDropBack`/`dbScan`/`dbChase`/`dbBlock`): everything
   Unilever dropped in the last 3/5/7/14 days that has still not arrived, with a re-order prompt. It
   is **strictly read-only** over ORDERS/POSTATUS/STOCKD/REQUESTS (same rule as the auto-PO

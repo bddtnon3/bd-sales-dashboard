@@ -127,6 +127,44 @@ tbody tr:hover{background:var(--bg)}
 .note{font-size:12.5px;color:var(--warn);font-weight:600;margin-bottom:12px}
 
 /* ============================================================================
+ * 🔁 ของค้างต้องตาม — Drop ค้าง + ขอแล้วสั่งไม่ได้ (เจ้าของสั่ง 1 ธ.ค. 69:
+ * *"แยกไปเป็นอีก tab นึงต่อจากคำขอจากเซลล์ และปรับให้แบ่งสีใช้ง่าย ลด text ออกไป
+ *   ไม่ให้ลายตาแบบนี้"*)
+ * เดิมหัวกล่องเป็นย่อหน้าสีเทา 4 บรรทัดติดกัน ตัวเลขทุกตัวปนอยู่ในประโยค
+ * ⇒ ตัวเลขย้ายมาอยู่ในการ์ดสี อ่านได้ในแวบเดียว · ที่มาของข้อมูลเหลือบรรทัดเดียว
+ * ⚠️ สิ่งที่ "ขาด" ยังต้องบอกเสมอ (ไม่มีใบ Drop · ยังไม่ได้อัพใบสั่ง) — ย่อได้ ตัดไม่ได้
+ * ==========================================================================*/
+.ob-drop{border-left:5px solid var(--bad)}
+.ob-req{border-left:5px solid var(--warn)}
+.ob-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 9px}
+.ob-head h3{margin:0;font-size:16.5px;font-weight:800}
+.ob-when{font-size:12px;color:var(--muted);font-weight:600;line-height:1.6}
+.ob-when b{color:var(--ink)}
+.ob-miss{display:inline-block;background:#FFF8E6;border:1px solid #F0DCA0;color:#7a5900;
+  border-radius:20px;padding:1px 9px;font-size:11.5px;font-weight:700;margin-left:4px}
+.ob-cards{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.ob-c{flex:1 1 112px;min-width:0;border:1.5px solid var(--line);border-radius:11px;
+  padding:8px 12px;background:#fff}
+.ob-c b{display:block;font-size:21px;font-weight:800;line-height:1.3}
+.ob-c span{display:block;font-size:11.5px;font-weight:700;color:var(--muted);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ob-c.bad{background:#FDECEA;border-color:#F3C9C4}.ob-c.bad b{color:var(--bad)}
+.ob-c.warn{background:#FFF8E6;border-color:#F0DCA0}.ob-c.warn b{color:#8A6400}
+.ob-c.good{background:#E7F6EE;border-color:#BEE6CD}.ob-c.good b{color:var(--good)}
+.ob-c.grey b{color:var(--ink)}
+.ob-bar{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:0 0 10px}
+.ob-bar .psub{margin:0}
+.ob-sort{font-size:11.5px;color:var(--muted);font-weight:600;margin:0 0 6px}
+/* ตัวเลขบนปุ่มแท็บ — จำนวนที่ยังต้องตาม */
+#obBadge{display:none;margin-left:6px;background:var(--bad);color:#fff;border-radius:20px;
+  padding:1px 7px;font-size:11px;font-weight:800;vertical-align:1px}
+#obBadge.on{display:inline-block}
+@media(max-width:720px){
+  .ob-c{flex:1 1 calc(50% - 4px)}
+  .ob-head h3{font-size:15.5px}
+}
+
+/* ============================================================================
  * 💸 DT Discount — ปุ่มใหญ่ กดง่าย (เจ้าของสั่ง 30 พ.ย. 69: *"ทำปุ่มให้กดง่ายขึ้น
  * ตัวเลือกให้จับ จับตัดอักษรละเอียด"*) · ทุกตัวเลือกสูงอย่างน้อย 44px = ขนาดนิ้ว
  * ⚠️ ห้ามให้แถวตัวเลือกเลื่อนซ้ายขวา — ใช้ flex-wrap เหมือน .tabs/.seg (กฎเดิมของเว็บ)
@@ -2462,20 +2500,27 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
       <div class="panel hidden" id="orderSearchResult"></div>
       <div class="pos-subtabs" id="ordSubTabs">
         <button class="pos-st on" data-k="req" onclick="ordSetSec('req')">📥 คำขอสินค้าจากเซลล์</button>
+        <!-- 🔁 ของค้างต้องตาม — เจ้าของสั่งแยกออกมาเป็นแท็บของตัวเอง 1 ธ.ค. 69
+             *"หน้า drop และ ของที่สั่งไม่ได้ แยกไปเป็นอีก tab นึงต่อจากคำขอจากเซลล์"*
+             ตัวเลขบนปุ่มคือจำนวนที่ยังต้องตาม (ยังไม่ได้ของ + ขอแล้วยังสั่งไม่ได้) -->
+        <button class="pos-st" data-k="back" onclick="ordSetSec('back')">🔁 ของค้างต้องตาม<span id="obBadge"></span></button>
         <button class="pos-st" data-k="ord" onclick="ordSetSec('ord')">📄 ใบสั่งของ (แอดมินอัพ)</button>
         <button class="pos-st" data-k="drop" onclick="ordSetSec('drop')">❌ ใบ Drop (แอดมินอัพ)</button>
         <button class="pos-st" data-k="po" onclick="ordSetSec('po')">🧮 คำนวณ PO อัตโนมัติ</button>
         <button class="pos-st" data-k="pe" onclick="ordSetSec('pe')">📅 รายการสั่งก่อนหมดโปร</button>
       </div>
       <div id="ordSecReq">
-        <!-- Drop ค้างย้อนหลัง: ต้องอยู่บนสุด เพราะเจ้าของไล่สั่งของจากบนลงล่าง
-             ถ้าอยู่ท้ายหน้าจะเลยตามเคย (เหตุผลที่ขอฟีเจอร์นี้คือ "ลืม") -->
-        <div class="panel" id="dropBack" style="display:none"></div>
-        <!-- ของที่เซลล์ขอแล้ว "สั่งไม่ได้เพราะคาดเทา/ยังไม่เปิด" — ต้องอยู่ติดกับ Drop ค้าง
-             เพราะเป็นงานเดียวกัน: ของที่ต้องตามสั่งซ้ำวันถัดไป (เจ้าของสั่ง 7 พ.ย. 69) -->
-        <div class="panel" id="reqBack" style="display:none"></div>
         <div id="myRequest" style="display:none"></div>
         <div class="panel" id="salesRequests" style="display:none"></div>
+      </div>
+      <!-- 🔁 ของค้างต้องตาม — สองลิสต์ที่เป็นงานเดียวกัน "ของที่ต้องไล่สั่งซ้ำวันถัดไป"
+           Drop ค้าง = สั่งไปแล้ว Unilever ไม่ให้ของ
+           ขอแล้วสั่งไม่ได้ = เซลล์ขอมา แต่ใบสั่งปิดช่องไว้ตั้งแต่แรก
+           ⚠️ คนละต้นทาง ห้ามยุบรวมเป็นลิสต์เดียว (กฎเดิมใน CLAUDE.md)
+           ⚠️ renderOrder ยังต้องวาดทั้งสองกล่องทุกครั้ง แม้แท็บนี้ถูกซ่อนอยู่ -->
+      <div id="ordSecBack" class="hidden">
+        <div class="panel ob-drop" id="dropBack" style="display:none"></div>
+        <div class="panel ob-req" id="reqBack" style="display:none"></div>
       </div>
       <div id="ordSecOrd" class="hidden">
         <div id="orderStatus"></div>
@@ -8623,7 +8668,7 @@ function initOrder(){
  *    ห้ามข้ามกล่องที่ซ่อน เพราะ parser เรียก renderOrder() แล้วผู้ใช้สลับแท็บทีหลัง
  *    ถ้าข้าม จะเห็นข้อมูลเก่าค้าง
  * ==========================================================================*/
-const ORD_SECS={req:"ordSecReq",ord:"ordSecOrd",drop:"ordSecDrop",po:"ordSecPo",pe:"ordSecPe"};
+const ORD_SECS={req:"ordSecReq",back:"ordSecBack",ord:"ordSecOrd",drop:"ordSecDrop",po:"ordSecPo",pe:"ordSecPe"};
 function ordSetSec(k){
   if(!ORD_SECS[k])k="req";
   ORD.sec=k;
@@ -8862,16 +8907,58 @@ function dbBlock(fday,code){
   if(poInForm(fday,code)===false)return {k:"notin"};
   return null;
 }
+/* ============================================================================
+ * 🔁 ของค้างต้องตาม — ตัวช่วยหน้าจอที่ Drop ค้าง กับ ขอแล้วสั่งไม่ได้ ใช้ร่วมกัน
+ *
+ * เจ้าของ 1 ธ.ค. 69: *"ปรับให้แบ่งสีใช้ง่าย ลด text ออกไปไม่ให้ลายตาแบบนี้"*
+ * ของเดิมเป็นย่อหน้าสีเทา 3-4 บรรทัดต่อกล่อง ตัวเลขสำคัญ (ยังไม่ได้เลยกี่ตัว ค้างกี่ลัง)
+ * ปนอยู่กลางประโยค ต้องอ่านทั้งย่อหน้าถึงจะเจอ
+ *
+ * ⚠️ ที่ย่อได้คือ "คำอธิบายวิธีทำงาน" เท่านั้น — สิ่งที่ยังไม่รู้/ยังไม่มีไฟล์ ต้องบอกเสมอ
+ *    (ไม่มีใบ Drop ในช่วงนี้ · ยังไม่ได้อัพใบสั่ง) ไม่งั้นหน้าจอว่างจะอ่านเป็น "ไม่มีของค้าง"
+ * ⚠️ เขียนเป็นฟังก์ชันเดียวใช้สองที่ — แยกเขียนสองชุดแล้วจะเพี้ยนกันเองภายหลัง
+ * ==========================================================================*/
+function obHead(icon,title,when){
+  return `<div class="ob-head"><h3>${icon} ${title}</h3>
+    <span class="ob-when">${when}</span></div>`;
+}
+/* การ์ดตัวเลข — [{n, lab, cls}] · cls: bad / warn / good / grey */
+function obCards(list){
+  return `<div class="ob-cards">`+(list||[]).map(c=>
+    `<div class="ob-c ${c.cls||"grey"}"><b>${typeof c.n==="number"?c.n.toLocaleString():c.n}</b>
+      <span>${c.lab}</span></div>`).join("")+`</div>`;
+}
+/* แถบเลือกช่วงวัน + ติ๊กแสดงที่จบแล้ว */
+function obBar(wins,cur,fn,got,gotFn,gotLab){
+  const seg=`<div class="seg">`+wins.map(w=>
+    `<button class="${cur===w.d?"on":""}" onclick="${fn}(${w.d})">${w.t}</button>`).join("")+`</div>`;
+  return `<div class="ob-bar"><span class="psub">ย้อนหลัง</span>${seg}
+    <label class="chk"><input type="checkbox"${got?" checked":""} onchange="${gotFn}(this.checked)"> ${gotLab}</label></div>`;
+}
+/* บรรทัดเดียวบอกว่าเรียงยังไง — คำอธิบายเต็มอยู่ใน title ไม่ต้องกินที่บนจอ */
+function obSort(){
+  const full=poSeqNote().replace(/<[^>]*>/g,"");
+  return `<div class="ob-sort" title="${anaEsc(full)}">↕️ ${poSeqHas()?"เรียงตามลำดับในใบสั่งซื้อ":full}</div>`;
+}
+/* ตัวเลขบนปุ่มแท็บ = จำนวนที่ยังต้องตามจริง ๆ (ทั้งสองกล่องรวมกัน)
+   ⚠️ นับ "เนื้อหา" ไม่ใช่จำนวนแถวในตาราง — ตัวที่ได้ของแล้วไม่ใช่งานค้าง */
+function obBadge(){
+  const el=document.getElementById("obBadge");if(!el)return;
+  const n=(+ORD._obD||0)+(+ORD._obR||0);
+  el.textContent=n?String(n):"";
+  el.classList.toggle("on",!!n);
+}
 function renderDropBack(){
   const el=document.getElementById("dropBack");if(!el)return;
   const isMgr=S.user&&S.user.role==="manager";
   el.style.display=isMgr?"":"none";
   if(!isMgr){el.innerHTML="";return;}
   if(DB_WINS.every(w=>w.d!==ORD.dbWin))ORD.dbWin=5;
-  const head=`<h3 style="color:var(--bad)">🔁 Drop ค้าง — ยังไม่ได้ของ ต้องสั่งซ้ำ</h3>`;
   const ref=ORD.date;
   if(!ref||!((ORDERS&&ORDERS.dates)||[]).length){
-    el.innerHTML=head+'<div class="psub">ยังไม่มีข้อมูลการสั่งของ — อัพใบสั่งของ + ใบ Drop ก่อน แล้วรายการที่ค้างจะขึ้นที่นี่เอง</div>';return;}
+    ORD._obD=0;obBadge();
+    el.innerHTML=obHead("🔁","Drop ค้าง","สั่งไปแล้ว Unilever ยังไม่ให้ของ")+
+      '<div class="insight">ยังไม่มีข้อมูลการสั่งของ — อัพใบสั่งของ + ใบ Drop ก่อน แล้วรายการที่ค้างจะขึ้นที่นี่เอง</div>';return;}
   const from=dayShift(ref,-(ORD.dbWin-1));
   const scan=dbScan(ref,ORD.dbWin),rows=scan.rows;
   /* ใบสั่ง (สี) ที่ใช้ตอบว่า "รอบนี้สั่งได้ไหม" — poRoundFor อาจหยิบใบของอีกวันมาตอบ
@@ -8881,16 +8968,23 @@ function renderDropBack(){
   const nPart=rows.filter(r=>r.st==="part").length;
   const nGot=rows.filter(r=>r.st==="got").length;
   const leftCs=rows.filter(r=>r.st!=="got").reduce((s,r)=>s+(r.left||0),0);
-  const seg=`<div class="seg">`+DB_WINS.map(w=>`<button class="${ORD.dbWin===w.d?"on":""}" onclick="dbSetWin(${w.d})">${w.t}</button>`).join("")+`</div>`;
-  const chk=`<label class="chk"><input type="checkbox"${ORD.dbGot?" checked":""} onchange="dbSetGot(this.checked)"> แสดงตัวที่ได้ของแล้วด้วย</label>`;
-  const bar=`<div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:10px 0 4px"><span class="psub">ย้อนหลัง</span>${seg}${chk}</div>`;
-  /* บอกไปเลยว่านับจาก "ใบ Drop รอบไหนบ้าง" — ศูนย์ไม่ได้สั่งทุกวัน ช่วง 5 วันอาจมี 2 รอบหรือ 6 รอบ */
-  const info=`<div class="psub">ของที่ Unilever <b>ดรอป</b> ในช่วง <b>${fmtDate(from)} – ${fmtDate(ref)}</b> แล้วระบบไล่ตามรอบถัด ๆ ไปให้แล้วว่า<b>ได้ของหรือยัง</b> — เอาไว้สั่งซ้ำจนกว่าจะได้ครบ`+
-    `<br>นับจากใบ Drop <b>${scan.rounds.length}</b> รอบ: ${scan.rounds.length?scan.rounds.map(fmtDayMon).join(" · "):"<span class=\"mid\">ไม่มีใบ Drop ในช่วงนี้</span>"}`+
-    (rows.length?`<br>พบที่ถูกดรอป <b>${rows.length}</b> รายการ · 🔴 ยังไม่ได้เลย <b class="down">${nNone}</b> · 🟡 ได้บางส่วน <b class="mid">${nPart}</b> · ✅ ได้แล้ว <b class="up">${nGot}</b> · <b>ยังค้างรวม ${leftCs.toLocaleString()} ลัง</b>`:"")+
-    `<br>ช่อง “ต้องทำอะไร” เช็คกับ${fd?` <b>ใบสั่งวันที่ ${fmtDate(fd)}</b>`:'<span class="mid">ใบสั่ง — ยังไม่ได้อัพใบไหนเลย ระบบจึงยังบอกไม่ได้ว่ารอบนี้สั่งได้ไหม</span>'}`+`</div>`;
+  /* ⚠️ ตัวเลขทั้งหมดย้ายมาอยู่ในการ์ดสี — บรรทัดเทาเหลือ "ที่มาของข้อมูล" อย่างเดียว
+     แต่สิ่งที่ยังไม่มี (ใบ Drop / ใบสั่ง) ยังต้องฟ้องอยู่ ไม่งั้นจอว่างอ่านเป็น "ไม่มีของค้าง" */
+  const when=`ช่วง <b>${fmtDate(from)} – ${fmtDate(ref)}</b>`+
+    (scan.rounds.length?` · ใบ Drop <b>${scan.rounds.length}</b> รอบ`
+      :` <span class="ob-miss">ไม่มีใบ Drop ในช่วงนี้</span>`)+
+    (fd?` · เทียบกับใบสั่ง <b>${fmtDayMon(fd)}</b>`
+      :` <span class="ob-miss">ยังไม่ได้อัพใบสั่ง — ยังบอกไม่ได้ว่ารอบนี้สั่งได้ไหม</span>`);
+  const head=obHead("🔁","Drop ค้าง","สั่งไปแล้ว Unilever ยังไม่ให้ของ · "+when);
+  const bar=obBar(DB_WINS,ORD.dbWin,"dbSetWin",ORD.dbGot,"dbSetGot","แสดงตัวที่ได้ของแล้วด้วย");
+  const cards=obCards([
+    {n:nNone,lab:"🔴 ยังไม่ได้เลย",cls:nNone?"bad":"grey"},
+    {n:nPart,lab:"🟡 ได้บางส่วน",cls:nPart?"warn":"grey"},
+    {n:nGot,lab:"✅ ได้แล้ว",cls:nGot?"good":"grey"},
+    {n:leftCs,lab:"📦 ลังที่ยังค้าง",cls:leftCs?"bad":"grey"}]);
+  ORD._obD=nNone+nPart;obBadge();
   if(!rows.length){
-    el.innerHTML=head+info+bar+'<div class="insight">ไม่มีรายการที่ถูกดรอปในช่วงนี้ — ถ้าคิดว่าควรมี ให้เช็คว่าอัพไฟล์ Drop ของวันนั้น ๆ แล้วหรือยัง (แท็บ ❌ ใบ Drop)</div>';return;}
+    el.innerHTML=head+bar+'<div class="insight">✅ ไม่มีของที่ถูกดรอปค้างอยู่ในช่วงนี้</div>';return;}
   const q=((document.getElementById("orderSearch")||{}).value||"").trim().toLowerCase();
   const match=c=>!q||String(c).includes(q)||oname(c).toLowerCase().includes(q);
   /* แถวที่ปิดด้วย "รหัสพี่น้อง" (alt) จะไม่ถูกซ่อน แม้จะติ๊กซ่อนตัวที่ได้แล้ว —
@@ -8898,7 +8992,9 @@ function renderDropBack(){
   const show=rows.filter(r=>(ORD.dbGot||r.st!=="got"||r.alt)&&match(r.code));
   const stCell=r=>{
     if(r.st==="got")return `<span class="pill g">✅ ได้ของแล้ว${r.gotDate?" · "+fmtDayMon(r.gotDate):""}</span>`+
-      (r.alt?` <b class="mid">(มาเป็นรหัส ${r.alt} — เช็กว่าตัวเดียวกันไหม)</b>`:"");
+      /* ⚠️ คำเตือนนี้ย่อลง title ไม่ได้ — จับคู่ด้วยชื่อไม่แม่น 100% คนต้องเห็นแล้วไปตรวจเอง
+         และบนมือถือไม่มี hover (เทสจับข้อนี้ไว้ตอนย่อ text รอบ 1 ธ.ค. 69) */
+      (r.alt?` <b class="mid">(รหัส ${r.alt} — เช็กว่าตัวเดียวกันไหม)</b>`:"");
     if(r.st==="part")return `<span class="pill w">🟡 ได้บางส่วน</span> <span class="psub">ได้ ${(r.got+r.p).toLocaleString()}${r.unk?"":" · ค้าง "+r.left.toLocaleString()} ลัง</span>`+
       (r.alt?` <b class="mid">(รหัส ${r.alt})</b>`:"");
     return `<b class="down">🔴 ยังไม่ได้เลย</b>`;
@@ -8914,17 +9010,17 @@ function renderDropBack(){
       const L=PO_BLOCK[b.k];
       let swap="";
       if(b.k!=="dropped"){const sw=poSwapFor(fday,r.code);if(sw&&sw.pick)swap=` <span class="pill g">→ รอบนี้สั่งรหัส <b>${sw.pick}</b> แทน</span>`;}
-      blk=`<span class="pill b">${L.icon} ${L.lab}</span> <span class="psub">${L.why}</span>${swap}`;
+      blk=`<span class="pill b" title="${anaEsc(L.why)}">${L.icon} ${L.lab}</span>${swap}`;
     }else if(b&&b.k==="notin"){
-      blk='<span class="pill b">📭 ไม่มีในใบสั่งรอบนี้</span> <span class="psub">รอรอบที่ใบมีรหัสนี้</span>';
+      blk='<span class="pill b" title="รอรอบที่ใบสั่งมีรหัสนี้">📭 ไม่มีในใบรอบนี้</span>';
     }
     if(r.act==="wait")return `<span class="pill w">🕓 สั่งซ้ำแล้ว รอผล${r.pendDate?" · "+fmtDayMon(r.pendDate):""}</span>`+
       (r.alt?` <span class="psub">(สั่งเป็นรหัส ${r.alt})</span>`:"")+(blk?"<br>"+blk:"");
-    if(r.act==="redrop")return `<b class="down">🔁 สั่งซ้ำแล้ว โดนดรอปอีก ${r.redrop} รอบ</b>`+
-      (blk?"<br>"+blk:' <span class="psub">สั่งต่อ หรือถาม Unilever ว่าของจะมาเมื่อไหร่</span>');
+    if(r.act==="redrop")return `<b class="down" title="สั่งต่อ หรือถาม Unilever ว่าของจะมาเมื่อไหร่">🔁 สั่งซ้ำแล้ว โดนดรอปอีก ${r.redrop} รอบ</b>`+
+      (blk?"<br>"+blk:"");
     if(blk)return blk;                       /* ยังไม่ได้สั่งซ้ำ และรอบนี้ก็สั่งไม่ได้อยู่ดี */
     const lead=r.again?"❗ ต้องสั่งเพิ่มรอบนี้":"❗ ยังไม่ได้สั่งซ้ำ — สั่งเพิ่มรอบนี้เลย";
-    if(b&&b.k==="noform")return `<b class="down">${lead}</b> <span class="psub">(ยังไม่ได้อัพใบสั่งรอบนี้ ระบบจึงยังไม่รู้ว่าเปิดให้สั่งไหม)</span>`;
+    if(b&&b.k==="noform")return `<b class="down">${lead}</b> <span class="psub" title="ยังไม่ได้อัพใบสั่งรอบนี้ ระบบจึงยังไม่รู้ว่าเปิดให้สั่งไหม">(ยังไม่ได้อัพใบสั่ง)</span>`;
     return `<b class="down">${lead}</b>`;
   };
   const line=r=>`<tr><td>${r.code}</td><td style="text-align:left">${oname(r.code)||'<span class="psub">(ไม่มีชื่อในระบบ)</span>'}</td>`+
@@ -8935,7 +9031,7 @@ function renderDropBack(){
   /* เรียงเหมือนทุกตารางในหน้านี้: แบ่งหมวด + ไล่ตามลำดับหน้าใบสั่งซื้อ */
   const sorted=poSeqSort(show,r=>r.code,(a,b)=>(b.last<a.last?-1:b.last>a.last?1:0)||(b.left-a.left));
   const tbl=grpTable(
-    [{h:"รหัส"},{h:"สินค้า",a:"l"},{h:"ดรอปล่าสุด"},{h:"ดรอป (ลัง)",t:"Q = จำนวนที่สั่งไม่ได้จริงของรอบที่ดรอปล่าสุด (ไม่ใช่ผลรวมทุกรอบ — ของชิ้นเดิมที่สั่งซ้ำแล้วโดนดรอปอีกจะได้ไม่นับซ้ำ)"},
+    [{h:"รหัส"},{h:"สินค้า",a:"l"},{h:"ดรอปล่าสุด"},{h:"ดรอป (ลัง)",t:"จำนวนที่สั่งไม่ได้จริงของรอบที่ดรอปล่าสุด (ไม่ใช่ผลรวมทุกรอบ — ของชิ้นเดิมที่สั่งซ้ำแล้วโดนดรอปอีกจะได้ไม่นับซ้ำ)"},
      {h:"ยังค้าง (ลัง)"},{h:"สต็อกคงเหลือ",t:"คลังขาย จากไฟล์สต็อกล่าสุด — ถ้ายังมีของอยู่ ก็ยังไม่ด่วนมาก"},
      {h:"สถานะ",a:"l"},{h:"ต้องทำอะไร",a:"l"}],
     grpByCat(sorted,r=>r.code).map(g=>({title:`${g.icon} ${g.cat}`,
@@ -8943,7 +9039,7 @@ function renderDropBack(){
       rows:g.list.map(line)})),
     {cls:"plan-tbl db-tbl",alwaysBand:true,
      empty:`<div class="insight">${q?"ไม่พบรายการที่ค้นหา":"✅ ของที่ดรอปในช่วงนี้ได้ครบหมดแล้ว — ติ๊ก “แสดงตัวที่ได้ของแล้วด้วย” เพื่อดูย้อนหลัง"}</div>`});
-  el.innerHTML=head+info+bar+`<div class="psub" style="margin-bottom:6px">↕️ ${poSeqNote()}</div>`+tbl;
+  el.innerHTML=head+cards+bar+obSort()+tbl;
 }
 /* ============================================================================
  * 🚫 ขอแล้วสั่งไม่ได้ — คำขอของเซลล์ที่ติด "ของขาด (คาดเทา)" / "ยังไม่เปิดให้สั่ง"
@@ -9025,10 +9121,11 @@ function renderReqBack(){
   el.style.display=isMgr?"":"none";
   if(!isMgr){el.innerHTML="";return;}
   if(RB_WINS.every(w=>w.d!==ORD.rbWin))ORD.rbWin=7;
-  const head=`<h3 style="color:#9a7100">🚫 ขอแล้วสั่งไม่ได้ — ของขาด / ยังไม่เปิดให้สั่ง</h3>`;
   const ref=ORD.date;
   if(!ref||!Object.keys((REQUESTS&&REQUESTS.data)||{}).length){
-    el.innerHTML=head+'<div class="psub">ยังไม่มีคำขอของเซลล์ — พอเซลล์เริ่มคีย์คำขอเข้ามา ตัวที่สั่งไม่ได้จะถูกเก็บมาไว้ที่นี่ให้ตามต่อวันถัดไป</div>';return;}
+    ORD._obR=0;obBadge();
+    el.innerHTML=obHead("🚫","ขอแล้วสั่งไม่ได้","เซลล์ขอมา แต่ใบสั่งปิดช่องไว้")+
+      '<div class="insight">ยังไม่มีคำขอของเซลล์ — พอเซลล์เริ่มคีย์คำขอเข้ามา ตัวที่สั่งไม่ได้จะถูกเก็บมาไว้ที่นี่ให้ตามต่อวันถัดไป</div>';return;}
   const from=dayShift(ref,-(ORD.rbWin-1));
   const scan=rbScan(ref,ORD.rbWin),rows=scan.rows;
   /* ใบสั่งรอบล่าสุดที่ใช้ตอบว่า "รอบนี้สั่งได้หรือยัง" — ต้องบอกวันของใบที่อ้างอิงเสมอ */
@@ -9038,19 +9135,23 @@ function renderReqBack(){
   const still=rows.filter(r=>r.st==="none"&&dbBlock(fday,r.code));
   const nGot=rows.filter(r=>r.st==="got").length;
   const nWait=rows.filter(r=>r.st==="wait").length;
-  const seg=`<div class="seg">`+RB_WINS.map(w=>`<button class="${ORD.rbWin===w.d?"on":""}" onclick="rbSetWin(${w.d})">${w.t}</button>`).join("")+`</div>`;
-  const chk=`<label class="chk"><input type="checkbox"${ORD.rbGot?" checked":""} onchange="rbSetGot(this.checked)"> แสดงตัวที่สั่ง/ได้ของแล้วด้วย</label>`;
-  const bar=`<div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:10px 0 4px"><span class="psub">ย้อนหลัง</span>${seg}${chk}</div>`;
-  const info=`<div class="psub">ของที่<b>เซลล์ขอมา</b>ในช่วง <b>${fmtDate(from)} – ${fmtDate(ref)}</b> แต่ตอนนั้น<b>สั่งไม่ได้</b> (ใบสั่งคาดเทา = ของขาด · ถมฟ้า = ยังไม่เปิด · ไม่มีในใบ) — ระบบไล่เช็คให้ทุกวันว่า<b>รอบนี้เปิดให้สั่งแล้วหรือยัง</b>`+
-    `<br>มีคำขอที่สั่งไม่ได้ <b>${rows.length}</b> รายการ · <b class="up">✅ รอบนี้สั่งได้แล้ว ${open.length}</b> · ⏳ ยังสั่งไม่ได้ <b>${still.length}</b> · 🕓 สั่งไปแล้วรอผล <b>${nWait}</b> · ได้ของแล้ว <b>${nGot}</b>`+
-    `<br>เช็คกับ${fd?` <b>ใบสั่งวันที่ ${fmtDate(fd)}</b>`:'<span class="mid">ใบสั่ง — ยังไม่ได้อัพใบไหนเลย ระบบจึงยังบอกไม่ได้ว่ารอบนี้สั่งได้ไหม</span>'}`+
-    (scan.dead.length?`<br>⛔ <b>เลิกขายถาวร ${scan.dead.length}</b> รายการ (${scan.dead.slice(0,6).map(x=>x.code).join(" · ")}${scan.dead.length>6?" …":""}) — ไม่ต้องรอ บอกเซลล์ได้เลย`:"")+
-    `</div>`;
+  const when=`ช่วง <b>${fmtDate(from)} – ${fmtDate(ref)}</b>`+
+    (fd?` · เทียบกับใบสั่ง <b>${fmtDayMon(fd)}</b>`
+      :` <span class="ob-miss">ยังไม่ได้อัพใบสั่ง — ยังบอกไม่ได้ว่ารอบนี้สั่งได้ไหม</span>`)+
+    (scan.dead.length?` <span class="ob-miss" title="${anaEsc(scan.dead.map(x=>x.code).join(" · "))}">⛔ เลิกขายถาวร ${scan.dead.length} — ไม่ต้องรอ บอกเซลล์ได้เลย</span>`:"");
+  const head=obHead("🚫","ขอแล้วสั่งไม่ได้","เซลล์ขอมา แต่ใบสั่งปิดช่องไว้ · "+when);
+  const bar=obBar(RB_WINS,ORD.rbWin,"rbSetWin",ORD.rbGot,"rbSetGot","แสดงตัวที่สั่ง/ได้ของแล้วด้วย");
+  const cards=obCards([
+    {n:open.length,lab:"✅ รอบนี้สั่งได้แล้ว",cls:open.length?"good":"grey"},
+    {n:still.length,lab:"⏳ ยังสั่งไม่ได้",cls:still.length?"warn":"grey"},
+    {n:nWait,lab:"🕓 สั่งแล้ว รอผล",cls:"grey"},
+    {n:nGot,lab:"✅ ได้ของแล้ว",cls:nGot?"good":"grey"}]);
+  ORD._obR=open.length+still.length;obBadge();
   /* แถบเขียวบนสุด = งานของวันนี้จริง ๆ ไม่ต้องไล่หาในตาราง (นี่คือเคสที่เจ้าของบอกว่า "หลุดบ่อย") */
   const hero=open.length?`<div class="rq-note" style="border-color:var(--good);background:#F2FBF5">
     ✅ <b>รอบนี้สั่งได้แล้ว ${open.length} รายการ</b> — ${open.map(r=>`<b>${r.code}</b> ${anaEsc(oname(r.code)||"")}`).join(" · ")}</div>`:"";
   if(!rows.length){
-    el.innerHTML=head+info+bar+'<div class="insight">ไม่มีคำขอที่สั่งไม่ได้ในช่วงนี้ — ทุกตัวที่เซลล์ขอมา ใบสั่งเปิดให้สั่งหมด</div>';return;}
+    el.innerHTML=head+bar+'<div class="insight">✅ ของที่เซลล์ขอมาในช่วงนี้ สั่งได้หมดทุกตัว</div>';return;}
   const q=((document.getElementById("orderSearch")||{}).value||"").trim().toLowerCase();
   const match=c=>!q||String(c).includes(q)||oname(c).toLowerCase().includes(q);
   /* ซ่อนเฉพาะตัวที่ "ได้ของแล้ว" เท่านั้น — ตัวที่สั่งไปแล้วรอผลต้องยังเห็น
@@ -9059,22 +9160,22 @@ function renderReqBack(){
   const whyCell=r=>{
     const W=PO_BLOCK[r.lastWhy]||PO_BLOCK.notin;
     const days=Object.keys(r.why).filter(k=>k!==r.lastWhy);
-    return `<span class="pill ${r.lastWhy==="oos"?"w":"b"}">${W.icon} ${W.lab}</span>`+
-      (days.length?` <span class="psub">(ก่อนหน้านี้: ${days.map(k=>(PO_BLOCK[k]||{}).lab||k).join(" · ")})</span>`:"");
+    return `<span class="pill ${r.lastWhy==="oos"?"w":"b"}"${days.length?
+      ` title="ก่อนหน้านี้: ${anaEsc(days.map(k=>(PO_BLOCK[k]||{}).lab||k).join(" · "))}"`:""}>${W.icon} ${W.lab}</span>`;
   };
   const actCell=r=>{
     if(r.st==="got")return `<span class="pill g">✅ ได้ของแล้ว${r.chase.gotDate?" · "+fmtDayMon(r.chase.gotDate):""}</span>`+
-      (r.chase.alt?` <b class="mid">(มาเป็นรหัส ${r.chase.alt})</b>`:"");
+      (r.chase.alt?` <b class="mid" title="มาเป็นรหัสนี้">(รหัส ${r.chase.alt})</b>`:"");
     if(r.st==="wait")return `<span class="pill w">🕓 สั่งไปแล้ว รอผล${r.chase.pendDate?" · "+fmtDayMon(r.chase.pendDate):""}</span>`;
-    if(r.st==="redrop")return `<b class="down">🔁 สั่งแล้วโดนดรอป ${r.chase.redrop} รอบ</b> <span class="psub">ไล่ต่อที่ลิสต์ 🔁 Drop ค้าง ด้านบน</span>`;
+    if(r.st==="redrop")return `<b class="down">🔁 สั่งแล้วโดนดรอป ${r.chase.redrop} รอบ</b> <span class="psub">(ดูที่ 🔁 Drop ค้าง)</span>`;
     const b=dbBlock(fday,r.code);
     if(!b)return `<b class="up">✅ รอบนี้สั่งได้แล้ว — สั่งเลย</b>`+
       (r.newCode?` <span class="psub">(หรือใช้รหัส ${r.newCode})</span>`:"");
-    if(b.k==="noform")return `<span class="psub">ยังไม่ได้อัพใบสั่งรอบนี้ — อัพแล้วระบบจะบอกว่าเปิดให้สั่งหรือยัง</span>`;
+    if(b.k==="noform")return `<span class="psub" title="อัพใบสั่งรอบนี้แล้ว ระบบจะบอกเองว่าเปิดให้สั่งหรือยัง">ยังไม่ได้อัพใบสั่งรอบนี้</span>`;
     const L=PO_BLOCK[b.k]||PO_BLOCK.notin;
     let swap="";
     if(b.k!=="dropped"){const sw=poSwapFor(fday,r.code);if(sw&&sw.pick)swap=` <span class="pill g">→ รอบนี้สั่งรหัส <b>${sw.pick}</b> แทนได้</span>`;}
-    return `<span class="pill b">⏳ ยังสั่งไม่ได้</span> <span class="psub">${L.icon} ${L.lab}</span>${swap}`;
+    return `<span class="pill b" title="${anaEsc(L.why||L.lab)}">⏳ ${L.icon} ${L.lab}</span>${swap}`;
   };
   const line=r=>{
     const ls=Object.keys(r.lines).map(k=>r.lines[k]);
@@ -9089,7 +9190,7 @@ function renderReqBack(){
   const sorted=poSeqSort(show,r=>r.code,(a,b)=>(b.last<a.last?-1:b.last>a.last?1:0)||(b.cs-a.cs));
   const tbl=grpTable(
     [{h:"รหัส"},{h:"สินค้า",a:"l"},{h:"เซลล์ที่ขอ",a:"l"},{h:"ขอล่าสุด"},{h:"ขอ (ลัง)"},
-     {h:"ตอนขอ สั่งไม่ได้เพราะ",a:"l"},
+     {h:"ตอนขอ ติดอะไร",a:"l",t:"ใบสั่งคาดเทา = ของขาด · ถมฟ้า = ยังไม่เปิดให้สั่ง · ไม่มีในใบ"},
      {h:"สต็อกคงเหลือ",t:"คลังขาย จากไฟล์สต็อกล่าสุด — ถ้ายังมีของอยู่ ก็ยังไม่ด่วนมาก"},
      {h:"ต้องทำอะไร",a:"l"}],
     grpByCat(sorted,r=>r.code).map(g=>({title:`${g.icon} ${g.cat}`,
@@ -9097,7 +9198,7 @@ function renderReqBack(){
       rows:g.list.map(line)})),
     {cls:"plan-tbl db-tbl",alwaysBand:true,
      empty:`<div class="insight">${q?"ไม่พบรายการที่ค้นหา":"✅ คำขอที่สั่งไม่ได้ในช่วงนี้ ตามครบแล้ว — ติ๊ก “แสดงตัวที่สั่ง/ได้ของแล้วด้วย” เพื่อดูย้อนหลัง"}</div>`});
-  el.innerHTML=head+info+hero+bar+`<div class="psub" style="margin-bottom:6px">↕️ ${poSeqNote()}</div>`+tbl;
+  el.innerHTML=head+hero+cards+bar+obSort()+tbl;
 }
 /* ============================================================================
  * 📊 ประวัติการสั่งของ — ตารางรายวันทั้งเดือน (1st sale / 2nd sale)
