@@ -450,8 +450,13 @@ function mergeState(server, c) {
   // ⚠️ ถ้าเก็บเป็น field บน gin แบบ newest-wins ทั้งเรคอร์ด แท็บที่เปิดค้างจะลบการติ๊กของอีกคนทิ้ง
   //    (บทเรียนเดียวกับ mergeExOne / mergeSubOne)
   const csWhq = newestByAt(sCs.whq, cCs.whq);
+  //   ask["sid|id"] = คำสั่งของแอดมิน "วันที่นั้นให้เซลล์คีย์รหัสนี้กี่ลัง" (1 ธ.ค. 69)
+  // หนึ่งคำสั่ง = หนึ่งคีย์ และ **สั่งเพิ่มคือ id ใหม่** จึงต่อท้ายเสมอ ไม่มีทางทับคำสั่งเดิม
+  // ยกเลิกเขียน del:1 ทับ ไม่ใช่ลบคีย์ — แท็บที่เปิดค้างจะได้ไม่ union คำสั่งที่ยกเลิกแล้วกลับมา
+  // ⚠️ แท็บเก่าที่ไม่รู้จักช่องนี้ส่ง undefined มา ⇒ newestByAt คืนของเดิมบนเซิร์ฟเวอร์ครบ
+  const csAsk = newestByAt(sCs.ask, cCs.ask);
   for (const k of Object.keys(csSdel)) {                            // ใบถูกลบ = ทิ้งงานทุกฝั่งของใบนั้น
-    for (const m of [csKey, csGin, csRep, csWhq]) {
+    for (const m of [csKey, csGin, csRep, csWhq, csAsk]) {
       for (const kk of Object.keys(m)) if (kk.slice(0, k.length + 1) === k + "|") delete m[kk];
     }
   }
@@ -463,7 +468,7 @@ function mergeState(server, c) {
   const csAlc = pickNewerAlc(sCs.alc, cCs.alc);
   const CSTOCK = { lots: csLots, del: csDel, slips: csSlips, sdel: csSdel, ex: csEx,
                    sub: csSub, subdel: csSubDel, key: csKey, gin: csGin, rep: csRep,
-                   whq: csWhq, alc: csAlc,
+                   whq: csWhq, ask: csAsk, alc: csAlc,
                    up: Math.max(sCs.up || 0, cCs.up || 0) };
 
   // PSI — คลังรับของเข้าจากศูนย์ (ไฟล์ PSI ชีต Export) เจ้าของสั่ง 27 พ.ย. 69

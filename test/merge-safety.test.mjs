@@ -1378,6 +1378,51 @@ console.log("TEST 19 — monthly promotions and the prize money typed in against
   check("🛟 แท็บเก่าที่ยังถือ ok:1 ย้อนการยกเลิกกลับไม่ได้", wh4.CSTOCK.whq[WA].ok === 0);
   check("🛟 ...และงานฝั่งอื่นของวันเดียวกันไม่ได้ถูกแตะเลย",
         wh4.CSTOCK.key[KK].it["90000001"].sc === 7 && !!wh4.CSTOCK.gin[GK]);
+  /* 📋 คำสั่งให้คีย์ของแอดมิน (CSTOCK.ask) — เจ้าของสั่ง 1 ธ.ค. 69 ให้ทำจากใบเดียวของเดือน
+       ask["sid|id"] = {d, it:{รหัส:{cs,pc}}, nt, del}
+     ⚠️ "สั่งเพิ่ม" คือ id ใหม่ ต้องต่อท้ายเสมอ — ทับคำสั่งเดิมเมื่อไหร่ ประวัติการสั่งหายทันที
+     ⚠️ ยกเลิกคำสั่งเขียน del:1 ทับ ไม่ใช่ลบคีย์ (กฎเดียวกับ gin/whq) */
+  const QA = B1 + "|a1", QB = B1 + "|a2";
+  const qSrv = JSON.parse(JSON.stringify(wh4));
+  qSrv.CSTOCK.ask = { [QA]: { sid: B1, id: "a1", d: "2026-12-02",
+    it: { "90000001": { cs: 10, pc: 0 } }, nt: "รอบแรก", del: 0, by: "admin1", at: 70000, cat: 70000 } };
+  /* แอดมินสั่งเพิ่มอีกรอบจากใบเดิม — ส่งมาแค่คำสั่งใหม่ */
+  const qAdd = JSON.parse(JSON.stringify(base));
+  qAdd.CSTOCK = { lots: {}, del: {}, slips: {}, sdel: {}, ex: {}, sub: {}, subdel: {},
+    ask: { [QB]: { sid: B1, id: "a2", d: "2026-12-05",
+      it: { "90000001": { cs: 4, pc: 0 }, "90000002": { cs: 2, pc: 6 } }, nt: "สั่งเพิ่ม",
+      del: 0, by: "admin2", at: 71000, cat: 71000 } }, up: 71000 };
+  const q1 = mergeState(qSrv, qAdd);
+  check("📋 สั่งเพิ่มจากใบเดิม — คำสั่งเดิมกับคำสั่งใหม่อยู่ครบทั้งสอง",
+        !!(q1.CSTOCK.ask || {})[QA] && q1.CSTOCK.ask[QA].it["90000001"].cs === 10 &&
+        !!q1.CSTOCK.ask[QB] && q1.CSTOCK.ask[QB].it["90000002"].pc === 6,
+        JSON.stringify(q1.CSTOCK.ask));
+  /* แท็บรุ่นก่อนที่ไม่เคยรู้จักช่องนี้ บันทึกทับ — คำสั่งทั้งหมดต้องไม่หาย */
+  const qOld = JSON.parse(JSON.stringify(base));
+  qOld.CSTOCK = { lots: {}, del: {}, slips: {}, sdel: {}, ex: {}, sub: {}, subdel: {}, up: 72000 };
+  const q2 = mergeState(q1, qOld);
+  check("🛟 แท็บรุ่นก่อนบันทึกทับ คำสั่งให้คีย์ยังอยู่ครบทั้งสองคำสั่ง",
+        Object.keys(q2.CSTOCK.ask || {}).length === 2 && q2.CSTOCK.ask[QA].it["90000001"].cs === 10,
+        JSON.stringify(q2.CSTOCK.ask));
+  /* ยกเลิกคำสั่ง = del:1 ทับ ไม่ใช่ลบคีย์ */
+  const qDel = JSON.parse(JSON.stringify(base));
+  qDel.CSTOCK = { lots: {}, del: {}, slips: {}, sdel: {}, ex: {}, sub: {}, subdel: {},
+    ask: { [QA]: { sid: B1, id: "a1", d: "2026-12-02",
+      it: { "90000001": { cs: 10, pc: 0 } }, nt: "รอบแรก", del: 1, by: "admin1", at: 73000, cat: 70000 } },
+    up: 73000 };
+  const q3 = mergeState(q2, qDel);
+  check("📋 ยกเลิกคำสั่งเขียน del:1 ทับ (ไม่ใช่ลบคีย์) — คีย์ยังอยู่และถูกทำเครื่องหมายไว้",
+        !!q3.CSTOCK.ask[QA] && q3.CSTOCK.ask[QA].del === 1 && !!q3.CSTOCK.ask[QB]);
+  const qStale = JSON.parse(JSON.stringify(base));
+  qStale.CSTOCK = { lots: {}, del: {}, slips: {}, sdel: {}, ex: {}, sub: {}, subdel: {},
+    ask: { [QA]: { sid: B1, id: "a1", d: "2026-12-02",
+      it: { "90000001": { cs: 10, pc: 0 } }, nt: "รอบแรก", del: 0, by: "admin1", at: 69000, cat: 70000 } },
+    up: 74000 };
+  const q4 = mergeState(q3, qStale);
+  check("🛟 แท็บเก่าปลุกคำสั่งที่ยกเลิกแล้วกลับมาไม่ได้", q4.CSTOCK.ask[QA].del === 1);
+  check("🛟 ...และงานฝั่งซุป/แอดมินของใบเดียวกันไม่ได้ถูกแตะ",
+        q4.CSTOCK.key[KK].it["90000001"].sc === 7 && !!q4.CSTOCK.gin[GK] &&
+        q4.CSTOCK.whq[WA].ok === 0);
   /* 👤 จำนวนที่เซลล์คีย์จริง (CSTOCK.rep) — เซลล์แก้ได้ครั้งเดียว โควต้าอยู่ใน n ประวัติอยู่ใน h
      ⚠️ ถ้า merge แบบ newest-wins ทั้งเรคอร์ด แท็บเก่าที่ถือ n=1 จะทับของใหม่ที่ n=2
         = เซลล์กลับมาแก้ได้อีก และประวัติหายไปหนึ่งครั้ง */

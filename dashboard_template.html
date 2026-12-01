@@ -509,6 +509,8 @@ tbody tr.drill:hover{background:var(--blue-soft)!important;box-shadow:inset 3px 
       เคยสลับที่กันแล้วทุกขั้นกลายเป็นน้ำเงินหมด ทั้งที่คลาสติดถูกแล้ว */
 .sp-zone{--z:var(--blue);--zs:#DCE8FB;--zt:#F1F6FF;--zb:#B9D0F3;--zg:rgba(22,82,184,.16);
   --gr:#EFF2F6}
+/* 📋 แอดมินสั่ง — ขั้นแรกของใบตัวกระจาย · แดงอิฐ คนละโทนกับอีกสี่ขั้น จะได้จำสีได้ทันที */
+.spz-ask{--z:#A3243A;--zs:#FADCE2;--zt:#FFF4F6;--zb:#EFB7C2;--zg:rgba(163,36,58,.16)}
 .spz-key{--z:#A35A06;--zs:#FBEBD2;--zt:#FFF8EE;--zb:#EBC894;--zg:rgba(163,90,6,.16)}
 .spz-rep{--z:#1652B8;--zs:#DCE8FB;--zt:#F1F6FF;--zb:#B9D0F3;--zg:rgba(22,82,184,.16)}
 .spz-adm{--z:#6A3EA1;--zs:#E8DCF7;--zt:#F7F2FD;--zb:#D3BDEE;--zg:rgba(106,62,161,.16)}
@@ -12670,6 +12672,9 @@ function cstOk(){
   /* 🚚 whq["sid|วันที่|เลขออเดอร์"] = แอดมินยืนยันว่า "คลังจัดออกไปจริง" ตรงกับที่ระบบแสดงไหม
      ไม่มีไฟล์ไหนบอกเรื่องนี้ แอดมินเช็คกับคลังแล้วกรอกเอง (เจ้าของสั่ง 29 พ.ย. 69) */
   if(!CSTOCK.whq)CSTOCK.whq={};
+  /* 📋 ask["sid|id"] = คำสั่งของแอดมิน "วันที่นั้นให้เซลล์คีย์รหัสนี้กี่ลัง" (เจ้าของสั่ง 1 ธ.ค. 69)
+     เป็นรูปร่างถาวรเหมือน key/gin/rep ด้วยเหตุผลเดียวกัน — หน้าอ่านอย่างเดียวห้ามสร้างแมพเอง */
+  if(!CSTOCK.ask)CSTOCK.ask={};
   return CSTOCK;
 }
 /* ---------- สายวิ่ง / ผู้รับผิดชอบ ที่ให้เลือกในฟอร์ม ----------
@@ -15775,6 +15780,64 @@ function spGinRec(sid,ymd){
   const r=(spKeyOk().gin||{})[sid+"|"+ymd]||null;
   return (r&&r.del)?null:r;
 }
+/* ============================================================================
+ * 📋 คำสั่งให้คีย์ของแอดมิน — "ใบเดียวของเดือน" ไม่ใช่ใบใหม่ทุกวัน
+ *
+ * เจ้าของวางระบบเดือนธันวาใหม่ 1 ธ.ค. 69 หลังจบเดือนพฤศจิกายน:
+ *   *"ผมขอปรับในส่วนที่แอดมินต้องสร้างออเดอร์จากรายวัน ให้เป็นรายการสินค้าโปรโมชั่นตัวกระจาย
+ *     นั้น ๆ แล้วกำหนดว่ามีคำสั่งให้เซลล์คีย์ตัวนี้ ณ วันนั้นกี่ลัง แล้วถ้ามีคำสั่งเพิ่มก็ให้ทำจาก
+ *     ใบเดิมได้เลย แล้วให้ประวัติการสั่งให้คีย์เพิ่ม หรือการบันทึกว่าสินค้าได้ถูกส่งออกไปไหน
+ *     (รูปแบบเดิมจากสต็อคกลาง) ทำจากใบเดียวของเดือนได้เลย เพื่อติดตามแท็กโปรโมชั่นของตัวนั้น ๆ
+ *     ไม่ต้องทำเป็นรายวันแบบเดิมมันงง"*
+ *   *"ส่วนฝั่งของซุปและเซลล์ สามารถทำเป็นรายวันเหมือนเดิมได้"* ⇒ **ซุปจด/เซลล์คีย์ไม่ขยับเลย**
+ *
+ * รูปร่าง: `CSTOCK.ask["sid|id"] = {d, it:{รหัส:{cs,pc}}, nt, del, by, byName, at, cat}`
+ *   • หนึ่งคำสั่ง = หนึ่งคีย์ · "สั่งเพิ่ม" คือ **id ใหม่** ⇒ ต่อท้ายเสมอ ประวัติอยู่ครบทุกครั้ง
+ *   • ยกเลิกเขียน `del:1` ทับ ไม่ใช่ลบคีย์ (กฎเดียวกับ gin / whq / ok:0)
+ *   • merge แบบ newestByAt ต่อคีย์ ⇒ แอดมินสองคนสั่งคนละรอบทับกันไม่ได้
+ *
+ * ⚠️ **เป้าของใบมาจากคำสั่งพวกนี้ ไม่ใช่ "ตั้งต้นในใบ" (ยอดตัดบิล)** — เจ้าของเจอเองว่าเอายอด
+ *    ตัดบิลมาเป็นตัวหารแล้วได้ 836% / 2314% (ดูบันทึกที่ spRptHtml) เพราะยอดตัดบิลเป็นก้อนเดียว
+ *    ส่วนงานกินเวลาหลายวันหลายสาย
+ * ⚠️ ใบที่ยังไม่มีคำสั่งสักอัน (ใบเดือนพฤศจิกายนทุกใบ) ต้องอ่านได้เหมือนเดิมเป๊ะ ๆ — ไม่มีการย้าย
+ *    ข้อมูล ไม่มีตัวเลขไหนขยับ ทุกจุดจึงถอยไปใช้ยอดตัดบิลเมื่อ `nAsk === 0`
+ * ⚠️ จำนวนสะสมเป็น "ชิ้นต่อรหัส" แล้วค่อยแตกกลับเป็นลัง/ชิ้นตอนแสดง (กฎ spMapSplit ของทั้งเว็บ)
+ * ==========================================================================*/
+function spAskRecs(sid){
+  const C=cstOk(),pre=String(sid)+"|",out=[];
+  Object.keys(C.ask||{}).forEach(k=>{
+    if(String(k).slice(0,pre.length)!==pre)return;
+    const r=C.ask[k];if(!r||r.del)return;
+    if(!r.it||!Object.keys(r.it).length)return;
+    out.push(Object.assign({key:k},r));
+  });
+  /* เรียงตามวันที่ที่สั่งให้คีย์ แล้วค่อยตามเวลาที่สั่งครั้งแรก — ประวัติอ่านจากบนลงล่างได้ */
+  out.sort((a,b)=>String(a.d||"").localeCompare(String(b.d||""))||(+a.cat||+a.at||0)-(+b.cat||+b.at||0)
+    ||String(a.id||"").localeCompare(String(b.id||"")));
+  return out;
+}
+function spAskSum(sid,ym){
+  const o={pcs:{},cs:{},pc:{},n:0,unk:[],d0:"",d1:"",byDay:{},codes:[]};
+  spAskRecs(sid).forEach(r=>{
+    o.n++;
+    if(r.d){if(!o.d0||r.d<o.d0)o.d0=r.d;if(!o.d1||r.d>o.d1)o.d1=r.d;}
+    Object.keys(r.it||{}).forEach(c=>{
+      const v=r.it[c]||{},cs=+v.cs||0,pc=+v.pc||0;
+      if(!cs&&!pc)return;
+      if(o.codes.indexOf(c)<0)o.codes.push(c);
+      o.cs[c]=(o.cs[c]||0)+cs;o.pc[c]=(o.pc[c]||0)+pc;
+      const ps=spPsOf(c,ym);
+      if(!ps&&cs){if(o.unk.indexOf(c)<0)o.unk.push(c);}   /* ไม่รู้ขนาดลัง = แปลงไม่ได้ ห้ามเดา */
+      const add=(ps?cs*ps:0)+pc;
+      o.pcs[c]=(o.pcs[c]||0)+add;
+      const d=r.d||"";
+      if(d){const m=o.byDay[d]||(o.byDay[d]={});m[c]=(m[c]||0)+add;}
+    });
+  });
+  return o;
+}
+/* เป้าที่ "ซุป" ตั้งไว้ทั้งใบ (ทุกวัน ทุกสาย) เป็นชิ้นต่อรหัส — spKeySum ไม่ใส่วันที่ = ทั้งใบ */
+function spSupSum(sid,ym){return spItPcs(spKeySum(sid),ym);}
 /* สินค้าในใบออเดอร์ — อ่านจาก lots ของใบนั้น (ชื่อ+จำนวน เหมือนหน้าสต็อคกลาง) */
 function spSlipRows(sid){
   const C=cstOk();
@@ -15920,6 +15983,9 @@ function spMonScroll(){
  * ==========================================================================*/
 const SP_NUM=["①","②","③","④","⑤","⑥"];
 const SP_TABS=[
+  /* 📋 ขั้นแรกของใบตัวกระจาย — แอดมินสั่งว่า "วันไหน ให้คีย์รหัสไหน กี่ลัง" จากใบเดียวของเดือน
+     (เจ้าของสั่ง 1 ธ.ค. 69 · ดูบันทึกเต็มที่ spAskRecs) · ไม่ใช่หน้ารายวัน จึงไม่อยู่ใน SP_DAYTABS */
+  {k:"ask",ic:"📋",nm:"แอดมินสั่ง",grp:"D"},
   {k:"key",ic:"✍️",nm:"ซุปจด",grp:"D"},
   {k:"rep",ic:"📲",nm:"เซลล์คีย์"},
   {k:"adm",ic:"🔎",nm:"แอดมินตรวจ",grp:"D"},
@@ -18776,6 +18842,7 @@ function renderSpord(){
             เริ่มต้นที่ "ทั้งหมด" เสมอ เพราะค่าเริ่มต้นที่ซ่อนของจะอ่านเป็น "ข้อมูลหาย" */
       H+=spZoneChips();
       const Z=h=>`<div class="sp-zone spz-${sec}${spZoneCls()}">${H}${h}</div>`;
+      if(sec==="ask"){body.innerHTML=Z(spAskHtml(SP.sid));return;}
       if(sec==="key"){body.innerHTML=Z(spKeyHtml(SP.sid));return;}
       if(sec==="rep"){body.innerHTML=Z(spRepTabHtml(SP.sid));return;}
       if(sec==="adm"){body.innerHTML=Z(spAdmHtml(SP.sid));return;}
@@ -21416,6 +21483,27 @@ function spBal(sid){
       pct:k?Math.round(g/k*1000)/10:null});
   });
   o.byLn.sort((a,b)=>b.k-a.k);
+  /* 📋 เทียบกับ "คำสั่งของแอดมิน" และ "เป้าของซุป" — เจ้าของสั่ง 1 ธ.ค. 69 ให้สรุปสี่ขั้น
+     ออกมาเป็นลัง/ชิ้น แล้วเทียบกับเป้าที่แอดมินตั้งตอนสร้างออเดอร์ตัวกระจาย
+     ⚠️ เพิ่มช่องใหม่อย่างเดียว ค่าเดิมทุกตัว (tgt/keyed/gin/short/overG/toKey/overT) ไม่ขยับ
+        ใบที่ยังไม่มีคำสั่ง nAsk=0 หน้าจอจึงอ่านได้เหมือนเดิมทุกประการ */
+  const A=spAskSum(sid,ym),SU=spSupSum(sid,ym);
+  o.nAsk=A.n;o.askPcs=A.pcs;o.askUnk=A.unk;o.askD0=A.d0;o.askD1=A.d1;o.askDay=A.byDay;
+  o.askTot=Object.keys(A.pcs).reduce((a,c)=>a+(+A.pcs[c]||0),0);
+  o.supPcs=SU.pcs;o.supTot=Object.keys(SU.pcs).reduce((a,c)=>a+(+SU.pcs[c]||0),0);
+  o.supUnk=SU.unk||[];
+  /* ขาด / เกิน / คีย์รหัสที่ไม่ได้สั่ง — คิด **ต่อรหัส** แล้วค่อยรวม ห้ามหักลบข้ามรหัส */
+  o.need={};o.overA={};o.extraA={};o.needTot=0;o.overATot=0;o.extraTot=0;
+  const seen={};
+  Object.keys(A.pcs).forEach(c=>{seen[c]=1;});
+  Object.keys(S.pcs||{}).forEach(c=>{seen[c]=1;});
+  Object.keys(seen).forEach(c=>{
+    const want=Math.round(+A.pcs[c]||0),got=Math.round(+S.pcs[c]||0);
+    if(!want){if(got){o.extraA[c]=got;o.extraTot+=got;}return;}
+    if(got<want){o.need[c]=want-got;o.needTot+=want-got;}
+    else if(got>want){o.overA[c]=got-want;o.overATot+=got-want;}
+  });
+  o.askSt=!A.n?"none":(o.needTot?"short":(o.overATot?"over":"ok"));
   o.ym=ym;
   return o;
 }
@@ -22900,6 +22988,275 @@ function spKeyLineSave(sid,ymd,ln){
   });
   spKeySave(sid,ymd,ln,it);
 }
+/* ============================================================================
+ * 📋 หน้า "แอดมินสั่ง" — ขั้นแรกของใบตัวกระจาย (เจ้าของสั่ง 1 ธ.ค. 69)
+ *   ① สรุปสี่ขั้นของทั้งใบ: แอดมินสั่ง → ซุปตั้งเป้า → เซลล์คีย์ → คลังจัด
+ *      แล้วบอกว่า "ยังต้องให้เซลล์คีย์อีกเท่าไหร่" ซึ่งเป็นคำถามเดียวที่เขาต้องการจากหน้านี้
+ *   ② ➕ สั่งให้คีย์ — วันที่ + รหัสสินค้า + ลัง/ชิ้น · สั่งเพิ่มกี่รอบก็ได้จากใบเดิม
+ *   ③ 📒 ประวัติคำสั่ง — ทุกครั้งที่สั่ง ใครสั่ง เมื่อไหร่ · แก้/ยกเลิกได้
+ *   ④ 📦 ส่งออกไปไหน — การเคลียร์ของแบบสต็อคกลาง บนใบเดียวของเดือน (ไม่ต้องทำรายวัน)
+ * ⚠️ ทั้งหน้าเป็น **อ่านอย่างเดียว** ยกเว้นปุ่มบันทึกของแอดมิน · ตรวจสิทธิ์ในฟังก์ชัน ไม่ใช่ซ่อนปุ่ม
+ * ⚠️ พิมพ์ในช่องห้ามวาดหน้าใหม่ — ค่าเก็บไว้ที่ SP.ask (ไม่ซิงก์) แล้วอ่านทีเดียวตอนกดบันทึก
+ * ==========================================================================*/
+function spAskForm(){
+  if(!SP.ask||typeof SP.ask!=="object")SP.ask={id:"",d:"",nt:"",it:{}};
+  if(!SP.ask.it||typeof SP.ask.it!=="object")SP.ask.it={};
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(SP.ask.d||"")))SP.ask.d=todayISO();
+  return SP.ask;
+}
+function spAskSet(k,v){const F=spAskForm();F[k]=String(v==null?"":v);}
+function spAskQ(code,k,v){
+  const F=spAskForm(),r=F.it[code]||(F.it[code]={cs:"",pc:""});
+  r[k]=String(v==null?"":v);
+}
+/* อ่านค่าจากช่องกรอกจริงก่อนบันทึก — กันกรณีพิมพ์ค้างแล้วยังไม่ blur */
+function spAskGrab(sid){
+  const F=spAskForm();
+  spSlipCodes(sid).forEach(c=>{
+    ["cs","pc"].forEach(k=>{
+      const el=document.getElementById("spA_"+c.code+"_"+k);
+      if(el)spAskQ(c.code,k,el.value);
+    });
+  });
+  const d=document.getElementById("spAskD");if(d&&d.value)F.d=d.value;
+  const n=document.getElementById("spAskNt");if(n)F.nt=n.value;
+  return F;
+}
+function spAskNew(){SP.ask={id:"",d:todayISO(),nt:"",it:{}};renderSpord();}
+function spAskEdit(key){
+  if(!spAdmOk()){alert("บัญชีนี้แก้ส่วนนี้ไม่ได้");return;}
+  const r=(cstOk().ask||{})[key];if(!r)return;
+  const it={};
+  Object.keys(r.it||{}).forEach(c=>{
+    it[c]={cs:(+r.it[c].cs||0)||"",pc:(+r.it[c].pc||0)||""};});
+  SP.ask={id:String(r.id||String(key).split("|")[1]||""),d:r.d||todayISO(),nt:r.nt||"",it:it};
+  renderSpord();
+}
+async function spAskSave(sid){
+  if(!spAdmOk()){alert("บัญชีนี้แก้ส่วนนี้ไม่ได้");return false;}
+  const F=spAskGrab(sid);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(F.d||""))){alert("ใส่วันที่ที่ต้องการให้เซลล์คีย์ก่อน");return false;}
+  const it={};
+  Object.keys(F.it).forEach(c=>{
+    const v=F.it[c]||{},cs=+v.cs||0,pc=+v.pc||0;
+    if(cs||pc)it[c]={cs:cs,pc:pc};});
+  if(!Object.keys(it).length){alert("ยังไม่ได้ใส่จำนวนสักรายการ — ใส่ลังหรือชิ้นอย่างน้อยหนึ่งแถว");return false;}
+  const id=F.id||("a"+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+  const C=cstOk(),k=sid+"|"+id;
+  const old=C.ask[k]?JSON.parse(JSON.stringify(C.ask[k])):null;
+  C.ask[k]={sid:sid,id:id,d:F.d,it:it,nt:String(F.nt||"").slice(0,200),del:0,
+    by:(S.user&&S.user.id)||"",byName:(S.user&&S.user.name)||"",
+    at:Date.now(),cat:(old&&+old.cat)||Date.now()};
+  SP.ask={id:"",d:F.d,nt:"",it:{}};
+  spRenderKeep();
+  try{
+    const r=await bdPost("/api/spord",{act:"ask",sid:sid,id:id,d:F.d,it:it,nt:F.nt||""});
+    if(!r||!r.ok)throw new Error((r&&r.error)||"บันทึกไม่สำเร็จ");
+    toast((old?"แก้คำสั่งแล้ว · ":"สั่งให้คีย์แล้ว · ")+fmtDate(F.d));
+    return true;
+  }catch(e){
+    if(old)C.ask[k]=old;else delete C.ask[k];
+    SP.ask={id:F.id,d:F.d,nt:F.nt,it:F.it};
+    spRenderKeep();
+    alert("บันทึกไม่สำเร็จ: "+e.message+"\nคำสั่งเดิมยังอยู่ครบ ลองใหม่อีกครั้ง");
+    return false;
+  }
+}
+async function spAskDel(key){
+  if(!spAdmOk()){alert("บัญชีนี้แก้ส่วนนี้ไม่ได้");return false;}
+  const C=cstOk(),r=C.ask[key];if(!r)return false;
+  if(!confirm("ยกเลิกคำสั่งของวันที่ "+fmtDate(r.d)+"?\n\nยอดที่เซลล์คีย์ไปแล้วไม่ถูกแตะ — เป้าของใบจะลดลงเท่านั้น"))return false;
+  const sid=String(r.sid||String(key).split("|")[0]);
+  const old=JSON.parse(JSON.stringify(r));
+  C.ask[key]=Object.assign({},r,{del:1,by:(S.user&&S.user.id)||"",
+    byName:(S.user&&S.user.name)||"",at:Date.now()});
+  spRenderKeep();
+  try{
+    const res=await bdPost("/api/spord",{act:"ask",sid:sid,id:r.id||String(key).split("|")[1],
+      d:r.d,del:1});
+    if(!res||!res.ok)throw new Error((res&&res.error)||"ยกเลิกไม่สำเร็จ");
+    toast("ยกเลิกคำสั่งแล้ว");
+    return true;
+  }catch(e){
+    C.ask[key]=old;spRenderKeep();
+    alert("ยกเลิกไม่สำเร็จ: "+e.message+"\nคำสั่งเดิมยังอยู่ ลองใหม่อีกครั้ง");
+    return false;
+  }
+}
+/* หนึ่งคำสั่ง → ข้อความสั้น ๆ "ชื่อสินค้า N ลัง M ชิ้น · …" (ตัดชื่อ กันรกตา) */
+function spAskLine(r,ym,lim){
+  const nmOf={};spSlipCodes(String(r.sid||"")).forEach(c=>{nmOf[c.code]=c.nm||"";});
+  const ks=Object.keys(r.it||{});
+  const one=c=>{
+    const v=r.it[c]||{},nm=String(nmOf[c]||oname(c)||c).trim();
+    return anaEsc(nm.length>18?(nm.slice(0,18)+"…"):nm)+" <b>"+spCsTxt(+v.cs||0,+v.pc||0)+"</b>";
+  };
+  const n=lim||3;
+  return ks.slice(0,n).map(one).join(" · ")+
+    (ks.length>n?(' <span class="psub">+'+(ks.length-n)+" รายการ</span>"):"");
+}
+function spAskBandHtml(sid){
+  const B=spBal(sid),ym=B.ym;
+  const q=m=>spSumTxt(m||{},ym);
+  const st=B.askSt;
+  const col=st==="short"?"var(--bad)":(st==="over"?"var(--warn)":(st==="ok"?"var(--good)":"var(--muted)"));
+  let h=`<div class="panel sp-bal"><div class="sp-balh">📊 ใบนี้ไปถึงไหนแล้ว — ทั้งเดือน`+
+    (B.nAsk?`<span class="psub"> · สั่งไว้ ${B.nAsk} ครั้ง · ${fmtDate(B.askD0)} → ${fmtDate(B.askD1)}</span>`:"")+
+    `</div>`;
+  if(!B.nAsk){
+    h+=`<div class="note">ใบนี้ยังไม่มีคำสั่งให้คีย์ — ${spAdmOk()
+      ?"ใส่คำสั่งแรกที่ช่อง <b>➕ สั่งให้เซลล์คีย์</b> ด้านล่าง แล้วทุกหน้าจะเทียบกับคำสั่งนี้ให้เอง"
+      :"รอแอดมินใส่คำสั่ง"}<br>ระหว่างนี้หน้าอื่น ๆ ยังเทียบกับยอดที่ตัดบิลไว้ในใบเหมือนเดิม</div>`;
+  }
+  h+=`<div class="sp-balc">
+    <div class="sp-balk"><div class="sp-balkt">📋 แอดมินสั่งให้คีย์</div>
+      <div class="sp-balkv">${B.nAsk?q(B.askPcs):'<span class="psub">—</span>'}</div>
+      <div class="psub">${B.nAsk?(B.nAsk+" คำสั่ง"):"ยังไม่ได้สั่ง"}</div></div>
+    <div class="sp-balk"><div class="sp-balkt">✍️ ซุปตั้งเป้า</div>
+      <div class="sp-balkv">${B.supTot?q(B.supPcs):'<span class="psub">—</span>'}</div>
+      <div class="psub">${B.supTot?"รวมทุกวันทุกสาย":"ยังไม่ได้ตั้งเป้า"}</div></div>
+    <div class="sp-balk"><div class="sp-balkt">📲 เซลล์คีย์ไปแล้ว</div>
+      <div class="sp-balkv">${spSumTxt(
+        B.rows.reduce((m,r)=>{if(r.k)m[r.code]=r.k;return m;},{}),ym)}</div>
+      <div class="psub">${B.nOrd} ใบออเดอร์</div></div>
+    <div class="sp-balk"><div class="sp-balkt">🚚 คลังจัดออกไป</div>
+      <div class="sp-balkv">${spSumTxt(
+        B.rows.reduce((m,r)=>{if(r.g)m[r.code]=r.g;return m;},{}),ym)}</div>
+      <div class="psub">${B.nGin} จาก ${B.nOrd} ใบ</div></div>
+    <div class="sp-balk" style="border-color:${col}">
+      <div class="sp-balkt">${st==="short"?"🔴 ยังต้องให้เซลล์คีย์อีก"
+        :(st==="over"?"🟠 คีย์เกินคำสั่ง (ต้องหักออก)"
+        :(st==="ok"?"🟢 คีย์ครบตามคำสั่งแล้ว":"⏳ ยังไม่มีคำสั่ง"))}</div>
+      <div class="sp-balkv" style="color:${col}">${
+        st==="short"?q(B.need):(st==="over"?q(B.overA):(st==="ok"?"ครบ":'<span class="psub">—</span>'))}</div></div>
+  </div>`;
+  if(B.nAsk&&B.extraTot)h+=`<div class="psub" style="margin-top:6px">⚠️ เซลล์คีย์รหัสที่ใบนี้ไม่ได้สั่ง ${
+    Object.keys(B.extraA).length} รหัส (${q(B.extraA)}) — ตรวจว่าเป็นของใบนี้จริงไหม</div>`;
+  if((B.askUnk||[]).length)h+=`<div class="psub" style="margin-top:4px">⚠️ ยังไม่รู้ขนาดลังของ ${
+    B.askUnk.length} รหัส (${B.askUnk.map(anaEsc).join(" · ")}) — ยอดของรหัสพวกนี้จึงนับเป็นชิ้นที่กรอกไว้เท่านั้น</div>`;
+  /* ตารางรายสินค้า — สี่ขั้นเรียงซ้ายไปขวาตามลำดับงานจริง */
+  h+=`<div class="sp-baltd"><div class="sp-baltdh">📦 ทีละสินค้า</div>
+    <div class="tblwrap"><table class="sp-kt sp-fold"><thead><tr>
+      <th class="l">สินค้า</th><th>📋 แอดมินสั่ง</th><th>✍️ ซุปตั้งเป้า</th>
+      <th>📲 เซลล์คีย์</th><th>🚚 คลังจัด</th><th>ต้องคีย์อีก</th></tr></thead><tbody>`;
+  const codes={};
+  spSlipCodes(sid).forEach(c=>{codes[c.code]={code:c.code,nm:c.nm};});
+  (B.askPcs?Object.keys(B.askPcs):[]).forEach(c=>{if(!codes[c])codes[c]={code:c,nm:oname(c)||""};});
+  const list=Object.keys(codes);
+  list.forEach(c=>{
+    const ps=spPsOf(c,ym);
+    const a=Math.round(+((B.askPcs||{})[c])||0),s=Math.round(+((B.supPcs||{})[c])||0);
+    const row=B.rows.filter(r=>r.code===c)[0]||{k:0,g:0};
+    const k=Math.round(+row.k||0),g=Math.round(+row.g||0);
+    const nd=Math.round(+((B.need||{})[c])||0),ov=Math.round(+((B.overA||{})[c])||0);
+    const one=v=>ps?spBalOne(v,ps):(v?Math.round(v).toLocaleString()+" ชิ้น":"-");
+    h+=`<tr><td class="l" data-l="สินค้า"><b>${anaEsc(String(codes[c].nm||oname(c)||c).slice(0,26))}</b>
+        <span class="psub" style="display:block">${anaEsc(c)}${ps?" · ลังละ "+ps+" ชิ้น":' · <b class="down">ไม่รู้ขนาดลัง</b>'}</span></td>
+      <td data-l="แอดมินสั่ง">${a?one(a):'<span class="psub">—</span>'}</td>
+      <td data-l="ซุปตั้งเป้า">${s?one(s):'<span class="psub">—</span>'}</td>
+      <td data-l="เซลล์คีย์">${k?one(k):"-"}</td>
+      <td data-l="คลังจัด">${g?one(g):"-"}</td>
+      <td data-l="ต้องคีย์อีก">${nd?('<b class="down">'+one(nd)+"</b>")
+        :(ov?('<b style="color:var(--warn)">เกิน '+one(ov)+"</b>")
+        :(a?'<span class="sp-ok">🟢 ครบ</span>':'<span class="psub">ไม่ได้สั่ง</span>'))}</td></tr>`;
+  });
+  h+=`</tbody></table></div>
+    <div class="psub" style="margin-top:6px">📋 แอดมินสั่ง = คำสั่งทุกครั้งรวมกัน ·
+      ✍️ ซุปตั้งเป้า = เป้าที่ซุปจดไว้ทุกวันทุกสายรวมกัน ·
+      📲 เซลล์คีย์ = อ่านจากเลขออเดอร์ที่เซลล์ส่งมา · 🚚 คลังจัด = ใบที่มีเลข GIN แล้ว</div></div>`;
+  return h+`</div>`;
+}
+function spAskFormHtml(sid){
+  const F=spAskForm(),codes=spSlipCodes(sid);
+  if(!codes.length)return `<div class="panel"><div class="insight">
+    ใบนี้ยังไม่มีรายการสินค้า — กด <b>✏️ แก้ไขใบ</b> ที่หัวใบเพื่อใส่สินค้าของโปรนี้ก่อน</div></div>`;
+  const ym=String((spSlip(sid)||{}).d||todayISO()).slice(0,7);
+  let rows="";
+  codes.forEach(c=>{
+    const v=F.it[c.code]||{},ps=spPsOf(c.code,ym);
+    rows+=`<tr><td class="c1">${anaEsc(c.nm||oname(c.code)||"")||'<span style="color:var(--muted)">(ไม่มีชื่อ)</span>'}
+        ${ps?`<span class="psub" style="display:block">ลังละ ${ps} ชิ้น</span>`:'<span class="psub" style="display:block"><b class="down">ไม่รู้ขนาดลัง</b></span>'}</td>
+      <td class="c2">${anaEsc(c.code)}</td>
+      <td><input type="number" inputmode="decimal" min="0" step="any" id="spA_${anaEsc(c.code)}_cs"
+        value="${v.cs?anaEsc(String(v.cs)):""}" placeholder="0" onchange="spAskQ('${anaEsc(c.code)}','cs',this.value)"></td>
+      <td><input type="number" inputmode="decimal" min="0" step="any" id="spA_${anaEsc(c.code)}_pc"
+        value="${v.pc?anaEsc(String(v.pc)):""}" placeholder="0" onchange="spAskQ('${anaEsc(c.code)}','pc',this.value)"></td></tr>`;
+  });
+  return `<div class="panel" style="margin-top:12px"><h3>${F.id?"✏️ แก้คำสั่งนี้":"➕ สั่งให้เซลล์คีย์"}</h3>
+    <div class="psub">เลือกวันที่ แล้วใส่จำนวนที่ต้องการให้เซลล์คีย์ของวันนั้น ·
+      สั่งเพิ่มอีกกี่รอบก็ได้จากใบเดิม ระบบเก็บเป็นคนละคำสั่งและบวกเข้าเป้ารวมให้เอง</div>
+    <div class="cst-frow" style="margin-top:10px">
+      <div class="ctl"><label>วันที่ให้คีย์</label>
+        <input id="spAskD" type="date" value="${anaEsc(F.d)}" onchange="spAskSet('d',this.value)"></div>
+      <div class="ctl" style="flex:1 1 260px"><label>หมายเหตุ (ไม่ใส่ก็ได้)</label>
+        <input id="spAskNt" type="text" maxlength="200" value="${anaEsc(F.nt||"")}"
+          placeholder="เช่น รอบเสริมของวันศุกร์" onchange="spAskSet('nt',this.value)"></div>
+    </div>
+    <div class="tblwrap sp-freeze" style="margin-top:8px"><table class="sp-kt sp-k4"><thead>
+      <tr><th class="c1">สินค้า</th><th class="c2">รหัส</th><th>ลัง</th><th>ชิ้น</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+    <div class="sp-save" style="margin-top:10px">
+      <button type="button" class="upload-btn" onclick="spAskSave('${anaEsc(sid)}')">💾 ${
+        F.id?"บันทึกคำสั่งที่แก้":"บันทึกคำสั่งนี้"}</button>
+      ${F.id?`<button type="button" class="btn-ghost" onclick="spAskNew()">✕ ยกเลิกการแก้</button>`:""}
+    </div></div>`;
+}
+function spAskListHtml(sid){
+  const recs=spAskRecs(sid),can=spAdmOk();
+  const ym=String((spSlip(sid)||{}).d||todayISO()).slice(0,7);
+  if(!recs.length)return "";
+  const byDay={};recs.forEach(r=>{(byDay[r.d||""]=byDay[r.d||""]||[]).push(r);});
+  const days=Object.keys(byDay).sort();
+  let h=`<div class="panel" style="margin-top:12px"><h3>📒 ประวัติคำสั่ง · ${recs.length} ครั้ง · ${days.length} วัน</h3>
+    <div class="psub">ทุกครั้งที่สั่งถูกเก็บแยกกัน ไม่ทับของเดิม — ยกเลิกคำสั่งไหนยอดรวมก็ลดลงตามนั้น</div>
+    <div class="tblwrap" style="margin-top:8px"><table class="sp-kt sp-fold"><thead><tr>
+      <th class="l">วันที่ให้คีย์</th><th class="l">สินค้า / จำนวน</th><th class="l">สั่งเมื่อ</th>
+      ${can?"<th>จัดการ</th>":""}</tr></thead><tbody>`;
+  days.forEach(d=>{
+    byDay[d].forEach((r,i)=>{
+      h+=`<tr><td class="l" data-l="วันที่ให้คีย์">${i?'<span class="psub">↳</span> ':""}<b>${fmtDate(r.d)}</b>${
+          i?' <span class="psub">(สั่งเพิ่ม)</span>':""}</td>
+        <td class="l" data-l="สินค้า / จำนวน">${spAskLine(r,ym,4)}${
+          r.nt?`<span class="psub" style="display:block">📝 ${anaEsc(r.nt)}</span>`:""}</td>
+        <td class="l" data-l="สั่งเมื่อ"><span class="psub">${r.at?fmtDateTime(r.at):"-"}${
+          r.byName?" · "+anaEsc(r.byName):""}</span></td>
+        ${can?`<td data-l="จัดการ"><button type="button" class="btn-mini" onclick="spAskEdit('${anaEsc(r.key)}')">✏️ แก้</button>
+          <button type="button" class="btn-mini sp-cancel" onclick="spAskDel('${anaEsc(r.key)}')">🗑 ยกเลิก</button></td>`:""}</tr>`;
+    });
+  });
+  return h+`</tbody></table></div></div>`;
+}
+/* 📦 ส่งออกไปไหน — การเคลียร์ของแบบสต็อคกลาง บน "ใบเดียวของเดือน"
+   ใช้ cstListHtml/cstSelBarHtml ชุดเดียวกับ 🧊 สต็อคกลาง จึงไม่มีทางแสดงตัวเลขต่างกัน */
+function spAskOutHtml(sid){
+  const mgr=(typeof cstMgr==="function")?cstMgr():spMgr();
+  const rows=(typeof cstSlipRows==="function")?cstSlipRows(sid):[];
+  if(!rows.length)return "";
+  CST.open=CST.open||{};CST.open[sid]=true;
+  const g=cstListHtml(rows,mgr);
+  const cut=rows.reduce((a,l)=>a+(+l.cs||0),0);
+  const left=rows.reduce((a,l)=>a+cstLeft(l),0);
+  const pct=cut>0?Math.max(0,Math.min(100,Math.round((cut-left)/cut*100))):0;
+  const R=x=>(Math.round(x*100)/100).toLocaleString();
+  return `<div class="panel" style="margin-top:12px">
+    <h3>📦 ของในใบนี้ส่งออกไปไหนแล้วบ้าง</h3>
+    <div class="psub">${mgr?"ติ๊กเลือกรายการ แล้วกด <b>✅ บันทึกว่าส่งออกไปแล้ว</b> · กด 📝 เพื่อลงบางส่วน"
+      :"ดูอย่างเดียว"} · ทำจากใบเดียวของทั้งเดือน ไม่ต้องแยกรายวัน</div>
+    <div class="cards" style="margin-top:10px">
+      <div class="card"><div class="k">ตัดบิลไว้</div><div class="v">${R(cut)}</div><div class="s">ลัง</div></div>
+      <div class="card" style="border-top:3px solid ${cstPctCol(pct)}"><div class="k">ส่งออกแล้ว</div>
+        <div class="v">${R(cut-left)}</div><div class="s">ลัง · ${pct}%</div></div>
+      <div class="card" style="border-top:3px solid var(--warn)"><div class="k" style="color:#8a6500">ยังค้าง</div>
+        <div class="v">${R(left)}</div><div class="s">ลัง</div></div>
+    </div>${cstPctBar(pct)}</div>
+  <div class="panel" style="margin-top:12px">${cstSelBarHtml(mgr)}
+    ${g.html||'<div class="insight">ไม่มีรายการที่ตรงกับตัวกรอง — กด <b>ทั้งหมด</b> ที่หน้าสต็อคกลาง</div>'}</div>`;
+}
+function spAskHtml(sid){
+  return spAskBandHtml(sid)+(spAdmOk()?spAskFormHtml(sid):"")+
+    spAskListHtml(sid)+spAskOutHtml(sid);
+}
+
 /* ---------- ② ฝั่งแอดมิน: อัพไฟล์ allocation + ใส่เลข GIN ของวันนั้น ---------- */
 function spAdmHtml(sid){
   const ymd=spDay(sid),can=spAdmOk();

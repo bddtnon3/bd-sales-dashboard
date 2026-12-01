@@ -19,6 +19,16 @@ import { newestReal, looksEmpty } from "../lib/snapshot.js";
  *    ตรวจเลข GIN … ว่าจำนวน match กันกับของที่คลังส่งออกจริงถูกต้องไหม ซึ่งข้อมูลส่วนนี้ไม่มีไฟล์
  *    ให้แอดมินกรอกเองได้เลย"*):
  *   act:"whq" -> CSTOCK.whq["sid|YYYY-MM-DD|เลขออเดอร์"]  แอดมินยืนยัน/กรอกจำนวนที่คลังจัดออกจริง
+ *
+ * 📋 1 ธ.ค. 69 — "คำสั่งให้คีย์" ของแอดมิน (เจ้าของสั่งวางระบบเดือนธันวาใหม่: *"ผมขอปรับในส่วนที่
+ *    แอดมินต้องสร้างออเดอร์จากรายวัน ให้เป็นรายการสินค้าโปรโมชั่นตัวกระจายนั้น ๆ แล้วกำหนดว่า
+ *    มีคำสั่งให้เซลล์คีย์ตัวนี้ ณ วันนั้นกี่ลัง แล้วถ้ามีคำสั่งเพิ่มก็ให้ทำจากใบเดิมได้เลย
+ *    แล้วให้ประวัติการสั่งให้คีย์เพิ่ม … ทำจากใบเดียวของเดือนได้เลย ไม่ต้องทำเป็นรายวันแบบเดิมมันงง"*):
+ *   act:"ask" -> CSTOCK.ask["sid|id"]  หนึ่งคำสั่ง = วันที่ + รหัสสินค้า + จำนวนลัง/ชิ้น
+ * สิทธิ์: manager เท่านั้น (เหมือน gin — แอดมิน 1-4 เป็น role manager)
+ * ⚠️ **ต่อท้ายเสมอ ไม่ทับของเดิม** — สั่งเพิ่มคือคำสั่งใหม่คนละ id ประวัติจึงอยู่ครบทุกครั้ง
+ * ⚠️ ยกเลิกคำสั่งเขียน **del:1 ทับ ไม่ใช่ลบคีย์** (กฎเดียวกับ gin/ok:0 — ลบคีย์แล้วแท็บเก่า
+ *    จะ union กลับมาเอง) · หนึ่งคีย์มีคนเขียนทีละคน จึง newestByAt ต่อคีย์พอ
  * สิทธิ์: manager เท่านั้น (เหมือน gin) · หนึ่งคีย์ = หนึ่งใบ สองคนติ๊กคนละใบจึงทับกันไม่ได้
  * ⚠️ รับมาเป็นก้อน (items) เพราะเจ้าของขอ "เลือกครอบทุกออเดอร์แล้วกดทีเดียว" — แต่ **คีย์สร้าง
  *    ที่เซิร์ฟเวอร์** จาก sid+วันที่+เลขออเดอร์ ไคลเอนต์ยัดคีย์อื่นเข้ามาไม่ได้ และจำกัด WHQ_MAX ใบ
@@ -51,6 +61,8 @@ const YMD = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : ""
 const LN = (v) => { const t = S(v, 20).toUpperCase(); return /^[A-Z0-9_]{2,20}$/.test(t) ? t : ""; };
 const CODE = (v) => { const t = S(v, 20).toUpperCase(); return /^[A-Z0-9][A-Z0-9._-]{0,19}$/.test(t) ? t : ""; };
 const Q = (v) => { const n = Number(v); return isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : 0; };
+// รหัสคำสั่งให้คีย์ (act:"ask") — หน้าเว็บสร้างเอง แต่เซิร์ฟเวอร์ตรวจรูปแบบและประกอบคีย์เอง
+const ASKID = (v) => (/^[A-Za-z0-9_-]{1,40}$/.test(String(v || "")) ? String(v) : "");
 const MAX_ROWS = 4000;
 // 🚚 ยืนยัน "คลังจัดส่งจริง" ได้กี่ใบต่อการกดหนึ่งครั้ง — ต้องตรงกับ WHQ_MAX ฝั่งหน้าเว็บ
 const WHQ_MAX = 300;
@@ -78,16 +90,20 @@ export default async function handler(req, res) {
   if (!body) return res.status(400).json({ error: "ไม่มีข้อมูลที่จะบันทึก" });
 
   const act = String(body.act || "");
-  if (["add", "del", "step", "key", "gin", "rep", "whq"].indexOf(act) < 0) return res.status(400).json({ error: "คำสั่งไม่ถูกต้อง" });
+  if (["add", "del", "step", "key", "gin", "rep", "whq", "ask"].indexOf(act) < 0) return res.status(400).json({ error: "คำสั่งไม่ถูกต้อง" });
 
   const sid = SID(body.sid);
   if (!sid) return res.status(400).json({ error: "ไม่ได้ระบุใบออเดอร์ใหญ่" });
-  const twoStep = act === "key" || act === "gin" || act === "rep" || act === "whq";
+  const isAsk = act === "ask";
+  const twoStep = isAsk || act === "key" || act === "gin" || act === "rep" || act === "whq";
   const no = twoStep ? "" : NO(body.no);
   if (!twoStep && !no) return res.status(400).json({ error: "เลขออเดอร์ไม่ถูกต้อง (ใส่เลขออเดอร์จากแอพ เช่น BDD0100000123)" });
   const ymd = twoStep ? YMD(body.d) : "";
   if (twoStep && !ymd) return res.status(400).json({ error: "ไม่ได้ระบุวันที่" });
-  const key = twoStep ? ((act === "key" || act === "rep") ? sid + "|" + ymd + "|" + LN(body.ln) : sid + "|" + ymd)
+  const askId = isAsk ? ASKID(body.id) : "";
+  if (isAsk && !askId) return res.status(400).json({ error: "ไม่ได้ระบุรหัสคำสั่ง" });
+  const key = isAsk ? sid + "|" + askId
+            : twoStep ? ((act === "key" || act === "rep") ? sid + "|" + ymd + "|" + LN(body.ln) : sid + "|" + ymd)
                       : sid + "|" + no;
   // act:"whq" เขียนหลายคีย์ในครั้งเดียว (ใบละคีย์) — key ด้านบนใช้เป็นแค่ค่าที่ตอบกลับ
 
@@ -116,11 +132,40 @@ export default async function handler(req, res) {
     if (!C.gin) C.gin = {};
     if (!C.rep) C.rep = {};
     if (!C.whq) C.whq = {};
+    if (!C.ask) C.ask = {};
 
     const existing = C.sub[key] || null;
     const now = Date.now();
 
-    if (act === "whq") {
+    if (isAsk) {
+      // 📋 คำสั่งของแอดมิน: "วันที่ D ให้เซลล์คีย์รหัสนี้กี่ลัง" — หนึ่งคำสั่งหนึ่งคีย์
+      // สั่งเพิ่มจากใบเดิม = ส่ง id ใหม่เข้ามา ของเดิมไม่ถูกแตะ ประวัติจึงอยู่ครบ
+      if (!isMgr) return res.status(403).json({ error: "ฝั่งแอดมิน แก้ได้เฉพาะแอดมิน/ผู้จัดการ" });
+      const prev = C.ask[key] || null;
+      if (body.del) {
+        if (!prev) return res.status(404).json({ error: "ไม่พบคำสั่งนี้" });
+        // ยกเลิก = เขียน del:1 ทับ ไม่ใช่ลบคีย์ (แท็บเก่าจะ union กลับมา)
+        C.ask[key] = Object.assign({}, prev, { del: 1, by: uid || role, byName: who, at: now });
+      } else {
+        const src = body.it && typeof body.it === "object" ? body.it : {};
+        const it = {};
+        let n = 0;
+        for (const c of Object.keys(src)) {
+          const code = CODE(c);
+          if (!code) continue;
+          if (++n > MAX_ROWS) break;
+          const v = src[c] || {};
+          const row = { cs: Q(v.cs), pc: Q(v.pc) };
+          if (row.cs || row.pc) it[code] = row;      // ช่องว่างทั้งแถว = ไม่ต้องเก็บ
+        }
+        if (!Object.keys(it).length) return res.status(400).json({ error: "ยังไม่ได้ใส่จำนวนสักรายการ" });
+        C.ask[key] = {
+          sid, id: askId, d: ymd, it, nt: S(body.nt, 200), del: 0,
+          by: uid || role, byName: who, at: now,
+          cat: (prev && +prev.cat) || now,           // เวลาที่ "สั่งครั้งแรก" — แก้ทีหลังไม่ย้อนเวลา
+        };
+      }
+    } else if (act === "whq") {
       // 🚚 "คลังจัดออกไปจริง ตรงกับที่ระบบแสดงไหม" — ไม่มีไฟล์ไหนตอบได้ แอดมินกรอกเอง
       // สิทธิ์เท่ากับ act:"gin" (แอดมิน 1-4 เป็น role manager) และตรวจที่นี่ ไม่ใช่ที่การซ่อนปุ่ม
       if (!isMgr) return res.status(403).json({ error: "ฝั่งแอดมิน แก้ได้เฉพาะแอดมิน/ผู้จัดการ" });

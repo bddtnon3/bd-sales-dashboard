@@ -53,7 +53,7 @@ const BROWSER = require('./_chrome.cjs').chromePath();
     window.__reset=()=>{
       window.__posts=[];window.__sync=0;window.__alert='';window.__toast='';window.__ups=[];
       PROMO={items:{},res:{},del:{},sales:{},ord:{}};
-      CSTOCK={lots:{},del:{},slips:{},sdel:{},ex:{},sub:{},subdel:{},key:{},gin:{},rep:{},whq:{}};
+      CSTOCK={lots:{},del:{},slips:{},sdel:{},ex:{},sub:{},subdel:{},key:{},gin:{},rep:{},whq:{},ask:{}};
       MASTER={items:{},det:{},up:0};
       PM={m:null,scope:'all',open:null,edit:null,form:null,busy:false,step:0,rep:'',att:[]};
       CST.f=null;CST.fRest=0;
@@ -391,7 +391,7 @@ const BROWSER = require('./_chrome.cjs').chromePath();
       window.Chart=function(){return{destroy(){}}};
       S.user={id:'manager',role:'manager',code:'',name:'ผู้จัดการ'};
       PROMO={items:{},res:{},del:{},sales:{},ord:{}};
-      CSTOCK={lots:{},del:{},slips:{},sdel:{},ex:{},sub:{},subdel:{},key:{},gin:{},rep:{},whq:{}};
+      CSTOCK={lots:{},del:{},slips:{},sdel:{},ex:{},sub:{},subdel:{},key:{},gin:{},rep:{},whq:{},ask:{}};
       MASTER={items:{},det:{'70000001':{ps:12}},up:0};
       PROMO.items['p1']={name:'FLASH DEAL พฤศจิกายน ลักส์ซอฟโรส 2 ฟรี ลักส์ซากุระ 2',type:'flash',m:'2026-11',
         ch:'CT',grp:'BW',min:2,prod:[{c:'70000001',n:'ลักส์โรส',k:'m'}],

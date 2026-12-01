@@ -146,6 +146,9 @@ The owner was badly burned by data loss once; data safety is the #1 priority.
   weights and case sizes the dcode file gave), the shared planner (`PLAN.items`/`done`/`del`), the monthly promotions and their prize
   money (`PROMO.items`/`res`/`del`), the depot's own month-end promotions (`DTD.items`/`del` — a
   tab from before the section existed must not erase them, and a delete needs a tombstone),
+  the admin's dated orders to key (`CSTOCK.ask` — "สั่งเพิ่ม" is a new id so orders only append,
+  a cancel is `del:1` and a stale tab cannot resurrect it, and a tab from before the field existed
+  must not blank what is stored),
   the PJP visit plan (`PJP.out`/`plan`/`done`/`cfg` — a new
   month must not erase the last one, a Master file must not delete a shop it stopped listing, an
   untick must not be undone by a stale tab, and a tab from before visit notes existed must not
@@ -1702,7 +1705,8 @@ code, never printed.
   is the new one, and a slip with no flag still reads as `A`. Never reassign what a letter means:
   every stored slip would silently change type.
   **The slip page's tabs depend on the slip's type** (`SP_TABS`/`spTabsOn`, owner 26 Nov 26):
-  🎯 ตัวกระจาย runs **① ✍️ ซุปจด → ② 📲 เซลล์คีย์ → ③ 🔎 แอดมินตรวจ → ④ 🚚 คลังจัดส่ง**, while
+  🎯 ตัวกระจาย runs **① 📋 แอดมินสั่ง → ② ✍️ ซุปจด → ③ 📲 เซลล์คีย์ → ④ 🔎 แอดมินตรวจ →
+  ⑤ 🚚 คลังจัดส่ง** (① was added 1 Dec 26 — see the 📋 section below), while
   🧾 ตัดบิลรอส่ง and 🚚 ส่งแล้วรอตัดบิล are **two steps only — ① เซลล์คีย์ → ② คลังจัดส่ง**
   (owner, 26 Nov 26: *"หลังจากเซลล์คีย์ออเดอร์มา แค่ให้แอดมินมากรอกส่วนของคลัง ว่าสินค้าออกไปกับ
   เลข GIN ไหน สองขั้นตอนเท่านั้นเอง แอดมินไม่ต้องมาเช็คเหมือนร้านที่กระจายเยอะ ๆ"*), so the whole
@@ -2993,6 +2997,50 @@ code, never printed.
   it is work the rep must key again on a later day. That is exactly why the one criterion below is
   คลังจัด vs เซลล์คีย์ and never ตั้งต้นในใบ, why ขาด and เกิน are never netted off, and why a
   short round is a red day the rep has to come back to rather than a rounding difference.
+  **📋 ① แอดมินสั่ง — the December design: ONE slip per promotion per month, and the admin's order
+  is the target** (`CSTOCK.ask`/`spAskRecs`/`spAskSum`/`spSupSum`/`spAskHtml`, owner 1 Dec 26 after
+  closing November: *"ผมขอปรับในส่วนที่แอดมินต้องสร้างออเดอร์จากรายวัน ให้เป็นรายการสินค้าโปรโมชั่น
+  ตัวกระจายนั้น ๆ แล้วกำหนดว่ามีคำสั่งให้เซลล์คีย์ตัวนี้ ณ วันนั้นกี่ลัง แล้วถ้ามีคำสั่งเพิ่มก็ให้ทำจาก
+  ใบเดิมได้เลย แล้วให้ประวัติการสั่งให้คีย์เพิ่ม หรือการบันทึกว่าสินค้าได้ถูกส่งออกไปไหน (รูปแบบเดิม
+  จากสต็อคกลาง) ทำจากใบเดียวของเดือนได้เลย เพื่อติดตามแท็กโปรโมชั่นของตัวนั้น ๆ ไม่ต้องทำเป็นรายวัน
+  แบบเดิมมันงง"*, and in the same message *"ส่วนฝั่งของซุปและเซลล์ สามารถทำเป็นรายวันเหมือนเดิมได้"*).
+  So **the admin stops opening a slip a day**: one 🎯 ตัวกระจาย slip is one month's promotion, and
+  what used to be a new slip is now a dated **คำสั่งให้คีย์** inside it.
+  **`CSTOCK.ask["sid|id"] = {d, it:{code:{cs,pc}}, nt, del, by, byName, at, cat}`** — one record per
+  instruction, written through **`api/spord.js` `act:"ask"` (manager only)**, merged `newestByAt`
+  per key in `api/save.js` with the slip-delete sweep. Four rules, each one this file's own:
+  **"สั่งเพิ่ม" is a NEW id, so orders only ever append** — overwriting would destroy the history he
+  asked for by name (reverting that fails 9 checks); **cancelling writes `del:1`, never a key
+  delete**, or a tab open since morning unions the cancelled order straight back; the record is a
+  **keyed map, not a field on the slip**, so two admins ordering in the same minute cannot clobber
+  each other (the `mergeExOne`/`mergeSubOne` lesson); and **the form is the admin's alone**,
+  checked inside `spAskSave`/`spAskDel`, never by hiding a button — a rep still reads the summary
+  and the history.
+  **The target of a 🎯 slip is now the sum of its orders, not ตั้งต้นในใบ.** That is the same
+  correction `spRptHtml` already carries: the bill-cut quantity is one starting figure while the
+  work spans days and lines, which is how the owner's own screen read **836%** and **2314%**.
+  ⚠️ **A slip with no order at all reads exactly as it did before** (`nAsk === 0` ⇒ every existing
+  figure untouched and the page says it is still comparing against the bill-cut quantity), so
+  **nothing was migrated and no November number moved** — the test asserts that explicitly.
+  **The page answers his question in one band: 📋 แอดมินสั่ง → ✍️ ซุปตั้งเป้า → 📲 เซลล์คีย์ →
+  🚚 คลังจัด → 🔴 ยังต้องให้เซลล์คีย์อีก**, in ลัง/ชิ้น, plus one row per product. `spSupSum` is
+  simply `spKeySum(sid)` with no date — the supervisor's daily targets summed over every day and
+  every line, so **ซุป and เซลล์ keep working exactly as before, per day**, which is what he asked.
+  Four measured rules: quantities accumulate **in pieces per code with that code's own case size**
+  and split back once (`spSumTxt`); **ขาด and เกิน are separate buckets and are never netted off
+  across codes** (short on one สูตร and over on another is not "ตรง"); a code the reps keyed that
+  the admin never ordered is a **third pile** (`extraA`, "ตรวจว่าเป็นของใบนี้จริงไหม"), not "เกิน";
+  and a code whose **case size is unknown is named on screen and its cases are never converted at a
+  guessed 1** (ไม่รู้ ≠ หนึ่ง — reverting that fails 5 checks).
+  **📦 ส่งออกไปไหน sits on the same one slip** — `spAskOutHtml` calls the very
+  `cstListHtml`/`cstSelBarHtml` 🧊 สต็อคกลาง uses, so the two pages can never show different
+  figures, and the admin records dispatch for the whole month in one place instead of per day.
+  Prove it with **`node test/browser/spask.test.cjs`** (49 checks, self-contained with made-up
+  codes, read-only assertions and a 390px pass) plus the `CSTOCK.ask` cases in `merge-safety` (361).
+  ⚠️ Three sibling suites count the slip's tabs and moved with this step: `spord.test.cjs`'s tab
+  order (now 5 steps) and its per-role tab list. ⚠️ A test fixture that snapshots `CSTOCK` must
+  include `ask:{}`, because `cstOk()` builds it with the rest of the permanent shape — a fixture
+  without it reads the first `cstOk()` as a data change (`promolink.test.cjs` caught exactly that).
   **🎨 …and ONE criterion colours everything: เซลล์คีย์ must equal คลังจัด, per product code,
   down to the piece** (`SP_BST`/`spBalSt`/`spDayStat`/`spSlipStat`/`spStPill`, owner 27 Nov 26 off
   the live screen: *"ถ้าจำนวนมันเกิน ให้แจ้งว่าเกิน ต้องหักลบออก แต่ถ้ามันขาดให้ขึ้นสีแดงว่าขาด
@@ -3432,6 +3480,10 @@ code, never printed.
   (one listing, no download); `?m=YYYY-MM` returns that month; `det` (the per-order product
   breakdown) comes back only for `?full=1`. A write MERGES per order; which side wins is decided
   by `u`, **the last day the FILE covers**, never the upload clock.
+- `api/spord.js` also takes **`act:"ask"`** — one `CSTOCK.ask["sid|id"]` per call, manager only:
+  the admin's dated "key this much on this day" order for a 🎯 ตัวกระจาย slip. Each instruction is
+  a new id so orders only append, a cancel writes `del:1`, and it never touches the supervisor's
+  (`key`) or the rep's (`rep`) maps.
 - `api/alloc.js` — the warehouse's picking file (Order Allocation Report), kept so the GIN check
   works on any device without re-picking it. Its own blob prefix (`bd-alloc-`), **sharded by
   month**, never a read or a write of `bd-data-*`. Manager only, both ways. A write MERGES per GIN
