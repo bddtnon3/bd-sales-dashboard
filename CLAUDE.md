@@ -10,8 +10,8 @@ the app UI; the sales team sees everything live. Features (all are tabs in one p
 **การสั่งของ** (order status + Drop tracking, purchase-order recommendations by category),
 **สต็อก**, **คำขอสินค้า** (sales request → manager summary → got/dropped status), and
 **วิเคราะห์เชิงลึก** (product-mix analytics by line/group/brand/product + per-store).
-**โปรโมชั่น & เงินรางวัล** (the monthly Unilever promotions and the prize money each sales line
-earns from them).
+**ตัวกระจาย** (the monthly Unilever promotions and the prize money each sales line earns from
+them — renamed from **โปรโมชั่น & เงินรางวัล** on 1 Dec 26, display name only).
 **ราคา & ทุน** (the two monthly Unilever price files: the หัวเสือ quote prices the depot sells at —
 also published to shop customers as a public catalogue — and the BUM cost file, manager-only).
 The pages sit in **13 top-level tab groups** on the main site, gathered since 28 Nov 26 under
@@ -793,8 +793,13 @@ code, never printed.
   it never touches data — but its four traps (no `border`, paint `>td` not `tr`, `capture:true`
   so the click-to-copy handler still fires, and never steal arrows from an input) are easy to
   undo by accident: read `HANDOFF.md` §5 first.
-  The **🎁 โปรโมชั่น & เงินรางวัล** tab group (`renderPromo`/`renderPromoRes`) holds the monthly
-  Unilever promotions and the per-route results. **It tracks each promotion against the dcode daily
+  The **🎯 ตัวกระจาย** tab group (`renderPromo`/`renderPromoRes`) holds the monthly
+  Unilever promotions and the per-route results. **It was called 🎁 โปรโมชั่น & เงินรางวัล until
+  1 Dec 26**, when the owner renamed it (*"เปลี่ยนชื่อโปรโมชั่นเงินรางวัลเป็น ตัวกระจาย"*) because
+  it is the same thing as a 🎯 ตัวกระจาย special order — **the display name moved, the page keys
+  `promo`/`promores` did not**, since renaming a key breaks every remembered tab and history entry
+  (the `psib`/`otrk` rule). The new name is exactly `SP_GRP.D`'s, so the two pages cannot drift
+  apart in wording. **It tracks each promotion against the dcode daily
   sales file** (owner, 24 Nov 26: *"ผมจะให้ supervisor ประจำศูนย์ เข้ามากรอกทุกต้นเดือนข้อมูลรหัสสินค้า
   ในแต่ละโปรโมชั่น เพื่อให้ระบบตามแทรคยอดขายรายสาย และจำนวนการกระจายของแต่ละโปรโมชั่นได้"*): the
   supervisor types each promotion's **main codes and free-goods codes** (`prod[].k` = `"m"`/`"f"`;
@@ -882,6 +887,63 @@ code, never printed.
   ซิตร้า · Flash Deal ลักส์). The import is **per month** (`pmSeedLeft(m)`/`pmSeedLoad(m)`) and
   `pmMonths()` includes seed months, so a month nobody has imported yet can still be selected —
   it used to hard-code `PROMO_SEED[0]` and offer October for ever.
+  **📅 December 2026 is in there too — 7 slides but only 5 promotions**, because CT COMBO DRIVE :
+  HPC runs over three pages (two sets per page, repeating). The month's set is genuinely different
+  from November's: **no Hit of the Month, no Flash Deal, no Digital Flash Deal, no Happy Slot** —
+  Unilever did not send those slides, so they are **not in the seed and must never be invented**.
+  What is there: CT Combo Drive HPC (HC1 18 ชิ้น · HC2 9 ชิ้น · BWPC1 18 ชิ้น · BWPC2 9 ชิ้น) ·
+  CT Combo Drive FOODS (24 ชิ้น) · BW Extra ซันซิล FO40 3 ฟรี 1 · HC Extra บรีสลิควิด FO20 ·
+  Eco Trophy วาสลีนกลูต้าไฮยา 70 มล. (นับ 2 ชิ้น · 33% · 50,000 ร้าน).
+  ⚠️ **BW Extra ซันซิล is the one promotion whose slide prints no item code at all**, so its `prod`
+  is an empty array and its `cond` says so in words — the page then says the codes must be typed in
+  before it can track anything. Guessing a code would be worse than saying it is unknown.
+  Two measured changes against November worth knowing: HC Extra keeps the same 7 บรีสลิควิด codes
+  but its colour rule moved from **สีแดง + 2 สี** to **เฮฟเว่น + 2 สี**, and HC2's free goods
+  (65545207) and BWPC1's (65769637) are codes the depot already knows from October.
+  **📎 Attaching the slides matches on the FILENAME, and that is what "มันอ่านไม่เจอ" was**
+  (owner, 1 Dec 26, holding `แนบสไลด์แล้ว 0 รูป · จับคู่ไม่ได้ 7 ไฟล์`). **The reader was not
+  broken**: `pmAttach` pairs each file against the `imgFile` list of the promotions *already in the
+  system*, and December's promotions were not in the system yet, so the seven files had nowhere to
+  go. Tell him that rather than "fixed the OCR". Two layers now: the seed above carries December's
+  real filenames, so 📥 ใส่ให้เลย then 📎 แนบสไลด์ attaches all seven by itself; and a file that
+  still matches nothing is **never thrown away** — it is held in memory (`PM.att`, never state,
+  never synced) and listed with a thumbnail and a promotion picker, and **nothing is uploaded until
+  a person presses the button** (the OCR rule: the system reads, the human confirms).
+  `pmFnKeys` matches in three widening steps — full name, name without extension, then letters and
+  digits only (which absorbs the ` (1)` a browser adds on a re-download) — and **the loosest step
+  is accepted only when it points at exactly one promotion**; ambiguous goes to the picker, never
+  to a guess.
+  **🎯 …and a ตัวกระจาย special order is the same thing as one of these promotions** (owner, 1 Dec
+  26: *"ตัวกระจาย และออเดอร์พิเศษคือเรื่องเดียวกัน … ออเดอร์พิเศษที่เป็นหมวดตัวกระจาย จะเป็นราย
+  โปรโมชั่นในเดือนนั้น ๆ … ให้แอดมินกดสร้างแล้วเลือกได้ว่าจะตั้งเป้าของโปรโมชั่นตัวกระจายไหน แล้วฝัง
+  เงื่อนไขการซื้อและรายละเอียดไว้ได้ อัตโนมัติไปเลย"*). It checks out against November's real data:
+  the 19 Nov slip's ซิตร้า 320มล 4 สูตร are exactly BW Extra's `65691961/63/65/67`, the ลักส์
+  450มล pair is Flash Deal's `65724220 → 65724222`, and the ซิตร้า 10ML pair is Happy Slot's
+  `65786539/65786541` — so the two sides join on **product code**, with nothing to guess.
+  The link is **one field `pm` on the slip record** (`CSTOCK.slips[sid].pm`), not a new section:
+  `api/save.js` already merges a slip whole with `newestByUp` (the `g` and `fx` lesson), so no merge
+  change was needed. `cstPmHtml` shows the picker **only on a 🎯 ตัวกระจาย slip**, 📥 fills the
+  promotion's **main** codes into the form (`k:"f"` free-goods codes are never filled, existing rows
+  are never overwritten, empty rows are reused before new ones are added, and the quantity stays the
+  human's to type), `cstSlipEdit` **must read `pm` back** or saving an edit drops it — the exact bug
+  `g` once had — and a slip that is not type D stores `pm:""`.
+  `spPmBandHtml` then puts one band on every tab of the slip: the promotion's name, its buy→free
+  mechanic and cap, the comparison, and a `<details>` holding the codes, the conditions and the
+  slides (native `<details>`, so opening it never redraws the frozen tables).
+  **The comparison is the owner's own question** — *"รหัสสินค้า และจำนวนเซตการขาย"* — and `spPmChk`
+  answers it in four parts, all read-only: codes that match, codes in the slip that are **not** in
+  the promotion, the promotion's **free-goods** codes kept in a separate pile (they are not "extra"),
+  and the promotion's codes the slip does not carry. The set count is **pieces per code, summed,
+  then divided by the promotion's set size** — `min` first, else the first number in the mechanic
+  text, tagged *(อ่านจากกติกาในสไลด์)*. A code whose case size is unknown makes the set count
+  **null with the reason on screen**, never a guessed 1, and a promotion whose slide states no set
+  size says so instead of printing 0 (ไม่รู้ ≠ ศูนย์).
+  **An unlinked slip is not left blank either**: `spPmGuess` looks for the promotion whose main
+  codes the slip's codes match and **names it**, with the hit count — exact codes only, shown to the
+  admin alone, and **never saved on its own**; the person still presses ✏️ แก้ไขใบ. A promotion that
+  was deleted reads as "not linked", never an error that stops the slip opening.
+  Prove all of it with **`node test/browser/promolink.test.cjs`** (78 checks, self-contained with
+  made-up slip codes — the repo is public; it also measures the band at 390px).
   Rules: `HANDOFF.md` §5.
   The tab bar itself is rendered from **`TAB_GROUPS`** (`renderTabs`/`switchGroup`): 12 groups,
   each holding one or more pages, role-gated per page. Adding a page means adding it to that
@@ -889,7 +951,8 @@ code, never printed.
   feature means removing its entry there and nothing else: the eB2B opening contest ended in
   Sep 26, so its group is commented out, while `ebView`, `renderEB`, `parseEB` and the stored
   `EB2B` data all stay and keep merging — put the line back and it returns with its history.
-  **🎁 โปรโมชั่น & เงินรางวัล was hidden the same way on 18 Nov 26 and brought back on 24 Nov 26**
+  **🎯 ตัวกระจาย (then named 🎁 โปรโมชั่น & เงินรางวัล) was hidden the same way on 18 Nov 26 and
+  brought back on 24 Nov 26**
   with the tracker above — nothing had to be restored, because hiding only ever removed the entry
   from this table. Its two pages carry an explicit `role:["manager","sales","sup"]` array, which
   `tabOk` needs for a team role to see them at all. The dcode test counts the main site's groups,
@@ -899,7 +962,7 @@ code, never printed.
   มาก ช่วยจัดเรียงหน่อยได้ไหม เสนอมาก่อนว่าจะจัดแยกแบบไหนดีให้ไม่งง ใช้ข้อมูลที่แจ้งไป"*; he chose
   this of the options offered). **The split is his own vocabulary** — 🛒 ซื้อเข้า **1st Sale**
   (การสั่งของ · สถานะออเดอร์ (ซื้อ) · สต็อก) · 🚚 ขายออก **2nd Sale** (ยอดขาย · สถานะออเดอร์ (ขาย) ·
-  ออเดอร์พิเศษ · DT Discount) · 🎯 งานเซลล์ หน้างาน (PJP · KPI · โปรโมชั่น · ร้านใหม่ · eB2B) · 📎 อื่น ๆ
+  ออเดอร์พิเศษ · DT Discount) · 🎯 งานเซลล์ หน้างาน (PJP · KPI · ตัวกระจาย · ร้านใหม่ · eB2B) · 📎 อื่น ๆ
   (ราคา & ทุน · ปฏิทินงาน · DCODE) — the same two words `saleScopeHtml` teaches on the two
   order-status pages, so the tab bar and those banners cannot contradict each other.
   **Nothing was removed: all 13 groups are still there**, one level down. Four rules:
@@ -1261,7 +1324,7 @@ code, never printed.
   **📥 (ซื้อ) = ยอดซื้อ · 1st Sale**, Unilever → the depot, and the owner listed its files
   exhaustively — *"1st sale มีแค่ ใบสั่งซื้อ ใบ drop PSI มูลค่าสต็อค ไฟล์สต็อค เท่านั้นเลย"*;
   **📋 (ขาย) = ยอดขาย · 2nd Sale**, the depot → shops, and he listed those too — the allocation
-  file, the daily sales file, **the Transaction Inquiry, PJP / Outlet Master, โปรโมชั่น & เงินรางวัล
+  file, the daily sales file, **the Transaction Inquiry, PJP / Outlet Master, ตัวกระจาย
   and the ตัวกระจาย special orders**. Each band names which side the page is and **points at the
   other group** so nobody lands on the wrong side again. It is written **once** and called
   from both pages — split in two and they drift apart. ⚠️ This is "what this number counts", which
