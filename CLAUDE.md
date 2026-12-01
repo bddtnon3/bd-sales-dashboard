@@ -937,16 +937,34 @@ code, never printed.
   ซิตร้า · Flash Deal ลักส์). The import is **per month** (`pmSeedLeft(m)`/`pmSeedLoad(m)`) and
   `pmMonths()` includes seed months, so a month nobody has imported yet can still be selected —
   it used to hard-code `PROMO_SEED[0]` and offer October for ever.
-  **📅 December 2026 is in there too — 7 slides but only 5 promotions**, because CT COMBO DRIVE :
-  HPC runs over three pages (two sets per page, repeating). The month's set is genuinely different
-  from November's: **no Hit of the Month, no Flash Deal, no Digital Flash Deal, no Happy Slot** —
-  Unilever did not send those slides, so they are **not in the seed and must never be invented**.
-  What is there: CT Combo Drive HPC (HC1 18 ชิ้น · HC2 9 ชิ้น · BWPC1 18 ชิ้น · BWPC2 9 ชิ้น) ·
-  CT Combo Drive FOODS (24 ชิ้น) · BW Extra ซันซิล FO40 3 ฟรี 1 · HC Extra บรีสลิควิด FO20 ·
-  Eco Trophy วาสลีนกลูต้าไฮยา 70 มล. (นับ 2 ชิ้น · 33% · 50,000 ร้าน).
-  ⚠️ **BW Extra ซันซิล is the one promotion whose slide prints no item code at all**, so its `prod`
-  is an empty array and its `cond` says so in words — the page then says the codes must be typed in
-  before it can track anything. Guessing a code would be worse than saying it is unknown.
+  **📅 December 2026 is in there too — 7 slides, and they are 8 promotions, not 5 and not 7**
+  (owner, 1 Dec 26: *"ทำไมมันขึ้นแค่ 5 โปรโมชั่น ทั้ง ๆ ที่มี 7 ตัว"*). Measured off the seven real
+  slides: **slide 1 = HC1 + BWPC1 · slide 2 = HC1 again + HC2 · slide 3 = BWPC1 again + BWPC2** ·
+  slide 4 = FOODS · 5 = BW Extra · 6 = HC Extra · 7 = Eco Trophy. So the files repeat two sets and
+  the distinct count is **HC1 · HC2 · BWPC1 · BWPC2 · FOODS · BW Extra · HC Extra · Eco Trophy = 8**.
+  **The first reading of the slides folded the four HPC sets into one record, and that was wrong** —
+  not only by his count: `pmTrack` takes **one `min` (pieces per shop) per promotion** while the four
+  sets are **18 / 9 / 18 / 9 ชิ้น** with targets **35 / 30 / 35 / 30 %**, different free goods, and
+  `PROMO.res` stores the manager's official target per promotion id — merged, the report is
+  meaningless and a 🎯 ตัวกระจาย slip (`CSTOCK.slips[sid].pm`) cannot be linked to one set. They are
+  four separate seed records now, named `… : HPC — HC1` … `— BWPC2`.
+  A slide that shows two sets is listed in **both** records' `imgFile`, which already works:
+  `pmFileHit` requires uniqueness **only on its loosest tier**, so an exact filename returns every
+  promotion that claims it and `pmAttOne` attaches the one upload to all of them.
+  The month's set is genuinely different from November's: **no Hit of the Month, no Flash Deal, no
+  Digital Flash Deal, no Happy Slot** — Unilever did not send those slides, so they are **not in the
+  seed and must never be invented**. Eco Trophy is วาสลีนกลูต้าไฮยา 70 มล. (นับ 2 ชิ้น · 33% ·
+  50,000 ร้าน) and FOODS is 24 ชิ้น · 40% · cap 2 เซ็ตต่อร้าน.
+  ⚠️ **The slides give main product codes for only three of the eight** (HC Extra 7 codes, Eco
+  Trophy 3, and BW Extra none at all). The four HPC sets and FOODS print their focus items **by name
+  only**, so every one of them carries an empty main-code list and a `cond` line saying the codes
+  must be typed in before anything can be tracked. Guessing a code would be worse than saying it is
+  unknown — and the names are in MASTER, so it is tempting; do not.
+  ⚠️ **A seed record that is later split leaves the old one behind**, because `pmSeedLeft` matches on
+  `m + "|" + name`: the owner had already pressed 📥, so his system still holds the merged record.
+  `PROMO_SUP` names such records and `pmSupOld(m)` reports them in `#pmSeedBar` with the reason and
+  "ลบใบเก่านี้ทิ้งได้เลย" — **it reports, it never deletes**, because `pmSeedLoad` promises in its own
+  dialog that existing promotions are not touched. Manager-only; a rep never sees it.
   Two measured changes against November worth knowing: HC Extra keeps the same 7 บรีสลิควิด codes
   but its colour rule moved from **สีแดง + 2 สี** to **เฮฟเว่น + 2 สี**, and HC2's free goods
   (65545207) and BWPC1's (65769637) are codes the depot already knows from October.
@@ -992,7 +1010,7 @@ code, never printed.
   codes the slip's codes match and **names it**, with the hit count — exact codes only, shown to the
   admin alone, and **never saved on its own**; the person still presses ✏️ แก้ไขใบ. A promotion that
   was deleted reads as "not linked", never an error that stops the slip opening.
-  Prove all of it with **`node test/browser/promolink.test.cjs`** (78 checks, self-contained with
+  Prove all of it with **`node test/browser/promolink.test.cjs`** (93 checks, self-contained with
   made-up slip codes — the repo is public; it also measures the band at 390px).
   Rules: `HANDOFF.md` §5.
   The tab bar itself is rendered from **`TAB_GROUPS`** (`renderTabs`/`switchGroup`): 12 groups,

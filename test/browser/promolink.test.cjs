@@ -88,14 +88,38 @@ const BROWSER = require('./_chrome.cjs').chromePath();
         hcProd:hc?hc.prod.map(p=>p.c):[], hcCond:hc?hc.cond.join(' '):'',
         novHcCond:(nov.filter(x=>/^HC : EXTRA/.test(x.name))[0]||{cond:[]}).cond.join(' '),
         eco:eco?{min:eco.min,p:eco.tgtPct,s:eco.tgtStores,n:eco.prod.length}:null,
-        combo:d.filter(x=>x.type==='combo').map(x=>({f:x.imgFile.length,l:(x.lines||[]).length}))};
+        combo:d.filter(x=>x.type==='combo').map(x=>({f:x.imgFile.length,l:(x.lines||[]).length})),
+        hpc:d.filter(x=>/HPC —/.test(x.name)).map(x=>({f:x.imgFile.length,l:(x.lines||[]).length,
+          min:x.min,p:x.tgtPct})),
+        hpcFree:d.filter(x=>/HPC —/.test(x.name)).map(x=>x.prod.map(p=>p.c).join(',')),
+        hpcNoCode:d.filter(x=>/HPC —/.test(x.name))
+          .filter(x=>x.cond.some(c=>/ไม่ได้ให้รหัส/.test(c))).length,
+        hpcMain:d.filter(x=>/HPC —/.test(x.name))
+          .reduce((n,x)=>n+x.prod.filter(p=>(p.k||'m')==='m').length,0)};
     })()`);
-    t('ชุดเริ่มต้นมีโปรเดือนธันวาคม 5 โปร', S.n === 5, S.n);
-    t('สไลด์ธันวาคมรวม 7 ไฟล์ ไม่ซ้ำกัน', S.files.length === 7 && S.uniq === 7, S.files.length + '/' + S.uniq);
+    /* 🔢 7 สไลด์ ≠ 7 โปร และ ≠ 5 โปร — ของจริงคือ 8 ชุด
+       เจ้าของถาม 1 ธ.ค. 69 ว่า "ทำไมขึ้นแค่ 5 ทั้ง ๆ ที่มี 7 ตัว" · วัดจากสไลด์จริงทั้ง 7 ใบ:
+         ใบ 1 = HC1 + BWPC1 · ใบ 2 = HC1(ซ้ำ) + HC2 · ใบ 3 = BWPC1(ซ้ำ) + BWPC2
+         ใบ 4 = FOODS · ใบ 5 = BW Extra · ใบ 6 = HC Extra · ใบ 7 = Eco Trophy
+       ⇒ ชุดที่ไม่ซ้ำ = HC1 HC2 BWPC1 BWPC2 FOODS BWExtra HCExtra Eco = 8 */
+    t('ชุดเริ่มต้นมีโปรเดือนธันวาคม 8 โปร (7 สไลด์ แต่ใบ 1-3 ซ้ำชุดกัน)', S.n === 8, S.n);
+    t('สไลด์ธันวาคมเป็นไฟล์ไม่ซ้ำ 7 ไฟล์ (บางไฟล์ผูกสองโปร)', S.uniq === 7, S.files.length + '/' + S.uniq);
     t('ชื่อไฟล์เป็นของอัลบั้มธันวาคมครบ _1..7',
       [1, 2, 3, 4, 5, 6, 7].every(i => S.files.indexOf('LINE_ALBUM_รายการเดือนธันวาคม_261201_' + i + '.jpg') >= 0));
-    t('Combo Drive HPC กิน 3 หน้า และมี 4 เซ็ต',
-      S.combo.some(c => c.f === 3 && c.l === 4), JSON.stringify(S.combo));
+    /* ⚠️ เหตุผลที่ต้องแยก ไม่ใช่แค่เรื่องการนับ: pmTrack ใช้ min (ชิ้นต่อร้าน) ใบละค่าเดียว
+       สี่ชุดนี้ใช้ 18/9/18/9 ชิ้น และเป้า 35/30/35/30% — รวบไว้ใบเดียวแล้วรายงานไม่มีความหมาย */
+    t('HPC แยกเป็น 4 ใบ ชุดละ 1 เซ็ต', S.hpc.length === 4 && S.hpc.every(x => x.l === 1), JSON.stringify(S.hpc));
+    t('…แต่ละชุดมี "ขั้นต่ำต่อร้าน" ของตัวเอง 18 / 9 / 18 / 9 ชิ้น',
+      S.hpc.map(x => x.min).join(',') === '18,9,18,9', S.hpc.map(x => x.min).join(','));
+    t('…และเป้าของตัวเอง 35 / 30 / 35 / 30 %',
+      S.hpc.map(x => x.p).join(',') === '35,30,35,30', S.hpc.map(x => x.p).join(','));
+    t('…ของแถมคนละตัว ไม่ปนกัน', S.hpcFree.join('|') === '69735628|65545207|65769637|65216391,65692014',
+      S.hpcFree.join('|'));
+    t('HC1 อยู่สองสไลด์ (ใบ 1,2) · BWPC1 อยู่สองสไลด์ (ใบ 1,3)',
+      S.hpc[0].f === 2 && S.hpc[2].f === 2 && S.hpc[1].f === 1 && S.hpc[3].f === 1,
+      S.hpc.map(x => x.f).join(','));
+    t('ทุกชุด HPC บอกไว้เป็นคำว่าสไลด์ไม่ได้ให้รหัสสินค้าหลัก',
+      S.hpcNoCode === 4, S.hpcNoCode);
     t('มีทั้ง combo / extra / eco', ['combo', 'extra', 'eco'].every(k => S.types.indexOf(k) >= 0), S.types.join(','));
     t('โปรซันซิลไม่มีรหัสสินค้า (สไลด์ไม่ได้ให้มา)', S.bwProd === 0, S.bwProd);
     t('…และบอกไว้เป็นคำว่าต้องใส่รหัสเองก่อน', /ไม่ได้พิมพ์รหัสสินค้า/.test(S.bwCond));
@@ -114,9 +138,9 @@ const BROWSER = require('./_chrome.cjs').chromePath();
       const inSys=pmAll().filter(x=>x.m==='2026-12').length;
       return {before:before,after:after,inSys:inSys,hasM:hasM,sync:window.__sync};
     })()`);
-    t('ก่อนใส่ มีโปรธันวาคมรออยู่ 5', S.before === 5, S.before);
+    t('ก่อนใส่ มีโปรธันวาคมรออยู่ 8', S.before === 8, S.before);
     t('เดือนธันวาคมเลือกได้ทั้งที่ยังไม่ได้ใส่', S.hasM);
-    t('กด 📥 ใส่ให้เลย แล้วเข้าระบบครบ 5', S.inSys === 5 && S.after === 0, S.inSys + '/' + S.after);
+    t('กด 📥 ใส่ให้เลย แล้วเข้าระบบครบ 8', S.inSys === 8 && S.after === 0, S.inSys + '/' + S.after);
     t('…และสั่งบันทึกขึ้นเซิร์ฟเวอร์', S.sync === 1, S.sync);
   }
 
@@ -132,6 +156,7 @@ const BROWSER = require('./_chrome.cjs').chromePath();
       const hit=n=>{const r=pmFileHit(ix,n);return r?r.join(','):null;};
       const F='LINE_ALBUM_รายการเดือนธันวาคม_261201_';
       return {exact:hit(F+'4.jpg'), noext:hit(F+'4'), dup:hit(F+'4 (1).jpg'),
+        two:hit(F+'1.jpg'), twoB:hit(F+'2.jpg'),
         upper:hit(F+'4.JPG'), pathy:hit('/Users/x/Downloads/'+F+'4.jpg'),
         nov:hit('LINE_ALBUM_รายการเดือน พย_261126_1.jpg'),
         junk:hit('IMG_8888.jpg'), amb:hit('slide 9.jpeg'),
@@ -145,6 +170,10 @@ const BROWSER = require('./_chrome.cjs').chromePath();
     t('ไฟล์ของเดือนอื่นก็ยังจับได้', S.nov === 'nov1', S.nov);
     t('ชื่อที่ไม่ตรงอะไรเลย → ไม่เดา', S.junk === null, S.junk);
     t('ชื่อหลวมที่ชี้สองโปร → ไม่เดา', S.amb === null, S.amb);
+    /* ใบ 1 แสดงทั้ง HC1 และ BWPC1 — สไลด์ใบเดียวต้องแนบได้สองโปร ไม่ใช่เลือกมาใบเดียว
+       (ชั้นหลวมเท่านั้นที่ห้ามกำกวม ชั้นชื่อตรงเป๊ะคืนได้หลายใบ) */
+    t('สไลด์ใบ 1 ชี้ไปสองโปร (HC1 + BWPC1)', !!S.two && S.two.split(',').length === 2, S.two);
+    t('สไลด์ใบ 2 ก็ชี้สองโปร (HC1 + HC2)', !!S.twoB && S.twoB.split(',').length === 2, S.twoB);
     t('pmFnKeys คืนสามชั้น', S.keys.length === 3 && S.keys[0] === 'a b.jpg' && S.keys[1] === 'a b' && S.keys[2] === 'ab',
       JSON.stringify(S.keys));
   }
@@ -159,11 +188,15 @@ const BROWSER = require('./_chrome.cjs').chromePath();
       return {ups:window.__ups.length, att:PM.att.length, box:box,
         rows:(box.match(/class="pm-attrow"/g)||[]).length,
         toast:window.__toast,
-        hpcImgs:(pmAll().filter(x=>/HPC/.test(x.name))[0]||{imgs:[]}).imgs.length,
-        foodImgs:(pmAll().filter(x=>/FOODS/.test(x.name))[0]||{imgs:[]}).imgs.length};
+        hpcImgs:((pmAll().filter(x=>/HC1/.test(x.name))[0]||{}).imgs||[]).length,
+        bwpc1Imgs:((pmAll().filter(x=>/BWPC1/.test(x.name))[0]||{}).imgs||[]).length,
+        hc2Imgs:((pmAll().filter(x=>/HC2/.test(x.name))[0]||{}).imgs||[]).length,
+        foodImgs:((pmAll().filter(x=>/FOODS/.test(x.name))[0]||{}).imgs||[]).length};
     })()`);
     t('ไฟล์ที่ชื่อตรง 2 ไฟล์ถูกอัพ', S.ups === 2, S.ups);
-    t('…เข้าโปรที่ถูกใบ (HPC 1 รูป · FOODS 1 รูป)', S.hpcImgs === 1 && S.foodImgs === 1, S.hpcImgs + '/' + S.foodImgs);
+    t('…เข้าโปรที่ถูกใบ (HC1 1 รูป · FOODS 1 รูป)', S.hpcImgs === 1 && S.foodImgs === 1, S.hpcImgs + '/' + S.foodImgs);
+    t('…สไลด์ใบ 1 เข้าทั้ง HC1 และ BWPC1 (ใบเดียวสองโปร)', S.bwpc1Imgs === 1, S.bwpc1Imgs);
+    t('…แต่ไม่เข้า HC2 ซึ่งไม่ได้อยู่ในสไลด์ใบนั้น', S.hc2Imgs === 0, S.hc2Imgs);
     t('ไฟล์ที่จับคู่ไม่ได้ 2 ไฟล์ยังอยู่ ไม่ถูกทิ้ง', S.att === 2, S.att);
     t('…และขึ้นกล่องให้เลือกเอง 2 แถว', S.rows === 2, S.rows);
     t('กล่องบอกชื่อไฟล์ที่ค้างไว้', /สไลด์ที่ตั้งชื่อใหม่\.jpg/.test(S.box) && /อีกใบ\.jpg/.test(S.box));
@@ -198,6 +231,33 @@ const BROWSER = require('./_chrome.cjs').chromePath();
       return {a:window.__alert,att:(PM.att||[]).length,ups:window.__ups.length};})()`);
     t('บัญชีที่ไม่มีสิทธิ์แนบไม่ได้ และไม่มีอะไรถูกอัพ',
       /บัญชีนี้แก้ส่วนนี้ไม่ได้/.test(S.a) && S.att === 0 && S.ups === 0, S.a);
+  }
+
+  /* ───────────────── §3b ใบรวมเก่าที่ถูกแยกแล้ว ต้องบอกให้ลบ ─────────────────
+     เจ้าของกด 📥 ใส่ให้เลย ไปแล้วตอนที่ HPC ยังรวบเป็นใบเดียว · pmSeedLeft จับคู่ด้วยชื่อ
+     ใบเก่าจึงยังค้างอยู่ ถ้าไม่บอก เขาจะเห็น 9 ใบโดยมีใบหนึ่งที่ตามแทรคไม่ได้
+     ⚠️ รายงานอย่างเดียว ห้ามลบให้เอง — pmSeedLoad สัญญาไว้ว่าของเดิมไม่ถูกแตะต้อง */
+  {
+    const S = await ev(`(()=>{__reset();__as('manager','ผู้จัดการ');
+      __promo({id:'oldhpc',m:'2026-12',name:"CT COMBO DRIVE ธันวาคม'26 : HPC",type:'combo'});
+      const found=pmSupOld('2026-12');
+      PM.m='2026-12';renderPromo();
+      const bar=document.getElementById('pmSeedBar');
+      const html=bar?bar.innerHTML:'';
+      PM.m='2026-11';renderPromo();
+      const nov=document.getElementById('pmSeedBar').innerHTML;
+      /* เซลล์ต้องไม่เห็นคำเตือนนี้ */
+      __as('209611','เซลล์ CT11','209611');PM.m='2026-12';renderPromo();
+      const asSales=document.getElementById('pmSeedBar').innerHTML;
+      return {n:found.length,name:(found[0]||{}).name,html:html,nov:nov,asSales:asSales,
+        items:Object.keys(PROMO.items).length,del:Object.keys(PROMO.del||{}).length};
+    })()`);
+    t('รู้ว่าใบรวมเก่ายังค้างอยู่ในระบบ', S.n === 1 && /HPC$/.test(S.name || ''), S.n + ' ' + S.name);
+    t('หน้าเวปบอกให้ลบใบเก่า พร้อมชื่อใบ', /ลบใบเก่า/.test(S.html) && /HPC/.test(S.html), S.html.slice(0, 130));
+    t('…บอกเหตุผลว่าแยกเป็น 4 ใบแล้ว', /แยกเป็น 4 ใบ/.test(S.html), S.html.slice(0, 130));
+    t('…ไม่ลบให้เอง คนกดลบเอง', S.items === 1 && S.del === 0, S.items + '/' + S.del);
+    t('เดือนอื่นไม่ขึ้นคำเตือนนี้', !/ลบใบเก่า/.test(S.nov), S.nov.slice(0, 80));
+    t('เซลล์ไม่เห็นคำเตือนนี้ (เป็นงานของผู้จัดการ)', !/ลบใบเก่า/.test(S.asSales), S.asSales.slice(0, 80));
   }
 
   /* ───────────────── §4 ชื่อหมวด 🎯 ตัวกระจาย ───────────────── */
