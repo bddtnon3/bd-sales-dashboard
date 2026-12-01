@@ -955,10 +955,10 @@ code, never printed.
   Digital Flash Deal, no Happy Slot** — Unilever did not send those slides, so they are **not in the
   seed and must never be invented**. Eco Trophy is วาสลีนกลูต้าไฮยา 70 มล. (นับ 2 ชิ้น · 33% ·
   50,000 ร้าน) and FOODS is 24 ชิ้น · 40% · cap 2 เซ็ตต่อร้าน.
-  ⚠️ **The slides give main product codes for only three of the eight** (HC Extra 7 codes, Eco
-  Trophy 3, and BW Extra none at all). The four HPC sets and FOODS print their focus items **by name
-  only**, so every one of them carries an empty main-code list and a `cond` line saying the codes
-  must be typed in before anything can be tracked. Guessing a code would be worse than saying it is
+  ⚠️ **The slides give main product codes for only two of the eight** — HC Extra (7 codes) and Eco
+  Trophy (3). BW Extra prints none at all, and the four HPC sets and FOODS print their focus items
+  **by name only** (their only codes are the free goods, `k:"f"`), so six of the eight carry an empty
+  main-code list and a `cond` line saying the codes must be typed in before anything can be tracked. Guessing a code would be worse than saying it is
   unknown — and the names are in MASTER, so it is tempting; do not.
   ⚠️ **A seed record that is later split leaves the old one behind**, because `pmSeedLeft` matches on
   `m + "|" + name`: the owner had already pressed 📥, so his system still holds the merged record.
