@@ -301,8 +301,10 @@ function _bigSecs(o){
 }
 async function _doSync(try2){
   if(!TOKEN)return;
-  const SEC={DATA,STORE,KPI,ORDERS,STOCKD,REQUESTS,MASTER,ANALYTICS,STOREPROD,STOREDAILY,
-             PSTORE,EB2B,POSTATUS,LEADS,DCI,MINSTOCK,PLAN,PROMO,DTD,PJP,CSTOCK,PSI};
+  /* 📦 ส่งเฉพาะก้อนใหญ่ที่แท็บนี้เพิ่งอ่านไฟล์เข้ามา — ที่เหลือเซิร์ฟเวอร์มีของเดิมครบอยู่แล้ว
+     (api/save.js รวมทีละคีย์) วัดแล้วลดได้ ~3.4 MB ดูเหตุผลเต็มที่ SYNCBIG ในเทมเพลต */
+  const SEC=syncBigCut({DATA,STORE,KPI,ORDERS,STOCKD,REQUESTS,MASTER,ANALYTICS,STOREPROD,STOREDAILY,
+             PSTORE,EB2B,POSTATUS,LEADS,DCI,MINSTOCK,PLAN,PROMO,DTD,PJP,CSTOCK,PSI});
   try{
     const payload=JSON.stringify(SEC);
     let body=payload,gz=0,headers={"Content-Type":"application/json","Authorization":"Bearer "+TOKEN};
@@ -314,7 +316,9 @@ async function _doSync(try2){
     if(n>=SAVE_WARN&&!try2)
       ulog("⚠️ ข้อมูลเริ่มใหญ่ "+_mb(n)+" จากที่รับได้ "+_mb(SAVE_CAP)+" — ส่วนที่ใหญ่สุด: "+_bigSecs(SEC));
     const r=await fetch("/api/save",{method:"POST",headers,body});
-    if(r.ok){ulog("✅ บันทึกขึ้นเซิร์ฟเวอร์กลางแล้ว ("+_mb(n)+") — ทุกคนจะเห็นเมื่อรีเฟรช");return;}
+    /* ⚠️ ล้างธงก้อนใหญ่เฉพาะเมื่อเซิร์ฟเวอร์รับแล้วเท่านั้น ถ้าส่งไม่ผ่านแล้วล้างธง
+       = ไฟล์ที่เพิ่งอ่านไม่ได้ถูกบันทึกและไม่มีใครรู้ */
+    if(r.ok){syncBigDone();ulog("✅ บันทึกขึ้นเซิร์ฟเวอร์กลางแล้ว ("+_mb(n)+") — ทุกคนจะเห็นเมื่อรีเฟรช");return;}
     const e=await r.json().catch(()=>({}));
     if(r.status===413||n>=SAVE_MAX){
       ulog("⛔ ข้อมูลใหญ่เกินกว่าที่ส่งได้ ("+_mb(n)+" จากเพดาน "+_mb(SAVE_CAP)+") — อย่าเพิ่งปิดหน้านี้ "+

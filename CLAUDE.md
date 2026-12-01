@@ -314,6 +314,53 @@ thresholds are measured **after gzip**, and 3.6 MB of repeating text compresses 
 lazy fixture tests nothing. ⚠️ `ANALYTICS` and the other sections are top-level `let`, so a test
 that overrides one must assign **without `window.`** or it creates a second, unused variable.
 
+**📦 …and on 1 Dec 26 it hit the ceiling anyway — 4.26 MB of 4.29 MB** (owner, with the warning on
+screen: *"แก้ยังไงได้บ้าง"*). The payload is now **only the big sections this tab actually read a file
+into** (`SYNCBIG`/`syncBig`/`SYNCBIGP`/`syncBigCut`/`syncBigDone`; the table lives in the template,
+the cut is applied in `build.cjs`'s `_doSync`). **Measured before anything was written**, on a
+fixture tuned until its RAW sizes matched what the app itself reported (STOREPROD 11.07 MB · PSTORE
+4.11 MB · STOREDAILY 2.99 MB · PJP 1.94 MB, gzip 4.26 MB): **`STOREPROD.data` alone is 10.63 MB raw
+/ 2.31 MB gzipped — over half the whole payload**, `PSTORE.rounds` another 1.13 MB gzipped, while
+STOREDAILY and PJP are only 0.4–0.5 MB each. And the size today is not the real problem:
+`STOREPROD.data` grows **~2 MB raw a month for ever**, because a new month adds a key to every
+product of every shop. Calibrated against his real 4.26 MB, what each save now sends:
+**ordinary save 0.17 MB** · วิเคราะห์เชิงลึก 2.17 · Perfect Store 1.15 · ยอดขายรายวัน 0.86 · PJP 0.59.
+**"Not sent" is not "delete"**: `api/save.js` merges key by key, and
+`keyMerge(server,client)` is `Object.assign({},server)` then the client's keys — so a field the
+client omits keeps **every** key the server has, which is the same case as "an old tab without a
+new field" that merge-safety has always tested. The browser still receives the whole state from
+`/api/data`, so every page that READS this data is untouched; only the upload leg changed, and no
+stored byte moved.
+Six rules: the flag is set at the **END of each reader**, not at its first write, because
+`anaPurgeMonths` deletes the covered months from the in-memory copy first and a reader that throws
+halfway must not send that damaged copy over good server data (this is safer than the old
+behaviour, not merely equal); the flag is cleared **only on `r.ok`** (`syncBigDone` inside the
+`if(r.ok)`), or a failed save would silently lose the file just read; `syncBigCut` returns a
+**copy** and must never mutate the live section — `sec[s]=Object.assign({},sec[s])` **before** the
+`delete`, or the page's own data is destroyed and every later save reads it as already cut;
+**small fields are always sent** — `STOREPROD.stores`/`cat`/`months` (the shop names PJP and
+สต็อคกลาง read), every tombstone (`PSTORE.del`) and `PJP.cfg` — so deleting a Perfect Store round
+still works from a tab that never set the flag; the cut set is a table whose **every writer was
+found by grepping the whole file** (`ana` → `parseAnalytics`/`anaPurgeMonths` · `ps` →
+`parsePS`/`psDeleteRound` · `sd` → `parseTxn`/`parseDailyDcode`/`parseDaily` · `pj` →
+`parsePjpDcode`/`parseOutlet`/`parsePJP`/`pjSaveVisit`), so **adding a section means finding every
+writer first, never guessing**; and if a future writer forgets `syncBig()` the symptom is "what I
+just changed did not save", visible on the first try — never "old data vanished", because the
+server keeps its own copy. Prove it with **`node test/browser/savesize.test.cjs`** (37 checks,
+including one that reads **every known writer function's own source** for `syncBig(`) and TEST
+26–28 of **`node test/merge-safety.test.mjs`** (388 checks). ⚠️ Verified by reverting each guard:
+removing `syncBigCut` from `_doSync` fails 10 checks, clearing the flags before `r.ok` fails 2,
+letting `syncBigCut` mutate the live object fails 7, and a reader that forgets its flag fails 1
+and names it. ⚠️ A test that reads the built page must `node build.cjs` **after** restoring a
+reverted guard — a stale `public/index.html` made the cut look broken for a whole round.
+⚠️ **Still growing, and the horizon is known**: the analytics upload is the one save that must
+carry `STOREPROD.data`, so at ~0.4 MB gzipped a month it would reach the 4.00 MB stop around
+Apr 27. The permanent fix is to move that one section into its own blob behind its own endpoint —
+the `api/ordtrk.js` / `api/alloc.js` / price-file pattern — and it is a small blast radius: its
+only readers are the per-store sections of วิเคราะห์เชิงลึก (`spData`/`spStoreProds`) plus `pjSpNiv`,
+which is only a fallback because `storeFromAnalytics` already keeps the per-store monthly totals
+in `STORE`. Do not do it under time pressure; measure again first.
+
 ## Staying logged in (why `bdPost` exists)
 A login used to last 7 days with nothing to renew it, and `loadData()`'s 401→logout only runs at
 page load — so a rep who leaves the app open on a laptop kept a page that looked fine and only

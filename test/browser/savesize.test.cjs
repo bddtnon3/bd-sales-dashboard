@@ -132,6 +132,122 @@ const ORIGIN='https://bd-save.test/';
    no.posts.length===1&&no.log.some(x=>/อย่าเพิ่งปิดหน้านี้/.test(x)),
    no.posts.length+' · '+no.log.join(' | ').slice(0,110));
 
+ /* ---------- 6) 📦 ส่งเฉพาะก้อนใหญ่ที่แท็บนี้เพิ่งอ่านไฟล์เข้ามา (SYNCBIG) ----------
+    เจ้าของเจอ 1 ธ.ค. 69: "⚠️ ข้อมูลเริ่มใหญ่ 4.26 MB จากที่รับได้ 4.29 MB" แล้วถามว่า
+    "แก้ยังไงได้บ้าง" · วัดจาก fixture ที่ปรับให้ขนาดดิบตรงของจริง: STOREPROD.data ดิบ
+    10.63 MB → gzip 2.31 MB = ครึ่งหนึ่งของทั้งก้อน และโตเดือนละ ~2 MB ไปเรื่อย ๆ
+    ⚠️ "ไม่ส่ง" ≠ "ให้ลบ" — api/save.js รวมทีละคีย์ ของเดิมบนเซิร์ฟเวอร์อยู่ครบ
+       (พิสูจน์ที่ test/merge-safety.test.mjs TEST 26-28) */
+ await pg.evaluate(`
+   /* ดักการส่ง แล้วคลายซิปอ่านว่าส่งฟิลด์อะไรไปจริง */
+   window.__sent=null;
+   window.fetch=async(u,o)=>{
+     let txt='';
+     try{
+       if(o&&o.headers&&o.headers['x-body-gzip']){
+         const ds=new Blob([o.body]).stream().pipeThrough(new DecompressionStream('gzip'));
+         txt=await new Response(ds).text();
+       }else txt=String((o&&o.body)||'');
+     }catch(e){txt='';}
+     window.__posts.push({u:u,bytes:(o&&o.body&&(o.body.byteLength||o.body.length))||0,txt:txt});
+     const r=window.__reply();
+     return {ok:r.ok,status:r.status,json:async()=>r.body||{}};
+   };
+   window.__reply=()=>({ok:true,status:200});
+   /* ใส่ข้อมูลสมมติไว้ในทุกก้อนใหญ่ ให้มีอะไรให้ตัดจริง */
+   STOREPROD.stores={"2096001":{n:"XSHOP",l:"CT11"}};
+   STOREPROD.data={CT11:{"2096001":{"999001":{niv:{"2026-10":1.5},pc:{"2026-10":2}}}}};
+   ANALYTICS.data={CT11:{G1:{brands:{}}}};
+   PSTORE.rounds={"2026-10-30":{asof:"2026-10-30",bm:10,up:1,rows:[[1,2,3]]}};
+   PSTORE.del={};
+   STOREDAILY.data={"2026-10-01":{"2096001":{niv:5}}};STOREDAILY.ord={BDD01:{s:"2096001"}};
+   PJP.out={"2096001":{n:"XSHOP"}};PJP.plan={"2026-10-01":{CT11:["2096001"]}};
+   PJP.done={"2096001|2026-10-01":{v:1}};PJP.cfg={planMon:"2026-10"};
+   /* ⚠️ ไม่เรียก __run() เพราะมันรอรอบ "ลองใหม่" 3.5 วินาทีทุกครั้ง · ส่วนนี้เทสแต่
+      คำตอบ ok/403 ที่ไม่มีการลองใหม่ จึงไม่ต้องรอ (ประหยัดเวลาเทสไป ~30 วินาที) */
+   window.__fields=async()=>{window.__posts=[];window.__log=[];await _doSync(0);
+     const r={posts:window.__posts,log:window.__log};
+     let o={};try{o=JSON.parse(r.posts[r.posts.length-1].txt||"{}");}catch(e){}
+     return {bytes:r.posts[r.posts.length-1].bytes,log:r.log,
+       anaD:o.ANALYTICS?("data" in o.ANALYTICS):null, spD:o.STOREPROD?("data" in o.STOREPROD):null,
+       spStores:o.STOREPROD?("stores" in o.STOREPROD):null,
+       psR:o.PSTORE?("rounds" in o.PSTORE):null, psDel:o.PSTORE?("del" in o.PSTORE):null,
+       sdD:o.STOREDAILY?("data" in o.STOREDAILY):null, sdO:o.STOREDAILY?("ord" in o.STOREDAILY):null,
+       pjO:o.PJP?("out" in o.PJP):null, pjP:o.PJP?("plan" in o.PJP):null,
+       pjDn:o.PJP?("done" in o.PJP):null, pjCfg:o.PJP?("cfg" in o.PJP):null,
+       secs:Object.keys(o).length, hasOrders:!!o.ORDERS, hasCstock:!!o.CSTOCK};};
+ `);
+
+ const cut=await ev(()=>{SYNCBIG={ana:0,ps:0,sd:0,pj:0};return window.__fields();});
+ t('📦 แท็บที่ไม่ได้อ่านไฟล์ก้อนใหญ่ → ไม่ส่ง STOREPROD.data ขึ้นไป',cut.spD===false,String(cut.spD));
+ t('...ไม่ส่ง ANALYTICS.data',cut.anaD===false,String(cut.anaD));
+ t('...ไม่ส่ง PSTORE.rounds',cut.psR===false,String(cut.psR));
+ t('...ไม่ส่ง STOREDAILY.data และ .ord',cut.sdD===false&&cut.sdO===false,cut.sdD+'/'+cut.sdO);
+ t('...ไม่ส่ง PJP.out / plan / done',cut.pjO===false&&cut.pjP===false&&cut.pjDn===false,
+   cut.pjO+'/'+cut.pjP+'/'+cut.pjDn);
+ t('🔒 แต่ฟิลด์เล็กยังส่งทุกครั้ง: STOREPROD.stores (ชื่อร้านที่หน้าอื่นอ่าน)',cut.spStores===true);
+ t('🔒 ...PSTORE.del (tombstone ลบรอบ) ยังส่ง',cut.psDel===true);
+ t('🔒 ...PJP.cfg (ตั้งค่า) ยังส่ง',cut.pjCfg===true);
+ t('🔒 ...ส่วนอื่นครบทุกส่วน ไม่ได้ตัดอะไรเกิน',cut.secs===22&&cut.hasOrders&&cut.hasCstock,
+   cut.secs+' ส่วน');
+
+ /* ธงแต่ละตัวต้องเปิดเฉพาะก้อนของตัวเอง */
+ const ana=await ev(()=>{SYNCBIG={ana:0,ps:0,sd:0,pj:0};syncBig("ana");return window.__fields();});
+ t('✍️ อัพไฟล์วิเคราะห์ (ธง ana) → ส่ง ANALYTICS.data + STOREPROD.data เต็มก้อน',
+   ana.anaD===true&&ana.spD===true,ana.anaD+'/'+ana.spD);
+ t('...แต่ยังตัด PSTORE / STOREDAILY / PJP (จึงไม่ชนเพดานตอนอัพไฟล์วิเคราะห์)',
+   ana.psR===false&&ana.sdD===false&&ana.pjO===false,ana.psR+'/'+ana.sdD+'/'+ana.pjO);
+ const ps=await ev(()=>{SYNCBIG={ana:0,ps:0,sd:0,pj:0};syncBig("ps");return window.__fields();});
+ t('✍️ อัพไฟล์ Perfect Store (ธง ps) → ส่ง rounds แต่ตัด STOREPROD.data',
+   ps.psR===true&&ps.spD===false,ps.psR+'/'+ps.spD);
+ const sd=await ev(()=>{SYNCBIG={ana:0,ps:0,sd:0,pj:0};syncBig("sd");return window.__fields();});
+ t('✍️ อัพไฟล์ยอดขายรายวัน (ธง sd) → ส่ง STOREDAILY ทั้ง data และ ord',
+   sd.sdD===true&&sd.sdO===true&&sd.spD===false,sd.sdD+'/'+sd.sdO+'/'+sd.spD);
+ const pj=await ev(()=>{SYNCBIG={ana:0,ps:0,sd:0,pj:0};syncBig("pj");return window.__fields();});
+ t('✍️ อัพไฟล์ PJP/Outlet (ธง pj) → ส่ง out/plan/done ครบ',
+   pj.pjO===true&&pj.pjP===true&&pj.pjDn===true,pj.pjO+'/'+pj.pjP+'/'+pj.pjDn);
+
+ /* ตัดแล้วต้องเล็กลงจริง และต้องไม่ไปแก้ของจริงในหน้า */
+ const sz=await ev(async()=>{
+   /* ยัด STOREPROD.data ให้ใหญ่พอวัดได้ (สุ่มจริง ไม่งั้นบีบแล้วหาย) */
+   const D={};for(let i=0;i<4000;i++)D["s"+i]={["c"+i]:{niv:{"2026-10":Math.random()*9999},pc:{"2026-10":(i*7)%97}}};
+   STOREPROD.data={CT11:D};
+   SYNCBIG={ana:0,ps:0,sd:0,pj:0};const small=(await window.__fields()).bytes;
+   SYNCBIG={ana:1,ps:0,sd:0,pj:0};const full=(await window.__fields()).bytes;
+   return {small,full,alive:!!(STOREPROD.data&&STOREPROD.data.CT11&&Object.keys(STOREPROD.data.CT11).length===4000),
+     anaAlive:!!(ANALYTICS.data&&ANALYTICS.data.CT11),psAlive:!!(PSTORE.rounds&&PSTORE.rounds["2026-10-30"])};});
+ t('📉 ตัดแล้วเล็กลงจริง (วัดจากไบต์ที่ส่งออกไป)',sz.small<sz.full*0.6,
+   'ตัด '+sz.small+' ไบต์ · ไม่ตัด '+sz.full+' ไบต์');
+ t('⚠️ syncBigCut ห้ามแก้ของจริงในหน้า — STOREPROD.data ยังอยู่ครบ 4,000 ร้าน',sz.alive,String(sz.alive));
+ t('⚠️ ...ANALYTICS.data และ PSTORE.rounds ในหน้าก็ยังอยู่',sz.anaAlive&&sz.psAlive);
+
+ /* ธงต้องล้างเฉพาะเมื่อเซิร์ฟเวอร์รับแล้ว */
+ const flagFail=await ev(async()=>{
+   STOREPROD.data={CT11:{s1:{c1:{niv:{"2026-10":1}}}}};
+   SYNCBIG={ana:0,ps:0,sd:0,pj:0};syncBig("ana");
+   window.__reply=()=>({ok:false,status:403,body:{error:'forbidden'}});
+   await window.__run();
+   const still=SYNCBIG.ana;
+   window.__reply=()=>({ok:true,status:200});
+   const second=await window.__fields();           /* ลองอีกครั้ง ต้องยังส่งก้อนใหญ่ไป */
+   const cleared=SYNCBIG.ana;
+   const third=await window.__fields();            /* ครั้งที่สาม ไม่มีใครแก้ จึงตัดได้ */
+   return {still,sent:second.spD,cleared,third:third.spD};});
+ t('🛟 ส่งไม่ผ่าน (403) → ธงยังอยู่ ไฟล์ที่เพิ่งอ่านไม่ถูกทิ้ง',flagFail.still===1,String(flagFail.still));
+ t('🛟 ...ลองอีกครั้งจึงยังส่งก้อนใหญ่ขึ้นไปครบ',flagFail.sent===true,String(flagFail.sent));
+ t('✅ บันทึกผ่านแล้วธงถูกล้าง',flagFail.cleared===0,String(flagFail.cleared));
+ t('✅ ...ครั้งถัดไปที่ไม่มีใครแก้ จึงไม่ต้องส่งก้อนใหญ่อีก',flagFail.third===false,String(flagFail.third));
+
+ /* ตาข่ายกันลืม: ตัวอ่านไฟล์ทุกตัวที่เขียนก้อนใหญ่ ต้องเรียก syncBig() */
+ const wr=await ev(()=>{
+   const F=['parseAnalytics','parsePS','psDeleteRound','parseTxn','parseDailyDcode','parseDaily',
+            'parsePjpDcode','parseOutlet','parsePJP','pjSaveVisit'];
+   const miss=[];F.forEach(n=>{const f=window[n];
+     if(typeof f!=='function'){miss.push(n+'(ไม่พบ)');return;}
+     if(!/syncBig\(/.test(String(f)))miss.push(n);});
+   return miss;});
+ t('🧷 ตัวอ่านไฟล์ทุกตัวที่เขียนก้อนใหญ่ เรียก syncBig() ครบ',wr.length===0,wr.join(', '));
+
  t('ไม่มี error ในหน้าเว็บตลอดการเทส',errs.length===0,errs.join(' | '));
 
  await b.close();

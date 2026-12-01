@@ -4222,6 +4222,66 @@ function renderStoreTable(){
 
 /* ====================== TABS + KPI ====================== */
 function syncToServer(){} /* stub for standalone; overridden by API build */
+
+/* 📦 ส่งขึ้นเซิร์ฟเวอร์เฉพาะก้อนใหญ่ที่ "แท็บนี้เพิ่งอ่านไฟล์เข้ามา" (เจ้าของ 1 ธ.ค. 69 เจอ
+   ⚠️ ข้อมูลเริ่มใหญ่ 4.26 MB จากที่รับได้ 4.29 MB แล้วถามว่า "แก้ยังไงได้บ้าง")
+   วัดจาก fixture ที่ปรับให้ขนาดดิบตรงกับที่เวปรายงานของจริง (STOREPROD 11.07 MB ·
+   PSTORE 4.11 MB · STOREDAILY 2.99 MB · PJP 1.94 MB · gzip รวม 4.26 MB):
+     · STOREPROD.data = ยอดรายสินค้า×รายร้าน  ดิบ 10.63 MB → gzip 2.31 MB  = ครึ่งหนึ่งของทั้งก้อน
+     · PSTORE.rounds  = Perfect Store ทุกรอบ   gzip 1.13 MB
+     · ตัด 2 ก้อนนี้ออก gzip เหลือ 1.49 MB (ลดลง 3.45 MB) ส่วน STOREDAILY/PJP ลดได้แค่ 0.4-0.5 MB
+   และที่สำคัญกว่าขนาดวันนี้: STOREPROD.data โตขึ้นเดือนละ ~2 MB ไปเรื่อย ๆ เพราะเดือนใหม่
+   เพิ่มคีย์ให้สินค้าทุกตัวของทุกร้าน ถ้ายังส่งทั้งก้อนทุกครั้ง เพดานจะกลับมาชนอีกแน่
+
+   ⚠️ ทำไมไม่ทำให้ข้อมูลหาย: api/save.js รวมข้อมูล **ทีละคีย์** ด้วย keyMerge(server,client)
+   ซึ่งเป็น Object.assign({},server) แล้วค่อยทับด้วยคีย์ของ client — ฝั่งเวปไม่ส่งมา
+   (client เป็น undefined) ของเดิมบนเซิร์ฟเวอร์จึงอยู่ครบทุกคีย์ เป็นเคสเดียวกับ
+   "แท็บเก่าที่ยังไม่รู้จักฟิลด์ใหม่" ที่ merge-safety ทดสอบไว้แล้ว
+   และเบราว์เซอร์ยังได้ STOREPROD/PSTORE เต็มก้อนจาก /api/data เหมือนเดิม — ที่เปลี่ยนคือ
+   "ขาส่งขึ้น" ขาเดียว ทุกหน้าที่อ่านข้อมูลนี้จึงไม่กระทบเลย
+
+   ⚠️ ธงถูกตั้งที่ "ท้ายสุดของตัวอ่านไฟล์" ไม่ใช่ตอนเริ่มแก้ เพราะ anaPurgeMonths() ลบเดือน
+   ออกจากสำเนาในหน่วยความจำก่อน ถ้าตัวอ่านพังกลางทางแล้วเราส่งสำเนาที่พังนั้นขึ้นไป
+   ของดีบนเซิร์ฟเวอร์จะถูกทับ — ตั้งท้ายสุดจึงปลอดภัยกว่าของเดิมด้วยซ้ำ
+   ⚠️ ล้างธงเฉพาะเมื่อเซิร์ฟเวอร์ตอบ ok แล้วเท่านั้น (อยู่ใน _doSync) ไม่งั้นส่งไม่ผ่าน
+   แล้วธงหาย = ไฟล์ที่เพิ่งอ่านไม่ได้ถูกบันทึกและไม่มีใครรู้
+   ⚠️ ผู้เขียนสองก้อนนี้มีแค่ตัวอ่านไฟล์ (ตรวจครบทั้งไฟล์แล้ว): ANALYTICS.data + STOREPROD.data
+   เขียนจาก parseAnalytics/anaPurgeMonths เท่านั้น · PSTORE.rounds จาก parsePS กับ
+   psDeleteRound เท่านั้น ถ้าวันหลังมีโค้ดอื่นมาแก้ก้อนใหม่ ต้องเรียก syncBig() ด้วย
+   ถึงจะเพิ่มส่วนอื่นเข้าลิสต์นี้ ต้องไล่หาผู้เขียนให้ครบก่อนเสมอ ห้ามเดา
+
+   ⚠️ ถ้าวันหลังมีคนเขียนก้อนพวกนี้เพิ่มแล้วลืมเรียก syncBig() อาการคือ "สิ่งที่เพิ่งแก้ไม่ถูก
+   บันทึก" ซึ่งเห็นทันทีตอนลองใช้ — ไม่ใช่ "ของเก่าหาย" เพราะเซิร์ฟเวอร์เก็บของเดิมไว้ครบ
+   กฎข้อใหญ่สุดของโปรเจกต์ (ห้ามให้ข้อมูลที่อัพไปแล้วหาย) จึงไม่ถูกแตะ แต่ก็ต้องไม่ลืม
+   เทส savesize จับไว้ทุกธง */
+let SYNCBIG={ana:0,ps:0,sd:0,pj:0};
+function syncBig(k){SYNCBIG[k]=1;}
+/* ตารางก้อนใหญ่: ธง · ส่วน · ฟิลด์ที่ตัดได้ (ไล่หาผู้เขียนครบทั้งไฟล์แล้วทุกบรรทัด)
+     ana → parseAnalytics / anaPurgeMonths
+     ps  → parsePS / psDeleteRound
+     sd  → parseTxn / parseDailyDcode / parseStoreDaily
+     pj  → parsePjpDcode / parseOutlet / parsePJP / pjNoteSave
+   ⚠️ ฟิลด์เล็กส่งทุกครั้งเสมอ ไม่เอาเข้าตารางนี้: STOREPROD.stores/cat/months (หน้า PJP กับ
+   สต็อคกลางอ่านชื่อร้านจากตรงนี้) · PSTORE.del และ tombstone ทุกตัว · PJP.cfg (ตั้งค่า) ·
+   up ทุกตัว — รวมกันไม่ถึง 0.5 MB ดิบ ไม่คุ้มที่จะเสี่ยง */
+const SYNCBIGP=[["ana","ANALYTICS","data"],["ana","STOREPROD","data"],
+                ["ps","PSTORE","rounds"],
+                ["sd","STOREDAILY","data"],["sd","STOREDAILY","ord"],
+                ["pj","PJP","out"],["pj","PJP","plan"],["pj","PJP","done"]];
+/* ตัวเข้าถึงก้อนจริงตัวเดียว — ส่วนต่าง ๆ เป็น top-level let ไม่ใช่ property ของ window */
+function syncBigNow(){return {ANALYTICS,STOREPROD,PSTORE,STOREDAILY,PJP};}
+/* คืน object ใหม่ที่ตัดก้อนซึ่งแท็บนี้ไม่ได้แก้ออก — ห้ามแก้ตัวจริง */
+function syncBigCut(sec){
+  SYNCBIGP.forEach(([k,s,f])=>{
+    if(SYNCBIG[k])return;                                    /* แท็บนี้แก้เอง → ส่งทั้งก้อน */
+    if(!sec[s]||sec[s][f]===undefined)return;
+    sec[s]=Object.assign({},sec[s]);delete sec[s][f];
+  });
+  return sec;
+}
+/* บันทึกผ่านแล้ว → ล้างธง ครั้งถัดไปที่ไม่มีใครแก้ ก็ไม่ต้องส่งก้อนใหญ่อีก
+   ⚠️ เรียกเฉพาะเมื่อเซิร์ฟเวอร์ตอบ ok เท่านั้น (ดู _doSync) */
+function syncBigDone(){SYNCBIG={ana:0,ps:0,sd:0,pj:0};}
 let CURTAB="sales";
 /* ---------- navigation history (ปุ่มย้อนกลับ) ---------- */
 let NAV=[];
@@ -6393,6 +6453,7 @@ async function pjSaveVisit(code,ymd,v,tx,f,nx,cl){
   if(flags.length)rec.f=flags;
   if(nx)rec.nx=1;
   if(cl)rec.cl=1;                 /* เครื่องหมาย "เคลียร์แล้ว" — ชนะงานค้างของเดิมทั้งหมด */
+  syncBig("pj");   /* แก้ PJP.done — ต้องส่งทั้งก้อน (ดู SYNCBIG) */
   P.done[k]=rec;pjBustNotes();
   renderPjp();if(typeof plBadge==="function")plBadge();
   const undo=()=>{if(before)P.done[k]=before;else delete P.done[k];pjBustNotes();};
@@ -8736,6 +8797,7 @@ function psDeleteRound(){
   PSS.round=null;
   renderPS();
   ulog("🗑 ลบรอบ Perfect Store "+fmtDate(rk)+" ("+n.toLocaleString()+" ร้าน) แล้ว");
+  syncBig("ps");   /* แท็บนี้แก้ PSTORE.rounds จริง ต้องส่งทั้งก้อนขึ้นไป (ดู SYNCBIG) */
   syncToServer();
   alert("ลบแล้ว — กำลังบันทึกขึ้นเซิร์ฟเวอร์\nอีกสักครู่ให้รีเฟรชหน้าเว็บเพื่อยืนยันว่าหายไปจริง");
 }
@@ -8781,6 +8843,7 @@ function parsePS(name,buf){
   ulog("✅ "+name+" (Perfect Store) → รอบ "+fmtDate(rk)+(bm?" · BM"+bm:"")+" · "+out.length+" ร้าน · ผ่าน "+yes+" ("+(yes/out.length*100).toFixed(1)+"%) · Weighted "+(w*100).toFixed(1)+"%");
   PSS.round=rk;
   if(!document.getElementById("psView").classList.contains("hidden"))renderPS();
+  syncBig("ps");   /* เพิ่งอ่านไฟล์ Perfect Store เข้ามา ต้องส่ง rounds ทั้งก้อน (ดู SYNCBIG) */
   syncToServer();
 }
 
@@ -15271,6 +15334,7 @@ function parseTxn(name,buf){
       "</b> — เก็บไว้ใต้รหัสนั้น ไม่ได้เดา":"")+
     (onone.length?"<br><span class='psub'>ไฟล์นี้ไม่มีช่อง "+onone.map(anaEsc).join(" / ")+"</span>":""));
   otPush(ix,name,d1,d2);
+  syncBig("sd");   /* อ่านไฟล์ Transaction → STOREDAILY.ord — ต้องส่งทั้งก้อน (ดู SYNCBIG) */
   if(typeof syncToServer==="function")syncToServer();
   if(typeof CURTAB!=="undefined"&&CURTAB==="otrk"&&typeof renderOtrk==="function")renderOtrk();
   return {n:n,d1:d1,d2:d2,cx:cx};
@@ -25672,6 +25736,7 @@ function parsePjpDcode(name,rows,H){
   PJ.d=null;
   if(!document.getElementById("pjpView").classList.contains("hidden"))renderPjp();
   if(!document.getElementById("dcodeView").classList.contains("hidden"))renderDcode();
+  syncBig("pj");   /* อ่านไฟล์ PJP+Outlet รวม (dcode) → PJP.out/plan — ต้องส่งทั้งก้อน (ดู SYNCBIG) */
   syncToServer();
 }
 function parseOutlet(name,buf){
@@ -25738,6 +25803,7 @@ function parseOutlet(name,buf){
     (c.pj<0?" — ⚠️ ไม่พบคอลัมน์ PJP ในไฟล์นี้ (หน้า DCODE จะเลือกสายให้เองไม่ได้)":""));
   if(!document.getElementById("pjpView").classList.contains("hidden"))renderPjp();
   if(!document.getElementById("dcodeView").classList.contains("hidden"))renderDcode();
+  syncBig("pj");   /* อ่านไฟล์ Master Outlet → PJP.out — ต้องส่งทั้งก้อน (ดู SYNCBIG) */
   syncToServer();
 }
 /* หัวคอลัมน์ต้อง "ตรงตัว" (ไม่สนช่องว่าง/ตัวพิมพ์) — ไม่หาคำย่อยแบบ pjCol */
@@ -25813,6 +25879,7 @@ function parsePJP(name,buf){
     (bad?" · ข้ามแถวที่อ่านไม่ได้ "+bad:""));
   PJ.d=null;
   if(!document.getElementById("pjpView").classList.contains("hidden"))renderPjp();
+  syncBig("pj");   /* อ่านไฟล์แผน PJP → PJP.out/plan — ต้องส่งทั้งก้อน (ดู SYNCBIG) */
   syncToServer();
 }
 function parseDCI(name,buf){
@@ -29094,6 +29161,7 @@ function parseDailyDcode(name,rows,hdr,H){
     ") ยอดอาจยังไม่ครบวัน — พอปิดวันแล้วดึงไฟล์ใหม่มาอัพทับได้เลย ระบบจะอัปเดตให้เป็นยอดเต็มวัน");
   if(skip)ulog("&nbsp;&nbsp;↳ ⚠️ ข้ามไป "+skip+" บรรทัดที่ไม่มีรหัสสายหรือวันที่ — เช็กไฟล์ด้วย");
   if(foot)ulog("&nbsp;&nbsp;↳ ℹ️ เงื่อนไขที่ dcode กรองไฟล์นี้มา: "+foot.replace(/^Applied filters:\s*/i,""));
+  syncBig("sd");   /* อ่านไฟล์ยอดขายรายวัน (dcode) → STOREDAILY.data/ord — ต้องส่งทั้งก้อน (ดู SYNCBIG) */
   initKeys();render();syncToServer();
 }
 function parseDaily(name,buf){
@@ -29118,6 +29186,7 @@ function parseDaily(name,buf){
   if(!dset.size)throw new Error("ไม่พบข้อมูลรายวัน (ตรวจว่าเป็นไฟล์รายการบิลรายวัน)");
   Object.keys(agg).forEach(d=>{Object.keys(agg[d]).forEach(c=>agg[d][c]=Math.round(agg[d][c]*100)/100);DATA.daily[d]=agg[d];});
   const perDay=[...dset].sort().map(d=>fmtDate(d)+" = "+THB(Object.values(DATA.daily[d]).reduce((a,b)=>a+b,0))).join(" · ");
+  syncBig("sd");   /* อ่านไฟล์ยอดขายรายวัน (แบบเก่า) → STOREDAILY.data — ต้องส่งทั้งก้อน (ดู SYNCBIG) */
   ulog("✅ "+name+" (รายวัน · ทับข้อมูลวันเดิมให้เป็นล่าสุด) → "+perDay);initKeys();render();syncToServer();
 }
 function parseMonthly(name,buf){
@@ -29786,6 +29855,9 @@ function parseAnalytics(name,buf){
   const sk=Object.keys(skipped);if(sk.length)ulog("&nbsp;&nbsp;⚠️ ข้ามรหัสสายที่ไม่รู้จัก: "+sk.slice(0,6).join(", ")+(sk.length>6?" …":""));
   initAnalytics();if(!document.getElementById("anaView").classList.contains("hidden"))renderAnalytics();
   render();
+  /* ตั้งธงท้ายสุด — ถ้าตัวอ่านพังกลางทาง สำเนาที่ anaPurgeMonths ลบเดือนไปแล้วจะไม่ถูกส่ง
+     ขึ้นไปทับของดีบนเซิร์ฟเวอร์ (ดูเหตุผลเต็มที่ SYNCBIG) */
+  syncBig("ana");
   syncToServer();
 }
 

@@ -3268,8 +3268,9 @@ function _bigSecs(o){
 }
 async function _doSync(try2){
   if(!TOKEN)return;
-  const SEC={DATA,STORE,KPI,ORDERS,STOCKD,REQUESTS,MASTER,ANALYTICS,STOREPROD,STOREDAILY,
-             PSTORE,EB2B,POSTATUS,LEADS,DCI,MINSTOCK,PLAN,PROMO,DTD,PJP,CSTOCK,PSI};
+   
+  const SEC=syncBigCut({DATA,STORE,KPI,ORDERS,STOCKD,REQUESTS,MASTER,ANALYTICS,STOREPROD,STOREDAILY,
+             PSTORE,EB2B,POSTATUS,LEADS,DCI,MINSTOCK,PLAN,PROMO,DTD,PJP,CSTOCK,PSI});
   try{
     const payload=JSON.stringify(SEC);
     let body=payload,gz=0,headers={"Content-Type":"application/json","Authorization":"Bearer "+TOKEN};
@@ -3281,7 +3282,8 @@ async function _doSync(try2){
     if(n>=SAVE_WARN&&!try2)
       ulog("⚠️ ข้อมูลเริ่มใหญ่ "+_mb(n)+" จากที่รับได้ "+_mb(SAVE_CAP)+" — ส่วนที่ใหญ่สุด: "+_bigSecs(SEC));
     const r=await fetch("/api/save",{method:"POST",headers,body});
-    if(r.ok){ulog("✅ บันทึกขึ้นเซิร์ฟเวอร์กลางแล้ว ("+_mb(n)+") — ทุกคนจะเห็นเมื่อรีเฟรช");return;}
+     
+    if(r.ok){syncBigDone();ulog("✅ บันทึกขึ้นเซิร์ฟเวอร์กลางแล้ว ("+_mb(n)+") — ทุกคนจะเห็นเมื่อรีเฟรช");return;}
     const e=await r.json().catch(()=>({}));
     if(r.status===413||n>=SAVE_MAX){
       ulog("⛔ ข้อมูลใหญ่เกินกว่าที่ส่งได้ ("+_mb(n)+" จากเพดาน "+_mb(SAVE_CAP)+") — อย่าเพิ่งปิดหน้านี้ "+
@@ -3807,6 +3809,28 @@ function renderStoreTable(){
 
  
  
+
+ 
+let SYNCBIG={ana:0,ps:0,sd:0,pj:0};
+function syncBig(k){SYNCBIG[k]=1;}
+ 
+const SYNCBIGP=[["ana","ANALYTICS","data"],["ana","STOREPROD","data"],
+                ["ps","PSTORE","rounds"],
+                ["sd","STOREDAILY","data"],["sd","STOREDAILY","ord"],
+                ["pj","PJP","out"],["pj","PJP","plan"],["pj","PJP","done"]];
+ 
+function syncBigNow(){return {ANALYTICS,STOREPROD,PSTORE,STOREDAILY,PJP};}
+ 
+function syncBigCut(sec){
+  SYNCBIGP.forEach(([k,s,f])=>{
+    if(SYNCBIG[k])return;                                     
+    if(!sec[s]||sec[s][f]===undefined)return;
+    sec[s]=Object.assign({},sec[s]);delete sec[s][f];
+  });
+  return sec;
+}
+ 
+function syncBigDone(){SYNCBIG={ana:0,ps:0,sd:0,pj:0};}
 let CURTAB="sales";
  
 let NAV=[];
@@ -5632,6 +5656,7 @@ async function pjSaveVisit(code,ymd,v,tx,f,nx,cl){
   if(flags.length)rec.f=flags;
   if(nx)rec.nx=1;
   if(cl)rec.cl=1;                  
+  syncBig("pj");    
   P.done[k]=rec;pjBustNotes();
   renderPjp();if(typeof plBadge==="function")plBadge();
   const undo=()=>{if(before)P.done[k]=before;else delete P.done[k];pjBustNotes();};
@@ -7855,6 +7880,7 @@ function psDeleteRound(){
   PSS.round=null;
   renderPS();
   ulog("🗑 ลบรอบ Perfect Store "+fmtDate(rk)+" ("+n.toLocaleString()+" ร้าน) แล้ว");
+  syncBig("ps");    
   syncToServer();
   alert("ลบแล้ว — กำลังบันทึกขึ้นเซิร์ฟเวอร์\nอีกสักครู่ให้รีเฟรชหน้าเว็บเพื่อยืนยันว่าหายไปจริง");
 }
@@ -7900,6 +7926,7 @@ function parsePS(name,buf){
   ulog("✅ "+name+" (Perfect Store) → รอบ "+fmtDate(rk)+(bm?" · BM"+bm:"")+" · "+out.length+" ร้าน · ผ่าน "+yes+" ("+(yes/out.length*100).toFixed(1)+"%) · Weighted "+(w*100).toFixed(1)+"%");
   PSS.round=rk;
   if(!document.getElementById("psView").classList.contains("hidden"))renderPS();
+  syncBig("ps");    
   syncToServer();
 }
 
@@ -13547,6 +13574,7 @@ function parseTxn(name,buf){
       "</b> — เก็บไว้ใต้รหัสนั้น ไม่ได้เดา":"")+
     (onone.length?"<br><span class='psub'>ไฟล์นี้ไม่มีช่อง "+onone.map(anaEsc).join(" / ")+"</span>":""));
   otPush(ix,name,d1,d2);
+  syncBig("sd");    
   if(typeof syncToServer==="function")syncToServer();
   if(typeof CURTAB!=="undefined"&&CURTAB==="otrk"&&typeof renderOtrk==="function")renderOtrk();
   return {n:n,d1:d1,d2:d2,cx:cx};
@@ -21850,6 +21878,7 @@ function parsePjpDcode(name,rows,H){
   PJ.d=null;
   if(!document.getElementById("pjpView").classList.contains("hidden"))renderPjp();
   if(!document.getElementById("dcodeView").classList.contains("hidden"))renderDcode();
+  syncBig("pj");    
   syncToServer();
 }
 function parseOutlet(name,buf){
@@ -21909,6 +21938,7 @@ function parseOutlet(name,buf){
     (c.pj<0?" — ⚠️ ไม่พบคอลัมน์ PJP ในไฟล์นี้ (หน้า DCODE จะเลือกสายให้เองไม่ได้)":""));
   if(!document.getElementById("pjpView").classList.contains("hidden"))renderPjp();
   if(!document.getElementById("dcodeView").classList.contains("hidden"))renderDcode();
+  syncBig("pj");    
   syncToServer();
 }
  
@@ -21984,6 +22014,7 @@ function parsePJP(name,buf){
     (bad?" · ข้ามแถวที่อ่านไม่ได้ "+bad:""));
   PJ.d=null;
   if(!document.getElementById("pjpView").classList.contains("hidden"))renderPjp();
+  syncBig("pj");    
   syncToServer();
 }
 function parseDCI(name,buf){
@@ -24870,6 +24901,7 @@ function parseDailyDcode(name,rows,hdr,H){
     ") ยอดอาจยังไม่ครบวัน — พอปิดวันแล้วดึงไฟล์ใหม่มาอัพทับได้เลย ระบบจะอัปเดตให้เป็นยอดเต็มวัน");
   if(skip)ulog("&nbsp;&nbsp;↳ ⚠️ ข้ามไป "+skip+" บรรทัดที่ไม่มีรหัสสายหรือวันที่ — เช็กไฟล์ด้วย");
   if(foot)ulog("&nbsp;&nbsp;↳ ℹ️ เงื่อนไขที่ dcode กรองไฟล์นี้มา: "+foot.replace(/^Applied filters:\s*/i,""));
+  syncBig("sd");    
   initKeys();render();syncToServer();
 }
 function parseDaily(name,buf){
@@ -24893,6 +24925,7 @@ function parseDaily(name,buf){
   if(!dset.size)throw new Error("ไม่พบข้อมูลรายวัน (ตรวจว่าเป็นไฟล์รายการบิลรายวัน)");
   Object.keys(agg).forEach(d=>{Object.keys(agg[d]).forEach(c=>agg[d][c]=Math.round(agg[d][c]*100)/100);DATA.daily[d]=agg[d];});
   const perDay=[...dset].sort().map(d=>fmtDate(d)+" = "+THB(Object.values(DATA.daily[d]).reduce((a,b)=>a+b,0))).join(" · ");
+  syncBig("sd");    
   ulog("✅ "+name+" (รายวัน · ทับข้อมูลวันเดิมให้เป็นล่าสุด) → "+perDay);initKeys();render();syncToServer();
 }
 function parseMonthly(name,buf){
@@ -25552,6 +25585,8 @@ function parseAnalytics(name,buf){
   const sk=Object.keys(skipped);if(sk.length)ulog("&nbsp;&nbsp;⚠️ ข้ามรหัสสายที่ไม่รู้จัก: "+sk.slice(0,6).join(", ")+(sk.length>6?" …":""));
   initAnalytics();if(!document.getElementById("anaView").classList.contains("hidden"))renderAnalytics();
   render();
+   
+  syncBig("ana");
   syncToServer();
 }
 

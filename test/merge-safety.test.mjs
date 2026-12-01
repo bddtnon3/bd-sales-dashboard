@@ -2125,5 +2125,118 @@ console.log("TEST 34 — 💸 DT Discount: โปรที่ศูนย์ต�
   check("api/dtd.js ไม่แตะ PROMO / CSTOCK / PSI", !/PROMO|CSTOCK|PSI/.test(dSrc));
 }
 
+/* ───────────────────────────────────────────────────────────────────────────
+   📦 ฝั่งเวปส่งเฉพาะ "ก้อนใหญ่ที่แท็บนั้นเพิ่งอ่านไฟล์เข้ามา" (SYNCBIG/syncBigCut)
+   เจ้าของเจอ 1 ธ.ค. 69: ข้อมูลโตถึง 4.26 MB จากเพดาน 4.29 MB แล้วถามว่าแก้ยังไง
+   วัดแล้ว STOREPROD.data เป็นครึ่งหนึ่งของทั้งก้อน (ดิบ 10.63 MB → gzip 2.31 MB)
+   และโตเดือนละ ~2 MB ไปเรื่อย ๆ จึงไม่ส่งขึ้นไปถ้าแท็บนั้นไม่ได้แก้
+
+   นี่คือข้อพิสูจน์ว่า "ไม่ส่ง" ≠ "ให้ลบ" — keyMerge(server,client) เป็น
+   Object.assign({},server) แล้วค่อยทับด้วยคีย์ของ client ถ้า client เป็น undefined
+   ของเดิมบนเซิร์ฟเวอร์ต้องอยู่ครบทุกคีย์ ไม่ใช่กลายเป็น {}
+   ─────────────────────────────────────────────────────────────────────────── */
+console.log("\nTEST 26 — ฝั่งเวปตัดก้อนใหญ่ที่ไม่ได้แก้ออกจากที่ส่ง (ของเดิมต้องอยู่ครบ)");
+{
+  /* เซิร์ฟเวอร์มีประวัติหลายเดือนอยู่แล้วในทุกก้อนใหญ่ */
+  const srv = JSON.parse(JSON.stringify(server));
+  srv.ANALYTICS.data = { CT11: { g: 1 }, CT13: { g: 2 } };
+  srv.STOREPROD.data = { CT11: { "2096001": { "65786539": { niv: { "2026-10": 12.5 }, pc: { "2026-10": 3 } } } }, CT13: { "2096002": {} } };
+  srv.STOREPROD.stores = { "2096001": { n: "ร้านทดสอบ", l: "CT11" } };
+  srv.STOREDAILY = { data: { "2026-10-01": { "2096001": { niv: 500 } } }, ord: { BDD0100000001: { s: "2096001", cs: 2 } } };
+  srv.PJP = { out: { "2096001": { n: "ร้านทดสอบ", rt: "CT11" } }, plan: { "2026-10-01": { CT11: ["2096001"] } },
+              done: { "2096001|2026-10-01": { v: 1, at: 100 } }, cfg: { planMon: "2026-10" } };
+  srv.PSTORE = { rounds: { "2026-10-30": { asof: "2026-10-30", bm: 10, up: 100, rows: [["CT11", "2096001", "ร้านทดสอบ", "F", 1, "G", "G", "G", 3, 0, "", 0.02]] } }, del: {} };
+
+  /* สิ่งที่ syncBigCut ส่งขึ้นไปจริง ๆ เมื่อแท็บนั้นไม่ได้อ่านไฟล์ก้อนใหญ่เลย
+     (เช่น อัพใบสั่งของ แล้วเซฟ) — ฟิลด์เล็กยังไปครบ */
+  const client = JSON.parse(JSON.stringify(srv));
+  delete client.ANALYTICS.data;
+  delete client.STOREPROD.data;
+  delete client.PSTORE.rounds;
+  delete client.STOREDAILY.data;
+  delete client.STOREDAILY.ord;
+  delete client.PJP.out; delete client.PJP.plan; delete client.PJP.done;
+  client.ORDERS.data["2026-11-20"] = { r: 9 };        /* ของที่แท็บนี้แก้จริง */
+
+  const out = mergeState(srv, client);
+  check("ANALYTICS.data อยู่ครบทั้งสองสาย", same(out.ANALYTICS.data, srv.ANALYTICS.data), JSON.stringify(out.ANALYTICS.data).slice(0, 60));
+  check("STOREPROD.data อยู่ครบ ไม่ถูกล้างเป็น {}", same(out.STOREPROD.data, srv.STOREPROD.data), JSON.stringify(out.STOREPROD.data).slice(0, 80));
+  check("STOREPROD.data ลงลึกถึงตัวเลขรายเดือน", out.STOREPROD.data.CT11["2096001"]["65786539"].niv["2026-10"] === 12.5);
+  check("STOREPROD.stores (ฟิลด์เล็กที่ส่งทุกครั้ง) ยังอยู่", !!out.STOREPROD.stores["2096001"]);
+  check("PSTORE.rounds อยู่ครบ", !!out.PSTORE.rounds["2026-10-30"] && out.PSTORE.rounds["2026-10-30"].bm === 10);
+  check("PSTORE แถวข้อมูลไม่ถูกแตะ", same(out.PSTORE.rounds["2026-10-30"].rows, srv.PSTORE.rounds["2026-10-30"].rows));
+  check("STOREDAILY.data อยู่ครบ", !!out.STOREDAILY.data["2026-10-01"]);
+  check("STOREDAILY.ord (ดัชนีเลขออเดอร์) อยู่ครบ", !!out.STOREDAILY.ord.BDD0100000001);
+  check("PJP.out อยู่ครบ", !!out.PJP.out["2096001"]);
+  check("PJP.plan อยู่ครบ", !!out.PJP.plan["2026-10-01"]);
+  check("PJP.done อยู่ครบ", !!out.PJP.done["2096001|2026-10-01"]);
+  check("PJP.cfg (ฟิลด์เล็กที่ส่งทุกครั้ง) ยังอยู่", out.PJP.cfg.planMon === "2026-10");
+  check("ของที่แท็บนี้แก้จริงถูกบันทึก", !!out.ORDERS.data["2026-11-20"]);
+  check("วันเดิมของ ORDERS ไม่หาย", !!out.ORDERS.data["2026-07-28"]);
+}
+
+console.log("\nTEST 27 — อัพไฟล์วิเคราะห์: ส่ง ANALYTICS/STOREPROD เต็มก้อน แต่ตัดก้อนอื่น");
+{
+  const srv = JSON.parse(JSON.stringify(server));
+  srv.STOREPROD.data = { CT11: { "2096001": { A: { niv: { "2026-10": 1 } } } } };
+  srv.PSTORE = { rounds: { "2026-10-30": { asof: "2026-10-30", bm: 10, up: 100, rows: [[1]] } }, del: {} };
+  srv.STOREDAILY = { data: { "2026-10-01": { x: 1 } }, ord: { o1: { s: "1" } } };
+  srv.PJP = { out: { "2096001": { n: "ร้าน" } }, plan: {}, done: {}, cfg: {} };
+
+  const client = JSON.parse(JSON.stringify(srv));
+  /* syncBig("ana") ถูกตั้ง → ส่งสองก้อนนี้เต็ม พร้อมเดือนใหม่ */
+  client.STOREPROD.data = { CT11: { "2096001": { A: { niv: { "2026-10": 1, "2026-11": 2 } } } }, CT13: { "2096009": {} } };
+  client.STOREPROD.months = ["2026-06", "2026-11"];
+  client.ANALYTICS.data = { CT11: { g: 1 }, CT15: { g: 5 } };
+  /* ธงอื่นไม่ได้ตั้ง → ถูกตัดออก */
+  delete client.PSTORE.rounds; delete client.STOREDAILY.data; delete client.STOREDAILY.ord;
+  delete client.PJP.out;
+
+  const out = mergeState(srv, client);
+  check("เดือนใหม่ของ STOREPROD ถูกบันทึก", out.STOREPROD.data.CT11["2096001"].A.niv["2026-11"] === 2);
+  check("สายใหม่ของ STOREPROD ถูกบันทึก", !!out.STOREPROD.data.CT13);
+  check("เดือนเก่ายังอยู่", out.STOREPROD.data.CT11["2096001"].A.niv["2026-10"] === 1);
+  check("months รวมกันไม่ทับ", out.STOREPROD.months.join(",") === "2026-06,2026-11", out.STOREPROD.months.join(","));
+  check("ANALYTICS สายใหม่เข้า และสายเก่าอยู่", !!out.ANALYTICS.data.CT15 && !!out.ANALYTICS.data.CT11);
+  check("PSTORE.rounds ที่ถูกตัดยังอยู่ครบ", !!out.PSTORE.rounds["2026-10-30"]);
+  check("STOREDAILY ที่ถูกตัดยังอยู่ครบ", !!out.STOREDAILY.data["2026-10-01"] && !!out.STOREDAILY.ord.o1);
+  check("PJP.out ที่ถูกตัดยังอยู่ครบ", !!out.PJP.out["2096001"]);
+}
+
+console.log("\nTEST 28 — ลบรอบ Perfect Store: tombstone ต้องทำงานแม้ฝั่งเวปไม่ส่ง rounds");
+{
+  const srv = JSON.parse(JSON.stringify(server));
+  srv.PSTORE = { rounds: { "2026-10-30": { asof: "2026-10-30", bm: 10, up: 100, rows: [[1]] },
+                           "2026-11-30": { asof: "2026-11-30", bm: 11, up: 200, rows: [[2]] } }, del: {} };
+  /* psDeleteRound ตั้ง syncBig("ps") จึงส่ง rounds มาด้วย — เคสปกติ */
+  {
+    const c = JSON.parse(JSON.stringify(srv));
+    delete c.PSTORE.rounds["2026-10-30"];
+    c.PSTORE.del = { "2026-10-30": 300 };
+    const out = mergeState(srv, c);
+    check("รอบที่สั่งลบหายไปจริง", !out.PSTORE.rounds["2026-10-30"]);
+    check("รอบอื่นไม่ถูกแตะ", !!out.PSTORE.rounds["2026-11-30"]);
+  }
+  /* แท็บที่ไม่ได้ตั้งธง (ส่งแค่ tombstone ไม่ส่ง rounds) ก็ต้องลบได้ ไม่ใช่เงียบ */
+  {
+    const c = JSON.parse(JSON.stringify(srv));
+    delete c.PSTORE.rounds;
+    c.PSTORE.del = { "2026-10-30": 300 };
+    const out = mergeState(srv, c);
+    check("tombstone ลบรอบได้แม้ไม่ได้ส่ง rounds", !out.PSTORE.rounds["2026-10-30"]);
+    check("รอบอื่นยังอยู่", !!out.PSTORE.rounds["2026-11-30"]);
+  }
+  /* อัพไฟล์รอบเดิมใหม่ทีหลัง (up ใหม่กว่า tombstone) ต้องชนะ */
+  {
+    const s2 = JSON.parse(JSON.stringify(srv));
+    s2.PSTORE.del = { "2026-10-30": 300 };
+    s2.PSTORE.rounds["2026-10-30"].up = 400;
+    const c = JSON.parse(JSON.stringify(s2));
+    delete c.PSTORE.rounds;
+    const out = mergeState(s2, c);
+    check("อัพรอบเดิมใหม่ชนะ tombstone แม้ฝั่งเวปไม่ส่ง rounds", !!out.PSTORE.rounds["2026-10-30"]);
+  }
+}
+
 console.log("\n" + (fail === 0 ? "ALL PASS (" + pass + " checks) — ข้อมูลเก่าไม่หาย" : fail + " FAILED of " + (pass + fail)));
 process.exit(fail === 0 ? 0 : 1);
