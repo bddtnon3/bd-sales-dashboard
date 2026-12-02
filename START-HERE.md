@@ -154,16 +154,16 @@ node test/browser/<ชื่อ>.test.cjs
 node tools/distrib/selftest.cjs        # ต้องขึ้น ALL PASS
 ```
 
-วัดเมื่อ **2 ธ.ค. 2026** ที่ commit `b389e8f`:
+วัดเมื่อ **2 ธ.ค. 2026** ที่ commit `0d4902c` (+ งานของเสีย 02-Damaged):
 
 ```
-merge-safety 388 · auth-renew 74
+merge-safety 393 · auth-renew 74
 cstock 240 · dailydc 32 · datestep 78 · dcode 111 · dropback 45 · dtd 115 · kpi 21
 layout 65 · nodrop 33 · ocr-promo 36 · ordercolor 46 · ordhist 35 · ordtrk 112
 pjp SKIP · pjpcal 58 · pjpdc 32 · plan 107 · price SKIP · pricelist SKIP
 promoend 56 · promolink 93 · promotrk 70 · psbill 25 · psi 117 · reauth 25
 reqback 41 · reqlines 31 · reqstatus 17 · savesize 37 · spask 49
-spord 630 (ตก 9 — ดูข้อ 7.2) · sreq 39 · stockdc 34 · upall 51
+spord 630 (ตก 9 — ดูข้อ 7.2) · sreq 39 · stockdc 56 · upall 51
 ```
 
 **กฎการเขียนเทสในโปรเจกต์นี้:**

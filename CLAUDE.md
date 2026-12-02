@@ -363,7 +363,7 @@ writer first, never guessing**; and if a future writer forgets `syncBig()` the s
 just changed did not save", visible on the first try — never "old data vanished", because the
 server keeps its own copy. Prove it with **`node test/browser/savesize.test.cjs`** (37 checks,
 including one that reads **every known writer function's own source** for `syncBig(`) and TEST
-26–28 of **`node test/merge-safety.test.mjs`** (388 checks). ⚠️ Verified by reverting each guard:
+26–28 of **`node test/merge-safety.test.mjs`** (393 checks). ⚠️ Verified by reverting each guard:
 removing `syncBigCut` from `_doSync` fails 10 checks, clearing the flags before `r.ok` fails 2,
 letting `syncBigCut` mutate the live object fails 7, and a reader that forgets its flag fails 1
 and names it. ⚠️ A test that reads the built page must `node build.cjs` **after** restoring a
@@ -1654,9 +1654,45 @@ code, never printed.
   406/550 rows and agreed with the product name in 50); and columns are found by **exact header
   text**, so a header dcode renames **throws and stores nothing** instead of writing zeros over
   good stock. An unknown `ประเภทสต็อก` is kept in the sale warehouse and **reported**, never
-  dropped. Prove it with **`node test/browser/stockdc.test.cjs`** (34 checks, self-contained with
-  made-up figures; 36 with the real file via `DCODE_STOCK=/path/DataExtract.xlsx`, which never
+  dropped. Prove it with **`node test/browser/stockdc.test.cjs`** (56 checks, self-contained with
+  made-up figures; 59–60 with the real file via `DCODE_STOCK=/path/DataExtract.xlsx`, which never
   enters the repo).
+  **🛠 …and since 2 Dec 26 there is a THIRD warehouse: `02-Damaged` → `wh:"damage"`** (owner:
+  *"ตอนนี้ DC_WH จับแค่ sound→sale, free→gift ของเสียจึงตกไปทาง 'ไม่รู้จัก' แล้วถูกเก็บไว้ในคลังขาย =
+  นับเป็นของที่ขายได้ ยอด/มูลค่าเลยเกินจริง"* — he measured **31 rows** in that day's real file).
+  He was right, and the fault was exactly the one the "unknown type" branch was built to report:
+  an unrecognised `ประเภทสต็อก` is **kept in the sale warehouse**, which is the safe choice for a
+  code that might be sellable but is the wrong one for goods that cannot be sold at all — so
+  31 rows of damaged stock counted as on-hand sellable quantity and value. ⚠️ **The log said so
+  all along** (`⚠️ พบประเภทสต็อกที่ยังไม่รู้จัก`), so the lesson is that a warning nobody reads is
+  not a safeguard; that line now also states that the sale figure is inflated by that many rows.
+  **Nothing else had to change, and that is the point**: every page that computes "what can we
+  sell" already filters `wh==="sale"` — `stkIdx`→`stkOf` (คำขอสินค้า · ของค้างต้องตาม · auto-PO ·
+  the PSI badge), `renderReqResults`, `dtStkRows` for DT Discount, `dcProdIdx` for DCODE — so
+  adding a bucket drops damaged stock out of all of them at once. 🚫 **Never "simplify" those
+  filters to "not gift"**, which would put it straight back.
+  Six rules: the match is **substring on the lowercased type**, so `02-Damaged` and `02 - Damaged`
+  both land in the same bucket; a type matching **more than one** bucket (a future `99-Free
+  Damaged`) is **not guessed** — the old `forEach(k=>{if(hit)wh=DC_WH[k]})` silently took the last
+  match, so it now counts the matches and anything but exactly one goes to the unknown bucket and
+  is reported with the reason; the upload log **counts each bucket separately**, because it used to
+  compute sale as `total − gift` and so reported the 31 damaged rows as ของขาย; **`stkWhTh` is the
+  one owner of the warehouse's on-screen name** — it was a two-way ternary (`"คลังขาย":"คลังแถม"`)
+  repeated in five places, every one of which would have labelled ของเสีย as "คลังแถม";
+  the page **says the damaged rows exist and are not counted here** (`stkDmgNote` on both
+  📦 สต็อก and 📊 รายงานสต็อค, the `obHead` rule that what is missing is never shortened away);
+  and the third chip is **disabled with the reason on it** when the file holds none (the
+  หมวด/แบรนด์ chip pattern), with `stkWhPick` falling back to คลังขาย so a stale choice can never
+  render a blank page that reads as a broken site. **Do not hard-code "there are three types"** —
+  `DC_WH`/`DC_WH_ORD` is a table and a new dcode type must still reach the unknown branch.
+  Prove it with the 🛠 cases in **`stockdc.test.cjs`** and TEST 35 of **`merge-safety`** (393).
+  `STOCKD` is a whole-object snapshot (`pickNewerStock`), so no merge change was needed; those
+  cases prove a stale tab holding the 2-warehouse reading cannot roll the split back and that a
+  client sending no `STOCKD` cannot delete it. ⚠️ Verified by reverting each guard: dropping the
+  `damage` entry fails **17** checks, the ambiguity rule 1, the per-bucket log 1, `stkDmgNote` 3,
+  the fallback to คลังขาย 2, and `stkWhTh` 2. ⚠️ The old `stockdc` fixture used `50-Damaged` as its
+  *unknown* type, which now resolves — it is `77-Quarantine` now, and a fixture that disagrees with
+  the rule is the bug.
   **📊 รายงานสต็อค is its own tab** (`strep`/`renderStockRep`/`stkValHtml`/`stkValGrp`/`stkValAgg`),
   between สต็อคปัจจุบัน and สต็อคกลาง. The owner asked for the value breakdown on 26 Nov 26 —
   *"ให้ขึ้นโชว์มูลค่ารวมของสินค้าหน่อย และทำให้กดแยกดูมูลค่ารายหมวด รายแบรนด์ได้ด้วยนะ"* — and the

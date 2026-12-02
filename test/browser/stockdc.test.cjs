@@ -179,9 +179,137 @@ function mkOld(rows){
    parseStock('DataExtract_161126.xlsx',Uint8Array.from(atob(a.b64),c=>c.charCodeAt(0)));
    return {n:STOCKD.rows.length,sale:STOCKD.rows.filter(x=>x.wh==='sale').length,
      log:window.__log.join(' | ')};},
-   {b64:mkDc([dcRow({code:'12340000',nm:'ของใหม่ที่ยังไม่รู้จัก',ty:'50-Damaged',clCs:3,atCs:3})])});
+   {b64:mkDc([dcRow({code:'12340000',nm:'ของใหม่ที่ยังไม่รู้จัก',ty:'77-Quarantine',clCs:3,atCs:3})])});
  t('🛟 ประเภทสต็อกที่ยังไม่รู้จัก ต้องไม่ถูกทิ้ง และต้องฟ้องให้รู้',
    unk.n===1&&unk.sale===1&&/ยังไม่รู้จัก/.test(unk.log),unk.n+' แถว · '+unk.log.slice(0,80));
+ t('🛟 ...และต้องบอกด้วยว่ายอดของขายจะเกินจริงเท่าจำนวนนั้น (นี่คือสิ่งที่เกิดกับ 02-Damaged)',
+   /ยอดของขายจะเกินจริง/.test(unk.log),unk.log.slice(0,120));
+
+ /* ---------- 6.5) 🛠 ของเสีย 02-Damaged (เจ้าของแจ้ง 2 ธ.ค. 69 — ไฟล์จริงมี 31 แถว) ----------
+    ก่อนหน้านี้ DC_WH รู้จักแค่ sound/free ของเสียจึงตกเข้า "ไม่รู้จัก" แล้วถูกเก็บไว้ในคลังขาย
+    = นับเป็นของที่ขายได้ ยอด/มูลค่าเกินจริง · ของเสียต้องเป็นถังของตัวเอง และห้ามหายเงียบ */
+ const dmgRows=[
+   dcRow({code:'70000001',nm:'สินค้าปกติขายได้ 12x100มล',clCs:10,atCs:10,avg:50,val:500,br:'VIM'}),
+   dcRow({code:'70000002',nm:'ของแถมในคลัง Free 6x200มล',ty:'99-Free',clCs:4,atCs:4,br:'OMO'}),
+   dcRow({code:'70000003',nm:'ของเสียกล่องบุบ 12x100มล',ty:'02-Damaged',clCs:7,clPc:3,atCs:7,atPc:3,
+          avg:50,val:350,br:'VIM'}),
+   dcRow({code:'70000004',nm:'ของเสียเขียนเว้นวรรค 6x200มล',ty:'02 - Damaged',clCs:2,atCs:2,
+          avg:80,val:160,br:'OMO'}),
+   dcRow({code:'70000001',nm:'สินค้าปกติขายได้ 12x100มล',ty:'02-Damaged',clCs:1,atCs:1,
+          avg:50,val:50,br:'VIM'}),
+ ];
+ const dmg=await ev(a=>{window.__log=[];
+   parseStock('DataExtract_021226.xlsx',Uint8Array.from(atob(a.b64),c=>c.charCodeAt(0)));
+   const R=STOCKD.rows,by=c=>R.filter(x=>x.c===c);
+   return {n:R.length,
+     sale:R.filter(x=>x.wh==='sale').length,
+     gift:R.filter(x=>x.wh==='gift').length,
+     damage:R.filter(x=>x.wh==='damage').length,
+     d1:(by('70000003')[0]||{}).wh, d2:(by('70000004')[0]||{}).wh,
+     both:by('70000001').map(x=>x.wh+':'+x.i).sort().join(' , '),
+     stkDmgOnly:stkOf('70000003'), stkBoth:stkOf('70000001'),
+     dtSale:dtStkRows('sale').length, dtDmg:dtStkRows('damage').length,
+     saleVal:R.filter(x=>x.wh==='sale').reduce((s,x)=>s+(+x.v||0),0),
+     log:window.__log.join(' | ')};},{b64:mkDc(dmgRows)});
+ t('🔑 02-Damaged = ถังของเสียของตัวเอง (ไม่ใช่ของขาย ไม่ใช่ของแถม)',
+   dmg.d1==='damage'&&dmg.damage===3,'d1='+dmg.d1+' · ของเสีย '+dmg.damage+' แถว');
+ t('🔑 "02 - Damaged" (เว้นวรรค) ต้องเข้าถังเดียวกัน — จับ substring ไม่ใช่ตรงตัว',
+   dmg.d2==='damage',dmg.d2);
+ t('🔑 ของเสียต้องไม่ถูกนับรวมในของขาย (เดิมเกินจริง 3 แถว)',
+   dmg.sale===1&&dmg.gift===1&&dmg.n===5,
+   'ขาย '+dmg.sale+' / แถม '+dmg.gift+' / ของเสีย '+dmg.damage+' · รวม '+dmg.n);
+ t('🔑 มูลค่าฝั่งของขายต้องไม่มีมูลค่าของเสียปนมา (500 ไม่ใช่ 1,060)',
+   dmg.saleVal===500,dmg.saleVal);
+ t('🔑 stkOf (คำขอ · ของค้างต้องตาม · คำนวณ PO · PSI) ไม่เห็นของที่มีแต่ในของเสีย → null',
+   dmg.stkDmgOnly===null,JSON.stringify(dmg.stkDmgOnly));
+ t('🔑 ...รหัสที่มีทั้งในคลังขายและของเสีย ต้องตอบยอดของคลังขายเท่านั้น (10 ลัง ไม่ใช่ 11)',
+   dmg.stkBoth&&dmg.stkBoth.cs===10,JSON.stringify(dmg.stkBoth));
+ t('🔑 รหัสเดียวกันอยู่ได้ทั้งสองถัง และแยกยอดกัน',
+   dmg.both==='damage:1/0 , sale:10/0',dmg.both);
+ t('🔑 DT Discount อ่านคลังขายไม่เห็นของเสีย',
+   dmg.dtSale===1&&dmg.dtDmg===3,'sale '+dmg.dtSale+' · damage '+dmg.dtDmg);
+ t('🛟 บันทึกการอัพนับแยกสามถัง และไม่เรียกของเสียว่าของขายอีก',
+   /คลังขาย Sound 1/.test(dmg.log)&&/คลังแถม Free 1/.test(dmg.log)&&
+   /ของเสีย Damaged 3/.test(dmg.log),dmg.log.split(' | ')[0]);
+ t('🛟 บันทึกการอัพบอกชัดว่าของเสียไม่ถูกนับรวม — ห้ามหายเงียบ',
+   /ไม่ถูกนับรวมในของขาย/.test(dmg.log),dmg.log.slice(0,200));
+ t('🛟 ของเสียต้องไม่ไปโผล่ในช่องค้นหาสินค้าของเซลล์ (หยิบใส่ตะกร้าไม่ได้)',
+   await ev(()=>{const el=document.getElementById('reqSearch');if(!el)return true;
+     el.value='ของเสีย';renderReqResults();
+     const h=document.getElementById('reqResults').innerHTML;
+     el.value='';renderReqResults();
+     return h.indexOf('70000003')<0&&h.indexOf('70000004')<0;}));
+
+ /* ประเภทที่ตรงกับหลายคลังในคำเดียว → ห้ามเดา ต้องเข้า "ไม่รู้จัก" แล้วฟ้อง
+    (ของเดิมเขียน forEach แล้วให้คำสุดท้ายชนะ = เงียบ ๆ เดาให้) */
+ const amb=await ev(a=>{window.__log=[];
+   parseStock('DataExtract_021226.xlsx',Uint8Array.from(atob(a.b64),c=>c.charCodeAt(0)));
+   return {dmg:STOCKD.rows.filter(x=>x.wh==='damage').length,
+     gift:STOCKD.rows.filter(x=>x.wh==='gift').length,
+     sale:STOCKD.rows.filter(x=>x.wh==='sale').length,
+     log:window.__log.join(' | ')};},
+   {b64:mkDc([dcRow({code:'70000009',nm:'ของแถมที่เสีย',ty:'99-Free Damaged',clCs:2,atCs:2})])});
+ t('🛟 ประเภทที่ตรงได้หลายคลัง ("99-Free Damaged") ห้ามเดา — เข้าไม่รู้จักแล้วฟ้อง',
+   amb.dmg===0&&amb.gift===0&&amb.sale===1&&
+   /ยังไม่รู้จัก/.test(amb.log)&&/ตรงกับหลายคลัง/.test(amb.log),
+   'ขาย '+amb.sale+'/แถม '+amb.gift+'/เสีย '+amb.dmg+' · '+amb.log.slice(0,130));
+
+ /* หน้าจอ: ปุ่มของเสีย + บรรทัดเตือนบนหน้าคลังขาย */
+ const dui=await ev(a=>{
+   parseStock('DataExtract_021226.xlsx',Uint8Array.from(atob(a.b64),c=>c.charCodeAt(0)));
+   _switchTab('stock');
+   const btn=w=>document.querySelector('#stockWh button[data-w="'+w+'"]');
+   const tb=()=>document.getElementById('stockTable').textContent.replace(/\s+/g,' ');
+   const o={};
+   STK.wh='sale';renderStock();
+   o.saleNote=tb();
+   o.dmgBtn=!!btn('damage');o.dmgOn=o.dmgBtn&&!btn('damage').disabled;
+   STK.wh='damage';renderStock();
+   o.dmgTxt=tb();o.dmgWh=STK.wh;
+   o.bar=document.getElementById('stockBar').textContent.replace(/\s+/g,' ');
+   o.cards=document.getElementById('stockCards').textContent.replace(/\s+/g,' ');
+   /* รายงานมูลค่า: ของเสียแยกถัง และหน้าคลังขายต้องเตือน */
+   _switchTab('strep');STK.rwh='sale';renderStockRep();
+   o.repSale=document.getElementById('strBody').textContent.replace(/\s+/g,' ');
+   STK.rwh='damage';renderStockRep();
+   o.repDmg=document.getElementById('strBody').textContent.replace(/\s+/g,' ');
+   o.repWh=STK.rwh;
+   STK.rwh='sale';renderStockRep();_switchTab('stock');STK.wh='sale';renderStock();
+   return o;},{b64:mkDc(dmgRows)});
+ t('🔑 มีปุ่ม 🛠 ของเสีย ให้กดดูแยก และกดได้เมื่อไฟล์มีของเสีย',
+   dui.dmgBtn&&dui.dmgOn&&dui.dmgWh==='damage',
+   'btn='+dui.dmgBtn+' กดได้='+dui.dmgOn+' เลือกแล้ว='+dui.dmgWh);
+ t('🛟 หน้าคลังขายต้องขึ้นว่ามีของเสียกี่รายการ และหน้านี้ไม่ได้นับรวม',
+   /ของเสีย \(Damaged\) 3 รายการ/.test(dui.saleNote)&&/ไม่ได้นับรวมในหน้านี้/.test(dui.saleNote),
+   dui.saleNote.slice(0,180));
+ t('🛟 หน้าของเสียบอกว่าขายไม่ได้ และหน้าอื่นไม่นับรวมให้',
+   /ขายไม่ได้/.test(dui.dmgTxt)&&/ไม่นับรวม/.test(dui.dmgTxt),dui.dmgTxt.slice(0,180));
+ t('🔑 หน้าของเสียโชว์เฉพาะของเสีย ไม่มีของขาย/ของแถมปน',
+   /กล่องบุบ/.test(dui.dmgTxt)&&!/ของแถมในคลัง Free/.test(dui.dmgTxt),dui.dmgTxt.slice(0,120));
+ t('🔑 แถบบนและการ์ดเรียกชื่อถังให้ถูก ไม่เรียกของเสียว่า "คลังแถม"',
+   /ของเสีย/.test(dui.bar)&&/Damaged/.test(dui.bar)&&!/คลังแถม/.test(dui.bar)&&
+   /ของเสีย/.test(dui.cards),dui.bar.slice(0,120)+' ‖ '+dui.cards.slice(0,80));
+ t('🔑 📊 รายงานสต็อค: มูลค่าฝั่งของขายไม่มีของเสียปน และของเสียดูแยกได้',
+   dui.repSale.indexOf(THBfmt(500))>=0&&dui.repSale.indexOf(THBfmt(1060))<0&&
+   dui.repWh==='damage'&&dui.repDmg.indexOf(THBfmt(560))>=0,
+   'ขาย: '+dui.repSale.slice(0,90)+' ‖ เสีย: '+dui.repDmg.slice(0,90));
+ t('🛟 📊 รายงานสต็อคก็ต้องเตือนเรื่องของเสียเหมือนหน้าสต็อก',
+   /ของเสีย \(Damaged\) 3 รายการ/.test(dui.repSale),dui.repSale.slice(0,150));
+
+ /* ไฟล์ที่ไม่มีของเสียเลย (รวมไฟล์เดิม) → ปุ่มต้องกดไม่ได้ + บอกเหตุผล และห้ามปล่อยหน้าว่าง */
+ const noD=await ev(a=>{
+   parseStock('DataExtract_021226.xlsx',Uint8Array.from(atob(a.b64),c=>c.charCodeAt(0)));
+   _switchTab('stock');STK.wh='damage';renderStock();
+   const b=document.querySelector('#stockWh button[data-w="damage"]');
+   return {off:!!b&&b.disabled,why:(b&&b.title)||'',fall:STK.wh,
+     note:document.getElementById('stockTable').textContent.replace(/\s+/g,' '),
+     rows:document.querySelectorAll('#stockTable tbody tr').length};},
+   {b64:mkDc([dcRow({code:'70000001',nm:'สินค้าปกติขายได้ 12x100มล',clCs:10,atCs:10,avg:50,val:500})])});
+ t('🛟 ไฟล์ที่ไม่มีของเสีย → ปุ่มกดไม่ได้ และบอกเหตุผลบนปุ่ม (แบบชิปหมวด/แบรนด์)',
+   noD.off&&/ไม่มีรายการใน/.test(noD.why),'off='+noD.off+' · '+noD.why);
+ t('🛟 ...และถ้าค้างอยู่ที่ของเสีย ต้องถอยมาคลังขาย ไม่ใช่ปล่อยหน้าว่างให้อ่านเป็นเว็บเสีย',
+   noD.fall==='sale'&&noD.rows===1&&!/ของเสีย \(Damaged\)/.test(noD.note),
+   'คลังที่โชว์='+noD.fall+' · '+noD.rows+' แถว');
 
  /* ---------- 7) คอลัมน์หาย = ฟ้อง ไม่เก็บอะไรเลย ---------- */
  const miss=await ev(a=>{
@@ -268,17 +396,33 @@ function mkOld(rows){
    const raw=XLSX.readFile(REAL);
    const aoa=XLSX.utils.sheet_to_json(raw.Sheets[raw.SheetNames[0]],{header:1,raw:true,defval:null});
    const want=aoa.slice(1).filter(x=>x&&String(x[2]||'').trim()).length;
+   /* ประเภทสต็อกที่ไฟล์จริงมีจริง ๆ — อ่านจากไฟล์ ไม่ใช่สมมติว่ามีแค่ 3 แบบ */
+   const tyIx=(aoa[0]||[]).findIndex(h=>String(h||'').replace(/\s+/g,'')==='ประเภทสต็อก');
+   const tyCnt={};
+   if(tyIx>=0)aoa.slice(1).forEach(x=>{if(x&&String(x[2]||'').trim()){
+     const v=String(x[tyIx]==null?'(ว่าง)':x[tyIx]).trim();tyCnt[v]=(tyCnt[v]||0)+1;}});
    const got=await ev(a=>{parseStock('DataExtract_161126.xlsx',
        Uint8Array.from(atob(a.b64),c=>c.charCodeAt(0)));
-     return {n:STOCKD.rows.length,sale:STOCKD.rows.filter(x=>x.wh==='sale').length,
-       gift:STOCKD.rows.filter(x=>x.wh==='gift').length,
+     const c=stkWhCnt(STOCKD.rows);
+     return {n:STOCKD.rows.length,sale:c.sale,gift:c.gift,damage:c.damage,other:c.other,
        blank:STOCKD.rows.filter(x=>!x.n).length};},
      {b64:fs.readFileSync(REAL).toString('base64')});
    t('📄 ไฟล์จริง: อ่านได้ครบทุกแถว ไม่มีตกหล่น',got.n===want,got.n+' / '+want+' แถว');
    t('📄 ไฟล์จริง: ทุกแถวมีชื่อสินค้า',got.blank===0,got.blank+' แถวที่ชื่อว่าง');
-   console.log('   (ไฟล์จริง: ของขาย '+got.sale+' · ของแถม '+got.gift+')');
+   t('📄 ไฟล์จริง: ทุกแถวเข้าถังใดถังหนึ่งครบ ไม่มีแถวตกถัง',
+     got.sale+got.gift+got.damage===got.n&&got.other===0,
+     'ขาย '+got.sale+' + แถม '+got.gift+' + เสีย '+got.damage+' = '+got.n+' (ตกถัง '+got.other+')');
+   /* ไฟล์ที่เจ้าของวัดไว้ 2 ธ.ค. 69 มีของเสีย 31 แถว — ถ้าไฟล์ที่แนบมามี ให้เช็กว่าแยกออกจริง */
+   const realDmg=Object.keys(tyCnt).filter(k=>/damage/i.test(k)).reduce((s,k)=>s+tyCnt[k],0);
+   if(realDmg){
+     t('📄 ไฟล์จริง: ของเสียเข้าถังของเสียครบ ไม่เหลือค้างในคลังขาย',
+       got.damage===realDmg,'ไฟล์บอก '+realDmg+' · ระบบจับได้ '+got.damage);
+   }
+   console.log('   (ไฟล์จริง: ของขาย '+got.sale+' · ของแถม '+got.gift+' · ของเสีย '+got.damage+')');
+   console.log('   (ประเภทสต็อกในไฟล์จริง: '+Object.keys(tyCnt).sort()
+     .map(k=>k+' ('+tyCnt[k]+')').join(' · ')+')');
  }else{
-   console.log('  (ข้าม 2 เช็คของไฟล์จริง — ตั้ง DCODE_STOCK=/path/DataExtract.xlsx เพื่อตรวจกับไฟล์จริง)');
+   console.log('  (ข้าม 3-4 เช็คของไฟล์จริง — ตั้ง DCODE_STOCK=/path/DataExtract.xlsx เพื่อตรวจกับไฟล์จริง)');
  }
 
  let bad=0;A.forEach(([c,n,x])=>{if(!c)bad++;console.log((c?'  ✓ ':'  ✗ FAIL: ')+n+(x&&!c?' → '+x:''));});

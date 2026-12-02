@@ -2238,5 +2238,63 @@ console.log("\nTEST 28 — ลบรอบ Perfect Store: tombstone ต้อง
   }
 }
 
+console.log("\nTEST 35 — 🛠 ของเสีย (02-Damaged) ในไฟล์สต็อก dcode");
+/* STOCKD เป็น snapshot ทั้งก้อน (pickNewerStock เลือกตาม up*1e9+date) ไม่ได้ merge ทีละแถว
+   จึงไม่ต้องแก้ตัว merge เลย — แต่ต้องพิสูจน์ว่าแถวของเสียรอดทั้งสองทิศ:
+   แท็บเก่าที่อ่านไฟล์ 2 คลังค้างไว้ ต้องไม่ย้อนของใหม่กลับ และฝั่งที่ไม่ส่ง STOCKD มาเลยต้องไม่ลบ */
+{
+  const dmgRows = [
+    { c: "70000001", n: "ของขาย", wh: "sale", i: "10/0", v: 500 },
+    { c: "70000002", n: "ของแถม", wh: "gift", i: "4/0", v: 0 },
+    { c: "70000003", n: "ของเสีย", wh: "damage", i: "7/3", v: 350 },
+  ];
+  const oldRows = [
+    { c: "70000001", n: "ของขาย", wh: "sale", i: "10/0", v: 500 },
+    { c: "70000002", n: "ของแถม", wh: "gift", i: "4/0", v: 0 },
+    /* ก่อน 2 ธ.ค. 69 ของเสียถูกเก็บไว้ในคลังขาย = ยอดเกินจริง */
+    { c: "70000003", n: "ของเสีย", wh: "sale", i: "7/3", v: 350 },
+  ];
+  const dmgOf = (x) => ((x && x.STOCKD && x.STOCKD.rows) || []).filter((r) => r.wh === "damage").length;
+  const saleOf = (x) => ((x && x.STOCKD && x.STOCKD.rows) || []).filter((r) => r.wh === "sale").length;
+
+  /* อัพไฟล์ใหม่ที่แยกของเสียแล้ว → ต้องชนะของเก่า */
+  {
+    const srv = JSON.parse(JSON.stringify(server));
+    srv.STOCKD = { date: "2026-12-01", rows: oldRows, names: {}, up: 100, src: "dcode" };
+    const c = JSON.parse(JSON.stringify(srv));
+    c.STOCKD = { date: "2026-12-02", rows: dmgRows, names: {}, up: 200, src: "dcode" };
+    const out = mergeState(srv, c);
+    check("อัพไฟล์รอบใหม่ที่แยกของเสียแล้ว ต้องชนะไฟล์รอบก่อน", dmgOf(out) === 1 && saleOf(out) === 1);
+  }
+  /* แท็บเก่าที่ค้างอยู่กับไฟล์เดิม (up เก่ากว่า) ต้องไม่ย้อนของเสียกลับไปเป็นของขาย */
+  {
+    const srv = JSON.parse(JSON.stringify(server));
+    srv.STOCKD = { date: "2026-12-02", rows: dmgRows, names: {}, up: 200, src: "dcode" };
+    const c = JSON.parse(JSON.stringify(srv));
+    c.STOCKD = { date: "2026-12-01", rows: oldRows, names: {}, up: 100, src: "dcode" };
+    const out = mergeState(srv, c);
+    check("แท็บเก่าที่ยังถือไฟล์ 2 คลัง ต้องย้อนของใหม่ไม่ได้", dmgOf(out) === 1 && saleOf(out) === 1);
+  }
+  /* แท็บที่ไม่เคยรู้จักช่องของเสีย / ไม่ได้ส่ง STOCKD มาเลย ต้องไม่ลบของที่เก็บไว้ */
+  {
+    const srv = JSON.parse(JSON.stringify(server));
+    srv.STOCKD = { date: "2026-12-02", rows: dmgRows, names: {}, up: 200, src: "dcode" };
+    const c = JSON.parse(JSON.stringify(srv));
+    delete c.STOCKD;
+    const out = mergeState(srv, c);
+    check("ฝั่งเวปไม่ส่ง STOCKD มา ของเสียที่เก็บไว้ต้องไม่หาย", dmgOf(out) === 1);
+    check("...และของขาย/ของแถมก็ต้องอยู่ครบ", out.STOCKD.rows.length === 3);
+  }
+  /* แท็บที่พังกลางทาง (STOCKD ว่าง) ต้องไม่ล้างสต็อกทั้งก้อน */
+  {
+    const srv = JSON.parse(JSON.stringify(server));
+    srv.STOCKD = { date: "2026-12-02", rows: dmgRows, names: {}, up: 200, src: "dcode" };
+    const c = JSON.parse(JSON.stringify(srv));
+    c.STOCKD = { date: null, rows: [], names: {} };
+    const out = mergeState(srv, c);
+    check("แท็บที่ส่งสต็อกว่างมา ต้องไม่ล้างของเสีย/ของขายทิ้ง", dmgOf(out) === 1 && out.STOCKD.rows.length === 3);
+  }
+}
+
 console.log("\n" + (fail === 0 ? "ALL PASS (" + pass + " checks) — ข้อมูลเก่าไม่หาย" : fail + " FAILED of " + (pass + fail)));
 process.exit(fail === 0 ? 0 : 1);

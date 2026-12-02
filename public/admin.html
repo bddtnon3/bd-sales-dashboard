@@ -2400,6 +2400,7 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
           <div class="seg" id="stockWh">
             <button data-w="sale" class="on">🛒 คลังขาย (Sound)</button>
             <button data-w="gift">🎁 คลังแถม (Free)</button>
+            <button data-w="damage">🛠 ของเสีย (Damaged)</button>
           </div>
         </div>
         <div class="ctl"><label>&nbsp;</label><label class="chk"><input type="checkbox" id="stockZero" onchange="renderStock()"> เฉพาะคงเหลือ ≤ 0 (หมด/ติดลบ)</label></div>
@@ -2420,6 +2421,7 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
           <div class="seg" id="strWh">
             <button data-w="sale" class="on">🛒 คลังขาย (Sound)</button>
             <button data-w="gift">🎁 คลังแถม (Free)</button>
+            <button data-w="damage">🛠 ของเสีย (Damaged)</button>
           </div>
         </div>
         <div class="spacer"></div>
@@ -11117,7 +11119,7 @@ function stkValHtml(list,rowsAll,wh){
   const tot=stkValAgg(sub),grp=stkValGrp(sub,key);
   const max=grp.reduce((a,g)=>Math.max(a,g.val),0);
   const none=tot.val<=0&&tot.noVal===tot.n;
-  const whTh=((wh||STK.wh)==="sale")?"คลังขาย":"คลังแถม";
+  const whTh=stkWhTh(wh||STK.wh,1);    
   const kTH={cat:"หมวด",br:"แบรนด์",prod:"สินค้า"};
   const segBtn=(v,t,on)=>`<button class="${STK.vsec===v?"on":""}"${
     on?"":" disabled title=\"ไฟล์นี้ไม่มีข้อมูลนี้มาด้วย\""} onclick="stkVSec('${v}')">${t}</button>`;
@@ -11176,16 +11178,16 @@ function renderStockRep(){
     bar.innerHTML="📊 รายงานสต็อค";
     body.innerHTML='<div class="panel"><div class="insight">ยังไม่มีข้อมูลสต็อก — อัพไฟล์สต็อกก่อน (ปุ่มอัพโหลด → 📦)</div></div>';return;}
   if(!STK.rwh)STK.rwh="sale";
-  setSeg("strWh","w",STK.rwh);
+  const pick=stkWhPick("strWh",rows,STK.rwh);STK.rwh=pick.wh;
   const dc=STOCKD&&STOCKD.src==="dcode";
   bar.innerHTML=`📊 รายงานสต็อค · ศูนย์ BD · ข้อมูล ณ <b>${STOCKD.date?fmtDate(STOCKD.date):"-"}</b>${
     STOCKD.up?` · 🕒 อัปเดตล่าสุด <b>${fmtDateTime(STOCKD.up)}</b>`:""} · ${
-    STK.rwh==="sale"?"🛒 คลังขาย":"🎁 คลังแถม"}${dc?" ("+DC_WH_TH[STK.rwh]+")":""}`;
+    stkWhTh(STK.rwh)}${dc?" ("+DC_WH_TH[STK.rwh]+")":""}`;
   const whRows=rows.filter(r=>r.wh===STK.rwh);
   const q=((document.getElementById("strSearch")||{}).value||"").trim().toLowerCase();
   const tokens=q.split(/\s+/).filter(Boolean);
   const list=whRows.filter(r=>!tokens.length||stkSearchMatch(r,tokens));
-  body.innerHTML=stkValHtml(list,whRows,STK.rwh);
+  body.innerHTML=stkDmgNote(pick.cnt,STK.rwh)+stkValHtml(list,whRows,STK.rwh);
 }
 function renderStock(){
   const bar=document.getElementById("stockBar");if(!bar)return;
@@ -11193,8 +11195,9 @@ function renderStock(){
   if(!rows.length){bar.innerHTML="📦 สต็อกสินค้า · ศูนย์ BD";document.getElementById("stockCards").innerHTML="";
     document.getElementById("stockTable").innerHTML='<div class="insight">ยังไม่มีข้อมูลสต็อก — แอดมินอัพไฟล์สต็อกก่อน (ปุ่มอัพโหลด → 📦)</div>';return;}
   const dc=STOCKD&&STOCKD.src==="dcode";           
+  const pick=stkWhPick("stockWh",rows,STK.wh);STK.wh=pick.wh;
   bar.innerHTML=`📦 สต็อกสินค้า · ศูนย์ BD · ข้อมูล ณ <b>${STOCKD.date?fmtDate(STOCKD.date):"-"}</b>${STOCKD.up?` · 🕒 อัปเดตล่าสุด <b>${fmtDateTime(STOCKD.up)}</b>`:""} · ${
-    STK.wh==="sale"?"🛒 คลังขาย":"🎁 คลังแถม"}${dc?" ("+DC_WH_TH[STK.wh]+")":""}${dc?' <span class="psub">· ไฟล์ระบบ dcode</span>':""}`;
+    stkWhTh(STK.wh)}${dc?" ("+DC_WH_TH[STK.wh]+")":""}${dc?' <span class="psub">· ไฟล์ระบบ dcode</span>':""}`;
   const whRows=rows.filter(r=>r.wh===STK.wh);    
   const q=(document.getElementById("stockSearch").value||"").trim().toLowerCase();
   const tokens=q.split(/\s+/).filter(Boolean);
@@ -11203,7 +11206,7 @@ function renderStock(){
   const list=whRows.filter(r=>(!tokens.length||stkSearchMatch(r,tokens))&&(!lowOnly||isLow(r)));
   const lowCnt=whRows.filter(isLow).length;
   document.getElementById("stockCards").innerHTML=`
-    <div class="card"><div class="k">สินค้าใน${STK.wh==="sale"?"คลังขาย":"คลังแถม"}</div><div class="v">${whRows.length.toLocaleString()}</div><div class="s">รายการ</div></div>
+    <div class="card"><div class="k">สินค้าใน${stkWhTh(STK.wh,1)}</div><div class="v">${whRows.length.toLocaleString()}</div><div class="s">รายการ</div></div>
     <div class="card" style="border-top:3px solid var(--bad)"><div class="k" style="color:var(--bad)">หมด / ติดลบ</div><div class="v down">${lowCnt.toLocaleString()}</div><div class="s">คงเหลือ 0 หรือติดลบ</div></div>
     <div class="card"><div class="k">ผลค้นหา</div><div class="v">${list.length.toLocaleString()}</div><div class="s">รายการที่แสดง</div></div>
     <div class="card"><div class="k">คำค้น</div><div class="v" style="font-size:16px">${tokens.length?tokens.join(" + "):"(ทั้งหมด)"}</div><div class="s">จับถึงตัวอักษร/เลข</div></div>`;
@@ -11213,7 +11216,7 @@ function renderStock(){
   const rowsH=list.slice(0,800).map(r=>{const low=isLow(r);
     return `<tr${low?' style="background:#FDF3F3"':''}><td>${r.c}</td><td style="text-align:left">${r.n||"-"}</td>${showVal?`<td style="text-align:right">${r.d||"-"}</td>`:""}<td style="text-align:right">${r.e||"-"}</td>${showVal?`<td style="text-align:right">${(r.j||0)>0?THB(r.j):"-"}</td>`:""}${showVal?`<td style="text-align:right">${(r.v||0)>0?THB(r.v):"-"}</td>`:""}<td style="text-align:right" class="${(r.po&&r.po!=="0"&&r.po!=="0/0")?'up':''}">${r.po||"-"}</td><td style="text-align:right">${r.h||"-"}</td><td style="text-align:right" class="${low?'down':''}"><b>${r.i||"-"}</b></td></tr>`;}).join("");
   const cols=5+(showVal?3:0);
-  document.getElementById("stockTable").innerHTML=`<h3>รายการสต็อก — ${STK.wh==="sale"?"คลังขาย":"คลังแถม"}</h3>
+  document.getElementById("stockTable").innerHTML=`${stkDmgNote(pick.cnt,STK.wh)}<h3>รายการสต็อก — ${stkWhTh(STK.wh,1)}</h3>
     <div class="psub">${dc
       ?`มาจากไฟล์ <b>dcode</b> — สต็อกจริง = <b>คงเหลือปิดวัน</b> · เปิดใบสั่งซื้อ = <b>อยู่ระหว่างการขนส่ง</b> (ของกำลังเข้าคลัง) · รอตัดบิล = <b>จัดสรรแล้ว</b> · คงเหลือ = <b>คงเหลือปัจจุบัน</b> (ตัวที่ขายได้จริง) — รูปแบบ ลัง/ชิ้น${
         isMgr?" · ผู้จัดการเห็นเพิ่ม: ต้นทุนต่อหีบ · ต้นทุนรวม (ไฟล์ dcode ไม่มีขนาดบรรจุมาด้วย ช่องนี้จึงเป็น -)":""}`
@@ -11222,8 +11225,49 @@ function renderStock(){
     <div style="overflow-x:auto"><table class="stk-tbl"><thead><tr><th style="text-align:left">รหัส</th><th style="text-align:left">สินค้า</th>${showVal?'<th style="text-align:right">ขนาดบรรจุ</th>':""}<th style="text-align:right">สต็อกจริง</th>${showVal?'<th style="text-align:right">ต้นทุนต่อหีบ</th>':""}${showVal?'<th style="text-align:right">ต้นทุนรวม</th>':""}<th style="text-align:right">เปิดใบสั่งซื้อ</th><th style="text-align:right">รอตัดบิล</th><th style="text-align:right">คงเหลือ</th></tr></thead><tbody>${rowsH||`<tr><td colspan="${cols}" style="text-align:center;color:var(--muted);padding:16px">ไม่พบสินค้าที่ค้นหา</td></tr>`}</tbody></table></div>`;
 }
  
-const DC_WH={sound:"sale",free:"gift"};      
-const DC_WH_TH={sale:"Sound",gift:"Free"};
+ 
+const DC_WH={sound:"sale",free:"gift",damage:"damage"};
+const DC_WH_TH={sale:"Sound",gift:"Free",damage:"Damaged"};
+const DC_WH_ORD=["sale","gift","damage"];    
+ 
+function stkWhTh(w,plain){
+  const t=w==="gift"?"🎁 คลังแถม":w==="damage"?"🛠 ของเสีย":"🛒 คลังขาย";
+  return plain?t.replace(/^\S+\s/,""):t;    
+}
+ 
+function stkWhCnt(rows){
+  const c={sale:0,gift:0,damage:0,other:0};
+  (Array.isArray(rows)?rows:[]).forEach(r=>{
+    if(!r)return;
+    if(c[r.wh]===undefined)c.other++;else c[r.wh]++;});
+  return c;
+}
+ 
+function stkWhPick(segId,rows,want){
+  const cnt=stkWhCnt(rows);
+  const wh=(cnt[want]||0)?want:"sale";
+  const el=document.getElementById(segId);
+  if(el){
+    el.querySelectorAll("button").forEach(b=>{
+      const w=b.dataset.w,n=cnt[w]||0;
+      b.disabled=!n;               
+      b.title=n?(stkWhTh(w,1)+" "+n.toLocaleString()+" รายการ")
+               :("ไฟล์สต็อกรอบนี้ไม่มีรายการใน"+stkWhTh(w,1));});
+    setSeg(segId,"w",wh);}
+  return {wh:wh,cnt:cnt};
+}
+ 
+function stkDmgNote(cnt,wh){
+  const n=(cnt&&cnt.damage)||0;
+  if(wh==="damage")return `<div class="note" style="margin:10px 0 0">🛠 <b>ของเสีย (Damaged)</b>
+    ${n.toLocaleString()} รายการในไฟล์สต็อกรอบนี้ — ของพวกนี้ <b>ขายไม่ได้</b>
+    หน้าอื่นทั้งเว็บ (คำขอสินค้า · ของค้างต้องตาม · คำนวณ PO · DT Discount · มูลค่าสต็อก)
+    จึงไม่นับรวมให้</div>`;
+  if(!n)return "";
+  return `<div class="note" style="margin:10px 0 0">🛠 ไฟล์สต็อกรอบนี้มี
+    <b>ของเสีย (Damaged) ${n.toLocaleString()} รายการ</b> — <b>ไม่ได้นับรวมในหน้านี้</b>
+    กดปุ่ม 🛠 ของเสีย เพื่อดูแยก</div>`;
+}
 function dcStkName(v,code){
   let t=String(v==null?"":v).trim();
   if(code&&t.indexOf(code+"-")===0)t=t.slice(code.length+1);
@@ -11245,18 +11289,22 @@ function parseStockDcode(name,rows,hdr,H){
   const N=(r,i)=>{if(i<0)return 0;const v=parseFloat(String(r[i]==null?"":r[i]).replace(/,/g,""));return isNaN(v)?0:v;};
    
   const QQ=(cs,pc,blank)=>((!cs&&!pc&&blank)?"":(cs+"/"+pc));
-  const out=[],names={},unk={};let nFree=0,skip=0;
+  const out=[],names={},unk={},cnt={sale:0,gift:0,damage:0};let skip=0;
   for(let i=hdr+1;i<rows.length;i++){
     const r=rows[i];if(!r)continue;
     const code=String(r[cCode]==null?"":r[cCode]).trim();
     if(!code)continue;
      
     if(!/^[A-Za-z0-9][A-Za-z0-9._\-]*$/.test(code)){skip++;continue;}
+     
     const ty=String(r[cType]==null?"":r[cType]).toLowerCase();
-    let wh=null;
-    Object.keys(DC_WH).forEach(k=>{if(ty.indexOf(k)>=0)wh=DC_WH[k];});
-    if(!wh){wh="sale";unk[String(r[cType]||"(ว่าง)")]=(unk[String(r[cType]||"(ว่าง)")]||0)+1;}
-    if(wh==="gift")nFree++;
+    const hit=Object.keys(DC_WH).filter(k=>ty.indexOf(k)>=0);
+    let wh=hit.length===1?DC_WH[hit[0]]:null;
+    if(!wh){
+      wh="sale";
+      const lbl=String(r[cType]||"(ว่าง)")+(hit.length>1?" — ตรงกับหลายคลัง ("+hit.join("/")+")":"");
+      unk[lbl]=(unk[lbl]||0)+1;}
+    cnt[wh]=(cnt[wh]||0)+1;
     const nm=dcStkName(r[cName],code);
     out.push({c:code,n:nm,wh:wh,d:"",
       e:QQ(N(r,clCs),N(r,clPc)),
@@ -11275,15 +11323,22 @@ function parseStockDcode(name,rows,hdr,H){
   const fd=fnameDate(name),d=fd||todayISO();
   STOCKD={date:d,rows:out,names:names,up:Date.now(),src:"dcode"};stkBust();
   if(!ORDERS.names)ORDERS.names={};Object.keys(names).forEach(c=>{ORDERS.names[c]=names[c];});
-  ulog("✅ "+name+" (สต็อก ระบบ dcode) → "+out.length+" รายการ · ของขาย Sound "+
-    (out.length-nFree)+" / ของแถม Free "+nFree+" · ณ "+fmtDate(d));
+   
+  ulog("✅ "+name+" (สต็อก ระบบ dcode) → "+out.length+" รายการ · "+
+    DC_WH_ORD.filter(w=>cnt[w]).map(w=>stkWhTh(w)+" "+DC_WH_TH[w]+" "+cnt[w]).join(" · ")+
+    " · ณ "+fmtDate(d));
+   
+  if(cnt.damage)ulog("&nbsp;&nbsp;↳ 🛠 ของเสีย (Damaged) "+cnt.damage+" รายการ — "+
+    "<b>ไม่ถูกนับรวมในของขาย / คงเหลือ / มูลค่า</b> ทุกหน้า เพราะขายไม่ได้ · "+
+    "ดูแยกได้ที่ปุ่มเลือกคลังในหน้า 📦 สต็อก และ 📊 รายงานสต็อค");
   if(!fd)ulog("&nbsp;&nbsp;↳ ⚠️ ชื่อไฟล์ไม่มีวันที่ ระบบจึงลงเป็นวันนี้ ("+fmtDate(d)+
     ") — ถ้าเป็นไฟล์ของวันอื่น ให้ใส่วันที่ไว้ท้ายชื่อไฟล์ เช่น DataExtract_"+
     d.slice(8,10)+d.slice(5,7)+d.slice(2,4)+".xlsx แล้วอัพใหม่");
   if(skip)ulog("&nbsp;&nbsp;↳ ⚠️ ข้ามไป "+skip+" แถวที่ช่องรหัสสินค้าอ่านไม่ออก — เช็กไฟล์ด้วย");
   const uk=Object.keys(unk);
   if(uk.length)ulog("&nbsp;&nbsp;↳ ⚠️ พบประเภทสต็อกที่ยังไม่รู้จัก "+uk.map(k=>k+" ("+unk[k]+" แถว)").join(" · ")+
-    " — เก็บไว้ในคลังขายไปก่อน ยังไม่ได้ทิ้ง แจ้งให้แก้ตัวอ่านด้วย");
+    " — เก็บไว้ในคลังขายไปก่อน ยังไม่ได้ทิ้ง <b>ยอดของขายจะเกินจริงเท่าจำนวนนี้</b> "+
+    "แจ้งให้แก้ตัวอ่านด้วย (นี่คือสิ่งที่เกิดกับ 02-Damaged ก่อน 2 ธ.ค. 69)");
   renderStock();if(!document.getElementById("orderView").classList.contains("hidden"))renderOrder();
   pgBust();syncToServer();
 }
