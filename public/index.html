@@ -9903,6 +9903,14 @@ function poWhyBadge(w){
 function ordRoundKnown(d){const from=reqFrom(d);
   return (ORDERS.dates||[]).some(x=>x>=from&&ORDERS.data&&ORDERS.data[x]);}
  
+const PO_FORM_SAYS={oos:1,closed:1,dropped:1,notin:1};
+ 
+function poWhyNow(reqDate,code){
+  const w=poWhy(reqDate,code);
+  w.ready=!!(PO_FORM_SAYS[w.why]||ordRoundKnown(reqDate));
+  return w;
+}
+ 
 let REQ_WARN_C={},REQ_WARN_K="";
 function reqWarn(code){
   if(!psDates().length)return "";
@@ -9934,9 +9942,11 @@ function soAgg(){
         const f=reqFulfillment(date,code),st=(f&&f.status)||"notordered";
         if(st==="got"||st==="partial")o.got++;else if(st==="drop")o.drop++;
         else if(st==="pending")o.pending++;
-        else if(!ordRoundKnown(date))o.pending++;    
-        else{o.none++;const w=poWhy(date,code);o.why[w.why]=(o.why[w.why]||0)+1;
-          if(w.at&&!w.exact&&!w.served)o.approx++;}    
+         
+        else{const w=poWhyNow(date,code);
+          if(!w.ready)o.pending++;
+          else{o.none++;o.why[w.why]=(o.why[w.why]||0)+1;
+            if(w.at&&!w.exact&&!w.served)o.approx++;}}    
         const cat=psCat(code)||"ไม่ระบุหมวด";o.cat[cat]=(o.cat[cat]||0)+1;
         o.prod[code]=(o.prod[code]||0)+1;
       });
@@ -10927,8 +10937,14 @@ function reqStatusCell(reqDate,code){
   else if(oc.status==="got"){badge='<span class="pill g">✅ ได้ของ'+dtxt+"</span>"+altTxt;got="<b>"+oc.got+"</b>";}
   else if(oc.status==="pending"){badge='<span class="pill w">🕓 สั่งแล้ว รอผล'+dtxt+"</span>"+altTxt;got='<span style="color:var(--muted)">รอผล</span>';}
    
-  else if(!ordRoundKnown(reqDate)){badge='<span class="pill w" title="ยังไม่ได้อัพไฟล์ใบสั่งของรอบนี้ ระบบจึงยังบอกผลไม่ได้">⏳ รอผล — ยังไม่ได้อัพใบสั่งรอบนี้</span>';ord="-";}
-  else{badge=poWhyBadge(poWhy(reqDate,code));ord="-";}
+  else{
+    const w=poWhyNow(reqDate,code);
+    if(w.ready)badge=poWhyBadge(w);
+    else if(w.at)badge='<span class="pill g" title="ใบสั่งรอบนี้เปิดให้สั่งตัวนี้ · รอศูนย์สั่งแล้วรอผล Unilever">🟢 เปิดให้สั่ง — รอศูนย์สั่ง</span>'+
+      (w.exact?"":' <small style="color:var(--muted)">(อ้างอิงใบ '+fmtDayMon(w.at)+")</small>");
+    else badge='<span class="pill w" title="ยังไม่ได้อัพไฟล์ใบสั่งของรอบนี้ ระบบจึงยังบอกผลไม่ได้">⏳ รอผล — ยังไม่ได้อัพใบสั่งรอบนี้</span>';
+    ord="-";
+  }
    
   if(oc.status==="drop"||oc.status==="partial"||oc.status==="got"||oc.status==="pending")
     badge+=psiPill(oc.date||reqDate,oc.alt||code);

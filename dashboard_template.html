@@ -11171,6 +11171,34 @@ function poWhyBadge(w){
    happened. Without this gate every fresh request was labelled "ศูนย์ไม่ได้สั่ง". */
 function ordRoundKnown(d){const from=reqFrom(d);
   return (ORDERS.dates||[]).some(x=>x>=from&&ORDERS.data&&ORDERS.data[x]);}
+/* ⚠️ ประตูข้างบนเคยกว้างเกินไป — เจ้าของเจอ 2 ธ.ค. 69:
+   *"ทำไมตัวนี้ไม่ขึ้นว่าของขาดสั่งไม่ได้ ทั้ง ๆ ที่ผมอัพใบสั่งเปล่าของวันนี้ไปแล้ว
+     มันต้องคำนวณแล้ววิเคราะห์สถานะให้ทันทีนะ"* (รหัส 64911343 คาดเทาไว้ในใบ แต่หน้าจอขึ้น
+   "⏳ รอผล — ยังไม่ได้อัพใบสั่งรอบนี้" ทั้งตาราง)
+
+   สองไฟล์คนละใบ และตอบคนละคำถาม:
+     · **ใบสั่งเปล่า (Confirm)** → POSTATUS = "สีบนใบ" บอกว่ารอบนี้สั่งตัวนี้ได้ไหม
+     · **ใบสั่งจริง (BD_ddmmyy)** → ORDERS  = ศูนย์สั่งอะไรไปเท่าไหร่
+   `ordRoundKnown` อ่าน ORDERS อย่างเดียว ตอนเช้าที่ศูนย์ยังไม่ได้สั่งจึงเป็น false เสมอ
+   แล้วบล็อกไม่ให้เรียก `poWhy` ซึ่งเป็นตัวที่อ่านสีเทาออก — ของที่ "รู้แล้ว" เลยไม่ขึ้น
+
+   แยกให้ถูก: คำตอบของ poWhy มี 5 แบบ และ **4 แบบใบเปล่าตอบได้เองทันที**
+   (เทา = ของขาด · ฟ้า = ยังไม่เปิด · ชมพู = เลิกขาย · ไม่มีในใบ) ไม่ต้องรอศูนย์สั่งเลย
+   เหลือแบบเดียวที่ต้องรอจริง ๆ คือ **skip = "ศูนย์ไม่ได้สั่ง"** — ช่องเปิดอยู่ แต่ศูนย์เลือกไม่สั่ง
+   ซึ่งตัดสินไม่ได้ก่อนที่ศูนย์จะได้สั่ง (นี่คือเหตุผลที่ประตูนี้ถูกสร้างขึ้นมาตั้งแต่แรก ห้ามถอดทิ้ง)
+   และ unknown (ไม่มีข้อมูลสีของวันนั้น) ก็ยังต้องรอเหมือนเดิม
+   ⚠️ ตัวนี้ "อ่านอย่างเดียว" และใช้ร่วมกันทั้งตารางคำขอและตัวนับสรุป (soAgg)
+      ถ้าแยกเขียนสองชุด ตัวเลขกับตารางจะขัดกันเอง ซึ่งเป็นกฎที่ห้ามทำ */
+const PO_FORM_SAYS={oos:1,closed:1,dropped:1,notin:1};
+/* คืนคำตอบของ poWhy พร้อมธง ready = "ตอบได้แล้วหรือยัง"
+   ready=true  → เอา poWhyBadge ขึ้นได้เลย
+   ready=false → ยังตัดสินไม่ได้ · ถ้า w.at มีค่า แปลว่าอ่านใบเปล่าแล้วและช่องเปิดอยู่
+                 (รอศูนย์สั่ง) ถ้าไม่มี แปลว่ายังไม่ได้อัพใบสั่งรอบนั้นเลย — คนละเรื่องกัน */
+function poWhyNow(reqDate,code){
+  const w=poWhy(reqDate,code);
+  w.ready=!!(PO_FORM_SAYS[w.why]||ordRoundKnown(reqDate));
+  return w;
+}
 /* short warning used while a salesperson is picking products.
    Memoised: poWhy walks every uploaded order round, and this is called for all 25 search
    results on every keystroke plus every cart row on every re-render — on a cheap phone that
@@ -11208,9 +11236,12 @@ function soAgg(){
         const f=reqFulfillment(date,code),st=(f&&f.status)||"notordered";
         if(st==="got"||st==="partial")o.got++;else if(st==="drop")o.drop++;
         else if(st==="pending")o.pending++;
-        else if(!ordRoundKnown(date))o.pending++;   /* ยังไม่ได้อัพใบสั่งรอบนั้น — ยังไม่รู้ผล ไม่ใช่ "ศูนย์ไม่สั่ง" */
-        else{o.none++;const w=poWhy(date,code);o.why[w.why]=(o.why[w.why]||0)+1;
-          if(w.at&&!w.exact&&!w.served)o.approx++;}   /* ใบของรอบที่สั่งจริงไม่ใช่การเดา */
+        /* ⚠️ ต้องใช้ poWhyNow ตัวเดียวกับตารางคำขอ ไม่งั้นตัวเลขสรุปกับตารางจะขัดกันเอง
+           ยังตัดสินไม่ได้ = pending (ยังไม่รู้ผล ไม่ใช่ "ศูนย์ไม่สั่ง") */
+        else{const w=poWhyNow(date,code);
+          if(!w.ready)o.pending++;
+          else{o.none++;o.why[w.why]=(o.why[w.why]||0)+1;
+            if(w.at&&!w.exact&&!w.served)o.approx++;}}   /* ใบของรอบที่สั่งจริงไม่ใช่การเดา */
         const cat=psCat(code)||"ไม่ระบุหมวด";o.cat[cat]=(o.cat[cat]||0)+1;
         o.prod[code]=(o.prod[code]||0)+1;
       });
@@ -12289,9 +12320,16 @@ function reqStatusCell(reqDate,code){
   else if(oc.status==="partial"){badge='<span class="pill w">🟡 ได้บางส่วน'+dtxt+"</span>"+altTxt;got="<b>"+oc.got+"</b>";}
   else if(oc.status==="got"){badge='<span class="pill g">✅ ได้ของ'+dtxt+"</span>"+altTxt;got="<b>"+oc.got+"</b>";}
   else if(oc.status==="pending"){badge='<span class="pill w">🕓 สั่งแล้ว รอผล'+dtxt+"</span>"+altTxt;got='<span style="color:var(--muted)">รอผล</span>';}
-  /* ยังไม่ได้อัพใบสั่งรอบนี้ = ยังไม่รู้ผล — ห้ามโทษศูนย์ก่อนที่ศูนย์จะได้สั่ง */
-  else if(!ordRoundKnown(reqDate)){badge='<span class="pill w" title="ยังไม่ได้อัพไฟล์ใบสั่งของรอบนี้ ระบบจึงยังบอกผลไม่ได้">⏳ รอผล — ยังไม่ได้อัพใบสั่งรอบนี้</span>';ord="-";}
-  else{badge=poWhyBadge(poWhy(reqDate,code));ord="-";}
+  /* ยังไม่มีผลการสั่ง — ถามใบสั่งเปล่าก่อน (ดูเหตุผลเต็มที่ poWhyNow)
+     ห้ามโทษศูนย์ก่อนที่ศูนย์จะได้สั่ง แต่ก็ห้ามปิดคำตอบที่ใบเปล่าบอกไว้แล้ว */
+  else{
+    const w=poWhyNow(reqDate,code);
+    if(w.ready)badge=poWhyBadge(w);
+    else if(w.at)badge='<span class="pill g" title="ใบสั่งรอบนี้เปิดให้สั่งตัวนี้ · รอศูนย์สั่งแล้วรอผล Unilever">🟢 เปิดให้สั่ง — รอศูนย์สั่ง</span>'+
+      (w.exact?"":' <small style="color:var(--muted)">(อ้างอิงใบ '+fmtDayMon(w.at)+")</small>");
+    else badge='<span class="pill w" title="ยังไม่ได้อัพไฟล์ใบสั่งของรอบนี้ ระบบจึงยังบอกผลไม่ได้">⏳ รอผล — ยังไม่ได้อัพใบสั่งรอบนี้</span>';
+    ord="-";
+  }
   /* ต่อท้ายเฉพาะเคสที่ศูนย์สั่งไปแล้วจริง ๆ — ถ้าศูนย์ไม่ได้สั่ง ของก็ไม่มีทางเข้าคลัง */
   if(oc.status==="drop"||oc.status==="partial"||oc.status==="got"||oc.status==="pending")
     badge+=psiPill(oc.date||reqDate,oc.alt||code);

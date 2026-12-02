@@ -830,6 +830,30 @@ code, never printed.
   **`node test/browser/reqback.test.cjs`** (30 checks). Prove the Drop tick with
   **`node test/browser/nodrop.test.cjs`** (33 checks, self-contained) plus the `noDrop` cases in
   `merge-safety`.
+  **✅ …and the blank form must be ALLOWED TO ANSWER, which it was not** (`poWhyNow`/
+  `PO_FORM_SAYS`, owner 2 Dec 26 with two screenshots — the order form showing 64911343 banded
+  grey, and the app showing every row as `⏳ รอผล — ยังไม่ได้อัพใบสั่งรอบนี้`:
+  *"ทำไมตัวนี้ไม่ขึ้นว่าของขาดสั่งไม่ได้ ทั้ง ๆ ที่ผมอัพใบสั่งเปล่าของวันนี้ไปแล้ว มันต้องคำนวณแล้ววิเคราะห์สถานะให้ทันทีนะ"*).
+  **Nothing was wrong with the parser or the data** — the grey band was read and stored (`fl.s=1`)
+  and `poWhy` returns `oos` for it. The fault is one gate: `reqStatusCell` asked
+  **`ordRoundKnown()`, which reads `ORDERS` only** — the real order file (`BD_ddmmyy`) — and in the
+  morning the centre has not ordered yet, so it was false and **`poWhy` was never called at all**.
+  The two files answer different questions: the **blank form** (`Confirm` → `POSTATUS`) says whether
+  a row can be ordered this round; the **order file** (→ `ORDERS`) says what the centre actually
+  ordered. The gate is still right for one answer and only one: **`skip` = ศูนย์ไม่ได้สั่ง**, which
+  cannot be judged before the centre has had its turn — that is why it was built and it must stay.
+  The other four answers are the form's own and need nobody: **`oos` (grey) · `closed` (cyan) ·
+  `dropped` (magenta) · `notin`**. `poWhyNow` returns `poWhy`'s answer with a `ready` flag carrying
+  exactly that rule, and **both the request table and the summary counter (`soAgg`) call it**, so the
+  figures and the table can never disagree — before this, a grey row counted as `pending` in the
+  summary while the table said รอผล, which is the same fact told two ways.
+  One wording rule came with it: when the form **is** read and says the row is open, the status is
+  **🟢 เปิดให้สั่ง — รอศูนย์สั่ง**, never "ยังไม่ได้อัพใบสั่ง" — he *had* uploaded it, and
+  telling him otherwise sends him to re-upload a file that is already in. "No form at all" keeps the
+  old ⏳ wording, because not-read and not-ordered are different facts. Prove it with
+  **`node test/browser/reqstatus.test.cjs`** (17 checks, self-contained with made-up codes).
+  ⚠️ Verified by reverting each guard: putting every answer back behind the gate fails 6 checks,
+  dropping the เปิดให้สั่ง wording 2, and letting `soAgg` keep the old test 2.
   The auto-PO calculator (`poBuild`/`renderPoCalc`) and `MINSTOCK` (minimum stock per code) have
   rules that are easy to get wrong — read `HANDOFF.md` §5 before touching either. The calculator
   is strictly READ-ONLY over ORDERS/POSTATUS/STOCKD/REQUESTS.
