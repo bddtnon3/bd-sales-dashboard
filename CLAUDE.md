@@ -69,6 +69,21 @@ the −15% CON Confirm estimate, duplicate rows per product code, product codes 
 the 6 order-form categories), file-naming conventions for uploads, known limitations, and Vercel
 capacity notes. Read it before changing anything in the order/Drop flow or the merge logic.
 
+## `START-HERE.md` is the handover briefing (written in Thai, for the owner to check)
+Written 2 Dec 26 when the owner said he would continue the work from a Cowork session on his own
+computer: *"ต่อไปผมจะสร้าง cowork เพื่อทำงาน remote จากคอมผมเข้าไป ช่วยสรุปข้อมูลทั้งหมดจากฝั่ง code
+ทุก project และเงื่อนไขที่เราทำมา ให้ผมส่งต่อกับทาง cowork ให้ต่องานกันได้ทีสิ"*. It is the one-page
+version of this file — the reading order, the build/deploy chain, the 15 hard rules, which real data
+files must be re-attached each session and the env vars the tests take them through, how to run the
+suites with the counts measured at `b389e8f`, the three open items (the `STOREPROD.data` ceiling
+~Apr 27, `spord`'s 9 pre-existing failures, December's six promotions with no main codes) and the
+owner's own 4-step December action list. **It summarises; it never replaces this file** — a session
+that reads only `START-HERE.md` has not read the rules. Keep its test counts and open items in step
+when they move, and note that `README.md` is the July-26 first-deploy guide: its two claims that
+contradicted today's behaviour (no build step, "the blob is overwritten on every upload, only the
+latest is kept") were corrected the same day, because a session reading it first would have learnt
+the opposite of the golden rule.
+
 ## Deploy = commit to `main`
 Production auto-deploys from GitHub `main` (repo `bddtnon3/bd-sales-dashboard`) via Vercel (~1 min).
 There is NO separate deploy command. Live site: https://bd-sales-dashboard.vercel.app
