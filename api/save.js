@@ -188,6 +188,14 @@ function mergeOrderDays(s, c) {
 }
 function stockScore(x) { if (!x) return -1; const up = x.up || 0; const d = x.date ? Number(String(x.date).replace(/-/g, "")) : 0; return up * 1e9 + d; }
 function pickNewerStock(a, b) { const ra = ((a && a.rows) || []).length, rb = ((b && b.rows) || []).length; if (!rb) return a || { date: null, rows: [], names: {} }; if (!ra) return b; return stockScore(b) >= stockScore(a) ? b : a; }
+// ISL — สแนปช็อตทั้งก้อน แบบเดียวกับ STOCKD แต่คนละไฟล์ จึงต้องมีตราเวลาของตัวเอง
+// ฝั่งว่างไม่มีทางชนะ · ไม่มี `up` ทั้งคู่ = ฝั่งเวปชนะ (เหมือน pickNewerStock)
+function pickNewerISL(a, b) {
+  const na = Object.keys((a && a.rows) || {}).length, nb = Object.keys((b && b.rows) || {}).length;
+  if (!nb) return a || { rows: {}, up: 0 };
+  if (!na) return b;
+  return (+(b.up) || 0) >= (+(a.up) || 0) ? b : a;
+}
 function pickBiggerStore(a, b) { const am = ((a && a.months) || []).length, bm = ((b && b.months) || []).length; if (bm > am) return b; if (am > bm) return a || { months: [], stores: [] }; const as = ((a && a.stores) || []).length, bs = ((b && b.stores) || []).length; return bs >= as ? (b || { months: [], stores: [] }) : a; }
 // Product master (Item_Code → name). It used to be "pickBiggerMaster": keep whichever copy held MORE
 // items. That silently refused a newer master file that had dropped a few delisted codes, and let a
@@ -526,6 +534,17 @@ function mergeState(server, c) {
     up: Math.max(sPsi.up || 0, cPsi.up || 0),
   };
 
+  // ISL — Inventory Summary Listing (ไฟล์ที่สองของสต็อก) เจ้าของส่ง macro มาเมื่อ 3 ธ.ค. 69
+  //   rows["<รหัส>|<คลัง>"] = {n,f,m,t,b,c} — เก็บแต่คุณสมบัติของสินค้า ไม่มีจำนวนหรือมูลค่าเลย
+  // เป็น **สแนปช็อตทั้งก้อน** เหมือน STOCKD: ไฟล์หนึ่งใบคือภาพรวมของทั้งศูนย์ ณ วันนั้น
+  //   - ใบใหม่กว่า (`up`) ชนะทั้งก้อน — รายการที่เลิกขายแล้วจะได้หลุดออกไปจริง
+  //   - ฝั่งที่ **ว่าง** ไม่มีทางชนะ: แท็บที่ไม่เคยรู้จัก ISL ส่ง undefined มา ของเดิมอยู่ครบ
+  //     (เคสเดียวกับ "แท็บเก่าที่ไม่มีช่องใหม่" ที่ merge-safety ทดสอบมาตลอด)
+  //   - ⚠️ **ห้ามเอาไปแปะไว้บน STOCKD** — `pickNewerStock` เปลี่ยน STOCKD ทั้งก้อน
+  //     สองไฟล์นี้อัพคนละเวลาคนละแท็บได้ การอัพไฟล์สต็อกจะลบไฟล์นี้ทิ้งทันที
+  //     (บทเรียนเดียวกับ `mergeOrderDay` ของเรคอร์ดวันใน ORDERS)
+  const ISL = pickNewerISL(s.ISL, c.ISL);
+
   return {
     DATA,
     STORE: pickBiggerStore(s.STORE, c.STORE),
@@ -549,6 +568,7 @@ function mergeState(server, c) {
     PJP,
     CSTOCK,
     PSI,
+    ISL,
     savedAt: Date.now(),
   };
 }

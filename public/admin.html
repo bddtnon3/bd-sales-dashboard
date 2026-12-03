@@ -2404,9 +2404,10 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
           </div>
         </div>
         <div class="ctl"><label>&nbsp;</label><label class="chk"><input type="checkbox" id="stockZero" onchange="renderStock()"> เฉพาะคงเหลือ ≤ 0 (หมด/ติดลบ)</label></div>
-        <div class="ctl" id="stockValWrap" style="display:none"><label>&nbsp;</label><label class="chk"><input type="checkbox" id="stockVal" checked onchange="renderStock()"> 💰 แสดงต้นทุน (ขนาดบรรจุ/ต้นทุนต่อหีบ/ต้นทุนรวม)</label></div>
+        <div class="ctl" id="stockValWrap" style="display:none"><label>&nbsp;</label><label class="chk"><input type="checkbox" id="stockVal" checked onchange="renderStock()"> 💰 แสดงต้นทุน (ต้นทุนต่อหีบ/ต้นทุนรวม)</label></div>
         <div class="spacer"></div>
       </div>
+      <div id="stockChips"></div>
       <div class="kpi-monthbar" id="stockBar"></div>
       <div class="rc-hint">⌨️ <b>ไล่ดูทีละรายการ</b> — คลิกที่บรรทัดไหนก็ได้ แล้วกดลูกศร <b>↑ ↓</b> เลื่อนทีละบรรทัด · <b>PgUp/PgDn</b> ทีละ 10 · <b>Home/End</b> บรรทัดแรก/สุดท้าย · <b>Esc</b> เลิกไฮไลต์</div>
       <div class="cards" id="stockCards"></div>
@@ -2793,6 +2794,10 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
         <label class="drop up-stock" for="fileStock2">📦 <b>สต็อกสินค้า</b><small>อัพทุกวัน · ระบบใหม่ <b>dcode</b>: ไฟล์ <b>DataExtract...xlsx</b> (ใส่วันที่ท้ายชื่อไฟล์ด้วย เช่น DataExtract_161126) · ไฟล์ Stock แบบเดิมยังอัพได้เหมือนเดิม</small></label>
         <input id="fileStock2" type="file" accept=".xlsx,.xls" multiple class="hidden">
       </div>
+      <div class="up-row" data-group="stock">
+        <label class="drop up-stock" for="fileISL">📋 <b>Inventory Summary Listing</b><small>ไฟล์ที่สองของสต็อก (ที่ macro เคยเอามารวมให้) · dcode → Reports → Power BI Reports → Inventory Summary Listing · เลือกรหัสศูนย์ของเรา และ <b>Include Zero Stock = Yes</b> · ให้ <b>ขนาดบรรจุ</b> · บอกว่าสินค้าตัวไหน <b>ขึ้นบนแอปลูกค้า</b> และตัวไหนเป็น <b>สื่อหน้าร้าน (POSM)</b></small></label>
+        <input id="fileISL" type="file" accept=".xlsx,.xls" multiple class="hidden">
+      </div>
       <div class="up-row" data-group="spord">
         <label class="drop up-stock" for="fileAlloc">📥 <b>ใบจัดของจากคลัง (Allocation)</b><small>ไฟล์ <b>Order_Allocation_Report…xlsx</b> · ใช้ตรวจว่าคลังจัดของตรงกับที่เซลล์คีย์ไหม </small></label>
         <input id="fileAlloc" type="file" accept=".xlsx,.xls" multiple class="hidden">
@@ -3048,6 +3053,9 @@ let POSTATUS = {dates:[],data:{}};
 let PSI = {rows:{},days:{},up:0};
 
  
+let ISL = {rows:{},up:0};
+
+ 
 let EB2B = {asof:null,up:0,lines:{},data:{}};
 
  
@@ -3248,7 +3256,7 @@ async function loadData(){
     const r=await fetch("/api/data",{headers:{"Authorization":"Bearer "+TOKEN}});
     if(r.status===401){logout();return;}
     const d=await r.json();
-    if(d&&d.DATA){DATA=d.DATA;STORE=d.STORE||{months:[],stores:[]};KPI=d.KPI||{months:[],lines:{},data:{},meta:{},del:{},workdays:26};ORDERS=d.ORDERS||{dates:[],data:{},names:{}};STOCKD=d.STOCKD||{date:null,rows:[],names:{}};REQUESTS=d.REQUESTS||{data:{}};MASTER=d.MASTER||{items:{}};ANALYTICS=d.ANALYTICS||{months:[],lines:{},data:{}};STOREPROD=d.STOREPROD||{months:[],cat:{},stores:{},data:{}};STOREDAILY=d.STOREDAILY||{data:{}};PSTORE=d.PSTORE||{rounds:{}};EB2B=d.EB2B||{asof:null,up:0,lines:{},data:{}};POSTATUS=d.POSTATUS||{dates:[],data:{}};LEADS=d.LEADS||{meta:{},sales:{},del:{}};DCI=d.DCI||{periods:[],data:{}};MINSTOCK=d.MINSTOCK||{man:{}};PLAN=d.PLAN||{items:{},done:{},del:{}};PROMO=d.PROMO||{items:{},res:{},del:{},sales:{}};DTD=d.DTD||{items:{},del:{},up:0};PJP=d.PJP||{out:{},plan:{},done:{},cfg:{}};CSTOCK=d.CSTOCK||{lots:{},del:{},slips:{},sdel:{},ex:{},up:0};PSI=d.PSI||{rows:{},days:{},up:0};}
+    if(d&&d.DATA){DATA=d.DATA;STORE=d.STORE||{months:[],stores:[]};KPI=d.KPI||{months:[],lines:{},data:{},meta:{},del:{},workdays:26};ORDERS=d.ORDERS||{dates:[],data:{},names:{}};STOCKD=d.STOCKD||{date:null,rows:[],names:{}};REQUESTS=d.REQUESTS||{data:{}};MASTER=d.MASTER||{items:{}};ANALYTICS=d.ANALYTICS||{months:[],lines:{},data:{}};STOREPROD=d.STOREPROD||{months:[],cat:{},stores:{},data:{}};STOREDAILY=d.STOREDAILY||{data:{}};PSTORE=d.PSTORE||{rounds:{}};EB2B=d.EB2B||{asof:null,up:0,lines:{},data:{}};POSTATUS=d.POSTATUS||{dates:[],data:{}};LEADS=d.LEADS||{meta:{},sales:{},del:{}};DCI=d.DCI||{periods:[],data:{}};MINSTOCK=d.MINSTOCK||{man:{}};PLAN=d.PLAN||{items:{},done:{},del:{}};PROMO=d.PROMO||{items:{},res:{},del:{},sales:{}};DTD=d.DTD||{items:{},del:{},up:0};PJP=d.PJP||{out:{},plan:{},done:{},cfg:{}};CSTOCK=d.CSTOCK||{lots:{},del:{},slips:{},sdel:{},ex:{},up:0};PSI=d.PSI||{rows:{},days:{},up:0};ISL=d.ISL||{rows:{},up:0};}
     LEADSRAW=[];LEADSLOADED=false;    
     if(!DATA.focus_order||!DATA.focus_order.length)DATA.focus_order=["209611","209612","209613","209614","209615","209616","209617","209619","209622","2096_97","209698","209699"];
     buildStoreIdx();initKeys();render();initKPI();initOrder();initAnalytics();initPlan();initPromo();initPjp();navReset();
@@ -3272,7 +3280,7 @@ async function _doSync(try2){
   if(!TOKEN)return;
    
   const SEC=syncBigCut({DATA,STORE,KPI,ORDERS,STOCKD,REQUESTS,MASTER,ANALYTICS,STOREPROD,STOREDAILY,
-             PSTORE,EB2B,POSTATUS,LEADS,DCI,MINSTOCK,PLAN,PROMO,DTD,PJP,CSTOCK,PSI});
+             PSTORE,EB2B,POSTATUS,LEADS,DCI,MINSTOCK,PLAN,PROMO,DTD,PJP,CSTOCK,PSI,ISL});
   try{
     const payload=JSON.stringify(SEC);
     let body=payload,gz=0,headers={"Content-Type":"application/json","Authorization":"Bearer "+TOKEN};
@@ -11090,13 +11098,30 @@ function renderSalesRequests(){
 
  
  
-let STK={wh:"sale",rwh:"sale",vsec:"cat",vcat:"",vbr:""};
+let STK={wh:"sale",rwh:"sale",vsec:"cat",vcat:"",vbr:"",only:"all"};
 document.getElementById("stockWh").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;STK.wh=b.dataset.w;setSeg("stockWh","w",STK.wh);renderStock();});
 document.getElementById("strWh").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;strSetWh(b.dataset.w);});
 function cspcTotal(s){const m=String(s||"").split("/");const cs=parseInt(m[0])||0,pc=parseInt(m[1])||0;return cs*1000+pc;}  
  
 function stkSearchMatch(row,q){return bdHit(q,[row.c,row.n,row.br,row.cat]);}
 function stkLow(iStr){const s=String(iStr==null?"":iStr).trim();if(!s)return false;const neg=s.indexOf("-")>=0;const m=s.match(/-?\d+/g)||[];const cs=parseInt(m[0])||0,pc=parseInt(m[1])||0;return neg||(cs===0&&pc===0)||cs<0||pc<0;}
+ 
+function stkBal(r){
+  if(!r)return null;
+  const a=stkParse(r.i),t=stkParse(r.po);
+  const ps=stkPs(r.c,r.wh);
+  if(!ps)return {cs:a.cs+t.cs,pc:a.pc+t.pc,ps:0,raw:1};
+  const pcs=(a.cs+t.cs)*ps+(a.pc+t.pc);
+  const neg=pcs<0,v=Math.abs(pcs);
+  const cs=Math.floor(v/ps),pc=v-cs*ps;
+  return {cs:neg?-cs:cs,pc:neg?-pc:pc,ps:ps,raw:0};
+}
+ 
+function stkPs(code,wh){
+  const a=(typeof spPsOf==="function")?spPsOf(code):0;
+  if(a>0)return a;
+  return islPs(code,wh);
+}
  
 function stkCs(r){return stkParse(r&&r.e).cs;}
 function stkValAgg(list){
@@ -11207,39 +11232,115 @@ function renderStockRep(){
   const list=whRows.filter(r=>stkSearchMatch(r,q));
   body.innerHTML=stkDmgNote(pick.cnt,STK.rwh)+stkValHtml(list,whRows,STK.rwh);
 }
+ 
+const STK_ONLY={all:"ทั้งหมด",sell:"🛒 สินค้าขาย",unmapp:"🏷 ไม่ขึ้นบนแอป",posm:"🪧 สื่อหน้าร้าน"};
+function stkSetOnly(v){STK.only=v;renderStock();}
+function stkIslRow(r){return islOf(r.c,r.wh);}
+ 
+function stkIslOn(){const X=islOk();return !!(X.up&&Object.keys(X.rows||{}).length);}
+function stkOnlyHit(r,only){
+  if(!only||only==="all")return true;
+  if(!stkIslOn())return true;
+  const x=stkIslRow(r);
+  if(!x)return only==="sell";           
+  if(only==="unmapp")return !x.m;
+  if(only==="posm")return /posm/i.test(x.t||"");
+  if(only==="sell")return !/posm/i.test(x.t||"");
+  return true;
+}
+function stkChips(whRows){
+  const el=document.getElementById("stockChips");if(!el)return;
+  if(!stkIslOn()){el.innerHTML="";return;}
+  const n=k=>whRows.filter(r=>stkOnlyHit(r,k)).length;
+  const only=STK.only||"all";
+   
+  const miss=whRows.filter(r=>!stkIslRow(r)).length;
+  el.innerHTML='<div class="seg" style="margin:0 0 10px">'+Object.keys(STK_ONLY).map(k=>
+    `<button type="button" class="${only===k?"on":""}" onclick="stkSetOnly('${k}')">${STK_ONLY[k]} <span class="n">${n(k).toLocaleString()}</span></button>`).join("")+"</div>"+
+    (miss?`<div class="psub" style="margin:-4px 0 10px">⚠️ อีก <b>${miss.toLocaleString()} รายการ</b> ไม่มีในไฟล์ Inventory Summary Listing รอบนี้ — ยังบอกไม่ได้ว่าขึ้นบนแอปหรือเป็นสื่อหน้าร้าน จึงไม่นับเข้าสองลิสต์นั้น</div>`:"");
+}
+ 
+function stkFilesNote(){
+  const X=islOk(),has=stkIslOn();
+  if(has)return `<div class="note" style="margin:0 0 10px;border-left:4px solid var(--good)">
+    📋 <b>ครบสองไฟล์แล้ว</b> — ไฟล์สต็อก (Stock Inquiry II) ให้จำนวนและมูลค่า ·
+    Inventory Summary Listing ให้ <b>ขนาดบรรจุ</b> และบอกว่าตัวไหนขึ้นบนแอปลูกค้า
+    <span class="psub">(${X.n?X.n.toLocaleString():"-"} รายการ · ณ ${X.d?fmtDate(X.d):"-"})</span>
+    <div class="psub" style="margin-top:4px">ไม่ต้องรัน macro แล้ว — อัพสองไฟล์นี้ตรงเข้าเวปได้เลย</div></div>`;
+  return `<div class="note" style="margin:0 0 10px;border-left:4px solid var(--warn)">
+    📋 <b>ยังขาดไฟล์ Inventory Summary Listing</b> — ตัวเลขทุกช่องบนหน้านี้ครบและถูกต้องอยู่แล้ว
+    แต่ยังไม่มี <b>ขนาดบรรจุ</b> และยังบอกไม่ได้ว่าสินค้าตัวไหน <b>ขึ้นบนแอปลูกค้า</b> หรือเป็น <b>สื่อหน้าร้าน</b>
+    <div class="psub" style="margin-top:4px">ดึงจาก dcode → Reports → Power BI Reports → Inventory Summary Listing
+    (เลือกรหัสศูนย์ของเรา และ Include Zero Stock = Yes) แล้วอัพที่ปุ่มอัพโหลด → 📋</div></div>`;
+}
+ 
+function stkBalTxt(r){
+  const b=stkBal(r);if(!b)return "-";
+  const t=b.cs+"/"+b.pc;
+  return b.raw?t+' <span title="ยังไม่รู้ขนาดลังของรหัสนี้ จึงบวกตรง ๆ เศษอาจเกินหนึ่งลัง">*</span>':t;
+}
 function renderStock(){
   const bar=document.getElementById("stockBar");if(!bar)return;
   const rows=(STOCKD&&STOCKD.rows)||[];
   if(!rows.length){bar.innerHTML="📦 สต็อกสินค้า · ศูนย์ BD";document.getElementById("stockCards").innerHTML="";
+    document.getElementById("stockChips").innerHTML="";
     document.getElementById("stockTable").innerHTML='<div class="insight">ยังไม่มีข้อมูลสต็อก — แอดมินอัพไฟล์สต็อกก่อน (ปุ่มอัพโหลด → 📦)</div>';return;}
   const dc=STOCKD&&STOCKD.src==="dcode";           
   const pick=stkWhPick("stockWh",rows,STK.wh);STK.wh=pick.wh;
   bar.innerHTML=`📦 สต็อกสินค้า · ศูนย์ BD · ข้อมูล ณ <b>${STOCKD.date?fmtDate(STOCKD.date):"-"}</b>${STOCKD.up?` · 🕒 อัปเดตล่าสุด <b>${fmtDateTime(STOCKD.up)}</b>`:""} · ${
     stkWhTh(STK.wh)}${dc?" ("+DC_WH_TH[STK.wh]+")":""}${dc?' <span class="psub">· ไฟล์ระบบ dcode</span>':""}`;
   const whRows=rows.filter(r=>r.wh===STK.wh);    
+  stkChips(whRows);
   const q=(document.getElementById("stockSearch").value||"").trim().toLowerCase();
   const lowOnly=document.getElementById("stockZero").checked;
   const isLow=r=>("lo" in r)?r.lo:stkLow(r.i);
-  const list=whRows.filter(r=>(stkSearchMatch(r,q))&&(!lowOnly||isLow(r)));
+  const only=STK.only||"all";
+  const list=whRows.filter(r=>stkSearchMatch(r,q)&&(!lowOnly||isLow(r))&&stkOnlyHit(r,only));
   const lowCnt=whRows.filter(isLow).length;
+   
+  const trCnt=whRows.filter(r=>{const t=stkParse(r.po);return t.cs>0||t.pc>0;}).length;
   document.getElementById("stockCards").innerHTML=`
     <div class="card"><div class="k">สินค้าใน${stkWhTh(STK.wh,1)}</div><div class="v">${whRows.length.toLocaleString()}</div><div class="s">รายการ</div></div>
-    <div class="card" style="border-top:3px solid var(--bad)"><div class="k" style="color:var(--bad)">หมด / ติดลบ</div><div class="v down">${lowCnt.toLocaleString()}</div><div class="s">คงเหลือ 0 หรือติดลบ</div></div>
-    <div class="card"><div class="k">ผลค้นหา</div><div class="v">${list.length.toLocaleString()}</div><div class="s">รายการที่แสดง</div></div>
-    <div class="card"><div class="k">คำค้น</div><div class="v" style="font-size:16px">${bdWords(q).length?bdWords(q).join(" + "):"(ทั้งหมด)"}</div><div class="s">จับถึงตัวอักษร/เลข</div></div>`;
+    <div class="card" style="border-top:3px solid var(--bad)"><div class="k" style="color:var(--bad)">หมด / ติดลบ</div><div class="v down">${lowCnt.toLocaleString()}</div><div class="s">ขายได้ตอนนี้ 0 หรือติดลบ</div></div>
+    <div class="card" style="border-top:3px solid var(--blue)"><div class="k">🚚 กำลังขนส่งเข้าคลัง</div><div class="v">${trCnt.toLocaleString()}</div><div class="s">รายการที่ของกำลังมา</div></div>
+    <div class="card"><div class="k">ผลค้นหา</div><div class="v">${list.length.toLocaleString()}</div><div class="s">รายการที่แสดง</div></div>`;
   const isMgr=S.user&&S.user.role==="manager";
   document.getElementById("stockValWrap").style.display=isMgr?"":"none";
   const showVal=isMgr&&document.getElementById("stockVal").checked;
+  const hasIsl=stkIslOn();
   const rowsH=list.slice(0,800).map(r=>{const low=isLow(r);
-    return `<tr${low?' style="background:#FDF3F3"':''}><td>${r.c}</td><td style="text-align:left">${r.n||"-"}</td>${showVal?`<td style="text-align:right">${r.d||"-"}</td>`:""}<td style="text-align:right">${r.e||"-"}</td>${showVal?`<td style="text-align:right">${(r.j||0)>0?THB(r.j):"-"}</td>`:""}${showVal?`<td style="text-align:right">${(r.v||0)>0?THB(r.v):"-"}</td>`:""}<td style="text-align:right" class="${(r.po&&r.po!=="0"&&r.po!=="0/0")?'up':''}">${r.po||"-"}</td><td style="text-align:right">${r.h||"-"}</td><td style="text-align:right" class="${low?'down':''}"><b>${r.i||"-"}</b></td></tr>`;}).join("");
-  const cols=5+(showVal?3:0);
-  document.getElementById("stockTable").innerHTML=`${stkDmgNote(pick.cnt,STK.wh)}<h3>รายการสต็อก — ${stkWhTh(STK.wh,1)}</h3>
-    <div class="psub">${dc
-      ?`มาจากไฟล์ <b>dcode</b> — สต็อกจริง = <b>คงเหลือปิดวัน</b> · เปิดใบสั่งซื้อ = <b>อยู่ระหว่างการขนส่ง</b> (ของกำลังเข้าคลัง) · รอตัดบิล = <b>จัดสรรแล้ว</b> · คงเหลือ = <b>คงเหลือปัจจุบัน</b> (ตัวที่ขายได้จริง) — รูปแบบ ลัง/ชิ้น${
-        isMgr?" · ผู้จัดการเห็นเพิ่ม: ต้นทุนต่อหีบ · ต้นทุนรวม (ไฟล์ dcode ไม่มีขนาดบรรจุมาด้วย ช่องนี้จึงเป็น -)":""}`
-      :`คอลัมน์: สต็อกจริง (E) · เปิดใบสั่งซื้อ (G = ของกำลังเข้าคลัง ยังไม่ได้ปรับเข้า) · รอตัดบิล/ใบสั่งขาย (H) · คงเหลือ (I) — รูปแบบ ลัง/ชิ้น${
-        isMgr?" · ผู้จัดการเห็นเพิ่ม: ขนาดบรรจุ (D) · ต้นทุนต่อหีบ (J) · ต้นทุนรวม (F)":""}`} · เรียงตามไฟล์ · สูงสุด 800 แถว</div>
-    <div style="overflow-x:auto"><table class="stk-tbl"><thead><tr><th style="text-align:left">รหัส</th><th style="text-align:left">สินค้า</th>${showVal?'<th style="text-align:right">ขนาดบรรจุ</th>':""}<th style="text-align:right">สต็อกจริง</th>${showVal?'<th style="text-align:right">ต้นทุนต่อหีบ</th>':""}${showVal?'<th style="text-align:right">ต้นทุนรวม</th>':""}<th style="text-align:right">เปิดใบสั่งซื้อ</th><th style="text-align:right">รอตัดบิล</th><th style="text-align:right">คงเหลือ</th></tr></thead><tbody>${rowsH||`<tr><td colspan="${cols}" style="text-align:center;color:var(--muted);padding:16px">ไม่พบสินค้าที่ค้นหา</td></tr>`}</tbody></table></div>`;
+    const x=stkIslRow(r),ps=stkPs(r.c,r.wh);
+    const tag=!x?"":(/posm/i.test(x.t||"")?'<span class="pill w">🪧 สื่อหน้าร้าน</span>'
+      :(x.m?'<span class="pill g">บนแอป</span>':'<span class="pill b">ไม่ขึ้นบนแอป</span>'));
+    return `<tr${low?' style="background:#FDF3F3"':''}><td>${r.c}</td><td style="text-align:left">${anaEsc(r.n||(x&&x.n)||"-")}</td>`+
+      `<td style="text-align:right">${ps||"-"}</td>`+
+      `<td style="text-align:right">${r.e||"-"}</td>`+
+      `${showVal?`<td style="text-align:right">${(r.j||0)>0?THB(r.j):"-"}</td>`:""}`+
+      `${showVal?`<td style="text-align:right">${(r.v||0)>0?THB(r.v):"-"}</td>`:""}`+
+      `<td style="text-align:right" class="${(r.po&&r.po!=="0"&&r.po!=="0/0")?'up':''}">${r.po||"-"}</td>`+
+      `<td style="text-align:right">${r.h||"-"}</td>`+
+      `<td style="text-align:right" class="${low?'down':''}">${r.i||"-"}</td>`+
+      `<td style="text-align:right"><b>${stkBalTxt(r)}</b></td>`+
+      `${hasIsl?`<td style="text-align:left">${tag}</td>`:""}</tr>`;}).join("");
+  const cols=7+(showVal?2:0)+(hasIsl?1:0);
+   
+  const noPs=whRows.filter(r=>!stkPs(r.c,r.wh)).length;
+  const psNote=noPs?`<div class="psub" style="margin-top:4px">⚠️ <b>${noPs.toLocaleString()} รายการยังไม่รู้ขนาดลัง</b> —
+    ช่อง ✅ คงเหลือล่าสุด ของรายการพวกนี้บวกตรง ๆ และติด <b>*</b> ไว้ (เศษอาจเกินหนึ่งลัง)
+    ${hasIsl?"":"อัพไฟล์ Inventory Summary Listing หรือ Master Data แล้วจะหายไปเอง"}</div>`:"";
+  document.getElementById("stockTable").innerHTML=`${stkFilesNote()}${stkDmgNote(pick.cnt,STK.wh)}<h3>รายการสต็อก — ${stkWhTh(STK.wh,1)}</h3>
+    <div class="psub">ชุดคอลัมน์เดียวกับไฟล์ที่ macro เคยทำให้ — ทุกช่องเป็น <b>ลัง/ชิ้น</b>${dc?" · มาจากไฟล์ <b>dcode</b>":""}<br>
+      <b>สต็อกปิดวัน</b> = ยอดปิดของวันนั้น · <b>🚚 กำลังขนส่ง</b> = ของที่สั่งแล้วกำลังเข้าคลัง ·
+      <b>📦 จัดสรรแล้ว</b> = ถูกจองไว้กับใบสั่งขาย · <b>ขายได้ตอนนี้</b> = หยิบขายได้จริงวันนี้ ·
+      <b>✅ คงเหลือล่าสุด</b> = ขายได้ตอนนี้ + ของที่กำลังมา${
+      hasIsl?"":" · <b>ขนาดบรรจุ</b> ต้องมีไฟล์ Inventory Summary Listing ก่อน"}${
+      isMgr?" · ผู้จัดการเห็นเพิ่ม: ต้นทุนต่อหีบ · ต้นทุนรวม":""} · เรียงตามไฟล์ · สูงสุด 800 แถว</div>${psNote}
+    <div class="tblwrap"><table class="stk-tbl"><thead><tr><th style="text-align:left">รหัส</th><th style="text-align:left">สินค้า</th>`+
+      `<th style="text-align:right">ขนาดบรรจุ</th><th style="text-align:right">สต็อกปิดวัน</th>`+
+      `${showVal?'<th style="text-align:right">ต้นทุนต่อหีบ</th>':""}${showVal?'<th style="text-align:right">ต้นทุนรวม</th>':""}`+
+      `<th style="text-align:right">🚚 กำลังขนส่ง</th><th style="text-align:right">📦 จัดสรรแล้ว</th>`+
+      `<th style="text-align:right">ขายได้ตอนนี้</th><th style="text-align:right">✅ คงเหลือล่าสุด</th>`+
+      `${hasIsl?'<th style="text-align:left">บนแอป</th>':""}</tr></thead><tbody>${rowsH||`<tr><td colspan="${cols}" style="text-align:center;color:var(--muted);padding:16px">ไม่พบสินค้าที่ค้นหา</td></tr>`}</tbody></table></div>`;
 }
  
  
@@ -11289,6 +11390,91 @@ function dcStkName(v,code){
   let t=String(v==null?"":v).trim();
   if(code&&t.indexOf(code+"-")===0)t=t.slice(code.length+1);
   return t.replace(/-\d+(\.\d+)?$/,"").trim();
+}
+ 
+const ISL_H={code:"Product Code",nm:"Product Description",cf:"Conversion Factor",
+  st:"Stock Type",mp:"Mapp / Un-mapp",pt:"Product Type",bu:"BU",cat:"Category",
+  oh:"Quantity On Hand (CS)",it:"QTY PSI In Transit (CS)",av:"Quantity Available (CS)"};
+ 
+function islIsFile(H){const ix=hdrFind(H);
+  return ix(ISL_H.code)>=0&&ix(ISL_H.oh)>=0&&ix(ISL_H.it)>=0;}
+function islOk(){if(typeof ISL==="undefined"||!ISL)ISL={rows:{},up:0};
+  if(!ISL.rows)ISL.rows={};return ISL;}
+ 
+function islOf(code,wh){const X=islOk();
+  return (X.rows&&X.rows[String(code)+"|"+(wh||"sale")])||null;}
+ 
+function islPs(code,wh){
+  const a=islOf(code,wh);if(a&&a.f>0)return a.f;
+  for(let i=0;i<DC_WH_ORD.length;i++){const b=islOf(code,DC_WH_ORD[i]);if(b&&b.f>0)return b.f;}
+  return 0;
+}
+function parseISL(name,buf){
+  const wb=XLSX.read(buf,{type:"array"});
+  let A=null,H=null;
+  wb.SheetNames.forEach(sn=>{if(A)return;
+    const g=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:null});
+    const h=(g[0]||[]).map(x=>String(x==null?"":x).trim());
+    if(islIsFile(h)){A=g;H=h;}});
+  if(!A)throw new Error("ไม่พบคอลัมน์ Product Code / Quantity On Hand / QTY PSI In Transit "+
+    "— ไฟล์นี้ใช่ Inventory Summary Listing จาก dcode หรือเปล่า (Reports → Power BI Reports)");
+  const ix=hdrFind(H);
+  const need=k=>{const i=ix(ISL_H[k]);
+    if(i<0)throw new Error('ไฟล์ Inventory Summary Listing ไม่มีคอลัมน์ "'+ISL_H[k]+'" — ถ้า dcode เปลี่ยนหัวตาราง ต้องแก้ตัวอ่านก่อน');
+    return i;};
+  const cC=need("code"),cN=need("nm"),cF=need("cf"),cS=need("st"),
+    cM=ix(ISL_H.mp),cP=ix(ISL_H.pt),cB=ix(ISL_H.bu),cT=ix(ISL_H.cat),
+    cOh=need("oh"),cIt=need("it"),cAv=ix(ISL_H.av);
+  const N=(r,i)=>{if(i<0)return 0;const v=parseFloat(String(r[i]==null?"":r[i]).replace(/,/g,""));return isNaN(v)?0:v;};
+  const rows={},unk={},cnt={},ty={};let skip=0,noCf=0,dup=0;
+  for(let i=1;i<A.length;i++){
+    const r=A[i];if(!r)continue;
+    const code=String(r[cC]==null?"":r[cC]).trim();
+    if(!code)continue;
+     
+    if(!/^[A-Za-z0-9][A-Za-z0-9._\-]*$/.test(code)){skip++;continue;}
+     
+    const s=String(r[cS]==null?"":r[cS]).toLowerCase();
+    const hit=Object.keys(DC_WH).filter(k=>s.indexOf(k)>=0);
+    let wh=hit.length===1?DC_WH[hit[0]]:null;
+    if(!wh){wh="sale";
+      unk[String(r[cS]||"(ว่าง)")+(hit.length>1?" — ตรงกับหลายคลัง":"")]=1;}
+    const k=code+"|"+wh;
+    const cf=N(r,cF);if(!cf)noCf++;
+    const t=cP>=0?String(r[cP]||"").trim():"";
+    if(t)ty[t]=(ty[t]||0)+1;
+    cnt[wh]=(cnt[wh]||0)+1;
+    if(rows[k]){dup++;                       
+      if(!rows[k].f&&cf)rows[k].f=cf;
+      continue;}
+    rows[k]={n:String(r[cN]||"").trim(),f:cf,
+      m:/^mapp$/i.test(String(r[cM]==null?"":r[cM]).trim())?1:0,
+      t:t,b:cB>=0?String(r[cB]||"").trim():"",c:cT>=0?String(r[cT]||"").trim():""};
+  }
+  const n=Object.keys(rows).length;
+  if(!n)throw new Error("อ่านไฟล์ได้ แต่ไม่พบรหัสสินค้าสักรายการ — เช็กว่าเลือกรหัสศูนย์ถูกไหม");
+   
+  const fd=fnameDate(name),d=fd||todayISO();
+  ISL={up:Date.now(),file:name,d:d,n:n,rows:rows,
+    by:(S.user&&S.user.id)||"",byName:(S.user&&S.user.name)||""};
+  ulog("📋 Inventory Summary Listing: <b>"+n.toLocaleString()+"</b> รายการ"+
+    (dup?" (รวมบรรทัดซ้ำ "+dup+")":"")+" · ข้อมูล ณ <b>"+fmtDate(d)+"</b>");
+  ulog("&nbsp;&nbsp;↳ "+DC_WH_ORD.map(w=>stkWhTh(w,1)+" "+(cnt[w]||0).toLocaleString()).join(" · "));
+  const unm=Object.keys(rows).filter(k=>!rows[k].m).length;
+  const posm=Object.keys(rows).filter(k=>/posm/i.test(rows[k].t)).length;
+  ulog("&nbsp;&nbsp;↳ 🏷 ขึ้นบนแอป (MAPP) "+(n-unm).toLocaleString()+" · <b>ไม่ขึ้นบนแอป "+unm.toLocaleString()+"</b>"+
+    (posm?" · 🪧 สื่อหน้าร้าน (POSM) "+posm.toLocaleString():""));
+  ulog("&nbsp;&nbsp;↳ 📏 ขนาดบรรจุ: ได้จากไฟล์นี้ <b>"+(n-noCf).toLocaleString()+"</b> รายการ"+
+    (noCf?" · ไฟล์ไม่ได้ลงมาให้ "+noCf.toLocaleString():"")+" — ไฟล์สต็อก (Stock Inquiry II) ไม่มีช่องนี้");
+  if(!fd)ulog("&nbsp;&nbsp;↳ ⚠️ ไฟล์นี้ไม่มีคอลัมน์วันที่ และชื่อไฟล์ก็ไม่มี ระบบจึงลงเป็นวันนี้ ("+fmtDate(d)+
+    ") — ถ้าเป็นไฟล์ของวันอื่น ให้ใส่วันที่ท้ายชื่อไฟล์ เช่น Inventory_Summary_Listing_031226.xlsx แล้วอัพใหม่");
+  if(skip)ulog("&nbsp;&nbsp;↳ ⚠️ ข้ามแถวที่รหัสไม่ใช่รหัสสินค้า "+skip+" แถว");
+  Object.keys(unk).forEach(u=>ulog("&nbsp;&nbsp;↳ ⚠️ ประเภทสต็อกที่ยังไม่รู้จัก: "+anaEsc(u)+" — เก็บไว้ในคลังขายไปก่อน"));
+  ulog("&nbsp;&nbsp;↳ 📦 ไฟล์นี้ <b>ไม่ได้เอาจำนวนหรือมูลค่ามาใช้</b> — จำนวนทุกช่องยังอ่านจากไฟล์สต็อก "+
+    "(Stock Inquiry II) ซึ่ง dcode อัปเดตแบบ near real-time ส่วนไฟล์นี้อัปเดตวันละ 4 รอบ");
+  if(CURTAB==="stock")renderStock();
+  if(CURTAB==="strep")renderStockRep();
+  return n;
 }
 function parseStockDcode(name,rows,hdr,H){
    
@@ -24607,6 +24793,7 @@ const UP_KIND={
   drop:    {nm:"❌ ใบ Drop",                o:6, f:(n,b)=>parseDrop(n,b)},
   psi:     {nm:"📥 คลังรับของเข้า (PSI)",   o:7, f:(n,b)=>parsePSI(n,b)},
   stockd:  {nm:"📦 สต็อกสินค้า",            o:8, f:(n,b)=>parseStock(n,b)},
+  isl:     {nm:"📋 Inventory Summary Listing",o:8, f:(n,b)=>parseISL(n,b)},
   daily:   {nm:"📅 ยอดขายรายวัน",           o:9, f:(n,b)=>parseDaily(n,b)},
   month:   {nm:"🎯 ยอดรายเดือน + เป้าหมาย", o:9, f:(n,b)=>parseMonthly(n,b)},
   alloc:   {nm:"📥 ใบจัดของจากคลัง",        o:10,f:(n,b)=>parseAlloc(n,b)},
@@ -24672,6 +24859,8 @@ const UP_SNIFF=[
  ["master",  P=>P.heads.some(h=>{const ix=hdrFind(h);
                return (ix(PM_DCODE.code)>=0&&ix(PM_DCODE.st)>=0)||
                  h.some(v=>String(v==null?"":v).indexOf("Item_Code")>=0);})],
+  
+ ["isl",     P=>P.heads.some(h=>islIsFile(h))],
  ["stockd",  P=>P.heads.some(h=>{const s=h.map(x=>String(x==null?"":x).replace(/\s+/g,""));
                const has=k=>s.some(v=>v.indexOf(k)>=0);
                return has("รหัสสินค้า")&&(has("ประเภทสต็อก")||has("ยอดคงเหลือ")||has("ราคาถัวเฉลี่ย"));})],
@@ -24707,6 +24896,7 @@ const UP_FN=[
  [/^drop[\s_]/i,"drop"],
  [/^bd[_\s]?\d/i,"order"],
  [/dataextract/i,"stockd"],
+ [/inventory[_\s]*summary[_\s]*listing/i,"isl"],
  [/หัวเสือ|huasuer/i,"pricehs"]
 ];
 function upByName(name){
@@ -24805,6 +24995,7 @@ document.getElementById("fileOrder").addEventListener("change",e=>handleTyped(e,
 document.getElementById("fileBlank").addEventListener("change",e=>handleTyped(e,"blank"));
 document.getElementById("fileDrop").addEventListener("change",e=>handleTyped(e,"drop"));
 document.getElementById("fileStock2").addEventListener("change",e=>handleTyped(e,"stockd"));
+document.getElementById("fileISL").addEventListener("change",e=>handleTyped(e,"isl"));
 document.getElementById("fileCStock").addEventListener("change",e=>handleTyped(e,"cstock"));
 document.getElementById("fileCStockEx").addEventListener("change",e=>handleTyped(e,"cstockex"));
 document.getElementById("fileAlloc").addEventListener("change",e=>handleTyped(e,"alloc"));

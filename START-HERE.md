@@ -134,6 +134,7 @@ fixture ในเทสต้องเป็นรหัสและชื่อ
 ```bash
 DCODE_DAILY=/path/Sales_....xlsx          node test/browser/dailydc.test.cjs
 DCODE_STOCK=/path/DataExtract.xlsx        node test/browser/stockdc.test.cjs
+ISL_FILE=/path/Inventory_Summary_Listing.xlsx node test/browser/stockisl.test.cjs
 DCODE_PJP=/path/Outlet_Master__PJP.xlsx   node test/browser/pjpdc.test.cjs
 DCODE_OUTLET=/path/Master_Outlet_Data.xlsx node test/browser/dcode.test.cjs
 PSI_FILE=/path/PSI_Detail_Report_3.xlsx   node test/browser/psi.test.cjs
@@ -162,11 +163,12 @@ node tools/distrib/selftest.cjs        # ต้องขึ้น ALL PASS
 วัดเมื่อ **2 ธ.ค. 2026** ที่ commit `0d4902c` (+ งานของเสีย 02-Damaged):
 
 ```
-merge-safety 401 · auth-renew 74
+merge-safety 409 · auth-renew 74
 cstock 240 · dailydc 32 · datestep 78 · dcode 111 · dropback 45 · dtd 115 · kpi 21
 layout 65 · nodrop 42 · ocr-promo 36 · ordercolor 46 · ordhist 35 · ordtrk 112
 pjp SKIP · pjpcal 58 · pjpdc 32 · plan 107 · price SKIP · pricelist SKIP
 promoend 56 · promolink 93 · promotrk 70 · psbill 25 · psi 130 · reauth 25
+stockisl 48 (50 กับไฟล์จริง)
 reqback 41 · reqlines 31 · reqstatus 17 · savesize 37 · spask 49
 spord 630 (ตก 9 — ดูข้อ 7.2) · sreq 39 · stockdc 56 · upall 51
 ```
@@ -261,7 +263,7 @@ api/                      19 ไฟล์ serverless (ESM)
 lib/accounts.js           รายชื่อบัญชีจริงอันเดียว (รหัสผ่านไม่เคยถึงเบราว์เซอร์)
 lib/auth.js               เซ็น/ตรวจ token (TOKEN_TTL 30 วัน)
 lib/snapshot.js           ตัวเดินอ่าน blob ตัวเดียวที่ทุกเส้นใช้ร่วมกัน + prefix ของทุก blob
-test/merge-safety.test.mjs  401 เช็ค — ด่านสุดท้ายของ "ข้อมูลเก่าไม่หาย"
+test/merge-safety.test.mjs  409 เช็ค — ด่านสุดท้ายของ "ข้อมูลเก่าไม่หาย"
 test/browser/*.test.cjs     34 ชุด (Playwright)
 tools/distrib/              เครื่องมือวิเคราะห์ตัวกระจายที่เจ้าของสั่งเอง + LOG.md
 tools/dtdiscount/NOTES.md   ค่าที่วัดจาก macro DT Discount

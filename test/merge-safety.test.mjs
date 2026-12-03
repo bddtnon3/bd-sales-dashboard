@@ -2380,5 +2380,77 @@ console.log("TEST 36 — 🕓 แท็บที่เปิดค้างไ�
   }
 }
 
+console.log("TEST 37 — 📋 ไฟล์ที่สองของสต็อก (Inventory Summary Listing)");
+/* เจ้าของส่ง macro Convert Stock มา 3 ธ.ค. 69 — สต็อกมาจากไฟล์ dcode สองใบที่อัพคนละเวลา
+   ⚠️ `ISL` ต้องเป็น section ของตัวเอง ไม่ใช่ช่องบน STOCKD เพราะ pickNewerStock เปลี่ยน
+      STOCKD ทั้งก้อน — ถ้าแปะไว้ด้วยกัน การอัพไฟล์สต็อกจะลบไฟล์ที่สองทิ้งทันที */
+{
+  const mk = (up, codes) => { const r = {}; codes.forEach(c => { r[c + "|sale"] = { n: "สินค้า " + c, f: 12, m: 1, t: "FERT", b: "HOME CARE", c: "FABRIC" }; }); return { up: up, file: "isl.xlsx", d: "2026-12-03", n: codes.length, rows: r }; };
+  const base = () => { const x = JSON.parse(JSON.stringify(server));
+    x.ISL = mk(1000, ["70000001", "70000002", "70000003"]);
+    x.STOCKD = { date: "2026-12-03", up: 1000, rows: [{ c: "70000001", wh: "sale", e: "9/7", i: "9/7", po: "30/0" }], names: {} };
+    return x; };
+
+  /* ① อัพไฟล์ที่สองรอบใหม่ → ชนะทั้งก้อน (ของที่เลิกขายหลุดออกไปจริง) */
+  {
+    const srv = base(), c = JSON.parse(JSON.stringify(srv));
+    c.ISL = mk(2000, ["70000001", "70000009"]);
+    const o = mergeState(srv, c).ISL;
+    check("🔑 ไฟล์ที่สองใบใหม่ชนะทั้งก้อน", o.up === 2000 && Object.keys(o.rows).length === 2 && !!o.rows["70000009|sale"],
+      o.up + " · " + Object.keys(o.rows).join(","));
+  }
+  /* ② แท็บเก่าที่ยังถือใบเดิม ต้องย้อนใบใหม่ไม่ได้ */
+  {
+    const srv = base(); srv.ISL = mk(5000, ["70000001", "70000009"]);
+    const c = JSON.parse(JSON.stringify(srv)); c.ISL = mk(1000, ["70000001", "70000002", "70000003"]);
+    const o = mergeState(srv, c).ISL;
+    check("🛟 แท็บเก่า (ตราเวลาเก่ากว่า) ย้อนไฟล์ใหม่ไม่ได้", o.up === 5000 && !!o.rows["70000009|sale"], o.up);
+  }
+  /* ③ แท็บที่ไม่เคยรู้จักช่องนี้ ส่ง undefined มา ⇒ ของเดิมอยู่ครบ */
+  {
+    const srv = base(), c = JSON.parse(JSON.stringify(srv)); delete c.ISL;
+    const o = mergeState(srv, c).ISL;
+    check("🔑 แท็บที่ไม่รู้จักช่องนี้ ส่ง undefined มา → ไฟล์เดิมอยู่ครบ",
+      !!o && Object.keys(o.rows || {}).length === 3, JSON.stringify(Object.keys((o || {}).rows || {})));
+  }
+  /* ④ แท็บที่ส่งของว่างมา ต้องล้างไม่ได้ */
+  {
+    const srv = base(), c = JSON.parse(JSON.stringify(srv)); c.ISL = { rows: {}, up: 0 };
+    const o = mergeState(srv, c).ISL;
+    check("🛟 แท็บที่ส่งของว่างมา ล้างไฟล์ที่สองทิ้งไม่ได้", Object.keys(o.rows || {}).length === 3);
+  }
+  /* ⑤ 🔑 อัพไฟล์สต็อกทับ ต้องไม่ลบไฟล์ที่สอง (เหตุผลที่ต้องแยก section) */
+  {
+    const srv = base(), c = JSON.parse(JSON.stringify(srv));
+    c.STOCKD = { date: "2026-12-04", up: 9000, rows: [{ c: "70000001", wh: "sale", e: "1/0", i: "1/0", po: "0/0" }], names: {} };
+    const out = mergeState(srv, c);
+    check("🔑 อัพไฟล์สต็อกรอบใหม่ → ไฟล์ที่สองต้องยังอยู่ครบ",
+      Object.keys(out.ISL.rows || {}).length === 3 && out.STOCKD.date === "2026-12-04",
+      Object.keys(out.ISL.rows || {}).length + " · " + out.STOCKD.date);
+  }
+  /* ⑥ 🔑 อัพไฟล์ที่สอง ต้องไม่แตะไฟล์สต็อก */
+  {
+    const srv = base(), c = JSON.parse(JSON.stringify(srv));
+    c.ISL = mk(9000, ["70000001"]);
+    const out = mergeState(srv, c);
+    check("🔑 อัพไฟล์ที่สอง → จำนวนในไฟล์สต็อกต้องไม่ขยับ",
+      JSON.stringify(out.STOCKD) === JSON.stringify(srv.STOCKD), JSON.stringify(out.STOCKD).slice(0, 90));
+  }
+  /* ⑦ เซิร์ฟเวอร์ยังไม่เคยมีช่องนี้ (ข้อมูลเก่าก่อนวันที่เพิ่ม) */
+  {
+    const srv = base(); delete srv.ISL;
+    const c = JSON.parse(JSON.stringify(srv)); c.ISL = mk(1, ["70000001"]);
+    const o = mergeState(srv, c).ISL;
+    check("🔑 เซิร์ฟเวอร์เก่าที่ยังไม่มีช่องนี้ → อัพครั้งแรกเข้าได้", !!o && !!o.rows["70000001|sale"]);
+  }
+  /* ⑧ ไม่มีทั้งสองฝั่ง = ต้องได้โครงว่าง ไม่ใช่ undefined */
+  {
+    const srv = base(); delete srv.ISL;
+    const c = JSON.parse(JSON.stringify(srv)); delete c.ISL;
+    const o = mergeState(srv, c).ISL;
+    check("🛟 ไม่มีทั้งสองฝั่ง → ได้โครงว่าง ไม่ใช่ undefined", !!o && typeof o.rows === "object", JSON.stringify(o));
+  }
+}
+
 console.log("\n" + (fail === 0 ? "ALL PASS (" + pass + " checks) — ข้อมูลเก่าไม่หาย" : fail + " FAILED of " + (pass + fail)));
 process.exit(fail === 0 ? 0 : 1);

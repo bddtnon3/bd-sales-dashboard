@@ -149,7 +149,7 @@ The owner was badly burned by data loss once; data safety is the #1 priority.
   and a single CDN hiccup would have republished the July seed and then evicted all 8 backups.
 - **Do NOT change any merge logic in a way that could drop old keys/sections.** If you touch
   `mergeState` / `mergeRequests` / `lib/snapshot.js`, prove old data survives before pushing by
-  running **`node test/merge-safety.test.mjs`** (401 checks against the real `api/save.js`, the real
+  running **`node test/merge-safety.test.mjs`** (409 checks against the real `api/save.js`, the real
   `api/ordtrk.js` and the
   real `lib/snapshot.js`: old browser tab without a new field, new upload vs existing keys,
   empty/crashed client, fresh blob store, manager-vs-sales requests, PS tombstones, eB2B, PO
@@ -172,7 +172,9 @@ The owner was badly burned by data loss once; data safety is the #1 priority.
   was attached must not delete that file, and uploading the file later must not wipe a note typed in
   between; and `alc`, the note saying which allocation file has already been read, which a tab from
   before that field existed must not blank and a stale tab must not roll back),
-  the order day's **two halves** (`mergeOrderDay` — a tab opened before the Drop file was uploaded
+  the stock file's **second half** (`ISL` — the Inventory Summary Listing lives in its own section
+  with `pickNewerISL`, so uploading the daily stock file can never delete it, and an empty side
+  never wins), the order day's **two halves** (`mergeOrderDay` — a tab opened before the Drop file was uploaded
   must not roll `dropped`/`hasResult`/`dropVal` back, while a real ✕ with a newer `du` still clears
   them, and `vals` must move with `rounds`), the product master (`mergeMaster` — every upload takes effect, no code is ever lost), and
   the seed-republish path). It must print `ALL PASS`. Add a case for every new section.
@@ -366,7 +368,7 @@ writer first, never guessing**; and if a future writer forgets `syncBig()` the s
 just changed did not save", visible on the first try — never "old data vanished", because the
 server keeps its own copy. Prove it with **`node test/browser/savesize.test.cjs`** (37 checks,
 including one that reads **every known writer function's own source** for `syncBig(`) and TEST
-26–28 of **`node test/merge-safety.test.mjs`** (401 checks). ⚠️ Verified by reverting each guard:
+26–28 of **`node test/merge-safety.test.mjs`** (409 checks). ⚠️ Verified by reverting each guard:
 removing `syncBigCut` from `_doSync` fails 10 checks, clearing the flags before `r.ok` fails 2,
 letting `syncBigCut` mutate the live object fails 7, and a reader that forgets its flag fails 1
 and names it. ⚠️ A test that reads the built page must `node build.cjs` **after** restoring a
@@ -548,7 +550,7 @@ code, never printed.
 
 ## Layout
 - `dashboard_template.html` — the entire UI + all Excel parsers (`parseDaily`, `parseMonthly`,
-  `parseKPI`, `parseOrderForm`, `parseDrop`, `parseStock`, `parseMaster`, `parseStore`,
+  `parseKPI`, `parseOrderForm`, `parseDrop`, `parseStock`, `parseISL`, `parseMaster`, `parseStore`,
   `parseAnalytics`) and renderers (`render`, `renderOrder`, `renderStock`, analytics, etc.).
   The **📈 DCI Score** tab (`parseDCI`/`dciExtract`/`renderDCI`) scores the depot against
   Unilever's DCI sheet. Everyone sees it; only the manager can upload. Its rules are in
@@ -877,7 +879,7 @@ code, never printed.
   Drop Report"**; header found but no dropped row = **"ไฟล์นี้อ่านได้ปกติ แต่ไม่มีรายการที่ถูก Drop
   เลยสักตัว"** plus the day and where the button is. ⚠️ A silent `🕓 รอผล` on a day whose file was
   uploaded always means one of these three — never guess at a fourth. Prove it with
-  **`node test/merge-safety.test.mjs`** (401 checks, TEST 36) and
+  **`node test/merge-safety.test.mjs`** (409 checks, TEST 36) and
   **`node test/browser/nodrop.test.cjs`** (42 checks, §9). ⚠️ Verified by reverting each guard:
   `mergeOrderDays` fails 4 checks, the `du`/`dayHasDrop` tie-break 2, pairing `vals` with `rounds` 1,
   unioning `rounds` on an equal `ru` 1, `ymdReal` 4, and splitting the two error messages 3.
@@ -1762,7 +1764,7 @@ code, never printed.
   หมวด/แบรนด์ chip pattern), with `stkWhPick` falling back to คลังขาย so a stale choice can never
   render a blank page that reads as a broken site. **Do not hard-code "there are three types"** —
   `DC_WH`/`DC_WH_ORD` is a table and a new dcode type must still reach the unknown branch.
-  Prove it with the 🛠 cases in **`stockdc.test.cjs`** and TEST 35 of **`merge-safety`** (401).
+  Prove it with the 🛠 cases in **`stockdc.test.cjs`** and TEST 35 of **`merge-safety`** (409).
   `STOCKD` is a whole-object snapshot (`pickNewerStock`), so no merge change was needed; those
   cases prove a stale tab holding the 2-warehouse reading cannot roll the split back and that a
   client sending no `STOCKD` cannot delete it. ⚠️ Verified by reverting each guard: dropping the
@@ -1770,6 +1772,73 @@ code, never printed.
   the fallback to คลังขาย 2, and `stkWhTh` 2. ⚠️ The old `stockdc` fixture used `50-Damaged` as its
   *unknown* type, which now resolves — it is `77-Quarantine` now, and a fixture that disagrees with
   the rule is the bug.
+  **📋 …and the depot's stock really comes from TWO dcode files joined by an Excel macro** — the
+  owner sent `Macro Convert Stock V.8.1` and its manual on 3 Dec 26: *"จริง ๆ สตอคเราต้องใช้ macro
+  เพื่อรวมสองไฟล์ด้วย ช่วยลองอ่านวิธีการใช้งาน แล้วออกแบบการดูสต็อคในเวปใหม่หน่อย"*. The macro
+  takes ① **Stock Inquiry II** (saved as `Stock in Dcode` — the file the app already reads) and
+  ② **Inventory Summary Listing** (Reports → Power BI Reports, with **Include Zero Stock = Yes**
+  and the depot's own site code), plus three fixed helper files, and writes
+  `Stock_Huasuer_Template_YYYYMMDD.xlsx` sorted into the หัวเสือ product sequence.
+  **📏 Every file was measured before a line was written** (16 Nov 26 · Dcode 1,626 rows · ISL
+  1,631 · macro output 1,631) and the measurement changed the answer: **almost every number the
+  macro prints comes from file ① alone.** Stock Quantity ← คงเหลือปิดวัน 99.2/99.4/98.6% ·
+  Stock Value ← มูลค่าคงเหลือปิดวัน **100.0%** · MOVING AVERAGE PRICE ← ราคาถัวเฉลี่ย **100.0%** ·
+  Open SO ← จัดสรรแล้ว 96.6% · **PO Qty ← In Transit, and the two files state it identically on
+  1,626/1,626 rows** · Balance ← ATP + In Transit 98.5%. So the depot does not need the macro to
+  see any quantity, and the page now computes the one figure it ran the macro for.
+  **✅ `stkBal` is that figure** — คงเหลือล่าสุด = คงเหลือปัจจุบัน (ATP) + อยู่ระหว่างการขนส่ง, which
+  the manual highlights in yellow as *จำนวนสต็อกคงเหลือล่าสุด (ATP + In Transit)*. Measured against
+  the real macro output: adding the two raw columns is 98.5% exact, **accumulating in pieces and
+  splitting back with that code's own case size is 99.3%** — the project's own ลัง/ชิ้น rule. A code
+  whose case size is unknown is **added raw and flagged `raw` with a `*` on screen and a count in
+  the note**, never guessed at 1. ⚠️ Of the 25 rows that still differ, **2 are ones where the macro
+  prints a negative piece count** (`59 / −1 / −2`) — the web's answer is the correct one and the
+  macro is printing a quantity no file states; the rest are `G…` premium codes where the macro's own
+  SKU list calls the pack size 1 while the ISL says 12–144. The page prints the case size it used,
+  so a wrong one is visible rather than inferred.
+  **📋 File ② is read by `parseISL` into its own section `ISL`, and it stores ONLY what file ①
+  lacks** — four things, each measured:
+  ① **Conversion Factor = the pack size**, present on **1,631/1,631 rows (never 0)** and matching
+  the macro's own Packsize on **1,376/1,392 = 98.9%**. The dcode stock file has **no pack-size
+  column at all** (this file's own `parseStockDcode` note: deriving it was whole in 406/550 rows),
+  so ขนาดบรรจุ used to read `-` on every row. `stkPs` is the owner of that number now: `spPsOf`
+  (MASTER → price file → picking file) first, then the ISL.
+  ② **Mapp / Un-mapp** = does this product appear on the customers' UShopPlus app — **413 UN-MAPP,
+  354 of them still holding stock**.
+  ③ **Product Type** — FERT 780 · ZPRO 244 · **POSM 501 (492 with stock)** · Local 105. POSM is
+  shelf material, not sellable goods, and every page that computes "what can we sell" counts it today.
+  ④ **BU** (NON UNILEVER PRODUCTS 851 of 1,631), Category, and a clean Thai name (file ① writes
+  `<code>-<name>-<price>` and has to be trimmed).
+  ⚠️ **File ① always wins on numbers.** dcode's own manual states Stock Inquiry II is **Near
+  Real-Time** while the ISL refreshes **4× a day** (00:01 · 11:30 · 16:30 · 19:30, on screen within
+  120 min) — measured, their ATP differs on 7.1% of rows, which matches that exactly. So `parseISL`
+  **stores no quantity and no money at all** and cannot overwrite the fresher file.
+  ⚠️ **The two average prices are in different units** and agree on only 60.3%: dcode's
+  `ราคาถัวเฉลี่ย` is **per piece** while the ISL's `MAP Price/CS` is **per case** (125.59 × 4 =
+  502.36 · 38.41 × 12 = 460.92), and the macro writes the per-piece one into a column labelled
+  `(CS)`. **Never mix them** — another reason this file stores no price.
+  ⚠️ **`ISL` is its own top-level section, never a field on `STOCKD`** — `pickNewerStock` replaces
+  that whole object and the two files are uploaded at different times from different tabs, so a
+  stock upload would delete file ② (the `mergeOrderDay` lesson of the same day). It merges with
+  **`pickNewerISL`**: a complete daily snapshot, newer `up` wins the lot, an empty side never wins.
+  **The page is the macro's own column set** — ขนาดบรรจุ · สต็อกปิดวัน · 🚚 กำลังขนส่ง ·
+  📦 จัดสรรแล้ว · ขายได้ตอนนี้ · ✅ คงเหลือล่าสุด · 🏷 บนแอป, with chips for the two questions only
+  file ② can answer (🏷 ไม่ขึ้นบนแอป · 🪧 สื่อหน้าร้าน). Four rules: **ขนาดบรรจุ is not cost data**,
+  so it left the 💰 manager switch and everyone sees it; **"ขายได้ตอนนี้" and "คงเหลือล่าสุด" are
+  two different questions and never share a column** — merging them would claim stock that is still
+  on a truck; a band **names which file is in and what the missing one would add**, with the
+  count of codes still without a pack size (the `obHead` rule); and **"the ISL is not loaded" is not
+  "this code is not in the ISL"** — once the file is in, a code it does not cover is **excluded from
+  the POSM and UN-MAPP lists** and counted in a line of its own, because ไม่รู้ ≠ ใช่ (the test
+  caught that, not a reading). Measured in a real browser on the depot's own 1,626-row file: the
+  page renders in **26 ms** and a search keystroke costs 9 ms.
+  Prove it with **`node test/browser/stockisl.test.cjs`** (48 checks, self-contained with made-up
+  codes; 50 with the real file via `ISL_FILE=/path/Inventory_Summary_Listing.xlsx`, which never
+  enters the repo) and TEST 37 of **`merge-safety`** (409). ⚠️ Verified by reverting each guard:
+  dropping the pieces-then-split rule fails 1 check, the `raw` flag 3, the ISL pack size 4, the
+  ไม่รู้ ≠ ใช่ filter rule 4, and `pickNewerISL` 2 merge-safety checks. ⚠️ Two sibling suites moved
+  with the redesign: `savesize` counts the synced sections (22 → **23**) and `stockdc` asserts the
+  column description, which is now the macro's wording.
   **📊 รายงานสต็อค is its own tab** (`strep`/`renderStockRep`/`stkValHtml`/`stkValGrp`/`stkValAgg`),
   between สต็อคปัจจุบัน and สต็อคกลาง. The owner asked for the value breakdown on 26 Nov 26 —
   *"ให้ขึ้นโชว์มูลค่ารวมของสินค้าหน่อย และทำให้กดแยกดูมูลค่ารายหมวด รายแบรนด์ได้ด้วยนะ"* — and the
@@ -3684,6 +3753,12 @@ code, never printed.
 - `api/*.js` — Vercel serverless functions (ESM): `login`, `data` (read newest non-empty blob),
   `save` (manager save + gzip + mergeState + 8 backups), `request` (sales-only request write),
   `apply` (PUBLIC shop application → its own `bd-lead-*` blob), `leads` (manager-only read).
+- **`ISL`** (in the main snapshot, no endpoint of its own) — the Inventory Summary Listing, the
+  second of the two dcode stock files the depot's `Macro Convert Stock` used to join. Read by
+  `parseISL`, uploaded from the one upload button under **📦 สต็อก**. It stores only what the
+  Stock Inquiry II file lacks — pack size, Mapp/Un-mapp, Product Type, BU — and **never a quantity
+  or a price**, because file ① is near-real-time while this one refreshes 4× a day. See the 📋
+  section above for every measured rule.
 - **`PSI`** (in the main snapshot, no endpoint of its own) — goods received from the centre, read by
   `parsePSI` from **either** `PSI_ddmmyyyy.xlsx` (31 columns) **or** dcode's
   `PSI_Detail_Report_N.xlsx` (24 columns, splits bought from free). Uploaded from the one upload
