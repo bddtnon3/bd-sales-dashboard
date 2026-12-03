@@ -978,7 +978,7 @@ code, never printed.
   (so nothing unexpected can be smuggled into the state), takes `by`/`byName` from the verified
   claims, **never touches `PROMO.sales`** — a promotion must not be able to delete a month of sales
   readings — and only a `manager` may delete. Prove it with
-  **`node test/browser/promotrk.test.cjs`** (70 checks, self-contained with made-up codes; 73 with
+  **`node test/browser/promotrk.test.cjs`** (81 checks, self-contained with made-up codes; 84 with
   the real file via `DCODE_DAILY=/path/Sales_....xlsx`, which never enters the repo). Seven promotion types share one record shape
   (`PRO_TYPE`); every monthly report, whatever the promotion, reduces to the same row —
   route → PJP/Base · Target · Actual · %Achieve · money — so results are stored once as
@@ -1053,7 +1053,28 @@ code, never printed.
   `m + "|" + name`: the owner had already pressed 📥, so his system still holds the merged record.
   `PROMO_SUP` names such records and `pmSupOld(m)` reports them in `#pmSeedBar` with the reason and
   "ลบใบเก่านี้ทิ้งได้เลย" — **it reports, it never deletes**, because `pmSeedLoad` promises in its own
-  dialog that existing promotions are not touched. Manager-only; a rep never sees it.
+  dialog that existing promotions are not touched.
+  **🔢 …and that is what "ทำไมมันขึ้น 9 ตัว ผมอัพไปแค่ 7" was** (owner, 3 Dec 26: *"ฝากเช็คโปร
+  ตัวกระจาย ทำไมมันขึ้น 9 ตัว ผมอัพไปแค่ 7 ตัวเองนะ ระบบอ่านซ้ำผิดพลาดหรือเปล่า"*). **It read nothing
+  twice, and saying so plainly was the point.** Measured on his own seven December files: the seed
+  holds **8 sets across 7 slides**, because **slides 1 · 2 · 3 each show two sets** (1 = HC1 + BWPC1,
+  2 = HC1 again + HC2, 3 = BWPC1 again + BWPC2) — so **3 of the 7 files are claimed by two sets**
+  while **2 of the sets (HC1 · BWPC1) are printed on two slides**. Those are two different counts and
+  must not be quoted as one. The 9th card is the **merged `CT COMBO DRIVE ธันวาคม'26 : HPC` record**
+  he had already imported before the four HPC sets were split, which `PROMO_SUP` has named since
+  1 Dec — the banner **was** firing. It sits above the card list, and he reads the cards, so he never
+  connected the two. **A warning nobody reaches is not a safeguard** (the same lesson as the dcode
+  stock log that reported the damaged rows all along): the ⚠️ is now **on the card itself** (`pm-old`
+  + `.pm-oldbar`, amber top border) and the group header states how many of its promos are stale
+  (`🎁 Combo Drive · 6 โปร (เป็นใบเก่าที่ควรลบ 1 ใบ)`), so the count on screen can no longer read as
+  "the system double-counted". Three rules: the ribbon says **ห้ามใช้ใบนี้ and every role sees it** —
+  the merged record carries one `min` (18) for four sets that are 18/9/18/9, so anyone who trusts it
+  reads a wrong figure (ไม่รู้ ≠ ใช่) — while the **"ลบ" instruction is `pmCanEdit()`-gated** and
+  `#pmSeedBar` stays manager-only, because a rep cannot delete and a refused action is not shown;
+  the reason text comes from `PROMO_SUP` itself, never written twice; and the real 8 are **never
+  deleted for him** — the system reports, the person presses 🗑. Prove it with §9.5 of
+  **`node test/browser/promotrk.test.cjs`** (81 checks). ⚠️ Verified by reverting each guard:
+  the card ribbon fails 3 checks, the group-header count 1, and the `pmCanEdit` gate 1.
   Two measured changes against November worth knowing: HC Extra keeps the same 7 บรีสลิควิด codes
   but its colour rule moved from **สีแดง + 2 สี** to **เฮฟเว่น + 2 สี**, and HC2's free goods
   (65545207) and BWPC1's (65769637) are codes the depot already knows from October.

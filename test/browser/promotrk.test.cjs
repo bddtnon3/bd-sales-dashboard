@@ -414,6 +414,72 @@ const ROWS=[
  t('🛟 กดซ้ำไม่เพิ่มซ้ำ (เทียบจากเดือน+ชื่อโปร)',load.again===0,load.again);
  t('🛟 ...และไม่ไปแตะโปรของเดือนอื่น',load.oct===0,load.oct);
 
+ /* ---------- 9.5) ⚠️ "ทำไมขึ้น 9 ตัว ผมอัพไปแค่ 7" (เจ้าของถาม 3 ธ.ค. 69) ----------
+    สไลด์ ธ.ค. 7 ใบ แต่ใบที่ 1-3 แต่ละใบมี **2 ชุด** และซ้ำกันข้ามใบ
+      ใบ1 = HC1 + BWPC1 · ใบ2 = HC1(ซ้ำ) + HC2 · ใบ3 = BWPC1(ซ้ำ) + BWPC2
+      ใบ4 FOODS · ใบ5 BW Extra · ใบ6 HC Extra · ใบ7 Eco Trophy
+    ⇒ ของจริง **8 ชุด** และใบที่ 9 บนจอเขาคือ "ใบเก่า" ที่เคยรวบ HPC ไว้ใบเดียว
+    ระบบ **ไม่ได้อ่านซ้ำ** — ต้องพิสูจน์ทั้งสองอย่าง และคำเตือนต้องอยู่บนการ์ดใบนั้นเอง */
+ const nine=await ev(()=>{
+   __reset();__as('manager','ผู้จัดการ');
+   window.confirm=()=>true;window.alert=()=>{};
+   const dec=PROMO_SEED.filter(x=>x.m==='2026-12');
+   /* ① ใบเก่าที่เจ้าของกด 📥 ไว้ตั้งแต่ตอนสไลด์ยังรวบ HPC = ใบเดียว */
+   PROMO.items['old-hpc']={m:'2026-12',type:'combo',line:'CT',cat:'mixed',
+     name:"CT COMBO DRIVE ธันวาคม'26 : HPC",tgtPct:35,min:18,
+     prod:[{c:'65691961',k:'m'},{c:'69735628',k:'f'}],pay:[],at:Date.now()};
+   /* ② แล้วกด 📥 อีกรอบหลังระบบแยกใบแล้ว */
+   pmSeedLoad('2026-12');
+   PM.m='2026-12';_switchTab('promo');renderPromo();
+   const names=pmAll().filter(x=>x.m==='2026-12').map(x=>x.name).sort();
+   const files={};dec.forEach(x=>(x.imgFile||[]).forEach(f=>{files[f]=(files[f]||0)+1;}));
+   const two=dec.filter(x=>(x.imgFile||[]).length>1).length;
+   const bar=document.getElementById('pmSeedBar');
+   return {seed:dec.length,total:names.length,names:names,
+     files:Object.keys(files).length,twoSlide:two,
+     twice:Object.keys(files).filter(f=>files[f]>1).length,
+     sup:pmSupOld('2026-12').map(x=>x.name),
+     barOn:bar?bar.style.display!=='none':false,
+     bar:bar?bar.textContent.replace(/\s+/g,' '):'',
+     nCard:document.querySelectorAll('#pmList .pm-card').length,
+     nOld:document.querySelectorAll('#pmList .pm-card.pm-old').length,
+     oldTxt:(document.querySelector('#pmList .pm-card.pm-old')||{textContent:''}).textContent.replace(/\s+/g,' '),
+     head:[...document.querySelectorAll('#pmList h3')].map(h=>h.textContent.replace(/\s+/g,' ')).join(' | ')};});
+ t('🔑 สไลด์ ธ.ค. 7 ใบ แต่เป็น 8 ชุด — ระบบไม่ได้อ่านซ้ำ',nine.seed===8&&nine.files===7,
+   nine.seed+' ชุด จาก '+nine.files+' ไฟล์');
+ /* วัดจริงจากสไลด์ 7 ใบ: สไลด์ 1·2·3 แต่ละใบมี 2 ชุด ⇒ 3 ไฟล์ที่มีสองชุดอ้างถึง
+    และ HC1 กับ BWPC1 เป็นชุดที่โผล่บนสไลด์ 2 ใบ ⇒ 2 ชุด — เลข 3 กับ 2 คนละคำถามกัน */
+ t('🔑 ...เพราะสไลด์ 3 ใบแรก แต่ละใบมี 2 ชุดอยู่ในรูปเดียวกัน',nine.twice===3,nine.twice+' ไฟล์');
+ t('🔑 ...และ 2 ชุด (HC1 · BWPC1) ถูกพูดถึงบนสไลด์ 2 ใบ จึงดูเหมือนอ่านซ้ำ',nine.twoSlide===2,nine.twoSlide+' ชุด');
+ t('🔑 เจ้าของเห็น 9 ใบ เพราะมีใบเก่าที่รวบ HPC ไว้ค้างอยู่ 1 ใบ',
+   nine.total===9&&nine.sup.length===1&&nine.sup[0]==="CT COMBO DRIVE ธันวาคม'26 : HPC",
+   nine.total+' · '+nine.sup.join(','));
+ t('🔑 แถบเตือนด้านบนขึ้นและบอกเหตุผล',
+   nine.barOn&&/ใบเก่า|แยกเป็น 4 ใบ/.test(nine.bar),nine.bar.slice(0,120));
+ t('🔑 ...และคำเตือนอยู่บนการ์ดใบนั้นเองด้วย (คนอ่านจากการ์ด ไม่ได้อ่านแถบ)',
+   nine.nCard===9&&nine.nOld===1&&/ใบเก่า/.test(nine.oldTxt),
+   nine.nCard+' การ์ด · ติดป้าย '+nine.nOld);
+ t('🔑 ...การ์ดนั้นบอกด้วยว่าของจริงคือ 4 ใบที่แยกไว้แล้ว และกดลบได้',
+   /HC1/.test(nine.oldTxt)&&/BWPC2/.test(nine.oldTxt)&&/ลบ/.test(nine.oldTxt),nine.oldTxt.slice(0,160));
+ t('🔑 หัวกลุ่มบอกว่าใน 6 โปรนั้นมีใบเก่ากี่ใบ — ไม่งั้นตัวเลขยังอ่านว่าอ่านซ้ำ',
+   /6 โปร/.test(nine.head)&&/ใบเก่าที่ควรลบ 1 ใบ/.test(nine.head),nine.head);
+ /* เซลล์ลบไม่ได้ แต่ต้องรู้ว่าห้ามใช้ใบนั้น — ไม่งั้นอ่านจำนวนชิ้น/เป้าที่ผิดไปใช้ */
+ const sales9=await ev(()=>{
+   __as('2096_11','CT11');PM.m='2026-12';_switchTab('promo');renderPromo();
+   const c=document.querySelector('#pmList .pm-card.pm-old');
+   const bar=document.getElementById('pmSeedBar');
+   return {nOld:document.querySelectorAll('#pmList .pm-card.pm-old').length,
+     txt:c?c.textContent.replace(/\s+/g,' '):'',
+     bar:bar?(bar.style.display!=='none'?bar.textContent:''):''};});
+ t('🔑 เซลล์ก็เห็นป้าย ⚠️ ว่าห้ามใช้ใบนั้น (ถ้าเชื่อใบเก่าจะได้ตัวเลขผิด)',
+   sales9.nOld===1&&/ห้ามใช้ใบนี้/.test(sales9.txt),sales9.txt.slice(0,90));
+ t('🛟 ...แต่ไม่บอกเซลล์ให้ไปลบ และแถบของผู้จัดการไม่โผล่ให้เซลล์',
+   !/🗑|ลบใบเก่า/.test(sales9.txt)&&!/ใบเก่า/.test(sales9.bar),sales9.txt.slice(0,90));
+
+ t('🛟 ใบจริงทั้ง 8 ยังอยู่ครบ ไม่ได้ถูกลบให้เอง (ระบบรายงาน คนกดลบ)',
+   nine.names.filter(n=>/HC1|HC2|BWPC1|BWPC2|FOODS|EXTRA|Eco/.test(n)).length===8,
+   nine.names.length+' ใบ');
+
  /* ---------- 10) 📊 Report รายสาย แบบไฟล์ Excel ที่เซลล์ดูมาตลอด ---------- */
  const rep=await ev(()=>{
    __reset();__as('manager','ผู้จัดการ');

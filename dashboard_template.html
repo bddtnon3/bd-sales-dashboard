@@ -1866,6 +1866,11 @@ main.wide{max-width:1560px}
   padding:0;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;text-align:left;
   width:100%;font-family:inherit;cursor:pointer}
 .pm-card:hover{box-shadow:0 2px 6px rgba(16,42,93,.12),0 10px 30px rgba(16,42,93,.1)}
+/* ใบเก่าที่ถูกแยกออกเป็นหลายใบแล้ว — ต้องดูต่างจากใบจริงตั้งแต่แรกเห็น (ดู PROMO_SUP) */
+.pm-card.pm-old{opacity:.92;background:#FFFDF6}
+.pm-oldbar{background:#FDF3DB;color:#9a7100;font-size:12px;font-weight:800;line-height:1.55;
+  padding:9px 16px;border-bottom:1px solid #F0E2BB}
+.pm-oldbar span{font-weight:400;color:#8a6a1f}
 .pm-head{padding:13px 16px 11px}
 .pm-kind{font-size:11.5px;font-weight:800;letter-spacing:.2px;display:flex;align-items:center;gap:5px;margin-bottom:5px}
 .pm-name{font-size:15px;font-weight:800;line-height:1.4;word-break:break-word}
@@ -7031,7 +7036,9 @@ function renderPromo(){
     el.innerHTML=PRO_ORDER.filter(k=>byType[k]).map(k=>{
       const T=PRO_TYPE[k];
       return `<div class="panel" style="margin-bottom:14px">`+
-        `<h3 style="color:${T.c}">${T.ic} ${T.nm} <span style="font-size:13px;color:var(--muted);font-weight:400">· ${byType[k].length} โปร</span></h3>`+
+        `<h3 style="color:${T.c}">${T.ic} ${T.nm} <span style="font-size:13px;color:var(--muted);font-weight:400">· ${byType[k].length} โปร${
+          (()=>{const o=byType[k].filter(x=>PROMO_SUP[x.m+"|"+x.name]).length;
+            return o?' <b style="color:var(--warn)">(เป็นใบเก่าที่ควรลบ '+o+' ใบ)</b>':"";})()}</span></h3>`+
         `<div class="psub" style="margin-bottom:12px">${T.d}</div>`+
         `<div class="pm-grid">`+byType[k].map(it=>pmCardHtml(it,me)).join("")+`</div></div>`;
     }).join("");
@@ -7074,8 +7081,18 @@ function pmCardHtml(it,me){
       }else mine=`<div class="pm-me"><div class="pm-melab" style="font-weight:400;color:var(--muted)">ยังไม่มีผลงานของสายคุณในโปรนี้</div></div>`;
     }
   }
-  return `<button type="button" class="pm-card" style="border-top-color:${T.c}" onclick="pmToggle('${it.id}')">`+
-    `<div class="pm-head"><div class="pm-kind" style="color:${T.c}">${T.ic} ${T.nm}${it.ch&&it.ch!=="both"?' <span class="pm-chip">'+anaEsc(it.ch)+'</span>':""}${
+  /* ⚠️ ใบเก่าที่ถูกแยกออกเป็นหลายใบแล้ว ต้องเห็นได้ "บนการ์ดของมันเอง"
+     แถบเตือนอยู่เหนือลิสต์ก็จริง แต่เจ้าของอ่านจากการ์ด ไม่ได้อ่านแถบ — 3 ธ.ค. 69 เขาถามว่า
+     *"ทำไมมันขึ้น 9 ตัว ผมอัพไปแค่ 7 ตัวเองนะ ระบบอ่านซ้ำผิดพลาดหรือเปล่า"* ทั้งที่แถบเตือน
+     ขึ้นอยู่แล้ว (ทำซ้ำแล้วในเบราว์เซอร์จริง) — คำเตือนต้องอยู่ตรงที่คนมอง ไม่ใช่ที่เราวางไว้
+     กฎเดียวกับ obHead: อะไรที่ต้องลงมือทำ ห้ามย่อหรือย้ายไปที่อื่น */
+  const sup=PROMO_SUP[it.m+"|"+it.name];
+  return `<button type="button" class="pm-card${sup?" pm-old":""}" style="border-top-color:${sup?"var(--warn)":T.c}" onclick="pmToggle('${it.id}')">`+
+    /* ⚠️ ป้ายนี้ "ห้ามใช้ใบนี้" — ทุกคนต้องเห็น เพราะใบที่รวบไว้ถือจำนวนชิ้นและเป้าผิด
+       ใครอ่านแล้วเชื่อก็ได้ตัวเลขผิด (ไม่รู้ ≠ ใช่) · ส่วนคำสั่ง "ลบ" เป็นงานของคนที่ลบได้เท่านั้น */
+    (sup?`<div class="pm-oldbar">⚠️ ใบเก่า — ห้ามใช้ใบนี้ · ${anaEsc(sup)}`+
+      (pmCanEdit()?`<br><span>ลบใบเก่านี้ทิ้งได้เลย — กดเข้าไปในใบแล้วกด 🗑</span>`:"")+`</div>`:"")+
+    `<div class="pm-head"><div class="pm-kind" style="color:${sup?"var(--warn)":T.c}">${T.ic} ${T.nm}${it.ch&&it.ch!=="both"?' <span class="pm-chip">'+anaEsc(it.ch)+'</span>':""}${
       it.grp?' <span class="pm-chip">'+anaEsc(it.grp)+'</span>':""}</div>`+
     `<div class="pm-name">${anaEsc(it.name)}</div>`+
     (it.tgtNote?`<div class="pm-sub">${anaEsc(it.tgtNote)}</div>`:"")+`</div>`+

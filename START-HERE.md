@@ -167,7 +167,7 @@ merge-safety 409 · auth-renew 74
 cstock 240 · dailydc 32 · datestep 78 · dcode 111 · dropback 45 · dtd 115 · kpi 21
 layout 65 · nodrop 42 · ocr-promo 36 · ordercolor 46 · ordhist 35 · ordtrk 112
 pjp SKIP · pjpcal 58 · pjpdc 32 · plan 107 · price SKIP · pricelist SKIP
-promoend 56 · promolink 93 · promotrk 70 · psbill 25 · psi 130 · reauth 25
+promoend 56 · promolink 93 · promotrk 81 · psbill 25 · psi 130 · reauth 25
 stockisl 48 (50 กับไฟล์จริง)
 reqback 41 · reqlines 31 · reqstatus 17 · savesize 37 · spask 49
 spord 630 (ตก 9 — ดูข้อ 7.2) · sreq 39 · stockdc 56 · upall 51
@@ -199,8 +199,11 @@ spord 630 (ตก 9 — ดูข้อ 7.2) · sreq 39 · stockdc 56 · upall 5
 ซึ่งเป็นแค่ fallback เพราะ `storeFromAnalytics` เก็บยอดรายเดือนรายร้านไว้ใน `STORE` อยู่แล้ว
 ⚠️ **อย่าทำตอนรีบ — วัดใหม่ก่อนทุกครั้ง**
 
-### 7.2 `spord.test.cjs` ตก 9 เช็ค — มีมาก่อนแล้ว ยังไม่ได้วัดสาเหตุ
-พิสูจน์ด้วย `git stash` แล้วว่า **ตกอยู่ก่อนการแก้ล่าสุด ไม่ใช่ของใหม่**
+### 7.2 `spord.test.cjs` ตก 7 เช็ค + `spask.test.cjs` ตก 4 — มีมาก่อนแล้ว ยังไม่ได้วัดสาเหตุ
+พิสูจน์ด้วย `git stash` แล้วทั้งคู่ว่า **ตกอยู่ก่อนการแก้ล่าสุด ไม่ใช่ของใหม่** (วัด 3 ธ.ค. 69:
+spord 7 จาก 630 · spask 4 จาก 49 — เลข spord เคยเขียนไว้ 9 ซึ่งไม่ตรงแล้ว)
+`spask` ที่ตก 4 ข้อเป็นเรื่องลำดับคำสั่งใน `CSTOCK.ask` (ประวัติ · ✏️ แก้ · เป้ารวมหลังแก้/ยกเลิก)
+และ **เคยผ่านในรอบก่อน** → น่าจะเป็นการเรียง `at` ที่เสมอกันในมิลลิวินาทีเดียว ต้องวัดก่อนแก้
 ที่สงสัย: fixture ของ §19 สร้างวันด้วย `spBackStep(todayISO(),-6..-1)` ซึ่งวันที่ 2 ธ.ค. จะคร่อม
 28 พ.ย. → 1 ธ.ค. ข้ามเดือน ขณะที่ `api/ordtrk` **แบ่ง blob เป็นรายเดือน**
 → ยังไม่รู้ว่าเป็นแค่เรื่อง fixture หรือเป็นจุดบกพร่องจริงของ `spGinDay` ตอนข้ามเดือน
