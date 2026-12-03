@@ -3323,6 +3323,20 @@ code, never printed.
   each other (the `mergeExOne`/`mergeSubOne` lesson); and **the form is the admin's alone**,
   checked inside `spAskSave`/`spAskDel`, never by hiding a button — a rep still reads the summary
   and the history.
+  **🔢 The id must sort in the order the orders were given** (`SP_ASKSEQ`, fixed 3 Dec 26). It was
+  `"a" + Date.now().toString(36) + 4 random chars`, so two orders saved in the same millisecond tie
+  on `cat` and `spAskRecs`'s last tie-break — the id string — is then decided by the random tail:
+  **measured over 20,000 pairs, the history reads back in the wrong order 49.3% of the time**, a
+  coin flip. That is why `spask` looked like a flake, passing one run and failing the next with the
+  same 4 checks; it was a real unstable comparator, not a bad test. A **3-character base36 counter
+  per page load** now sits **before** the random tail, so the string sorts by time, then by the
+  order the admin pressed 💾. Three rules: the **4 random characters stay** (they are what stops
+  two tabs minting the same id in one millisecond — the counter restarts at 0 on every page load,
+  so it cannot do that job); **nothing parses this id** — `api/spord.js` only checks
+  `/^[A-Za-z0-9_-]{1,40}$/` and the state uses it as a map key, so a longer id needs no migration
+  and **every id already stored still reads and sorts exactly as before**; and the counter is a
+  plain page-local `let`, never synced and never stored. ⚠️ Verified by reverting it: **4 checks
+  fail in 3 of 4 runs** — so a single green run proves nothing here, run it several times.
   **The target of a 🎯 slip is now the sum of its orders, not ตั้งต้นในใบ.** That is the same
   correction `spRptHtml` already carries: the bill-cut quantity is one starting figure while the
   work spans days and lines, which is how the owner's own screen read **836%** and **2314%**.

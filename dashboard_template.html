@@ -23570,6 +23570,7 @@ function spAskEdit(key){
   SP.ask={id:String(r.id||String(key).split("|")[1]||""),d:r.d||todayISO(),nt:r.nt||"",it:it};
   renderSpord();
 }
+let SP_ASKSEQ=0;   /* ดู spAskSave — เลขนับคำสั่งต่อการเปิดหน้า ไม่ sync ไม่เก็บ */
 async function spAskSave(sid){
   if(!spAdmOk()){alert("บัญชีนี้แก้ส่วนนี้ไม่ได้");return false;}
   const F=spAskGrab(sid);
@@ -23579,7 +23580,13 @@ async function spAskSave(sid){
     const v=F.it[c]||{},cs=+v.cs||0,pc=+v.pc||0;
     if(cs||pc)it[c]={cs:cs,pc:pc};});
   if(!Object.keys(it).length){alert("ยังไม่ได้ใส่จำนวนสักรายการ — ใส่ลังหรือชิ้นอย่างน้อยหนึ่งแถว");return false;}
-  const id=F.id||("a"+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+  /* 🔢 รหัสคำสั่งต้องเรียงตามลำดับที่สั่งจริง แม้สั่งสองครั้งในมิลลิวินาทีเดียวกัน
+     เดิมเป็น Date.now() + สุ่ม 4 ตัว → เสมอกันที่ cat แล้วไปตัดสินกันที่ตัวสุ่ม
+     วัดแล้ว 20,000 ครั้ง: ประวัติเรียงสลับ 49.3% = เหรียญหัวก้อย (spask ตก 4 ข้อเพราะอันนี้)
+     จึงใส่เลขนับต่อการเปิดหน้า 3 หลัก (base36 = 46,656 คำสั่ง) ไว้ "ก่อน" ตัวสุ่ม
+     — ตัวสุ่ม 4 ตัวยังอยู่ กันรหัสชนกันข้ามแท็บ และของเก่ายังอ่าน/เรียงได้ตามปกติ */
+  const seq=("00"+(SP_ASKSEQ++).toString(36)).slice(-3);
+  const id=F.id||("a"+Date.now().toString(36)+seq+Math.random().toString(36).slice(2,6));
   const C=cstOk(),k=sid+"|"+id;
   const old=C.ask[k]?JSON.parse(JSON.stringify(C.ask[k])):null;
   C.ask[k]={sid:sid,id:id,d:F.d,it:it,nt:String(F.nt||"").slice(0,200),del:0,

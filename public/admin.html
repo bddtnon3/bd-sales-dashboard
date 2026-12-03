@@ -19997,6 +19997,7 @@ function spAskEdit(key){
   SP.ask={id:String(r.id||String(key).split("|")[1]||""),d:r.d||todayISO(),nt:r.nt||"",it:it};
   renderSpord();
 }
+let SP_ASKSEQ=0;    
 async function spAskSave(sid){
   if(!spAdmOk()){alert("บัญชีนี้แก้ส่วนนี้ไม่ได้");return false;}
   const F=spAskGrab(sid);
@@ -20006,7 +20007,9 @@ async function spAskSave(sid){
     const v=F.it[c]||{},cs=+v.cs||0,pc=+v.pc||0;
     if(cs||pc)it[c]={cs:cs,pc:pc};});
   if(!Object.keys(it).length){alert("ยังไม่ได้ใส่จำนวนสักรายการ — ใส่ลังหรือชิ้นอย่างน้อยหนึ่งแถว");return false;}
-  const id=F.id||("a"+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+   
+  const seq=("00"+(SP_ASKSEQ++).toString(36)).slice(-3);
+  const id=F.id||("a"+Date.now().toString(36)+seq+Math.random().toString(36).slice(2,6));
   const C=cstOk(),k=sid+"|"+id;
   const old=C.ask[k]?JSON.parse(JSON.stringify(C.ask[k])):null;
   C.ask[k]={sid:sid,id:id,d:F.d,it:it,nt:String(F.nt||"").slice(0,200),del:0,
