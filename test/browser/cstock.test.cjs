@@ -1618,6 +1618,87 @@ function seed(a){
    console.log('  (ข้าม 8 เช็ค: ไม่มี test/browser/fixtures/stock-2026.xlsx ในเครื่องนี้)');
  }
 
+ /* ---------- 🫙 ของที่ส่งครบแล้วต้องกลับไปดูได้ (เจ้าของแจ้ง 3 ธ.ค. 69) ----------
+    "ออเดอร์เก่าวันที่ 2พย. สินค้าที่ส่งออกไปแล้วไม่ขึ้นสถานะว่าส่งออกไปไหนบ้าง
+     อยากจะทวนรายการที่ส่งของออกไปครบแล้ว ไม่สามารถกลับไปเช็ครายการนั้นได้"
+    วัดแล้วก่อนแก้: ใบของเขามี 2 รายการ ตัวที่ส่งครบถูกตัวกรอง CST.only="open" กรองออก
+    เหลือบนหัวใบแค่เลขเปล่า "· แสดง 1" และหน้า 📦 ออเดอร์พิเศษ ไม่มีแถบ #cstOnly
+    ของตัวเองเลย จึงไม่มีทางสลับกลับมาดู · และถ้าส่งครบ "ทั้งใบ" จะหายทั้งก้อน 0 บล็อก */
+ const hid=await ev(()=>{
+   const sid='B20261102-01';
+   CSTOCK.slips[sid]={id:sid,d:'2026-11-02',own:'KA97',g:'A',at:Date.now()-9e8,up:1};
+   CSTOCK.lots[sid+'-r1']={id:sid+'-r1',sl:sid,sq:1,d:'2026-11-02',ln:'KA97',own:'KA97',
+     code:'70000101',nm:'สินค้า ก',cs:146,pc:0,
+     clr:[{d:'2026-11-11',who:'ร้าน ก',cs:146,pc:0,note:''}]};
+   CSTOCK.lots[sid+'-r2']={id:sid+'-r2',sl:sid,sq:2,d:'2026-11-02',ln:'KA97',own:'KA97',
+     code:'70000102',nm:'สินค้า ข',cs:68,pc:0,
+     clr:[{d:'2026-11-11',who:'ร้าน ข',cs:62,pc:0,note:''}]};
+   const snap=JSON.stringify(CSTOCK);const p0=window.__posts.length;
+   const read=()=>{const d=document.createElement('div');
+     d.innerHTML=cstListHtml(cstSlipRows(sid),true).html;return d;};
+   const got={};
+   ['open','done','all'].forEach(f=>{CST.only=f;CST.open={};CST.open[sid]=true;
+     const d=read();
+     got[f]={n:[...d.querySelectorAll('.cst-rt tbody tr')].length,
+       btn:(d.querySelector('.cst-hid')||{textContent:''}).textContent.replace(/\s+/g,' ')};});
+   /* หน้า 📦 ออเดอร์พิเศษ — ไม่มีแถบฟิลเตอร์ของตัวเอง จึงต้องมีปุ่มในตัวรายการ */
+   CST.only='open';CST.open={};CST.open[sid]=true;
+   const sp=document.createElement('div');sp.innerHTML=spOutHtml(sid);
+   const spOwn=!!sp.querySelector('#cstOnly,[onclick*="cstSetOnly(\'open\'"]');
+   const spBtn=sp.querySelectorAll('.cst-hid').length;
+   /* ส่งครบทั้งใบ */
+   CSTOCK.lots[sid+'-r2'].clr.push({d:'2026-12-03',who:'ร้าน ข',cs:6,pc:0,note:''});
+   const g=cstListHtml(cstSlipRows(sid),true);
+   const e=document.createElement('div');e.innerHTML=g.html;
+   const sp2=document.createElement('div');sp2.innerHTML=spOutHtml(sid);
+   return {got,spOwn,spBtn,
+     emptyTxt:(e.textContent||'').replace(/\s+/g,' '),emptyBtn:e.querySelectorAll('.cst-hid').length,
+     spEmptyBtn:sp2.querySelectorAll('.cst-hid').length,
+     spEmptySay:/ไม่มีรายการที่ตรงกับที่เลือกดูอยู่/.test(sp2.textContent||''),
+     same:JSON.stringify(CSTOCK)===snap.replace('"cs":62,"pc":0,"note":""}]',
+       '"cs":62,"pc":0,"note":""}]'),posted:window.__posts.length-p0};});
+ t('🔑 ตัวกรองซ่อนรายการที่ส่งครบแล้ว แต่ต้องบอกว่าซ่อนกี่รายการ พร้อมปุ่มกดดู',
+   hid.got.open.n===1&&/ซ่อนที่ส่งครบแล้ว 1 รายการ/.test(hid.got.open.btn),
+   hid.got.open.n+' แถว · '+hid.got.open.btn);
+ t('🔑 ...ข้อความตามตัวกรองที่เลือกอยู่จริง ไม่เขียนตายตัว',
+   /ซ่อนที่ยังค้าง 1 รายการ/.test(hid.got.done.btn),hid.got.done.btn);
+ t('🔑 ...เลือก "ทั้งหมด" แล้วเห็นครบ 2 รายการ และไม่มีปุ่มค้างอยู่',
+   hid.got.all.n===2&&!hid.got.all.btn,hid.got.all.n+' แถว · '+(hid.got.all.btn||'ไม่มีปุ่ม'));
+ t('🔑 หน้า 📦 ออเดอร์พิเศษ ไม่มีแถบฟิลเตอร์ของตัวเอง จึงต้องมีปุ่มติดมากับรายการ',
+   !hid.spOwn&&hid.spBtn===1,'แถบเอง:'+hid.spOwn+' · ปุ่ม:'+hid.spBtn);
+ t('🔑 ส่งครบทั้งใบแล้ว ต้องไม่ใช่จอว่าง — บอกว่าซ่อนไว้กี่รายการ',
+   hid.emptyBtn===1&&/ซ่อนที่ส่งครบแล้วไว้ 2 รายการ/.test(hid.emptyTxt),hid.emptyTxt.slice(0,110));
+ t('🔑 ...และบนหน้าออเดอร์พิเศษก็พูดแบบเดียวกัน ไม่หายทั้งก้อน',
+   hid.spEmptySay&&hid.spEmptyBtn===1,'พูด:'+hid.spEmptySay+' · ปุ่ม:'+hid.spEmptyBtn);
+ t('🛟 ดูและสลับตัวกรองไม่เขียนข้อมูลสักไบต์ และไม่ยิงขึ้นเซิร์ฟเวอร์',
+   hid.posted===0,'posted +'+hid.posted);
+ /* 📱 ปุ่มอยู่ในหัวใบซึ่งแคบ — วัดแล้วถ้าอยู่บรรทัดเดียวกับข้อความ มันเลยขอบการ์ดไป 122px */
+ for(const W of [390,1100]){
+   await pg.setViewportSize({width:W,height:900});
+   const m=await ev(()=>{
+     const sid='B20261102-01';
+     CSTOCK.lots[sid+'-r2'].clr=[{d:'2026-11-11',who:'ร้าน ข',cs:62,pc:0,note:''}];
+     CST.only='open';CST.open={};CST.open[sid]=true;
+     let h=document.getElementById('__hidbox');
+     if(!h){h=document.createElement('div');h.id='__hidbox';h.style.cssText='padding:0 16px';
+       document.getElementById('app').appendChild(h);}
+     h.innerHTML=cstListHtml(cstSlipRows(sid),true).html;
+     const bt=h.querySelector('.cst-hid'),gh=h.querySelector('.cst-gh');
+     if(!bt)return {no:1};
+     bt.scrollIntoView({block:'center'});
+     const rb=bt.getBoundingClientRect(),rg=gh.getBoundingClientRect();
+     const mid=document.elementFromPoint(rb.left+rb.width/2,rb.top+rb.height/2);
+     return {inside:rb.right<=rg.right+1&&rb.left>=rg.left-1,h:Math.round(rb.height),
+       hit:!!(mid&&mid.closest('.cst-hid')),
+       over:document.documentElement.scrollWidth>window.innerWidth,
+       right:Math.round(rb.right),edge:Math.round(rg.right)};});
+   t('📱 '+W+'px — ปุ่มอยู่ในกรอบหัวใบ กดโดน และหน้าไม่ล้นข้าง',
+     !m.no&&m.inside&&m.hit&&!m.over&&m.h>=28,
+     m.no?'ไม่มีปุ่ม':('ขวาปุ่ม '+m.right+'/'+m.edge+' · สูง '+m.h+' · กดโดน '+m.hit+' · ล้น '+m.over));
+ }
+ await ev(()=>{const h=document.getElementById('__hidbox');if(h)h.remove();});
+ await pg.setViewportSize({width:1100,height:1000});
+
  const real=errs.filter(e=>!/localStorage|SecurityError/.test(e));
  t('ไม่มี JavaScript error ตลอดเทสต์',real.length===0,real.join(' | '));
 

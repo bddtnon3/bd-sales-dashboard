@@ -1975,6 +1975,33 @@ code, never printed.
   default filter is `CST.only="open"` a slip with everything cleared vanishes from the list
   entirely, the page now says how many slips are hidden and why. The spord month card says
   **ใบออเดอร์** in every state, including zero. Keep all three units named apart.
+  **🫙 …and "hidden" has to be reachable, not merely counted** (`cstHidWhy`/`.cst-hid`, owner
+  3 Dec 26 on his 2 Nov slip: *"สินค้าที่ส่งออกไปแล้วไม่ขึ้นสถานะว่าส่งออกไปไหนบ้าง … อยากจะทวน
+  รายการที่ส่งของออกไปครบแล้ว ไม่สามารถกลับไปเช็ครายการนั้นได้"*). **Nothing was lost** — the
+  clearing history was intact behind the `CST.only="open"` filter. Measured against his exact slip
+  (2 รายการ · 214 ลัง, one line fully sent and one at 62/68): the fully-sent line is filtered out
+  and the header said only **`· แสดง 1`**, a bare number with no reason and no way back; and
+  **`cstListHtml`'s filter is applied on pages that have no filter control** — `#cstOnlyBox` lives
+  in the 🧊 สต็อคกลาง markup alone, so `spOutHtml` and `spAskOutHtml` render **zero** filter chips
+  and the owner genuinely could not switch. Worse, measured on the same slip with everything sent:
+  `cstListHtml` returns an empty string and **📦 ออเดอร์พิเศษ draws 0 slip blocks with no message
+  at all** — a whole slip reading as deleted. Two fixes, both inside `cstListHtml` so every caller
+  gets them: the slip header carries a real **button** naming what is hidden
+  (`🫙 ซ่อนที่ส่งครบแล้ว N รายการ — กดดู` → `cstSetOnly('all')`), and a filter that hides
+  **everything** returns a line saying so with the same button instead of empty HTML. Four rules:
+  the wording follows the **filter actually selected** (`cstHidWhy` — `done` hides what is still
+  outstanding, and `old` hides a mixed set so it says nothing specific), never a hard-coded "ส่ง
+  ครบแล้ว"; **filter-hidden and search-hidden are different facts** and are counted separately
+  (`hidF`/`hidQ`), because only the first is fixed by the button; it is **read-only** — the button
+  writes `CST.only` on the non-synced `CST` and posts nothing, and `cstSetOnly`→`renderCStock`
+  already re-renders the spord page when `CURTAB==="spord"`, so no new plumbing was needed; and the
+  button must **look like a button** (`.cst-hid`, amber, 30px — the `.btn-ghost` lesson).
+  Prove it with **`node test/browser/cstock.test.cjs`** (262 checks; 249 without the two private
+  fixtures). ⚠️ Verified by reverting each guard: the header button fails 3 checks, the
+  filtered-to-empty line 2, and `cstHidWhy` 1. ⚠️ **The 390px guard needs BOTH layers reverted to
+  fail** — the button sits in `.cst-n`, and either giving it its own line *or* letting it wrap
+  (`max-width:100%` on `.cst-hid`, `min-width:0` on `.cst-n`) is enough on its own; with both
+  removed it runs **122px past the card edge**. Do not claim either one alone as the fix.
   That bar **must stay on screen** (`.cst-bulk.stick`, sticky under the 60px header): it is
   rendered once above all the slip blocks, so with a 16-row slip open the owner ticked rows and the
   bar sat 289px above the viewport — "ติ๊กแล้วไม่มีปุ่มขึ้นมาให้". Never drop the sticky, never put
@@ -1996,7 +2023,7 @@ code, never printed.
   id, or a clearing that references a lot that does not exist — swallowing that last one would make
   the remaining quantity read higher than reality. When writing the template, a formula cell must
   carry a cached `v` as well as `f`: **SheetJS drops formula cells with no value**. Prove all of it
-  with **`node test/browser/cstock.test.cjs`** (253 checks; it must load the page over a real origin,
+  with **`node test/browser/cstock.test.cjs`** (262 checks; it must load the page over a real origin,
   not `setContent`, or the draft's localStorage is blocked). Rules: `HANDOFF.md` §5.
   **A slip is named `วันที่ · N รายการ · N ลัง`** (`spSlipTitle`/`spDateShort`, owner 26 Nov 26:
   *"ใช้วันที่ - จำนวนสินค้า - จำนวนลัง ขึ้นแทน เช่น 11 พ.ย. 7 รายการ 160 ลัง"*). It replaced the
@@ -3647,7 +3674,7 @@ code, never printed.
   removed them because the reps' order numbers now carry the line and the destination — while
   **ผู้รับผิดชอบ (ทั้งใบ) in the slip header stays**. It only hides inputs: `r.ln`/`r.own` remain
   fields, old slips still show their line everywhere, and the สต็อคกลาง form keeps every column
-  (its 253 checks still pass).
+  (its 262 checks still pass).
   And **the destination
   shops now come from the order numbers the reps key, not from an uploaded Ex.export file**
   (`spShops`/`spShopsHtml`, shown to every team) — *"ต่อจากนี้เราจะต้องให้เซลล์มาลงข้อมูลเองว่า

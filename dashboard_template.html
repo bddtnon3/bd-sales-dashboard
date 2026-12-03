@@ -1085,7 +1085,14 @@ tr.sp-backl>td{background:#fff;font-size:13px}
 .cst-t{flex:1;min-width:190px}
 .cst-t b{font-size:14.5px;display:block}
 .cst-t .psub{font-size:11.5px}
-.cst-n{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex-shrink:0}
+/* ปุ่ม "มีของซ่อนอยู่ กดดู" — ต้องดูเป็นปุ่มจริง ไม่ใช่ข้อความ (บทเรียนเดียวกับ .btn-ghost)
+   สีเหลืองอำพัน = มีอะไรถูกซ่อน ไม่ใช่ความผิดพลาด · สูง 30px พอสำหรับนิ้วในแถวหัวใบ */
+.cst-hid{display:inline-flex;align-items:center;gap:4px;min-height:30px;padding:3px 10px;
+  margin:1px 0;border:1.5px solid #E6C45C;border-radius:999px;background:#FEF7E3;
+  color:#8a6a1f;font-size:11.5px;font-weight:800;font-family:inherit;cursor:pointer;line-height:1.3;
+  max-width:100%;text-align:left;white-space:normal}
+.cst-hid:hover{background:#FBEFCE}
+.cst-n{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex-shrink:0;min-width:0;max-width:100%}
 .cst-n .psub{font-size:11.5px}
 .cst-ar{color:var(--blue);font-weight:800;font-size:12px;flex-shrink:0}
 /* ตารางประวัติการสั่งของ — ให้ตัวเลขอ่านเป็นคอลัมน์เหมือนไฟล์ Excel ของเจ้าของ */
@@ -14086,6 +14093,9 @@ function cstImport(){
 let CST={q:"",only:"open",open:{},sec:"sum",f:null,exFor:"",clr:null,sopen:{},st:0,_auto:0,
   sel:{},_shown:{},exMan:null,ry:"",rm:"",row:{}};
 function cstSetOnly(v){CST.only=v;renderCStock();}
+/* ตัวกรองซ่อน "อะไร" ไว้ — ต้องพูดตามตัวกรองที่เลือกอยู่จริง ห้ามเขียนตายตัวว่าส่งครบแล้ว
+   (ค้างนาน ซ่อนทั้งของที่ส่งครบและของที่ยังไม่ครบกำหนด จึงตอบแบบกลาง ๆ) */
+function cstHidWhy(){return CST.only==="open"?"ที่ส่งครบแล้ว":(CST.only==="done"?"ที่ยังค้าง":"");}
 function cstSetSec(v){
   CST.sec=(v==="bill"&&cstMgr())?"bill":(v==="rep"?"rep":(v==="sum"?"sum":"list"));
   if(CST.sec==="bill"&&!CST.f){const d=cstDraftLoad();if(d){CST.f=d;CST.fRest=1;}}
@@ -14957,6 +14967,12 @@ function cstListHtml(all,mgr){
   keys.forEach(k=>{
     const rowsAll=by[k].slice().sort((x,y)=>(+x.sq||0)-(+y.sq||0)||String(x.id).localeCompare(String(y.id)));
     const rows=rowsAll.filter(l=>pick(l)&&match(l));
+    /* 🫙 แถวที่ถูกกรองออกต้องบอกว่าซ่อนอยู่ "เพราะอะไร" พร้อมปุ่มกดดู — เลขเปล่า "แสดง 1"
+       ทำให้เจ้าของหาของที่ส่งครบแล้วไม่เจอ (3 ธ.ค. 69) และหน้า 📦 ออเดอร์พิเศษ
+       ไม่มีแถบ #cstOnly ของตัวเองเลย จึงไม่มีทางสลับฟิลเตอร์กลับมาดู
+       แยกสองเหตุผล: ซ่อนเพราะฟิลเตอร์ (กดดูได้) กับซ่อนเพราะคำค้น (ต้องล้างคำค้นเอง) */
+    const hidF=rowsAll.filter(l=>!pick(l)).length;
+    const hidQ=rowsAll.filter(l=>pick(l)&&!match(l)).length;
     if(!rows.length)return;
     shown+=rows.length;grpShown++;
     CST._shown[k||""]=rows.map(l=>l.id);
@@ -14978,7 +14994,11 @@ function cstListHtml(all,mgr){
           ${cstPctPill(pct,left,cs)}
           <span class="psub">ส่งออกแล้ว ${doneN}/${rowsAll.length} รายการ${
             old?' · <b style="color:var(--bad)">⏳ ค้างเกิน '+CST_OLD+' วัน</b>':""}${
-            rows.length!==rowsAll.length?" · แสดง "+rows.length:""}</span></div>
+            hidQ?` · ซ่อนจากคำค้นอีก ${hidQ} รายการ`:""}</span>
+          ${/* ปุ่มเป็นบรรทัดของตัวเองใน .cst-n (flex column) — วัดที่ 390px แล้ว ถ้าอยู่ใน
+               บรรทัดเดียวกับข้อความ มันดันเลยขอบการ์ดไป 122px (กฎห้ามล้นขอบของเจ้าของ) */""}
+          ${hidF?`<button type="button" class="cst-hid"
+            onclick="event.stopPropagation();cstSetOnly('all')">🫙 ซ่อน${cstHidWhy()} ${hidF} รายการ — กดดู</button>`:""}</div>
         <span class="cst-ar">${op?"▲":"▼"}</span></div>
       ${cstPctBar(pct)}
       ${op?`<div class="cst-d">
@@ -15000,7 +15020,18 @@ function cstListHtml(all,mgr){
        ลัง              = จำนวนของ
      n = บรรทัดที่ "โชว์อยู่ตอนนี้" (ตัวกรองเริ่มต้นคือรอเคลียร์ จึงไม่ใช่ทั้งหมด)
      slips/slipsAll = ใบที่โชว์ / ใบที่มีจริง — ต่างกันเมื่อใบนั้นเคลียร์หมดแล้วเลยถูกกรองออก */
-  return {html:out,n:shown,slips:grpShown,slipsAll:keys.length,
+  /* 🫙 กรองจนไม่เหลืออะไรเลย = จอว่าง ซึ่งอ่านว่า "ข้อมูลหาย" ไม่ใช่ "ถูกซ่อน"
+     เจอจริง 3 ธ.ค. 69: ใบที่ส่งครบทุกรายการแล้ว หายทั้งก้อนจากหน้า 📦 ออเดอร์พิเศษ
+     (วัดแล้ว: 0 บล็อก ไม่มีข้อความใด ๆ) ทั้งที่หน้านั้นไม่มีแถบฟิลเตอร์ให้สลับกลับ
+     จึงต้องตอบที่ตัว cstListHtml เอง ผู้เรียกทุกคนได้ข้อความเดียวกัน */
+  const hidAll=all.length-shown;
+  if(!shown&&all.length){
+    out=`<div class="insight">🫙 ใบนี้ไม่มีรายการที่ตรงกับที่เลือกดูอยู่ — `+
+      (CST.only!=="all"?`ซ่อน${cstHidWhy()}ไว้ <b>${hidAll}</b> รายการ
+        <button type="button" class="cst-hid" onclick="cstSetOnly('all')">👁 กดดูทั้งหมด</button>`
+       :`ลองล้างคำค้นดู`)+`</div>`;
+  }
+  return {html:out,n:shown,slips:grpShown,slipsAll:keys.length,hid:hidAll,
     rowsAll:all.length,filtered:CST.only!=="all"||!!q};
 }
 /* แถบ "ติ๊กไว้แล้วทำทีเดียว" — โผล่เมื่อมีรายการถูกติ๊ก */

@@ -164,7 +164,7 @@ node tools/distrib/selftest.cjs        # ต้องขึ้น ALL PASS
 
 ```
 merge-safety 409 · auth-renew 74
-cstock 240 · dailydc 32 · datestep 78 · dcode 111 · dropback 45 · dtd 115 · kpi 21
+cstock 249 · dailydc 32 · datestep 78 · dcode 111 · dropback 45 · dtd 115 · kpi 21
 layout 65 · nodrop 42 · ocr-promo 36 · ordercolor 46 · ordhist 35 · ordtrk 112
 pjp SKIP · pjpcal 58 · pjpdc 32 · plan 107 · price SKIP · pricelist SKIP
 promoend 56 · promolink 93 · promotrk 81 · psbill 25 · psi 130 · reauth 25
