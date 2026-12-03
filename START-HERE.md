@@ -166,7 +166,7 @@ merge-safety 401 · auth-renew 74
 cstock 240 · dailydc 32 · datestep 78 · dcode 111 · dropback 45 · dtd 115 · kpi 21
 layout 65 · nodrop 42 · ocr-promo 36 · ordercolor 46 · ordhist 35 · ordtrk 112
 pjp SKIP · pjpcal 58 · pjpdc 32 · plan 107 · price SKIP · pricelist SKIP
-promoend 56 · promolink 93 · promotrk 70 · psbill 25 · psi 117 · reauth 25
+promoend 56 · promolink 93 · promotrk 70 · psbill 25 · psi 130 · reauth 25
 reqback 41 · reqlines 31 · reqstatus 17 · savesize 37 · spask 49
 spord 630 (ตก 9 — ดูข้อ 7.2) · sreq 39 · stockdc 56 · upall 51
 ```

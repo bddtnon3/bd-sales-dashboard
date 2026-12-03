@@ -8042,7 +8042,7 @@ function renderOrder(){
     <div class="card" style="border-top:3px solid var(--bad)"><div class="k" style="color:var(--bad)">Drop (สั่งไม่ได้)</div><div class="v down">${st?dCodes.length:"–"}<span style="font-size:14px;color:var(--muted)"> รายการ</span></div><div class="s">${st?totDrop.toLocaleString()+" ลัง (Q)":"รอผล"}</div></div>
     ${card4}`;
   const q=(document.getElementById("orderSearch").value||"").trim().toLowerCase();
-  const match=c=>!q||c.includes(q)||oname(c).toLowerCase().includes(q);
+  const match=c=>bdHit(q,[c,oname(c)]);
   const dropEl=document.getElementById("orderDrop");
    
   if(nodrop){dropEl.innerHTML=`<div class="note" style="border-left:4px solid var(--good)">✅ <b>รอบนี้ไม่มีของ Drop เลย</b> — ได้ของครบทุกรายการที่สั่ง`+
@@ -8250,7 +8250,7 @@ function renderDropBack(){
   if(!rows.length){
     el.innerHTML=head+bar+'<div class="insight">✅ ไม่มีของที่ถูกดรอปค้างอยู่ในช่วงนี้</div>';return;}
   const q=((document.getElementById("orderSearch")||{}).value||"").trim().toLowerCase();
-  const match=c=>!q||String(c).includes(q)||oname(c).toLowerCase().includes(q);
+  const match=c=>bdHit(q,[c,oname(c)]);
    
   const show=rows.filter(r=>(ORD.dbGot||r.st!=="got"||r.alt)&&match(r.code));
   const stCell=r=>{
@@ -8392,7 +8392,7 @@ function renderReqBack(){
   if(!rows.length){
     el.innerHTML=head+bar+'<div class="insight">✅ ของที่เซลล์ขอมาในช่วงนี้ สั่งได้หมดทุกตัว</div>';return;}
   const q=((document.getElementById("orderSearch")||{}).value||"").trim().toLowerCase();
-  const match=c=>!q||String(c).includes(q)||oname(c).toLowerCase().includes(q);
+  const match=c=>bdHit(q,[c,oname(c)]);
    
   const show=rows.filter(r=>(ORD.rbGot||r.st!=="got")&&match(r.code));
   const whyCell=r=>{
@@ -8610,7 +8610,7 @@ function peBumHtml(){
   const pair=peBumPair()||{labOld:"รอบก่อน",labNew:"รอบใหม่",sure:false};
   const d=peBumDiff();
   const q=PE.q.trim().toLowerCase();
-  const f=arr=>arr.filter(r=>!q||(r.c+" "+peName(r.c)).toLowerCase().indexOf(q)>=0);
+  const f=arr=>arr.filter(r=>bdHit(q,[r.c,peName(r.c)]));
   const gone=f(d.gone),add=f(d.add),chg=f(d.chg),save=f(d.save),wait=f(d.wait);
   const B=n=>(Math.round((+n||0)*100)/100).toLocaleString();
   const money=n=>`<b class="${n>0?"up":(n<0?"down":"")}">${n>0?"+":""}${B(n)}</b>`;
@@ -8716,7 +8716,7 @@ function pePrHtml(){
   const j=i+1;
   const d=pePrDiff(i,j);
   const q=PE.q.trim().toLowerCase();
-  const f=arr=>arr.filter(r=>!q||(r.c+" "+(oname(r.c)||"")).toLowerCase().indexOf(q)>=0);
+  const f=arr=>arr.filter(r=>bdHit(q,[r.c,oname(r.c)]));
   const gone=f(d.gone),add=f(d.add),down=f(d.down),up=f(d.up);
   const B=n=>(Math.round((+n||0)*100)/100).toLocaleString();
   const row=r=>`<tr><td>${anaEsc(r.c)}</td><td style="text-align:left">${anaEsc(oname(r.c)||"")}</td>`+
@@ -8772,11 +8772,11 @@ function renderPromoEnd(){
     const p=mode==="add"?r.pb:r.pa;
     if(!peHasKind(p,PE.kind))return false;
     if(!q)return true;
-    return (r.c+" "+(oname(r.c)||"")).toLowerCase().indexOf(q)>=0;
+    return bdHit(q,[r.c,oname(r.c)]);
   });
   const gone=pick(d.gone,"gone"),add=pick(d.add,"add"),chg=pick(d.chg,"chg");
   const end=peEnding(bD,40).filter(r=>peHasKind(r.p,PE.kind))
-    .filter(r=>!q||(r.c+" "+(oname(r.c)||"")).toLowerCase().indexOf(q)>=0);
+    .filter(r=>bdHit(q,[r.c,oname(r.c)]));
   const sec=peSec();
   const tab=(k,ic,nm,n)=>`<button type="button" class="pos-st${sec===k?" on":""}" onclick="peSetOnly('${k}')">${ic} ${nm} <b>${n}</b></button>`;
   const kd=(k,nm)=>`<button type="button" class="pl-cb${PE.kind===k?" on":""}" onclick="peSetKind('${k}')">${nm}</button>`;
@@ -9008,11 +9008,10 @@ function ohXlsx(){
 function renderOrderSearch(){
   const el=document.getElementById("orderSearchResult");if(!el)return;
   const q=(document.getElementById("orderSearch").value||"").trim().toLowerCase();
-  const toks=q.split(/\s+/).filter(Boolean);
-  if(!toks.length){el.classList.add("hidden");el.innerHTML="";return;}
+  if(!bdWords(q).length){el.classList.add("hidden");el.innerHTML="";return;}
   el.classList.remove("hidden");
   const dates=(ORDERS.dates||[]).slice().sort().reverse();
-  const hit=code=>{const h=(code+" "+(oname(code)||"")).toLowerCase();return toks.every(t=>h.indexOf(t)>=0);};
+  const hit=code=>bdHit(q,[code,oname(code)]);
   const matched={};
   dates.forEach(d=>{const day=ORDERS.data[d]||{};const om=orderedMerged(day);Object.keys(om).forEach(c=>{if(hit(c))matched[c]=1;});Object.keys(day.dropped||{}).forEach(c=>{if(hit(c))matched[c]=1;});});
   const codes=Object.keys(matched).slice(0,20);
@@ -9623,7 +9622,7 @@ function psShowDiff(k,dir){
       {cls:"plan-tbl",alwaysBand:true})+`</div></div>`;
 }
 function psMatch(c){const q=(PS2.q||"").trim().toLowerCase();if(!q)return true;
-  return String(c).includes(q)||String(psName(c)).toLowerCase().includes(q);}
+  return bdHit(q,[c,psName(c)]);}
 function renderPOSBody(){
   if(!(S.user&&S.user.role==="manager")){renderPOS();return;}
   const day=psDay(PS2.date);if(!day||PS2.sec==="all"){document.getElementById("posBody").innerHTML="";return;}
@@ -10702,6 +10701,16 @@ function hdrFind(H){
 }
 function hdrIx(H,n){return hdrFind(H)(n);}
  
+function bdNorm(s){return String(s==null?"":s).replace(/[\s\u00a0]+/g,"").toLowerCase();}
+function bdWords(q){return String(q==null?"":q).trim().split(/[\s,]+/).filter(Boolean);}
+function bdHit(q,fields){
+  const w=bdWords(q);
+  if(!w.length)return true;
+  const hay=(Array.isArray(fields)?fields:[fields]).map(bdNorm).join("\u0001");
+  for(let i=0;i<w.length;i++)if(hay.indexOf(bdNorm(w[i]))<0)return false;
+  return true;
+}
+ 
 function orderRoundDate(){const now=new Date();const d=new Date(now);if(now.getHours()>=9)d.setDate(d.getDate()+1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 function reqDatesFor(code){return Object.keys((REQUESTS&&REQUESTS.data)||{}).filter(d=>REQUESTS.data[d]&&REQUESTS.data[d][code]).sort();}
 function reqStatusFn(date){const day=(ORDERS.data||{})[date];if(!day||!day.hasResult)return null;const dropped=day.dropped||{};return c=>{if(!(c in dropped))return "got";return dropD(dropped[c])>0?"got":"drop";};}
@@ -10773,10 +10782,10 @@ function reqSearchInput(){clearTimeout(REQ.t);REQ.t=setTimeout(renderReqResults,
 function renderReqResults(){
   clearTimeout(REQ.t);
   const q=(document.getElementById("reqSearch").value||"").trim().toLowerCase();
-  const toks=q.split(/\s+/).filter(Boolean);const el=document.getElementById("reqResults");
-  if(!toks.length){el.innerHTML="";return;}
+  const el=document.getElementById("reqResults");
+  if(!bdWords(q).length){el.innerHTML="";return;}
   const seen={},list=[];
-  const consider=(code,name,bal,inStock)=>{if(seen[code])return;const h=((name||"")+" "+code).toLowerCase();if(toks.every(t=>h.indexOf(t)>=0)){seen[code]=1;list.push({c:code,n:name,bal:bal,inStock:inStock});}};
+  const consider=(code,name,bal,inStock)=>{if(seen[code])return;if(bdHit(q,[code,name])){seen[code]=1;list.push({c:code,n:name,bal:bal,inStock:inStock});}};
   (STOCKD.rows||[]).filter(r=>r.wh==="sale").forEach(r=>consider(r.c,r.n||oname(r.c),r.i,true));    
   Object.keys((MASTER&&MASTER.items)||{}).forEach(c=>consider(c,MASTER.items[c],null,false));        
   const show=list.slice(0,25);
@@ -11086,9 +11095,7 @@ document.getElementById("stockWh").addEventListener("click",e=>{const b=e.target
 document.getElementById("strWh").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;strSetWh(b.dataset.w);});
 function cspcTotal(s){const m=String(s||"").split("/");const cs=parseInt(m[0])||0,pc=parseInt(m[1])||0;return cs*1000+pc;}  
  
-function stkSearchMatch(row,tokens){
-  const hay=((row.n||"")+" "+row.c+" "+(row.br||"")+" "+(row.cat||"")).toLowerCase();
-  return tokens.every(t=>hay.indexOf(t)>=0);}
+function stkSearchMatch(row,q){return bdHit(q,[row.c,row.n,row.br,row.cat]);}
 function stkLow(iStr){const s=String(iStr==null?"":iStr).trim();if(!s)return false;const neg=s.indexOf("-")>=0;const m=s.match(/-?\d+/g)||[];const cs=parseInt(m[0])||0,pc=parseInt(m[1])||0;return neg||(cs===0&&pc===0)||cs<0||pc<0;}
  
 function stkCs(r){return stkParse(r&&r.e).cs;}
@@ -11197,8 +11204,7 @@ function renderStockRep(){
     stkWhTh(STK.rwh)}${dc?" ("+DC_WH_TH[STK.rwh]+")":""}`;
   const whRows=rows.filter(r=>r.wh===STK.rwh);
   const q=((document.getElementById("strSearch")||{}).value||"").trim().toLowerCase();
-  const tokens=q.split(/\s+/).filter(Boolean);
-  const list=whRows.filter(r=>!tokens.length||stkSearchMatch(r,tokens));
+  const list=whRows.filter(r=>stkSearchMatch(r,q));
   body.innerHTML=stkDmgNote(pick.cnt,STK.rwh)+stkValHtml(list,whRows,STK.rwh);
 }
 function renderStock(){
@@ -11212,16 +11218,15 @@ function renderStock(){
     stkWhTh(STK.wh)}${dc?" ("+DC_WH_TH[STK.wh]+")":""}${dc?' <span class="psub">· ไฟล์ระบบ dcode</span>':""}`;
   const whRows=rows.filter(r=>r.wh===STK.wh);    
   const q=(document.getElementById("stockSearch").value||"").trim().toLowerCase();
-  const tokens=q.split(/\s+/).filter(Boolean);
   const lowOnly=document.getElementById("stockZero").checked;
   const isLow=r=>("lo" in r)?r.lo:stkLow(r.i);
-  const list=whRows.filter(r=>(!tokens.length||stkSearchMatch(r,tokens))&&(!lowOnly||isLow(r)));
+  const list=whRows.filter(r=>(stkSearchMatch(r,q))&&(!lowOnly||isLow(r)));
   const lowCnt=whRows.filter(isLow).length;
   document.getElementById("stockCards").innerHTML=`
     <div class="card"><div class="k">สินค้าใน${stkWhTh(STK.wh,1)}</div><div class="v">${whRows.length.toLocaleString()}</div><div class="s">รายการ</div></div>
     <div class="card" style="border-top:3px solid var(--bad)"><div class="k" style="color:var(--bad)">หมด / ติดลบ</div><div class="v down">${lowCnt.toLocaleString()}</div><div class="s">คงเหลือ 0 หรือติดลบ</div></div>
     <div class="card"><div class="k">ผลค้นหา</div><div class="v">${list.length.toLocaleString()}</div><div class="s">รายการที่แสดง</div></div>
-    <div class="card"><div class="k">คำค้น</div><div class="v" style="font-size:16px">${tokens.length?tokens.join(" + "):"(ทั้งหมด)"}</div><div class="s">จับถึงตัวอักษร/เลข</div></div>`;
+    <div class="card"><div class="k">คำค้น</div><div class="v" style="font-size:16px">${bdWords(q).length?bdWords(q).join(" + "):"(ทั้งหมด)"}</div><div class="s">จับถึงตัวอักษร/เลข</div></div>`;
   const isMgr=S.user&&S.user.role==="manager";
   document.getElementById("stockValWrap").style.display=isMgr?"":"none";
   const showVal=isMgr&&document.getElementById("stockVal").checked;
@@ -11445,12 +11450,10 @@ function cstProdIdx(){
   CST_PIDX=out;CST_PIDX_K=k;return out;
 }
 function cstProdFind(q,lim){
-  const toks=String(q||"").trim().toLowerCase().split(/\s+/).filter(Boolean);
-  if(!toks.length)return [];
+  if(!bdWords(q).length)return [];
   const out=[];const idx=cstProdIdx();
   for(let i=0;i<idx.length;i++){const p=idx[i];
-    const h=(p.n+" "+p.c).toLowerCase();
-    if(toks.every(t=>h.indexOf(t)>=0)){out.push(p);if(out.length>=(lim||8))break;}}
+    if(bdHit(q,[p.c,p.n])){out.push(p);if(out.length>=(lim||8))break;}}
   return out;
 }
  
@@ -11486,12 +11489,10 @@ function cstStoreName(code){
   const hit=cstStoreMap()[c];return (hit&&hit.n)||"";
 }
 function cstStoreFind(q,lim){
-  const toks=String(q||"").trim().toLowerCase().split(/\s+/).filter(Boolean);
-  if(!toks.length)return [];
+  if(!bdWords(q).length)return [];
   const idx=cstStoreIdx(),out=[];
   for(let i=0;i<idx.length;i++){const s=idx[i];
-    const h=(s.n+" "+s.c+" "+s.l).toLowerCase();
-    if(toks.every(t=>h.indexOf(t)>=0)){out.push(s);if(out.length>=(lim||8))break;}}
+    if(bdHit(q,[s.c,s.n,s.l])){out.push(s);if(out.length>=(lim||8))break;}}
   return out;
 }
  
@@ -11570,7 +11571,7 @@ function cstSumHtml(){
   const all=cstSumRows();
   const openOnly=CST.only!=="all";
   let rows=openOnly?all.filter(r=>r.left>0.0001):all;
-  if(q)rows=rows.filter(r=>(r.code+" "+r.nm).toLowerCase().indexOf(q)>=0);
+  if(q)rows=rows.filter(r=>bdHit(q,[r.code,r.nm]));
   const T=rows.reduce((a,r)=>{a.left+=r.left;a.cs+=r.cs;a.out+=r.out;a.val+=r.val;
     a.est+=r.est;a.noPz+=r.noPz;a.old+=r.old;return a;},
     {left:0,cs:0,out:0,val:0,est:0,noPz:0,old:0});
@@ -12025,8 +12026,7 @@ function cstExManClose(){CST.exMan=null;
 function cstExFill(){
   const sel=document.getElementById("cstExSel");if(!sel)return;
   const q=String((document.getElementById("cstExQ")||{}).value||"").trim().toLowerCase();
-  const toks=q.split(/\s+/).filter(Boolean);
-  const ok=x=>!toks.length||toks.every(t=>((x.n||"")+" "+x.c+" "+(x.l||"")).toLowerCase().indexOf(t)>=0);
+  const ok=x=>bdHit(q,[x.c,x.n,x.l]);
   const fav=cstExFavList().filter(ok),fk={};fav.forEach(x=>{fk[x.c]=1;});
   const rest=cstStoreIdx().filter(x=>!fk[x.c]&&ok(x));
   const opt=x=>`<option value="${anaEsc(x.c)}">${anaEsc((x.n||x.c)+" · "+x.c+(x.l?" · สาย "+x.l:""))}</option>`;
@@ -12971,8 +12971,7 @@ function cstRowsHtml(rows,s,mgr,multi,k){
 function cstListHtml(all,mgr){
   const C=cstOk();
   const q=(CST.q||"").trim().toLowerCase();
-  const match=l=>!q||((l.nm||"")+" "+(l.id||"")+" "+(l.own||"")+" "+(l.code||"")+" "+
-    (l.tag||"")+" "+(l.ln||"")+" "+(l.sl||"")).toLowerCase().indexOf(q)>=0;
+  const match=l=>bdHit(q,[l.code,l.nm,l.id,l.own,l.tag,l.ln,l.sl]);
   const pick=l=>{const st=cstStatus(l);
     return CST.only==="all"||(CST.only==="done"?st==="done"
       :(CST.only==="old"?(st!=="done"&&cstAge(l)>=CST_OLD):st!=="done"));};
@@ -21259,10 +21258,7 @@ function psiChkCols(F){
     [{h:"วันที่เข้า"},{h:"สถานะ",a:"l"}]);
 }
  
-function psiHit(r,q){
-  if(!q)return true;
-  return String(r.nm||"").toLowerCase().indexOf(q)>=0||String(r.code).toLowerCase().indexOf(q)>=0;
-}
+function psiHit(r,q){return bdHit(q,[r.code,r.nm]);}
  
 function psiRoundRecHtml(R){
   const seen={};
@@ -23648,7 +23644,7 @@ function prToggleHide(){PRV.hide=!PRV.hide;renderPrice();}
 function prRows(){
   const items=(PRICE.hs&&PRICE.hs.items)||{};
   const i=PRV.i==null?prNowIdx():PRV.i;
-  const q=PRV.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const q=PRV.q;
   const out=[];
   Object.keys(items).forEach(code=>{
     const it=items[code],m=prM(it,i);
@@ -23656,10 +23652,7 @@ function prRows(){
     if(PRV.cat!=="all"&&it.c!==PRV.cat)return;
     const hide=prHide(it,m);
     if(PRV.hide&&hide)return;
-    if(q.length){
-      const hay=(code+" "+prName(code,it).nm+" "+it.n+" "+it.v+" "+it.b+" "+it.s+" "+it.c).toLowerCase();
-      if(!q.every(w=>hay.indexOf(w)>=0))return;
-    }
+    if(!bdHit(q,[code,prName(code,it).nm,it.n,it.v,it.b,it.s,it.c]))return;
     out.push({code:code,it:it,m:m,hide:hide,g:prMargin(it,m,false),gp:prMargin(it,m,true)});
   });
   out.sort((a,b)=>(a.it.c+a.it.b+a.it.n+a.it.s<b.it.c+b.it.b+b.it.n+b.it.s)?-1:1);
@@ -23953,12 +23946,13 @@ function dcOutIdx(){
   DC_OIDX={list:list,by:by};DC_OIDX_K=k;return DC_OIDX;
 }
 function dcFind(L,q,lim){
-  const toks=String(q||"").trim().toLowerCase().split(/\s+/).filter(Boolean);
-  if(!toks.length)return [];
-  const qq=toks.join(""),pre=[],rest=[];lim=lim||8;
+  const w=bdWords(q);
+  if(!w.length)return [];
+  const qq=w.map(bdNorm).join(""),pre=[],rest=[];lim=lim||8;
+   
   for(let i=0;i<L.length;i++){const o=L[i];
-    if(!toks.every(t=>o.h.indexOf(t)>=0))continue;
-    (o.c.indexOf(qq)===0?pre:rest).push(o);            
+    if(!bdHit(q,[o.c,o.n]))continue;
+    (bdNorm(o.c).indexOf(qq)===0?pre:rest).push(o);   
     if(pre.length>=lim)break;}
   return pre.concat(rest).slice(0,lim);
 }
@@ -25721,15 +25715,9 @@ function dtOk(){
  
 function dtCanEdit(){const r=(S.user&&S.user.role)||"";return r==="manager"||r==="sup";}
  
-function dtNorm(s){return String(s==null?"":s).replace(/[\s ]+/g,"").toLowerCase();}
-function dtHit(code,name,q){
-  const t=String(q==null?"":q).trim();
-  if(!t)return true;
-  const hay=dtNorm(code)+"\u0001"+dtNorm(name);
-  const w=t.split(/[\s,]+/).filter(Boolean);
-  for(let i=0;i<w.length;i++)if(hay.indexOf(dtNorm(w[i]))<0)return false;
-  return true;
-}
+ 
+function dtNorm(s){return bdNorm(s);}
+function dtHit(code,name,q){return bdHit(q,[code,name]);}
  
 function dtIds(s){
   const seen={},out=[];

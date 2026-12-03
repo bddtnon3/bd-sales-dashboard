@@ -486,7 +486,7 @@ that macro and its 29-page manual before anything was written, and the measureme
   reading: the promo starts **tomorrow** while "end of this month" is today when today is the last
   day of the month, so on 30 Nov the defaults were 1 Dec → 30 Nov. The month of a promo is now the
   month its start date falls in, and `dtSet("m")` keeps both dates inside the month picked.
-- **🔎 The search is the way in, and it is deliberately finer than `psiHit`** (the owner asked for
+- **🔎 The search is the way in, and it was the finest rule on the site** (the owner asked for
   *"ตัวเลือกให้จับ จับตัดอักษรละเอียด ศึกษาปุ่มเสิจในเวปดูแล้ว"*): `dtHit` matches a substring of the
   code **or** the name, **collapses all spaces on both sides** — dcode writes names unspaced
   (`ซิตร้าเพิร์ลสปอตเลสเซรั่ม12X6X10ML`), so "ซิตร้า เซรั่ม" would otherwise find nothing — and
@@ -494,6 +494,8 @@ that macro and its 29-page manual before anything was written, and the measureme
   name are joined by `\u0001` so one word cannot straddle the two and invent a match. A miss says so
   in words. Typing never re-renders the page: the list is rewritten into its own `<div>`
   (`dtFreeLive`/`dtPickLive`) and the summary/check boxes into theirs (`dtLive`), so the caret stays.
+  **On 3 Dec 26 that rule became the site's one search rule, `bdHit`** — `dtHit` is now a two-line
+  alias of it and behaves identically. See the 🔎 section below.
 - **🏪 Shops are selected by type or by route, and the output is outlet codes either way.** The macro
   selects by **Outlet Type Name** (9 values) while the app has long stored **Outlet Subtype Name**
   (`o.t`, 16 values). Measured on the real 2,891-shop file: **every subtype maps to exactly one
@@ -1360,6 +1362,35 @@ code, never printed.
   gains a **รอบที่สั่ง** column; the search is scoped to the chosen month and a miss must say
   **"ลองเปลี่ยนเดือน"** rather than render empty; and the result is capped at `PSI_QMAX` (300)
   rows with the count stated, since a one-character query matches everything.
+  **🔎 …and on 3 Dec 26 that box became the site's ONE search rule, `bdHit`** (owner, with a
+  screenshot of this page reading `เจอ 0 รายการ`: *"หน้าสถานะออเดอร์ เสิจโอโม 2600 ไม่ขึ้นสินค้า
+  แต่เสิจ โอโม ปกติแล้วเจอ ปรับให้ช่องเสิจจับทุกตัวอักษรมากกว่านี้หน่อยนะ ให้ดูจากช่องเสิจของสต็อค
+  ปัจจุบันได้เลย อันนั้นละเอียดสุด"*). **Measured on a real 565-name file before anything was
+  written**: "โอโม 2600" is **two real codes** — `โอโม ซันชายน์ FO99 6X2600G` and
+  `โอโม ซันชายน์ ฟลอรัล FO99 6X2600G` — and the literal string "โอโม 2600" occurs in **no name at
+  all**, because the size is written `6X2600G`. `psiHit` did a plain `indexOf` of the **whole query**,
+  so **8 of 13 realistic "brand + size" queries returned 0** (โอโมน้ำ 530 · บรีส 2500 · คอมฟอร์ท 580
+  · ซันไลต์ 800 · วาสลีน 400 · ซิตร้า เซรั่ม …), which is exactly how the owner searches.
+  ⚠️ **The page he pointed at is not the finest one either**: the stock page splits the query into
+  words and requires them all (10 of 13 fixed), but does **not** collapse spaces, so
+  "ซันชายน์ลดอับ" typed without a space finds **1 name of the 8 that exist** — the file writes the
+  same phrase both ways. The finest rule was already in the repo: **`dtHit`, which the owner himself
+  asked for on the DT Discount page** ("จับตัดอักษรละเอียด"), and it never returns fewer rows than
+  either of the others on any query measured. So it was lifted out as **`bdHit`/`bdNorm`/`bdWords`**
+  and **every product search box on the site now calls it** — 20 call sites across เช็คของเข้า ·
+  สต็อคปัจจุบัน · รายงานสต็อค · คำขอสินค้า · ค้นหาสถานะสินค้า · Drop ค้าง · ขอแล้วสั่งไม่ได้ ·
+  สต็อคกลาง (รายการค้าง · ใบตัดบิล · ตัวเลือกสินค้า/ร้าน) · ราคา & ทุน · รายการสั่งก่อนหมดโปร ·
+  วิเคราะห์การสั่งของ · DCODE · DT Discount. Four rules: **collapse all whitespace on both sides**
+  (including ` `); **every word typed must be present (AND)**, so typing more narrows;
+  **each field is joined by `\u0001`** so one word cannot straddle two fields and invent a match —
+  which is why `dcFind` had to pass `[o.c, o.n]` rather than the pre-joined `o.h`; and an **empty
+  query passes everything**, matching the old `!q` on every box. ⚠️ **Never write a new `indexOf(q)`
+  search**: two boxes answering the same question differently on one site is the thing being fixed
+  here (the `stkWhTh` / "one rulebook, never two" rule). `otFind` is **not** one of these — it
+  resolves order *numbers* and has its own documented rules. Prove it with §10 of
+  **`node test/browser/psi.test.cjs`** (130 checks) and `dtd.test.cjs` (115, unchanged).
+  ⚠️ Verified by reverting each guard: the whole-query `psiHit` fails 2 checks, not collapsing
+  spaces 1, OR instead of AND 4, and dropping the `\u0001` separator 1.
   **📅 Month first** — `psiYm()` is shared by both sub-tabs (so switching tabs does not move the
   month), `psiMonths()` lists months from the dates alone without touching `psiCheck`, and
   `psiGoRound` carries the month across when a row is tapped.
@@ -1452,7 +1483,7 @@ code, never printed.
   on a repaint), the check page is 54 ms and a search keystroke 12 ms. ⚠️ A cached `psiCheck`
   result is read-only — every caller filters or reduces, none mutates `rows`.
   Prove it with
-  **`node test/browser/psi.test.cjs`** (117 checks, self-contained with made-up codes; 120 with the
+  **`node test/browser/psi.test.cjs`** (130 checks, self-contained with made-up codes; 133 with the
   real file via `PSI_FILE=/path/PSI_Detail_Report_3.xlsx` — either format — which never enters the
   repo) plus the `PSI` cases in `merge-safety`.
   **📦 A unit toggle on the two product reports** (`UQ`/`uqTogHtml`/`uqTxt`, owner 28 Nov 26:

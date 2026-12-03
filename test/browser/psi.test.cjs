@@ -829,6 +829,76 @@ function mkOldMaster(rows){
    console.log('  (ข้ามเช็คของไฟล์จริง — ตั้ง PSI_FILE=/path/PSI_....xlsx เพื่อตรวจกับไฟล์จริง)');
  }
 
+ /* ---------- 🔎 §10 กฎค้นหาเดียวของทั้งเว็บ (bdHit) ----------
+    เจ้าของแจ้ง 3 ธ.ค. 69: หน้านี้พิมพ์ "โอโม 2600" เจอ 0 รายการ แต่พิมพ์ "โอโม" เฉย ๆ เจอ
+    วัดจากไฟล์จริง: ชื่อเขียนว่า "โอโม ซันชายน์ FO99 6X2600G" — ข้อความ "โอโม 2600" ทั้งก้อน
+    จึงไม่เคยมีอยู่จริง แต่ของที่เขาตามหามีจริง 2 รหัส
+    ⛔ ชื่อ/รหัสในเทสสมมติขึ้นเอง (เลียนรูปแบบการเขียนของไฟล์จริง) — รีโปนี้เป็นสาธารณะ */
+ {
+   const u = await ev(()=>{
+     const H=(q,c,n)=>bdHit(q,[c,n]);
+     const NM='โอโม ซันชายน์ FO99 6X2600G';
+     return {
+       /* ① เคสของเจ้าของ */
+       own:      H('โอโม 2600','90000001',NM),
+       ownOld:   (NM.toLowerCase().indexOf('โอโม 2600')>=0),   /* วิธีเดิม */
+       /* ② ยุบช่องว่าง — ไฟล์เขียนวลีเดียวกันทั้งเว้นวรรคและไม่เว้น */
+       nosp:     H('ซันชายน์ลดอับ','90000002','โอโม ซันชายน์ ลดอับ FO40 12X750ก'),
+       sp:       H('ซันชายน์ ลดอับ','90000002','โอโมน้ำซันชายน์ลดอับFO15 12X3X120มล'),
+       /* ③ ทุกคำต้องเจอครบ = พิมพ์เพิ่มแล้วต้องแคบลง ไม่ใช่กว้างขึ้น */
+       and1:     H('โอโม 2600','90000003','โอโม ซันชายน์ FO20 36X250G'),
+       and2:     H('โอโม ฟลอรัล 2600','90000001',NM),
+       /* ④ คำหนึ่งคำคาบสองช่องไม่ได้ (ท้ายรหัส 0001 + หัวชื่อ "โอโม") */
+       cross:    H('0001โอโม','90000001',NM),
+       code:     H('90000001',NM==='x'?'':'90000001',NM),
+       part:     H('0000001','90000001',NM),
+       /* ⑤ คำค้นว่าง = ผ่านหมด (เหมือน !q เดิมทุกช่อง) */
+       blank:    H('','90000001',NM),
+       spaces:   H('   ','90000001',NM),
+       /* ⑥ ช่องว่างของไฟล์เองก็ไม่กวน + ตัวพิมพ์ใหญ่เล็ก */
+       nbsp:     H('fo99 2600','90000001','โอโม ซันชายน์ FO99 6X2600G'),
+       comma:    H('โอโม,2600','90000001',NM)};
+   });
+   t('🔑 เคสของเจ้าของ: "โอโม 2600" เจอของจริง (วิธีเดิมเจอ 0)',
+     u.own===true&&u.ownOld===false,JSON.stringify({ใหม่:u.own,เดิม:u.ownOld}));
+   t('🔑 พิมพ์ติดกันก็เจอชื่อที่เว้นวรรค — "ซันชายน์ลดอับ"',u.nosp===true);
+   t('🔑 ...และพิมพ์เว้นวรรคก็เจอชื่อที่เขียนติดกัน',u.sp===true);
+   t('🔑 ทุกคำต้องเจอครบ — ขนาดไม่ตรงต้องไม่เจอ',u.and1===false);
+   t('🔑 ...พิมพ์เพิ่มแล้วแคบลงจริง (ไม่มีคำว่า ฟลอรัล ⇒ ไม่เจอ)',u.and2===false);
+   t('🛟 คำหนึ่งคำคาบรหัสกับชื่อไม่ได้ — ไม่งั้นเจอของที่ไม่มีอยู่จริง',u.cross===false);
+   t('ค้นด้วยรหัสเต็มยังเจอ',u.code===true);
+   t('ค้นด้วยบางส่วนของรหัสก็เจอ',u.part===true);
+   t('🛟 คำค้นว่าง/เคาะวรรคอย่างเดียว = ผ่านหมด ไม่ใช่กรองทิ้ง',u.blank===true&&u.spaces===true);
+   t('ช่องว่างแปลก ๆ ในไฟล์ (nbsp) และตัวพิมพ์ใหญ่เล็ก ไม่กวน',u.nbsp===true);
+   t('คั่นด้วยจุลภาคก็ได้',u.comma===true);
+
+   /* ⑦ ต้องทำงานจริงบนหน้าเว็บ ไม่ใช่แค่ฟังก์ชันผ่าน */
+   const live = await ev(()=>{
+     const D='2026-11-28';
+     ORDERS.dates.push(D);
+     ORDERS.data[D]={rounds:{main:{'90000041':10,'90000042':10}},dropped:{},hasResult:true};
+     PSI.rows[D+'|90000041']={cs:10,d:D,cr:D};
+     PSI.rows[D+'|90000042']={cs:10,d:D,cr:D};
+     PSI.days[D]={up:1};
+     STOCKD.names['90000041']='โอโม ซันชายน์ FO99 6X2600G';
+     STOCKD.names['90000042']='โอโม ซันชายน์ FO20 36X250G';
+     psiBust&&psiBust();
+     const rows=()=>[...document.querySelectorAll('#psiBody table.psi-tbl tbody tr')]
+       .filter(r=>!r.classList.contains('grp-row')).length;
+     PSIV.sec='chk';PSIV.ym=D.slice(0,7);PSIV.ord=D;PSIV.only='all';
+     psiSetQ('โอโม');const nAll=rows();
+     psiSetQ('โอโม 2600');const nOne=rows();
+     const tx=document.getElementById('psiBody').textContent.replace(/\s+/g,' ');
+     psiSetQ('');PSIV.sec='in';renderPsi();
+     delete ORDERS.data[D];ORDERS.dates=ORDERS.dates.filter(x=>x!==D);
+     delete PSI.rows[D+'|90000041'];delete PSI.rows[D+'|90000042'];delete PSI.days[D];
+     return {all:nAll,one:nOne,has41:/6X2600G/.test(tx),has42:/36X250G/.test(tx)};
+   });
+   t('🔑 บนหน้าจริง: "โอโม" เจอทั้งสองตัว · "โอโม 2600" เหลือตัวเดียว',
+     live.all===2&&live.one===1,JSON.stringify(live));
+   t('...และตัวที่เหลือคือตัวที่ขนาดตรง',live.has41&&!live.has42,JSON.stringify(live));
+ }
+
  let bad2=0;A.forEach(([c,n,x])=>{if(!c)bad2++;console.log((c?'  ✓ ':'  ✗ FAIL: ')+n+(x&&!c?' → '+x:''));});
  const real=errs.filter(e=>!/localStorage/.test(e));
  if(real.length){console.log('PAGE ERRORS:');real.forEach(e=>console.log('   '+e));bad2+=real.length;}
