@@ -149,7 +149,7 @@ The owner was badly burned by data loss once; data safety is the #1 priority.
   and a single CDN hiccup would have republished the July seed and then evicted all 8 backups.
 - **Do NOT change any merge logic in a way that could drop old keys/sections.** If you touch
   `mergeState` / `mergeRequests` / `lib/snapshot.js`, prove old data survives before pushing by
-  running **`node test/merge-safety.test.mjs`** (330 checks against the real `api/save.js`, the real
+  running **`node test/merge-safety.test.mjs`** (401 checks against the real `api/save.js`, the real
   `api/ordtrk.js` and the
   real `lib/snapshot.js`: old browser tab without a new field, new upload vs existing keys,
   empty/crashed client, fresh blob store, manager-vs-sales requests, PS tombstones, eB2B, PO
@@ -171,7 +171,10 @@ The owner was badly burned by data loss once; data safety is the #1 priority.
   the in-app bill-cut slips `slips`/`sdel`/`ex` — a tab that submitted the slip before the shop file
   was attached must not delete that file, and uploading the file later must not wipe a note typed in
   between; and `alc`, the note saying which allocation file has already been read, which a tab from
-  before that field existed must not blank and a stale tab must not roll back), the product master (`mergeMaster` — every upload takes effect, no code is ever lost), and
+  before that field existed must not blank and a stale tab must not roll back),
+  the order day's **two halves** (`mergeOrderDay` — a tab opened before the Drop file was uploaded
+  must not roll `dropped`/`hasResult`/`dropVal` back, while a real ✕ with a newer `du` still clears
+  them, and `vals` must move with `rounds`), the product master (`mergeMaster` — every upload takes effect, no code is ever lost), and
   the seed-republish path). It must print `ALL PASS`. Add a case for every new section.
 
 - The **two monthly price files live OUTSIDE `bd-data-*`** and `PRICE` is deliberately **not** part
@@ -363,7 +366,7 @@ writer first, never guessing**; and if a future writer forgets `syncBig()` the s
 just changed did not save", visible on the first try — never "old data vanished", because the
 server keeps its own copy. Prove it with **`node test/browser/savesize.test.cjs`** (37 checks,
 including one that reads **every known writer function's own source** for `syncBig(`) and TEST
-26–28 of **`node test/merge-safety.test.mjs`** (393 checks). ⚠️ Verified by reverting each guard:
+26–28 of **`node test/merge-safety.test.mjs`** (401 checks). ⚠️ Verified by reverting each guard:
 removing `syncBigCut` from `_doSync` fails 10 checks, clearing the flags before `r.ok` fails 2,
 letting `syncBigCut` mutate the live object fails 7, and a reader that forgets its flag fails 1
 and names it. ⚠️ A test that reads the built page must `node build.cjs` **after** restoring a
@@ -831,8 +834,51 @@ code, never printed.
   be ticked** (the ✕ must delete the file first, or one button would silently drop real rows);
   uploading a real file afterwards **clears `noDrop`** (both writers — `parseDrop` and the
   `kind==="drop"` path — plus `deleteDrop`); and the tick is manager-only **in the function**, not
-  by hiding the button. `noDrop` is a field on the day record, which `mergeState` merges whole
-  (`keyMerge` per date), so it is not a new section.
+  by hiding the button. `noDrop` is a field on the day record, so it is not a new section — but
+  since 3 Dec 26 that record is merged **per half**, not whole: see the 🕓 rule below.
+  **🕓 …and on 3 Dec 26 the status went back to "รอผล" AFTER the file was uploaded** (owner, with a
+  screenshot of the whole request table reading `🕓 สั่งแล้ว รอผล` + `📥 ยังไม่เข้าคลัง`:
+  *"ทำไมอัพไฟล์ drop กันแล้ว สถานะเมื่อวานไม่อัพเดต"*). **Three independent causes produce that one
+  screen**, they are fixed in three different places, and the first is a data-loss bug:
+  **① a tab left open since before the upload rolled the day back.** `ORDERS.data` was merged with
+  `keyMerge`, which replaces **the whole day record** per date — and that record has **two halves
+  written by two different files at two different times**: the **rounds half** (`rounds`, `vals`,
+  from the order form) and the **Drop half** (`dropped`, `hasResult`, `dropVal`, `dropLines`,
+  `noDrop`). An admin tab opened in the morning still holds `hasResult:false`, so its next ordinary
+  save — of anything at all — wrote that over the Drop result already in the blob, and every page
+  went back to ⏳ รอผล. Reproduced against the shipped `mergeState` before anything was written.
+  **`mergeOrderDay`/`mergeOrderDays` in `api/save.js` now merge the two halves separately**, exactly
+  as `mergeExOne` does for a slip's two halves: each half carries its own timestamp — **`du` for the
+  Drop half (`ordStampDrop`) and `ru` for the rounds half (`ordStampRounds`)** — the newer side wins
+  that half alone, and with equal timestamps the side that **has** a Drop result wins (`dayHasDrop`),
+  so an old tab can never be the one that blanks it. Five rules: **`vals` moves with `rounds`**
+  (it is the same half — the per-round CON Confirm value — and splitting them would quote a round
+  with another round's money); **every writer of a half must stamp it, deletion included** — an
+  unstamped `deleteRound`/`deleteDrop`/`ordNoDrop` would lose to the server and the thing the admin
+  deleted would come back, so all six writers call one of the two helpers; with **equal `ru`** the
+  rounds are **unioned**, so a tab that never heard of the `(add1)` round cannot delete it, while a
+  real delete carries a newer `ru` and applies; the record must **not grow a half it never had**
+  (`rounds` is only written when one of the two sides actually has one — adding `rounds:{}` to a
+  toy record made merge-safety's "ORDERS unchanged" check fail); and **no stored byte moved** — this
+  is a merge rule, so nothing has to be re-uploaded.
+  **② the Drop file's filename date was not a real date, and it was stored under it silently**
+  (`ymdReal`). `fnameDate` reads the first 8-digit run as **DDMMYYYY** with no validity check, so a
+  file named the other way round — `..._20261202.xlsx` — became the key **`1202-26-20`**, and a
+  typo like `32112026` became `2026-11-32`. The result is the worst possible one: the Drop result is
+  saved, just under a date nobody will ever look at, while the real day never gets `hasResult` and
+  reads ⏳ รอผล for ever. `parseDrop` now **refuses the file and stores nothing**, naming the date it
+  read and the spelling that works — the same rule as a missing header.
+  **③ the file was fine and simply had no drops in it, and the error blamed the file.** One message
+  covered both "this is not a Drop file" and "this IS a Drop file with nothing dropped", which sent
+  the owner looking for a bad export instead of at the ✅ รอบนี้ไม่มีของ Drop เลย button that exists
+  for exactly this. `sawHdr` now separates them: no `Material` column anywhere = **"ไม่ใช่ไฟล์ Daily
+  Drop Report"**; header found but no dropped row = **"ไฟล์นี้อ่านได้ปกติ แต่ไม่มีรายการที่ถูก Drop
+  เลยสักตัว"** plus the day and where the button is. ⚠️ A silent `🕓 รอผล` on a day whose file was
+  uploaded always means one of these three — never guess at a fourth. Prove it with
+  **`node test/merge-safety.test.mjs`** (401 checks, TEST 36) and
+  **`node test/browser/nodrop.test.cjs`** (42 checks, §9). ⚠️ Verified by reverting each guard:
+  `mergeOrderDays` fails 4 checks, the `du`/`dayHasDrop` tie-break 2, pairing `vals` with `rounds` 1,
+  unioning `rounds` on an equal `ru` 1, `ymdReal` 4, and splitting the two error messages 3.
   **A blank form uploaded today must beat the round the centre last ordered on** (`poRoundFor`,
   owner 25 Nov 26: *"ผมอัพของวันที่ 25 ผมต้องการให้หน้าการสั่งของเซลล์ ขึ้นอัพเดตด้วยเลยในวันนั้นๆ"*).
   In the morning the centre has not ordered yet, so `ordServedAt` returned yesterday's round and it
@@ -843,7 +889,7 @@ code, never printed.
   from months ago answers today's question (the reqback suite catches exactly that). Uploading a
   blank form also repaints the open pages (`psRefresh`). Prove it with
   **`node test/browser/reqback.test.cjs`** (30 checks). Prove the Drop tick with
-  **`node test/browser/nodrop.test.cjs`** (33 checks, self-contained) plus the `noDrop` cases in
+  **`node test/browser/nodrop.test.cjs`** (42 checks, self-contained) plus the `noDrop` cases in
   `merge-safety`.
   **✅ …and the blank form must be ALLOWED TO ANSWER, which it was not** (`poWhyNow`/
   `PO_FORM_SAYS`, owner 2 Dec 26 with two screenshots — the order form showing 64911343 banded
@@ -1685,7 +1731,7 @@ code, never printed.
   หมวด/แบรนด์ chip pattern), with `stkWhPick` falling back to คลังขาย so a stale choice can never
   render a blank page that reads as a broken site. **Do not hard-code "there are three types"** —
   `DC_WH`/`DC_WH_ORD` is a table and a new dcode type must still reach the unknown branch.
-  Prove it with the 🛠 cases in **`stockdc.test.cjs`** and TEST 35 of **`merge-safety`** (393).
+  Prove it with the 🛠 cases in **`stockdc.test.cjs`** and TEST 35 of **`merge-safety`** (401).
   `STOCKD` is a whole-object snapshot (`pickNewerStock`), so no merge change was needed; those
   cases prove a stale tab holding the 2-warehouse reading cannot roll the split back and that a
   client sending no `STOCKD` cannot delete it. ⚠️ Verified by reverting each guard: dropping the

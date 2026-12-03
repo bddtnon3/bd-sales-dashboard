@@ -144,6 +144,48 @@ function mergeExMan(a, b) {
 }
 function keyMerge(server, client) { const out = Object.assign({}, server || {}); const c = client || {}; for (const k in c) out[k] = c[k]; return out; }
 function unionArr(a, b) { const o = [], seen = {}; [...(a || []), ...(b || [])].forEach((x) => { if (!seen[x]) { seen[x] = 1; o.push(x); } }); return o.sort(); }
+// ORDERS.data[วันที่] — เรคอร์ด "วัน" หนึ่งวันถูกเขียนโดยคนละไฟล์ คนละเวลา คนละแท็บ:
+//   ครึ่ง "ใบสั่ง"  = rounds        (อัพใบสั่งของ · ลบรอบ)
+//   ครึ่ง "ผล Drop" = dropped · hasResult · dropVal · dropLines · noDrop
+// เดิมทั้งวันถูก merge ด้วย keyMerge = ฝั่งเวปทับทั้งเรคอร์ด แท็บแอดมินที่เปิดค้างไว้
+// "ตั้งแต่ก่อน" อัพใบ Drop จึงเขียน hasResult:false ทับผลที่อัพไปแล้ว → หน้าคำขอกลับไปขึ้น
+// "🕓 สั่งแล้ว รอผล" ทั้งที่อัพใบ Drop ไปแล้ว (เจ้าของเจอเอง 3 ธ.ค. 69)
+// นี่คือสถานการณ์เดียวกับ mergeExOne (ใบตัดบิลกับไฟล์ร้านถูกบันทึกคนละเวลาคนละแท็บ)
+// จึง merge ทีละครึ่ง ไม่ใช่ทับทั้งก้อน:
+//   • rounds   — ตราเวลา `ru`; ไม่มีตราทั้งสองฝั่ง = union รายรอบ ((add1) จึงไม่หาย)
+//   • ครึ่ง Drop — ตราเวลา `du`; ไม่มีตราทั้งสองฝั่ง = **ฝั่งที่มีผลชนะฝั่งที่ไม่มีผล**
+// ⚠️ กฎ "ไม่มีผล" ไม่ใช่ข้อมูล มันคือความว่างเปล่า การล้างผลต้องเป็นการกระทำที่ตั้งใจเท่านั้น
+//    (ปุ่ม ✕ ของแอดมิน ซึ่งประทับ `du` ใหม่) — กฎเดียวกับ ok:0 / del:1 / it:{}
+// ⚠️ ข้อมูลที่เก็บไว้ก่อนมีตราเวลาได้รับการปกป้องทันที ไม่ต้องอัพไฟล์ใหม่
+function dayHasDrop(x) { return !!(x && (x.hasResult || x.dropped || x.noDrop)); }
+const DAY_DROP_F = ["dropped", "hasResult", "dropVal", "dropLines", "noDrop", "du"];
+function mergeOrderDay(a, b) {
+  if (!a || typeof a !== "object") return b;
+  if (!b || typeof b !== "object") return a;
+  const out = Object.assign({}, a, b);        // ช่องที่ยังไม่รู้จัก/ของอนาคต: ฝั่งเวปชนะ เหมือนเดิม
+  const ar = (a.rounds && typeof a.rounds === "object") ? a.rounds : null;
+  const br = (b.rounds && typeof b.rounds === "object") ? b.rounds : null;
+  const aru = +a.ru || 0, bru = +b.ru || 0;
+  const rWin = (aru === bru) ? 0 : (bru > aru ? 1 : -1);
+  // ไม่มี rounds ทั้งสองฝั่ง = อย่าไปสร้างให้ (เรคอร์ดต้องไม่งอกช่องใหม่ขึ้นมาเอง)
+  if (ar || br) out.rounds = rWin === 0 ? Object.assign({}, ar || {}, br || {}) : ((rWin > 0 ? br : ar) || {});
+  // `vals` (มูลค่าใบสั่ง/CON Confirm รายรอบ) เป็นครึ่งเดียวกับ rounds — ต้องไปด้วยกันเสมอ
+  const av = (a.vals && typeof a.vals === "object") ? a.vals : null;
+  const bv = (b.vals && typeof b.vals === "object") ? b.vals : null;
+  if (av || bv) out.vals = rWin === 0 ? Object.assign({}, av || {}, bv || {}) : (rWin > 0 ? bv : av);
+  if (!out.vals) delete out.vals;
+  if (aru || bru) out.ru = Math.max(aru, bru); else delete out.ru;
+  const adu = +a.du || 0, bdu = +b.du || 0;
+  const win = (adu !== bdu) ? (bdu > adu ? b : a)
+                            : (dayHasDrop(b) ? b : (dayHasDrop(a) ? a : b));
+  for (const k of DAY_DROP_F) { if (k in win) out[k] = win[k]; else delete out[k]; }
+  return out;
+}
+function mergeOrderDays(s, c) {
+  const out = Object.assign({}, s || {}), cc = c || {};
+  for (const d in cc) out[d] = mergeOrderDay(out[d], cc[d]);
+  return out;
+}
 function stockScore(x) { if (!x) return -1; const up = x.up || 0; const d = x.date ? Number(String(x.date).replace(/-/g, "")) : 0; return up * 1e9 + d; }
 function pickNewerStock(a, b) { const ra = ((a && a.rows) || []).length, rb = ((b && b.rows) || []).length; if (!rb) return a || { date: null, rows: [], names: {} }; if (!ra) return b; return stockScore(b) >= stockScore(a) ? b : a; }
 function pickBiggerStore(a, b) { const am = ((a && a.months) || []).length, bm = ((b && b.months) || []).length; if (bm > am) return b; if (am > bm) return a || { months: [], stores: [] }; const as = ((a && a.stores) || []).length, bs = ((b && b.stores) || []).length; return bs >= as ? (b || { months: [], stores: [] }) : a; }
@@ -221,7 +263,7 @@ function mergeState(server, c) {
   }
   const KPI = { months: unionArr(sK.months, cK.months).filter((m) => !kDel[m]), lines: keyMerge(sK.lines, cK.lines), data: kData, meta: kMeta, del: kDel, workdays: cK.workdays || sK.workdays || 26 };
   const sO = s.ORDERS || {}, cO = c.ORDERS || {};
-  const ORDERS = { data: keyMerge(sO.data, cO.data), dates: unionArr(sO.dates, cO.dates), names: keyMerge(sO.names, cO.names), cat: keyMerge(sO.cat, cO.cat), catN: keyMerge(sO.catN, cO.catN) };
+  const ORDERS = { data: mergeOrderDays(sO.data, cO.data), dates: unionArr(sO.dates, cO.dates), names: keyMerge(sO.names, cO.names), cat: keyMerge(sO.cat, cO.cat), catN: keyMerge(sO.catN, cO.catN) };
   const sA = s.ANALYTICS || {}, cA = c.ANALYTICS || {};
   const ANALYTICS = { months: unionArr(sA.months, cA.months), lines: keyMerge(sA.lines, cA.lines), data: keyMerge(sA.data, cA.data) };
   const sP = s.STOREPROD || {}, cP = c.STOREPROD || {};

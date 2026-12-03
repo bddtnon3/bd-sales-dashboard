@@ -186,6 +186,55 @@ const D1='2026-11-19';   /* มีใบ Drop จริงอยู่แล้�
  t('🛟 ไม่มีวันแปลกปลอมโผล่เข้ามาใน ORDERS',
    left.dates==='2026-11-19,2026-11-20'&&left.n===2,left.dates+' · '+left.n);
 
+ /* ---------- 9) 🔑 อ่านไฟล์ Drop ไม่ได้ ต้องบอกเหตุที่ถูกต้อง และไม่เก็บอะไรเลย ----------
+    เจ้าของถาม 3 ธ.ค. 69: *"ทำไมอัพไฟล์ drop กันแล้ว สถานะเมื่อวานไม่อัพเดต"*
+    สามเหตุที่ให้ผลหน้าจอเหมือนกันเปี๊ยบ (🕓 สั่งแล้ว รอผล) แต่แก้คนละทาง — ต้องแยกให้ออก */
+ {
+   const mk=`(rows)=>{const ws=XLSX.utils.aoa_to_sheet(rows);const wb=XLSX.utils.book_new();
+     XLSX.utils.book_append_sheet(wb,ws,'Sheet1');
+     return XLSX.write(wb,{type:'array',bookType:'xlsx'});}`;
+   const HDR=['Material','Material Description','Order Quantity','Delivery quantity','Drop Quantity','Drop Value'];
+   const before=await ev(()=>JSON.stringify(ORDERS));
+   const r=await ev(([src,HDR])=>{
+     const mk=eval(src);
+     const run=(nm,rows)=>{const s0=window.__sync;
+       try{parseDrop(nm,mk(rows));return{err:'',synced:window.__sync-s0};}
+       catch(e){return{err:String(e.message||e),synced:window.__sync-s0};}};
+     return {
+       /* ① ชื่อไฟล์เป็นปีเดือนวัน — fnameDate อ่านเป็นวันเดือนปีเสมอ จึงได้คีย์มั่ว */
+       ymd:run('Drop 20261202.xlsx',[HDR,['1001','สินค้า ก',10,7,3,555.5]]),
+       /* ② วันที่ 32 (พิมพ์ผิด) */
+       d32:run('Drop 32112026.xlsx',[HDR,['1001','สินค้า ก',10,7,3,555.5]]),
+       /* ③ ไฟล์ผิดประเภท — ไม่มีคอลัมน์ Material */
+       wrong:run('Drop 02122026.xlsx',[['รหัสร้าน','ชื่อร้าน','ยอด'],['T001','ร้าน ก',100]]),
+       /* ④ เป็นไฟล์ Drop จริง อ่านได้ปกติ แต่ไม่มีของโดนดรอปเลย */
+       empty:run('Drop 02122026.xlsx',[HDR,['1001','สินค้า ก',10,10,0,0]]),
+       /* ⑤ ของจริง ชื่อถูก มีของดรอป — ต้องผ่าน */
+       ok:run('Drop 02122026.xlsx',[HDR,['1001','สินค้า ก',10,7,3,555.5]])};
+   },[mk,HDR]);
+
+   t('🔑 ชื่อไฟล์ปีเดือนวัน → ฟ้องว่าอ่านวันที่ไม่ได้ และบอกรูปแบบที่ถูก',
+     /ไม่ใช่วันที่จริง/.test(r.ymd.err)&&/02122026/.test(r.ymd.err),r.ymd.err.slice(0,120));
+   t('...และไม่เก็บอะไรลงใต้วันที่มั่ว ๆ เลย',r.ymd.synced===0,r.ymd.synced);
+   t('🔑 วันที่ 32 ก็ถูกปฏิเสธ ไม่เก็บเงียบ ๆ',
+     /ไม่ใช่วันที่จริง/.test(r.d32.err)&&r.d32.synced===0,r.d32.err.slice(0,80));
+   t('🔑 ไฟล์ผิดประเภท → บอกว่าไม่ใช่ไฟล์ Daily Drop Report',
+     /ไม่พบคอลัมน์ Material/.test(r.wrong.err)&&/ไม่ใช่ไฟล์/.test(r.wrong.err),r.wrong.err.slice(0,100));
+   t('🔑 ไฟล์ Drop ที่ไม่มีของโดนดรอป → ชี้ไปที่ปุ่มติ๊ก ไม่ใช่โทษว่าไฟล์ผิด',
+     /ไม่มีรายการที่ถูก Drop/.test(r.empty.err)&&/รอบนี้ไม่มีของ Drop เลย/.test(r.empty.err)&&
+     !/ไม่ใช่ไฟล์/.test(r.empty.err),r.empty.err.slice(0,160));
+   t('...และบอกวันที่ของรอบนั้นไว้ด้วย',/2 ธ.ค./.test(r.empty.err),r.empty.err.slice(0,80));
+   t('🔑 ไฟล์ที่ถูกต้องยังอ่านได้ปกติ',r.ok.err==='',r.ok.err);
+
+   const after=await ev(()=>JSON.stringify(ORDERS.data['2026-11-20'])+'|'+JSON.stringify(ORDERS.data['2026-11-19']));
+   const had=await ev(b=>{const o=JSON.parse(b);
+     return JSON.stringify(o.data['2026-11-20'])+'|'+JSON.stringify(o.data['2026-11-19']);},before);
+   t('🛟 สี่ไฟล์ที่อ่านไม่ได้ ไม่แตะวันที่เดิมแม้แต่ไบต์เดียว',after===had,after.slice(0,120));
+   const keys=await ev(()=>Object.keys(ORDERS.data).sort().join(','));
+   t('🛟 ไม่มีวันที่มั่ว ๆ (1202-26-20 / 2026-11-32) โผล่เข้ามา',
+     keys==='2026-11-19,2026-11-20,2026-12-02',keys);
+ }
+
  let bad=0;A.forEach(([c,n,x])=>{if(!c)bad++;console.log((c?'  ✓ ':'  ✗ FAIL: ')+n+(x&&!c?' → '+x:''));});
  const real=errs.filter(e=>!/localStorage/.test(e));
  if(real.length){console.log('PAGE ERRORS:');real.forEach(e=>console.log('   '+e));bad+=real.length;}

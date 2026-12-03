@@ -8887,6 +8887,13 @@ function fnameDate(name){
   return null;
 }
 function orderedMerged(day){const m={};const R=(day&&day.rounds)||{};Object.keys(R).forEach(rk=>{const it=R[rk];Object.keys(it).forEach(c=>{m[c]=(m[c]||0)+it[c];});});return m;}
+/* ⏱ ตราเวลาสองครึ่งของเรคอร์ด "วัน" ใน ORDERS.data — `mergeOrderDay` ที่ api/save.js ใช้ตัดสิน
+   ว่าฝั่งไหนใหม่กว่า แท็บที่เปิดค้างไว้จะได้ทับผลที่อัพไปแล้วไม่ได้ (เจ้าของเจอเอง 3 ธ.ค. 69:
+   อัพใบ Drop แล้ว แต่สถานะกลับไปขึ้น "🕓 สั่งแล้ว รอผล")
+   ⚠️ ต้องเรียกที่ **ทุก** จุดที่เขียนครึ่งนั้น รวมทั้งตอนลบด้วย — การลบที่ไม่ประทับเวลา
+      จะแพ้เซิร์ฟเวอร์ แล้วของที่สั่งลบจะกลับมา */
+function ordStampDrop(day){if(day)day.du=Date.now();return day;}
+function ordStampRounds(day){if(day)day.ru=Date.now();return day;}
 /* drop entry helpers — support both new {o,d,q} and old number format */
 function dropO(e){return (e&&typeof e==="object")?(e.o||0):0;}
 function dropD(e){return (e&&typeof e==="object")?(e.d||0):0;}
@@ -10131,12 +10138,12 @@ function renderOrderManage(day){
 }
 function deleteRound(date,round){
   if(!confirm("ลบใบสั่งรอบ "+round+" ของวัน "+fmtDate(date)+" ?"))return;
-  const day=ORDERS.data[date];if(day&&day.rounds)delete day.rounds[round];
+  const day=ORDERS.data[date];if(day&&day.rounds){delete day.rounds[round];if(day.vals)delete day.vals[round];ordStampRounds(day);}
   cleanupOrderDate(date);renderOrder();syncToServer();
 }
 function deleteDrop(date){
   if(!confirm("ลบใบ Drop ของวัน "+fmtDate(date)+" ?"))return;
-  const day=ORDERS.data[date];if(day){day.dropped=null;day.hasResult=false;day.dropVal=0;day.dropLines=null;delete day.noDrop;}
+  const day=ORDERS.data[date];if(day){day.dropped=null;day.hasResult=false;day.dropVal=0;day.dropLines=null;delete day.noDrop;ordStampDrop(day);}
   cleanupOrderDate(date);renderOrder();syncToServer();
 }
 /* ============================================================================
@@ -10169,13 +10176,14 @@ function ordNoDrop(date,on){
     if(!confirm("ยืนยันว่ารอบวันที่ "+fmtDate(date)+" ไม่มีของ Drop เลยใช่ไหม?\n\nสถานะจะขึ้นว่า \"ได้ผลแล้ว\" และนับว่าได้ของครบทุกรายการ"))return;
     d.dropped={};d.hasResult=true;d.dropVal=0;d.dropLines=[];
     d.noDrop={at:Date.now(),by:(S.user&&(S.user.code||S.user.id))||"",byName:(S.user&&S.user.name)||""};
+    ordStampDrop(d);
     if(!ORDERS.dates)ORDERS.dates=[];
     if(!ORDERS.dates.includes(date)){ORDERS.dates.push(date);ORDERS.dates.sort();initOrder();}
     ulog("✅ ยืนยัน: วัน "+fmtDate(date)+" ไม่มีของ Drop เลย");
   }else{
     const day=ORDERS.data[date];if(!day||!day.noDrop)return;
     if(!confirm("ยกเลิกการยืนยัน \"ไม่มีของ Drop\" ของวัน "+fmtDate(date)+" ?\n\nสถานะจะกลับไปเป็น \"รอผล Unilever\""))return;
-    delete day.noDrop;day.dropped=null;day.hasResult=false;day.dropVal=0;day.dropLines=null;
+    delete day.noDrop;day.dropped=null;day.hasResult=false;day.dropVal=0;day.dropLines=null;ordStampDrop(day);
     cleanupOrderDate(date);
   }
   renderOrder();syncToServer();
@@ -10584,9 +10592,9 @@ async function parseOrderForm(name,buf,kind){
   }
   const day=ORDERS.data[date]||(ORDERS.data[date]={rounds:{},dropped:null,hasResult:false});
   if(!day.rounds)day.rounds={};
-  if(kind==="drop"){day.dropped=items;day.hasResult=true;delete day.noDrop;
+  if(kind==="drop"){day.dropped=items;day.hasResult=true;delete day.noDrop;ordStampDrop(day);
     ulog("✅ "+name+" (ใบ Drop) → drop "+Object.keys(items).length+" รายการ · วัน "+fmtDate(date));}
-  else{const rm=name.match(/\(add(\d+)\)/i);const round=rm?("add"+rm[1]):"main";day.rounds[round]=items;
+  else{const rm=name.match(/\(add(\d+)\)/i);const round=rm?("add"+rm[1]):"main";day.rounds[round]=items;ordStampRounds(day);
     saveFlags();
     if(!day.vals)day.vals={};day.vals[round]={ov:Math.round(ov*100)/100,cv:Math.round(cv*100)/100};
     ulog("✅ "+name+" (ใบสั่ง รอบ "+round+") → "+Object.keys(items).length+" รายการ · CON Confirm ฿"+Math.round(cv).toLocaleString()+" · วัน "+fmtDate(date));}
@@ -12022,6 +12030,15 @@ function ymdOf(d){
 }
 function ymOf(d){return ymdOf(d).slice(0,7);}
 function todayISO(){return ymdOf(new Date());}
+/* "YYYY-MM-DD นี้เป็นวันที่จริงบนปฏิทินไหม" — ใช้ตรวจวันที่ที่อ่านมาจากชื่อไฟล์
+   เทียบกลับด้วย Date.UTC/getUTC* ทั้งสองฝั่ง จึงไม่เพี้ยนเพราะโซนเวลา (กฎ ymdOf) */
+function ymdReal(s){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||""));if(!m)return false;
+  const y=+m[1],mo=+m[2],d=+m[3];
+  if(y<2000||y>2100||mo<1||mo>12||d<1||d>31)return false;
+  const t=new Date(Date.UTC(y,mo-1,d));
+  return t.getUTCFullYear()===y&&t.getUTCMonth()===mo-1&&t.getUTCDate()===d;
+}
 /* ============================================================================
  * 🔤 หาคอลัมน์จาก "ข้อความหัวตาราง" โดยไม่สนตัวพิมพ์เล็ก/ใหญ่ — ใช้ร่วมกันทุกตัวอ่านไฟล์
  *
@@ -25484,6 +25501,7 @@ function psiCrOf(ymd){
 /* Daily Drop Report parser (clean table: Material / Material Description) */
 function parseDrop(name,buf){
   const wb=XLSX.read(buf,{type:"array"});let rdate=null;const items={},dropNames={};let dropVal=0;const lines=[];
+  let sawHdr=false;   /* เจอคอลัมน์ Material ในชีทไหนสักชีทไหม — แยก "ไม่ใช่ไฟล์ Drop" ออกจาก "ไม่มีของโดนดรอป" */
   wb.SheetNames.forEach(sn=>{
     const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1});
     let hdr=-1;
@@ -25492,6 +25510,7 @@ function parseDrop(name,buf){
       if(hdr<0&&hdrFind(r)("Material")>=0)hdr=i;
     }
     if(hdr<0)return;
+    sawHdr=true;
     const HH=(rows[hdr]||[]).map(x=>String(x==null?"":x).trim());
     const ixD=hdrFind(HH);     /* 🔤 ไม่สนตัวพิมพ์ — ดูบันทึกที่ hdrNorm */
     const cMat=ixD("Material"),cDesc=ixD("Material Description");
@@ -25513,7 +25532,18 @@ function parseDrop(name,buf){
   Object.keys(items).forEach(c=>{if((items[c].q||0)<=0)delete items[c];});
   const date=fnameDate(name)||rdate;
   if(!date)throw new Error("ระบุวันที่ไม่ได้ (ตั้งชื่อไฟล์เช่น Drop 03072026.xlsx)");
-  if(!Object.keys(items).length)throw new Error("ไม่พบรายการ Drop ในไฟล์ (ต้องเป็น Daily Drop Report ที่มีคอลัมน์ Material)");
+  /* ⚠️ fnameDate อ่านเลข 8 ตัวแรกเป็น **วันเดือนปี** เสมอ ไฟล์ที่ตั้งชื่อกลับทาง (ปีเดือนวัน)
+     เช่น `..._20261202.xlsx` จึงได้ "1202-61-20" ซึ่งไม่ใช่วันที่จริง แล้วผลใบ Drop จะถูกเก็บ
+     ไว้ใต้วันที่มั่ว ๆ **เงียบ ๆ** ส่วนวันจริงก็ไม่เคยได้ hasResult → สถานะค้าง "รอผล" ตลอดไป
+     ฟ้องแล้วไม่เก็บอะไรเลย ดีกว่าเก็บผิดวัน (กฎเดียวกับหัวตารางหาย = throw) */
+  if(!ymdReal(date))throw new Error('อ่านวันที่จากชื่อไฟล์ "'+name+'" ได้เป็น "'+date+
+    '" ซึ่งไม่ใช่วันที่จริง — ชื่อไฟล์ต้องเป็น วัน/เดือน/ปี ติดกัน เช่น Drop 02122026.xlsx (2 ธ.ค. 2026) แล้วอัพใหม่');
+  /* "ไม่ใช่ไฟล์ Drop" กับ "เป็นไฟล์ Drop แต่รอบนี้ไม่มีของโดนดรอปเลย" เป็นคนละเรื่องกัน
+     ของเดิมฟ้องข้อความเดียวว่าไฟล์ผิดรูปแบบ ซึ่งไม่จริงและทำให้ไปหาผิดทาง */
+  if(!sawHdr)throw new Error("ไม่พบคอลัมน์ Material ในไฟล์นี้ — ไม่ใช่ไฟล์ Daily Drop Report (เช็กว่าอัพถูกไฟล์ไหม)");
+  if(!Object.keys(items).length)throw new Error("ไฟล์นี้อ่านได้ปกติ แต่ไม่มีรายการที่ถูก Drop เลยสักตัว "+
+    "— ถ้ารอบวัน "+fmtDate(date)+" ยูนิลีเวอร์ไม่ได้ดรอปอะไรจริง ๆ ให้ไปที่หน้า ❌ ใบ Drop แล้วกดปุ่ม "+
+    "\"✅ รอบนี้ไม่มีของ Drop เลย\" แทนการอัพไฟล์ สถานะจะได้ขึ้นว่าได้ของครบ");
   const saveFlags=()=>{
     if(!Object.keys(flags).length)return 0;
     if(!POSTATUS||typeof POSTATUS!=="object")POSTATUS={dates:[],data:{}};
@@ -25528,6 +25558,7 @@ function parseDrop(name,buf){
   if(!ORDERS.data)ORDERS.data={};if(!ORDERS.dates)ORDERS.dates=[];if(!ORDERS.names)ORDERS.names={};
   const day=ORDERS.data[date]||(ORDERS.data[date]={rounds:{},dropped:null,hasResult:false});if(!day.rounds)day.rounds={};
   day.dropped=items;day.hasResult=true;day.dropVal=Math.round(dropVal*100)/100;day.dropLines=lines;   /* มูลค่ารวม + ทุกบรรทัดดิบ (สลับดูแบบ Excel) */
+  ordStampDrop(day);   /* ⏱ แท็บที่เปิดค้างไว้จะทับผลนี้ไม่ได้ — ดูบันทึกที่ ordStampDrop */
   delete day.noDrop;    /* อัพไฟล์จริงแล้ว ต้องล้างการยืนยัน "ไม่มีของ Drop" ทิ้ง ไม่งั้นขึ้นพร้อมกันสองอย่าง */
   Object.keys(dropNames).forEach(c=>{if(!ORDERS.names[c])ORDERS.names[c]=dropNames[c];});
   if(!ORDERS.dates.includes(date))ORDERS.dates.push(date);ORDERS.dates.sort();

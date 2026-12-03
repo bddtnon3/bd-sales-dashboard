@@ -71,6 +71,11 @@ src/join.html            ──┘                      public/admin.html
 `api/data.js` คืน snapshot **ล่าสุดที่ไม่ว่าง** · ทั้งสามเส้นอ่าน blob ผ่าน `lib/snapshot.js`
 → **ถ้าแตะ `mergeState` / `mergeRequests` / `lib/snapshot.js` ต้องรัน `node test/merge-safety.test.mjs`
 ให้ขึ้น `ALL PASS` ก่อน push ทุกครั้ง** และเพิ่มเคสใหม่ให้ทุกส่วนที่เพิ่มเข้ามา
+⚠️ **เรคอร์ดที่เขียนจากหลายไฟล์/หลายคน ต่างเวลากัน ต้อง merge ทีละครึ่ง ไม่ใช่ newest-wins ทั้งก้อน**
+— `mergeExOne` (ใบตัดบิล) · `mergeSubOne` · `mergeRepOne` · `mergeOrderDay` (เรคอร์ด "วัน" ของ
+`ORDERS.data`: ครึ่งใบสั่ง `rounds`/`vals` ตราเวลา `ru` · ครึ่งใบ Drop `dropped`/`hasResult`/
+`dropVal` ตราเวลา `du`) ไม่งั้นแท็บที่เปิดค้างไว้จะเขียนทับงานของอีกฝ่าย (เจอจริง 3 ธ.ค. 69 — ดู §5
+ของ `HANDOFF.md` หัวข้อ 🕓)
 
 **② repo `bddtnon3/bd-sales-dashboard` เป็น PUBLIC — ใครก็อ่านได้**
 ห้าม commit: ชื่อ/รหัสร้านค้าจริง · ยอดขายหรือกำไรจริง · ไฟล์ Excel จริงของศูนย์ · ภาพแคปหน้าจอของเซลล์
@@ -157,9 +162,9 @@ node tools/distrib/selftest.cjs        # ต้องขึ้น ALL PASS
 วัดเมื่อ **2 ธ.ค. 2026** ที่ commit `0d4902c` (+ งานของเสีย 02-Damaged):
 
 ```
-merge-safety 393 · auth-renew 74
+merge-safety 401 · auth-renew 74
 cstock 240 · dailydc 32 · datestep 78 · dcode 111 · dropback 45 · dtd 115 · kpi 21
-layout 65 · nodrop 33 · ocr-promo 36 · ordercolor 46 · ordhist 35 · ordtrk 112
+layout 65 · nodrop 42 · ocr-promo 36 · ordercolor 46 · ordhist 35 · ordtrk 112
 pjp SKIP · pjpcal 58 · pjpdc 32 · plan 107 · price SKIP · pricelist SKIP
 promoend 56 · promolink 93 · promotrk 70 · psbill 25 · psi 117 · reauth 25
 reqback 41 · reqlines 31 · reqstatus 17 · savesize 37 · spask 49
@@ -256,7 +261,7 @@ api/                      19 ไฟล์ serverless (ESM)
 lib/accounts.js           รายชื่อบัญชีจริงอันเดียว (รหัสผ่านไม่เคยถึงเบราว์เซอร์)
 lib/auth.js               เซ็น/ตรวจ token (TOKEN_TTL 30 วัน)
 lib/snapshot.js           ตัวเดินอ่าน blob ตัวเดียวที่ทุกเส้นใช้ร่วมกัน + prefix ของทุก blob
-test/merge-safety.test.mjs  388 เช็ค — ด่านสุดท้ายของ "ข้อมูลเก่าไม่หาย"
+test/merge-safety.test.mjs  401 เช็ค — ด่านสุดท้ายของ "ข้อมูลเก่าไม่หาย"
 test/browser/*.test.cjs     34 ชุด (Playwright)
 tools/distrib/              เครื่องมือวิเคราะห์ตัวกระจายที่เจ้าของสั่งเอง + LOG.md
 tools/dtdiscount/NOTES.md   ค่าที่วัดจาก macro DT Discount

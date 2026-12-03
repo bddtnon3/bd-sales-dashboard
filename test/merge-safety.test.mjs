@@ -2296,5 +2296,89 @@ console.log("\nTEST 35 — 🛠 ของเสีย (02-Damaged) ในไฟ�
   }
 }
 
+console.log("TEST 36 — 🕓 แท็บที่เปิดค้างไว้ ต้องทับผลใบ Drop ของวันเดียวกันไม่ได้");
+/* เจ้าของเจอเอง 3 ธ.ค. 69: อัพใบ Drop แล้ว แต่หน้าคำขอยังขึ้น "🕓 สั่งแล้ว รอผล"
+   เดิม ORDERS.data merge ด้วย keyMerge = ฝั่งเวปทับทั้งเรคอร์ด "วัน" แท็บแอดมินที่เปิดไว้
+   ตั้งแต่ก่อนอัพ จึงเขียน hasResult:false ทับผลที่อัพไปแล้ว */
+{
+  const D = "2026-12-02", D2 = "2026-12-03";
+  const srvDay = () => ({ rounds: { main: { "64391613": 10 } }, vals: { main: { ov: 9, cv: 11 } },
+    dropped: { "64391613": { o: 10, d: 0, q: 10 } }, hasResult: true, dropVal: 1234.5,
+    dropLines: [{ code: "64391613", o: 10, d: 0, q: 10 }] });
+  const base = () => { const x = JSON.parse(JSON.stringify(server));
+    x.ORDERS = { dates: [D], data: { [D]: srvDay() }, names: {}, cat: {}, catN: {} }; return x; };
+
+  /* ① แท็บเก่าที่ยังไม่รู้ว่ามีใบ Drop — ส่งวันเดียวกันมาแบบไม่มีผล */
+  {
+    const srv = base();
+    const stale = JSON.parse(JSON.stringify(srv));
+    stale.ORDERS.data[D] = { rounds: { main: { "64391613": 10 } }, dropped: null, hasResult: false };
+    const d = mergeState(srv, stale).ORDERS.data[D];
+    check("🔑 แท็บเก่าทับวันเดียวกัน → ผลใบ Drop ต้องไม่หาย",
+      d.hasResult === true && !!d.dropped && d.dropVal === 1234.5,
+      "hasResult=" + d.hasResult + " dropVal=" + d.dropVal);
+    check("...และมูลค่าใบสั่งรายรอบ (vals) ก็ต้องอยู่ครบ", !!(d.vals && d.vals.main), JSON.stringify(d.vals));
+  }
+  /* ② แอดมินกด ✕ ลบใบ Drop จริง ๆ — ประทับ du ใหม่ ต้องลบได้ */
+  {
+    const srv = base(); srv.ORDERS.data[D].du = 1000;
+    const c = JSON.parse(JSON.stringify(srv));
+    c.ORDERS.data[D] = { rounds: { main: { "64391613": 10 } }, dropped: null, hasResult: false,
+                         dropVal: 0, dropLines: null, du: 2000 };
+    const d = mergeState(srv, c).ORDERS.data[D];
+    check("🔑 แอดมินกด ✕ ลบใบ Drop (ตราเวลาใหม่กว่า) → ลบได้จริง",
+      d.hasResult === false && d.dropped === null, "hasResult=" + d.hasResult);
+  }
+  /* ③ แท็บเก่าที่มีตราเวลาเก่ากว่า ต้องแพ้ */
+  {
+    const srv = base(); srv.ORDERS.data[D].du = 5000;
+    const c = JSON.parse(JSON.stringify(srv));
+    c.ORDERS.data[D] = { rounds: {}, dropped: null, hasResult: false, du: 1000 };
+    const d = mergeState(srv, c).ORDERS.data[D];
+    check("🛟 ตราเวลาเก่ากว่า → ทับไม่ได้", d.hasResult === true && !!d.dropped);
+  }
+  /* ④ อัพใบ Drop ใหม่ทับวันเดิม ต้องชนะเสมอ */
+  {
+    const srv = base();
+    const c = JSON.parse(JSON.stringify(srv));
+    c.ORDERS.data[D] = { rounds: { main: { "64391613": 10 } },
+      dropped: { "64391613": { o: 10, d: 4, q: 6 } }, hasResult: true, dropVal: 77, du: 9000 };
+    const d = mergeState(srv, c).ORDERS.data[D];
+    check("อัพใบ Drop รอบใหม่ทับวันเดิม → ตัวใหม่ชนะ", d.dropVal === 77 && d.dropped["64391613"].q === 6);
+  }
+  /* ⑤ rounds: แท็บที่ไม่รู้จักรอบ (add1) ต้องไม่ลบมันทิ้ง */
+  {
+    const srv = base(); srv.ORDERS.data[D].rounds.add1 = { "64766468": 5 };
+    const c = JSON.parse(JSON.stringify(srv));
+    c.ORDERS.data[D] = { rounds: { main: { "64391613": 10 } }, dropped: null, hasResult: false };
+    const d = mergeState(srv, c).ORDERS.data[D];
+    check("🔑 แท็บเก่าที่ไม่รู้จักรอบ (add1) → รอบนั้นต้องไม่หาย",
+      !!(d.rounds && d.rounds.add1), JSON.stringify(Object.keys(d.rounds || {})));
+  }
+  /* ⑥ ลบรอบจริง ๆ (ประทับ ru ใหม่) ต้องลบได้ */
+  {
+    const srv = base(); srv.ORDERS.data[D].rounds.add1 = { "64766468": 5 };
+    const c = JSON.parse(JSON.stringify(srv));
+    c.ORDERS.data[D] = { rounds: { main: { "64391613": 10 } }, ru: 4000,
+                         dropped: srv.ORDERS.data[D].dropped, hasResult: true };
+    const d = mergeState(srv, c).ORDERS.data[D];
+    check("🔑 แอดมินลบรอบ (ตราเวลาใหม่) → ลบได้จริง", !(d.rounds && d.rounds.add1),
+      JSON.stringify(Object.keys(d.rounds || {})));
+  }
+  /* ⑦ วันอื่น ๆ และการยืนยัน "ไม่มีของ Drop" ต้องไม่ถูกกระทบ */
+  {
+    const srv = base();
+    srv.ORDERS.data[D2] = { rounds: {}, dropped: {}, hasResult: true, dropVal: 0,
+      noDrop: { at: 1, by: "admin1", byName: "แอดมิน 1" } };
+    srv.ORDERS.dates = [D, D2];
+    const c = JSON.parse(JSON.stringify(srv));
+    c.ORDERS.data[D] = { rounds: {}, dropped: null, hasResult: false };
+    delete c.ORDERS.data[D2];
+    const out = mergeState(srv, c).ORDERS;
+    check("🛟 วันอื่นที่ฝั่งเวปไม่ได้ส่งมา ต้องอยู่ครบ พร้อมการยืนยันไม่มีของ Drop",
+      !!out.data[D2] && !!out.data[D2].noDrop && out.dates.length === 2, out.dates.join(","));
+  }
+}
+
 console.log("\n" + (fail === 0 ? "ALL PASS (" + pass + " checks) — ข้อมูลเก่าไม่หาย" : fail + " FAILED of " + (pass + fail)));
 process.exit(fail === 0 ? 0 : 1);
