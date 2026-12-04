@@ -589,6 +589,34 @@ that macro and its 29-page manual before anything was written, and the measureme
   (`dtFreeLive`/`dtPickLive`) and the summary/check boxes into theirs (`dtLive`), so the caret stays.
   **On 3 Dec 26 that rule became the site's one search rule, `bdHit`** — `dtHit` is now a two-line
   alias of it and behaves identically. See the 🔎 section below.
+- **🏷 M&P is THREE bands, and the picker must let him choose one** (`dtSubOf`/`dtShopIdx`'s
+  `sub`+`two`/`DT.sub`/`DT_PICK`/`dtPickMap`, owner 4 Dec 26 looking at a single chip reading
+  `SS HPC - MP_MOM & POP 2,421`: *"M&P ช่วงแยกให้เลือกได้ตามกำหนดหน่อย ตอนนี้มันรวม MPS M L
+  เข้าด้วยกัน"*). **He is right and the data was already in the system** — nothing had to be
+  re-uploaded, and saying so plainly was the point. The two levels are two different columns of
+  the same Master file, and the macro itself has a sheet for each: **Outlet Type Name** (9 values,
+  `o.ty`, the macro's sheet ก.) lumps every M&P into one, while **Outlet Subtype Name** (16 values,
+  `o.t`, the macro's sheet ข.) splits `MPS_Mom & Pop Small` · `MPM_Mom & Pop Medium` ·
+  `MPL_Mom & Pop Large` and their PLATINUM variants. The web has stored `o.t` since the first
+  Master reader; what happened is that **storing `ty` on 30 Nov 26 moved the chips up to the big
+  level** (`dtTyOf` = `ty || t`) and the finer level fell off the screen. It is back as a **second
+  chip row, not a replacement**. Five rules: the two levels are **ANDed, exactly like the existing
+  type+route rule** — ticking `MP_MOM & POP` **and** `MPS_…` gives the small shops, which is what
+  "เจาะเฉพาะแบบ" means; the second row renders **only when it is genuinely finer**
+  (`two` = more subtypes than types — measured, every subtype maps to exactly one type, so this is
+  precisely "some type lumps more than one"), so a file with no `ty` yet shows one row, not two
+  identical ones; **ticks across two levels that cannot both be true give 0 shops and the page says
+  why** rather than leaving a bare 0 (`dtCheck` says it too); **`sel.sub` travels with the saved
+  setup** (template, `api/dtd.js`'s field-by-field rebuild, and the reload), because a setup
+  reopened next month must select the same shops; and a setup saved **before** this existed has no
+  `sel.sub`, which reads as "do not filter by subtype" — **byte-for-byte the old behaviour**, so no
+  stored setup changed meaning. ⚠️ `dtTog`/`dtTogAll`/`dtShopHtml` all go through **`dtPickMap`**;
+  never write the field name at a call site again, or one of the three rows silently ticks another.
+  Prove it with §⑧.5 of **`node test/browser/dtd.test.cjs`** (128 checks). ⚠️ Verified by reverting
+  each of the eight guards: the subtype count fails 4 checks, the subtype filter 4, the `two` rule
+  1, `dtTogAll`'s routing 1, the clash message 1, the server's `sel.sub` 1, sending `sel.sub` 2 and
+  reading it back 1. ⚠️ A block that changes `DT.ty`/`DT.sub` must **restore what the previous
+  block left**, or the next section counts 0 shops — a test broken by another test is the test's bug.
 - **🏪 Shops are selected by type or by route, and the output is outlet codes either way.** The macro
   selects by **Outlet Type Name** (9 values) while the app has long stored **Outlet Subtype Name**
   (`o.t`, 16 values). Measured on the real 2,891-shop file: **every subtype maps to exactly one

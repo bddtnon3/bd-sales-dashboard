@@ -30723,7 +30723,7 @@ let DT={sec:"new",pick:"",pq:"",fq:"",id:"",
   f:{nm:"",m:"",buy:"",bn:"",bt:"A",min:0,minU:"pc",gt:"F",gv:0,gvU:"pc",gc:"",gn:"",
      steps:1,fe:"N",d1:"",d2:"",dc:""},
   list:[],                     /* 📋 รายการที่จะลงไฟล์เดียวกัน — ดู dtList */
-  ty:{},ln:{},man:"",ex:"",ver:"V2"};
+  ty:{},sub:{},ln:{},man:"",ex:"",ver:"V2"};
 function dtOk(){
   if(typeof DTD!=="object"||!DTD)DTD={items:{},del:{},up:0};
   if(!DTD.items)DTD.items={};
@@ -30810,34 +30810,57 @@ function dtFree(){
  *    การ cache ด้วย identity จึงเชื่อไม่ได้ (บทเรียน psiOrdDates)
  * -------------------------------------------------------------------------- */
 function dtTyOf(o){return String((o&&(o.ty||o.t))||"").trim();}
+/* 🏷 ประเภทย่อย (Outlet Subtype Name) — อยู่ที่ `o.t` มาตั้งแต่ตัวอ่าน Master ตัวแรก
+   เจ้าของ 4 ธ.ค. 69 เปิดหน้านี้แล้วเจอชิปเดียว "SS HPC - MP_MOM & POP 2,421":
+     *"M&P ช่วงแยกให้เลือกได้ตามกำหนดหน่อย ตอนนี้มันรวม MPS M L เข้าด้วยกัน"*
+   เขาถูก และข้อมูลมีอยู่ในระบบแล้ว ไม่ต้องอัพไฟล์อะไรใหม่ — สองชั้นนี้คนละคอลัมน์กันจริง ๆ:
+     · Outlet **Type** Name (9 ค่า, `o.ty`) — ชั้นที่มาโครให้ติ๊กในชีท ก. · รวม MP เป็นก้อนเดียว
+     · Outlet **Subtype** Name (16 ค่า, `o.t`) — ชีท ข. ของมาโครเอง · แยก
+       MPS_Mom & Pop Small · MPM_Mom & Pop Medium · MPL_Mom & Pop Large (+ รุ่น PLATINUM)
+   ตั้งแต่ 30 พ.ย. 69 ที่เริ่มเก็บ `ty` ชิปเปลี่ยนไปใช้ชั้นใหญ่ ⇒ ชั้นย่อยหายไปจากจอ ทั้งที่
+   ยังอยู่ในข้อมูล · คืนมาเป็น **แถวชิปที่สอง** ไม่ใช่แทนที่แถวเดิม */
+function dtSubOf(o){return String((o&&o.t)||"").trim();}
 function dtShopIdx(){
   const out=((typeof PJP!=="undefined"&&PJP&&PJP.out)||{});
-  const ty={},ln={},list=[];let big=false,off=0;
+  const ty={},sub={},ln={},list=[];let big=false,off=0;
   Object.keys(out).forEach(c=>{
     const o=out[c];if(!o)return;
     if(o.ty)big=true;
     if(!pmActive(o.st)){off++;return;}
-    const t=dtTyOf(o)||"(ไม่ระบุประเภท)",L=String(o.rt||"");
+    const t=dtTyOf(o)||"(ไม่ระบุประเภท)",s=dtSubOf(o)||t,L=String(o.rt||"");
     ty[t]=(ty[t]||0)+1;
+    sub[s]=(sub[s]||0)+1;
     if(L)ln[L]=(ln[L]||0)+1;
-    list.push({c:c,n:o.n||"",t:t,rt:L});
+    list.push({c:c,n:o.n||"",t:t,s:s,rt:L});
   });
-  return {ty:ty,ln:ln,list:list,big:big,off:off};
+  /* แถวชิปที่สองขึ้นก็ต่อเมื่อมัน **ละเอียดกว่าจริง** — ประเภทย่อยทุกค่าโยงไปประเภทใหญ่ได้
+     ค่าเดียว (วัดจากไฟล์จริง 2,891 ร้าน: 0 ค่ากำกวม) ดังนั้น "ย่อยมากกว่าใหญ่" = มีก้อนที่ถูก
+     รวมไว้จริง · ไฟล์เก่าที่ยังไม่มี `ty` จะได้สองแถวเหมือนกันเป๊ะ ⇒ ไม่ขึ้น ไม่รกจอ */
+  const two=Object.keys(sub).length>Object.keys(ty).length;
+  return {ty:ty,sub:sub,ln:ln,list:list,big:big,two:two,off:off};
 }
+/* ชิปสามแถวใช้แมพคนละก้อน — คืนก้อนที่ถูกให้ dtTog/dtTogAll/dtShopHtml ใช้ร่วมกัน
+   จะได้ไม่มีที่ไหนเขียนชื่อฟิลด์เองแล้วหลุด (กฎ "หนึ่งกฎ ไม่ใช่สองกฎ") */
+const DT_PICK={ty:"ty",sub:"sub",ln:"ln"};
+function dtPickMap(kind){const k=DT_PICK[kind]||"ty";return (DT[k]=DT[k]||{});}
 /* รหัสร้านที่จะลงไฟล์ — วิธีที่ 1 ติ๊กประเภท/สาย · วิธีที่ 2 วางรหัสร้านเอง (ชนะวิธีที่ 1)
    แล้วหัก "ยกเว้นร้าน" ออกท้ายสุด · รหัสที่ไม่อยู่ใน Master = **นับและบอก** ห้ามตัดเงียบ */
 function dtCodes(){
-  const X=dtShopIdx(),ty=DT.ty||{},ln=DT.ln||{};
-  const anyTy=Object.keys(ty).some(k=>ty[k]),anyLn=Object.keys(ln).some(k=>ln[k]);
+  const X=dtShopIdx(),ty=DT.ty||{},sub=DT.sub||{},ln=DT.ln||{};
+  const anyTy=Object.keys(ty).some(k=>ty[k]),anySub=Object.keys(sub).some(k=>sub[k]),
+    anyLn=Object.keys(ln).some(k=>ln[k]);
   const man=dtIds(DT.man),exL=dtIds(DT.ex),ex={};
   exL.forEach(c=>{ex[c]=1;});
   let codes=[];const unk=[];
   if(man.length){
     const have={};X.list.forEach(x=>{have[x.c]=1;});
     man.forEach(c=>{if(have[c])codes.push(c);else unk.push(c);});
-  }else if(anyTy||anyLn){
+  }else if(anyTy||anySub||anyLn){
+    /* ติ๊กหลายชั้น = เอาร้านที่ตรง **ทุกชั้น** (กฎเดิมของประเภท+สาย ขยายมาที่ประเภทย่อยด้วย)
+       ⇒ ติ๊ก "MP_MOM & POP" + "MPS_Mom & Pop Small" ได้ร้านเล็กอย่างเดียว ซึ่งคือสิ่งที่ต้องการ */
     X.list.forEach(x=>{
       if(anyTy&&!ty[x.t])return;
+      if(anySub&&!sub[x.s])return;
       if(anyLn&&!ln[x.rt])return;
       codes.push(x.c);
     });
@@ -30850,7 +30873,7 @@ function dtCodes(){
   });
   keep.sort();
   return {codes:keep,unk:unk,cut:cut,man:man.length,byMan:!!man.length,idx:X,
-    anyTy:anyTy,anyLn:anyLn};
+    anyTy:anyTy,anySub:anySub,anyLn:anyLn};
 }
 /* ----------------------------------------------------------------------------
  * 🧮 ตัวเลขของโปร
@@ -30950,7 +30973,10 @@ function dtCheck(ff){
   if(!dtShopIdx().list.length)
     E.push("ยังไม่มีรายชื่อร้านในระบบ — อัพไฟล์ <b>ร้านค้า + แผน PJP</b> สักครั้งก่อน");
   else if(!C.codes.length)
-    E.push(C.byMan?"รหัสร้านที่วางมา ไม่มีร้านไหนอยู่ในระบบเลย":"ยังไม่ได้เลือกร้าน — ติ๊ก <b>ประเภทร้าน</b> หรือ <b>สายวิ่ง</b> หรือวางรหัสร้านเอง");
+    E.push(C.byMan?"รหัสร้านที่วางมา ไม่มีร้านไหนอยู่ในระบบเลย"
+      :(C.anyTy||C.anySub||C.anyLn)
+        ?"ติ๊กไว้แล้ว แต่ไม่มีร้านไหนตรงทุกชั้นที่ติ๊กพร้อมกัน — ลองเอาออกสักชั้น"
+        :"ยังไม่ได้เลือกร้าน — ติ๊ก <b>ประเภทร้าน</b> / <b>ประเภทย่อย</b> / <b>สายวิ่ง</b> หรือวางรหัสร้านเอง");
   if(C.unk.length)
     W.push("รหัสร้าน "+C.unk.length+" รหัสที่วางมา ไม่อยู่ในระบบ จึงไม่ได้ลงไฟล์: "+
       C.unk.slice(0,8).map(anaEsc).join(", ")+(C.unk.length>8?" …":""));
@@ -31104,6 +31130,7 @@ function dtItemOf(ff){
     gt:f.gt,gv:+f.gv||0,gvU:f.gvU,gc:f.gc,
     steps:dtSteps(f),fe:f.fe,d1:f.d1,d2:f.d2,dc:String(f.dc||"").trim(),ver:DT.ver,
     sel:{ty:Object.keys(DT.ty||{}).filter(k=>DT.ty[k]),
+         sub:Object.keys(DT.sub||{}).filter(k=>DT.sub[k]),
          ln:Object.keys(DT.ln||{}).filter(k=>DT.ln[k]),
          man:dtIds(DT.man),ex:dtIds(DT.ex)}};
 }
@@ -31180,6 +31207,9 @@ function dtLoad(id,copy){
   else{f.d1=it.d1||dtTomorrow();f.d2=it.d2||dtMonthEnd(f.d1.slice(0,7));}
   DT.ver=(it.ver==="V1")?"V1":"V2";
   DT.ty={};((it.sel&&it.sel.ty)||[]).forEach(k=>{DT.ty[k]=1;});
+  /* ⚠️ โปรที่บันทึกไว้ก่อนมีชั้นย่อย (4 ธ.ค. 69) ไม่มี sel.sub ⇒ อ่านได้เป็นว่าง = ไม่กรองชั้นย่อย
+     ซึ่งคือพฤติกรรมเดิมเป๊ะ · ของเก่าทุกใบจึงเปิดมาได้ร้านชุดเดิมไม่ขยับ */
+  DT.sub={};((it.sel&&it.sel.sub)||[]).forEach(k=>{DT.sub[k]=1;});
   DT.ln={};((it.sel&&it.sel.ln)||[]).forEach(k=>{DT.ln[k]=1;});
   DT.man=((it.sel&&it.sel.man)||[]).join(" ");
   DT.ex=((it.sel&&it.sel.ex)||[]).join(" ");
@@ -31401,16 +31431,16 @@ function dtFreeSumHtml(){
       <b>ไม่จำกัดโควต้า</b> ไว้ จึงคิดเพดานไม่ได้เลย (ไม่ใช่ศูนย์ — คือไม่รู้)</div>`:""}</div>`;
 }
 function dtTog(kind,key){
-  const m=(kind==="ty")?(DT.ty=DT.ty||{}):(DT.ln=DT.ln||{});
+  const m=dtPickMap(kind);
   if(m[key])delete m[key];else m[key]=1;
   renderDtd();
 }
 function dtTogAll(kind,on){
   const X=dtShopIdx();
-  const keys=(kind==="ty")?Object.keys(X.ty):Object.keys(X.ln);
+  const keys=Object.keys((kind==="ln")?X.ln:(kind==="sub")?X.sub:X.ty);
   const m={};
   if(on)keys.forEach(k=>{m[k]=1;});
-  if(kind==="ty")DT.ty=m;else DT.ln=m;
+  DT[DT_PICK[kind]||"ty"]=m;
   renderDtd();
 }
 function dtPickOpen(which){DT.pick=(DT.pick===which)?"":which;DT.pq="";renderDtd();}
@@ -31557,20 +31587,30 @@ function dtChkHtml(){
 function dtShopHtml(){
   const X=dtShopIdx(),C=dtCodes();
   const tys=Object.keys(X.ty).sort((a,b)=>X.ty[b]-X.ty[a]);
+  const subs=Object.keys(X.sub).sort((a,b)=>X.sub[b]-X.sub[a]);
   const lns=FOCUS_ORDER.filter(k=>X.ln[k]).concat(Object.keys(X.ln).filter(k=>FOCUS_ORDER.indexOf(k)<0));
-  const chip=(kind,k,lab,n)=>`<button type="button" class="dt-opt${((kind==="ty")?DT.ty:DT.ln)[k]?" on":""}"
+  const chip=(kind,k,lab,n)=>`<button type="button" class="dt-opt${dtPickMap(kind)[k]?" on":""}"
     onclick="dtTog('${kind}','${String(k).replace(/'/g,"&#39;")}')">${anaEsc(lab)}
     <span class="n">${n.toLocaleString()}</span></button>`;
   let h=`<div class="dt-step"><div class="dt-h"><span class="no">3</span>🏪 โปรนี้ให้ร้านไหน</div>
-    <div class="dt-sub">ติ๊ก <b>${X.big?"ประเภทร้าน":"ประเภทร้าน (ประเภทย่อย)"}</b> หรือ <b>สายวิ่ง</b>
-      ก็ได้ · ติ๊กทั้งสองอย่าง = เอาร้านที่ตรงทั้งคู่ · ตัวเลขในชิปคือจำนวนร้าน Active</div>`;
+    <div class="dt-sub">ติ๊ก <b>${X.big?"ประเภทร้าน":"ประเภทร้าน (ประเภทย่อย)"}</b>${
+      X.two?", <b>ประเภทย่อย</b>":""} หรือ <b>สายวิ่ง</b>
+      ก็ได้ · ติ๊กหลายอย่าง = เอาร้านที่ตรงทุกอย่าง · ตัวเลขในชิปคือจำนวนร้าน Active</div>`;
   if(!X.list.length)h+=`<div class="dt-err">ยังไม่มีรายชื่อร้านในระบบ — อัพไฟล์ <b>ร้านค้า + แผน PJP</b> สักครั้งก่อน</div>`;
   else{
     h+=`<div class="dt-pick">${tys.map(k=>chip("ty",k,k,X.ty[k])).join("")}</div>
       <div class="dt-pick" style="margin-bottom:14px">
         <button type="button" class="btn-mini" onclick="dtTogAll('ty',1)">เลือกทุกประเภท</button>
-        <button type="button" class="btn-mini" onclick="dtTogAll('ty',0)">ล้างประเภท</button></div>
-      <div class="dt-pick">${lns.map(k=>chip("ln",k,(FOCUS_MAP[k]||k),X.ln[k])).join("")}</div>
+        <button type="button" class="btn-mini" onclick="dtTogAll('ty',0)">ล้างประเภท</button></div>`;
+    /* 🏷 แถวที่สอง — ชั้นย่อยที่ชั้นใหญ่รวมไว้ (M&P เล็ก/กลาง/ใหญ่ ฯลฯ) */
+    if(X.two)h+=`<div class="dt-sub" style="margin:-6px 0 6px">🏷 <b>ประเภทย่อย</b> —
+      ประเภทใหญ่ข้างบนรวมหลายแบบไว้ในก้อนเดียว (เช่น M&amp;P รวม เล็ก/กลาง/ใหญ่)
+      ถ้าจะเจาะเฉพาะแบบ ให้ติ๊กตรงนี้</div>
+      <div class="dt-pick">${subs.map(k=>chip("sub",k,k,X.sub[k])).join("")}</div>
+      <div class="dt-pick" style="margin-bottom:14px">
+        <button type="button" class="btn-mini" onclick="dtTogAll('sub',1)">เลือกทุกประเภทย่อย</button>
+        <button type="button" class="btn-mini" onclick="dtTogAll('sub',0)">ล้างประเภทย่อย</button></div>`;
+    h+=`<div class="dt-pick">${lns.map(k=>chip("ln",k,(FOCUS_MAP[k]||k),X.ln[k])).join("")}</div>
       <div class="dt-pick" style="margin-bottom:14px">
         <button type="button" class="btn-mini" onclick="dtTogAll('ln',1)">เลือกทุกสาย</button>
         <button type="button" class="btn-mini" onclick="dtTogAll('ln',0)">ล้างสาย</button></div>
@@ -31582,6 +31622,11 @@ function dtShopHtml(){
           <input id="dtEx" type="text" placeholder="วางรหัสร้านที่จะยกเว้น" value="${anaEsc(DT.ex||"")}"
             oninput="DT.ex=this.value;dtLive()" autocomplete="off"></div>
       </div>`;
+    /* ติ๊กข้ามก้อนกัน (ประเภทใหญ่ A + ประเภทย่อยของ B) = ไม่มีร้านตรงเลย — ต้องบอกว่าทำไม
+       ไม่ใช่ปล่อยให้เห็น "0 ร้าน" เฉย ๆ แล้วเดาเอง */
+    if(!C.byMan&&(C.anyTy||C.anySub||C.anyLn)&&!C.codes.length)
+      h+=`<div class="dt-err">ติ๊กไว้แล้ว แต่ไม่มีร้านไหนตรง <b>ทุกชั้นที่ติ๊ก</b> พร้อมกัน —
+        ลองเอาออกสักชั้น (เช่น ติ๊กประเภทใหญ่กับประเภทย่อยที่อยู่คนละก้อนกัน)</div>`;
     if(X.off)h+=`<div class="dt-sub">ข้ามร้านที่ไม่ Active ไป ${X.off.toLocaleString()} ร้าน</div>`;
     if(!X.big)h+=`<div class="dt-sub">ตอนนี้เลือกด้วย <b>ประเภทย่อย</b> เพราะไฟล์ร้านที่อัพไว้ยังไม่มีช่องประเภทใหญ่ — อัพไฟล์ร้านค้ารอบหน้าแล้วจะขึ้นเป็นประเภทใหญ่เอง (ผลลัพธ์เหมือนกัน เพราะสิ่งที่ dcode รับคือรหัสร้าน)</div>`;
   }

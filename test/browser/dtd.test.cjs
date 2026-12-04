@@ -233,6 +233,69 @@ const ORIGIN='https://bd-dtd.test/';
    shop.ex+' cut='+shop.cut);
  t('ติ๊กทุกประเภท = ร้าน Active ทั้งหมด',shop.all===6,shop.all);
 
+ /* ================= ⑧.5 🏷 ประเภทย่อย — M&P ต้องแยก เล็ก/กลาง/ใหญ่ ได้ =================
+    เจ้าของ 4 ธ.ค. 69: *"M&P ช่วงแยกให้เลือกได้ตามกำหนดหน่อย ตอนนี้มันรวม MPS M L เข้าด้วยกัน"*
+    รูปข้อมูลเหมือนไฟล์จริง: Outlet Type Name รวม MP เป็นก้อนเดียว ส่วน Outlet Subtype Name
+    (ที่เว็บเก็บไว้ที่ o.t มานานแล้ว) แยก MPS/MPM/MPL ตามชีท ข. ของมาโครเอง */
+ const sub=await ev(()=>{
+   const keep={};Object.keys(PJP.out).forEach(k=>{keep[k]=PJP.out[k];});
+   const MP='SS HPC - MP_MOM & POP';
+   PJP.out={
+     S1:{n:'ร้านเล็ก 1',ty:MP,t:'SS HPC - MPS_Mom & Pop Small', rt:'209611',st:'Active'},
+     S2:{n:'ร้านเล็ก 2',ty:MP,t:'SS HPC - MPS_Mom & Pop Small', rt:'209612',st:'Active'},
+     M1:{n:'ร้านกลาง 1',ty:MP,t:'SS HPC - MPM_Mom & Pop Medium',rt:'209611',st:'Active'},
+     L1:{n:'ร้านใหญ่ 1',ty:MP,t:'SS HPC - MPL_Mom & Pop Large', rt:'209612',st:'Active'},
+     W1:{n:'ยี่ปั๊ว 1',  ty:'SS HPC WS - Wholesales',t:'SS HPC - WS_Wholesale',rt:'209611',st:'Active'},
+     Z9:{n:'ร้านปิด',    ty:MP,t:'SS HPC - MPS_Mom & Pop Small', rt:'209611',st:'Inactive'}};
+   const X=dtShopIdx();
+   DT.ty={};DT.sub={};DT.ln={};DT.man='';DT.ex='';
+   DT.ty={[MP]:1};               const whole=dtCodes().codes.join(',');
+   DT.ty={};DT.sub={'SS HPC - MPS_Mom & Pop Small':1}; const small=dtCodes().codes.join(',');
+   DT.sub={'SS HPC - MPS_Mom & Pop Small':1,'SS HPC - MPL_Mom & Pop Large':1};
+   const sl=dtCodes().codes.join(',');
+   DT.ty={[MP]:1};DT.sub={'SS HPC - MPS_Mom & Pop Small':1};DT.ln={'209611':1};
+   const all3=dtCodes().codes.join(',');
+   DT.ty={'SS HPC WS - Wholesales':1};DT.sub={'SS HPC - MPS_Mom & Pop Small':1};DT.ln={};
+   const clash=dtCodes();
+   const clashHtml=dtShopHtml(),clashErr=dtCheck().err.join(' | ');
+   DT.ty={};DT.sub={};DT.ln={};
+   const html=dtShopHtml();
+   /* ปุ่ม "เลือกทุกประเภทย่อย" ต้องติ๊กของชั้นย่อย ไม่ใช่ไปติ๊กชั้นใหญ่ */
+   dtTogAll('sub',1);
+   const allSub={n:Object.keys(DT.sub).length,ty:Object.keys(DT.ty).length,
+     codes:dtCodes().codes.length};
+   DT.sub={};
+   /* ไฟล์เก่าที่ยังไม่มี ty เลย — สองชั้นเหมือนกัน แถวที่สองต้องไม่ขึ้น */
+   PJP.out={A1:{n:'a',t:'TEST - SMALL',rt:'209611',st:'Active'},
+            A2:{n:'b',t:'TEST - BIG',  rt:'209611',st:'Active'}};
+   const one=dtShopIdx(),oneHtml=dtShopHtml();
+   /* ⚠️ คืนสภาพให้เหมือนตอนจบ §⑧ เป๊ะ — §⑨ นับแถวจากการติ๊กที่ §⑧ ทิ้งไว้
+      (เคลียร์ทิ้งเฉย ๆ แล้ว §⑨ จะได้ 0 ร้าน · เทสที่พังเพราะเทสอื่น คือบั๊กของเทส) */
+   PJP.out=keep;DT.sub={};DT.ln={};DT.man='';DT.ex='';
+   DT.ty={'TEST - SMALL':1,'TEST - BIG':1};
+   return {ty:X.ty,sub:X.sub,two:X.two,whole:whole,small:small,sl:sl,all3:all3,
+     clash:clash.codes.length,clashHtml:clashHtml,clashErr:clashErr,html:html,
+     allSub:allSub,oneTwo:one.two,oneHtml:oneHtml};});
+ t('ชั้นใหญ่ยังรวม M&P ไว้ก้อนเดียวเหมือนเดิม',sub.ty['SS HPC - MP_MOM & POP']===4,
+   JSON.stringify(sub.ty));
+ t('ชั้นย่อยแยก MPS / MPM / MPL ออกจากกันได้',
+   sub.sub['SS HPC - MPS_Mom & Pop Small']===2&&sub.sub['SS HPC - MPM_Mom & Pop Medium']===1&&
+   sub.sub['SS HPC - MPL_Mom & Pop Large']===1,JSON.stringify(sub.sub));
+ t('ร้านที่ไม่ Active ไม่ถูกนับในชั้นย่อยด้วย',sub.sub['SS HPC - MPS_Mom & Pop Small']===2);
+ t('ติ๊กชั้นใหญ่ M&P ได้ร้าน M&P ทั้งก้อน (ของเดิมไม่เปลี่ยน)',sub.whole==='L1,M1,S1,S2',sub.whole);
+ t('ติ๊กชั้นย่อย "เล็ก" ได้เฉพาะร้านเล็ก',sub.small==='S1,S2',sub.small);
+ t('ติ๊กชั้นย่อยหลายอัน = รวมกัน (เล็ก+ใหญ่ ไม่เอากลาง)',sub.sl==='L1,S1,S2',sub.sl);
+ t('ติ๊กครบสามชั้น = เอาร้านที่ตรงทุกชั้น',sub.all3==='S1',sub.all3);
+ t('ติ๊กข้ามก้อนกันได้ 0 ร้าน และต้องบอกเหตุผล ไม่ปล่อยให้เดา',
+   sub.clash===0&&/ไม่มีร้านไหนตรง/.test(sub.clashHtml)&&/ตรงทุกชั้น/.test(sub.clashErr),
+   sub.clash+' | '+sub.clashErr.slice(0,90));
+ t('มีสองชั้นจริง → แถวชิป "ประเภทย่อย" ขึ้นให้เลือก',
+   sub.two===true&&/ประเภทย่อย/.test(sub.html)&&/MPS_Mom &amp; Pop Small/.test(sub.html),sub.two);
+ t('ปุ่มเลือกทุกประเภทย่อย ติ๊กชั้นย่อยอย่างเดียว ไม่ไปยุ่งชั้นใหญ่',
+   sub.allSub.n===4&&sub.allSub.ty===0&&sub.allSub.codes===5,JSON.stringify(sub.allSub));
+ t('ไฟล์เก่าที่ยังไม่มีชั้นใหญ่ — ไม่ขึ้นแถวซ้ำให้รกจอ',
+   sub.oneTwo===false&&!/เลือกทุกประเภทย่อย/.test(sub.oneHtml),sub.oneTwo);
+
  /* ================= ⑨ จำนวนแถว + เพดาน 50,000 ================= */
  const rows=await ev(()=>{
    DT.f.gt='F';DT.f.gc='60900012';DT.f.gv=1;DT.f.gvU='pc';DT.f.steps=3;
@@ -427,7 +490,7 @@ const ORIGIN='https://bd-dtd.test/';
    await dtSave();                               /* ไม่มีชื่อ = ต้องเตือน ไม่ส่งอะไร */
    const noName={alert:window.__alert,posts:window.__posts.length-n0};
    DT.f.nm='โอโมน้ำ ซื้อ 8 แถม 1';
-   DT.ty={'TEST - SMALL':1};DT.ln={};DT.man='';DT.ex='';
+   DT.ty={'TEST - SMALL':1};DT.sub={'TEST - SMALL':1};DT.ln={};DT.man='';DT.ex='';
    DT.f.buy='60100012';DT.f.bt='Q';DT.f.min=8;DT.f.minU='pc';
    DT.f.gt='F';DT.f.gc='60900012';DT.f.gv=1;DT.f.gvU='pc';DT.f.steps=3;
    await dtSave();
@@ -442,17 +505,23 @@ const ORIGIN='https://bd-dtd.test/';
  t('ใบที่บันทึกเก็บทั้งเงื่อนไข หน่วย และร้านที่เลือก',
    save.item.buy==='60100012'&&save.item.gc==='60900012'&&save.item.steps===3&&
    save.item.sel.ty.join(',')==='TEST - SMALL',JSON.stringify(save.item.sel));
+ /* 🏷 ชั้นย่อยต้องเดินทางไปกับใบด้วย ไม่งั้นเปิดใบเดือนหน้ามาได้ร้านคนละชุด */
+ t('ใบที่บันทึกเก็บ "ชั้นย่อย" ที่ติ๊กไว้ด้วย',
+   (save.item.sel.sub||[]).join(',')==='TEST - SMALL',JSON.stringify(save.item.sel.sub));
+ {const src=fs.readFileSync(path.join(ROOT,'api','dtd.js'),'utf8');
+  t('เซิร์ฟเวอร์ (api/dtd.js) เก็บ sel.sub ไว้ให้ ไม่ตัดทิ้ง',/sub:\s*LIST\(sel\.sub/.test(src));}
  const copy=await ev(()=>{
    const id=Object.keys(DTD.items)[0];
-   DT.f.nm='';DT.f.gc='';DT.ty={};DT.f.steps=1;
+   DT.f.nm='';DT.f.gc='';DT.ty={};DT.sub={};DT.f.steps=1;
    dtLoad(id,1);
    const c={nm:DT.f.nm,gc:DT.f.gc,steps:DT.f.steps,ty:Object.keys(DT.ty).join(','),
+     sub:Object.keys(DT.sub).join(','),
      m:DT.f.m,d1:DT.f.d1,d2:DT.f.d2,id:DT.id};
    dtLoad(id,0);
    return {copy:c,open:{id:DT.id,nm:DT.f.nm},ym:todayISO().slice(0,7),today:todayISO()};});
  t('คัดลอกมาใช้: ได้เงื่อนไขเดิมครบ',
-   copy.copy.gc==='60900012'&&copy.copy.steps===3&&copy.copy.ty==='TEST - SMALL',
-   JSON.stringify(copy.copy));
+   copy.copy.gc==='60900012'&&copy.copy.steps===3&&copy.copy.ty==='TEST - SMALL'&&
+   copy.copy.sub==='TEST - SMALL',JSON.stringify(copy.copy));
  t('คัดลอกแล้วเป็นใบใหม่ ไม่ทับใบเดิม (id ว่าง) และเดือนของโปรตรงกับเดือนที่เริ่ม',
    copy.copy.id===''&&copy.copy.m===copy.copy.d1.slice(0,7),copy.copy.id+' '+copy.copy.m+' '+copy.copy.d1);
  t('คัดลอกแล้ววันเริ่มเป็นพรุ่งนี้',copy.copy.d1>copy.today,copy.copy.d1);
