@@ -1,7 +1,7 @@
 import { put, list, del } from "@vercel/blob";
 import { readFileSync } from "fs";
 import { verify, bearer } from "../lib/auth.js";
-import { newestReal, looksEmpty } from "../lib/snapshot.js";
+import { newestReal, looksEmpty, jrnWrite, jrnPrune } from "../lib/snapshot.js";
 
 let SEED = null;
 function seed() {
@@ -48,18 +48,29 @@ export default async function handler(req, res) {
     if (!data.REQUESTS) data.REQUESTS = { data: {} };
     if (!data.REQUESTS.data) data.REQUESTS.data = {};
     if (!data.REQUESTS.data[body.date]) data.REQUESTS.data[body.date] = {};
+    /* 📒 คำขอของเซลล์หนึ่งคนในวันหนึ่ง = หนึ่งคีย์ · ลงสมุดด้วยเสมอ
+       รูปคีย์คือ REQUESTS.data.<วันที่> → <รหัสสาย> ซึ่ง jrnApply เดินได้สามชั้นพอดี
+       เหตุผลทั้งหมด: lib/snapshot.js หมวด JOURNAL */
+    let jrnOne;
     if (Object.keys(items).length === 0) {
       // empty request = salesperson cleared all items -> remove their entry
       delete data.REQUESTS.data[body.date][code];
+      jrnOne = { s: "REQUESTS.data." + body.date, k: code, v: null };
       if (Object.keys(data.REQUESTS.data[body.date]).length === 0) delete data.REQUESTS.data[body.date];
     } else {
-      data.REQUESTS.data[body.date][code] = { items, at: Date.now(), by: claims.name || code };
+      const rec = { items, at: Date.now(), by: claims.name || code };
+      data.REQUESTS.data[body.date][code] = rec;
+      jrnOne = { s: "REQUESTS.data." + body.date, k: code, v: rec };
     }
 
     // Belt and braces: never publish a blank state over a live store (mirrors api/save.js).
     if (!cur.first && looksEmpty(data)) {
       return res.status(409).json({ error: "ข้อมูลว่างเปล่า — ยกเลิกการบันทึกเพื่อป้องกันข้อมูลเดิมหาย" });
     }
+
+    /* ลงสมุดก่อน แล้วค่อยเขียน snapshot — สมุดทับกันไม่ได้ snapshot เป็นแค่การยุบรวม */
+    try { await jrnWrite(put, [jrnOne], String(claims.name || code)); }
+    catch (e) { return res.status(500).json({ error: "ส่งคำขอไม่สำเร็จ ยังไม่ได้บันทึกอะไร — ลองกดใหม่อีกครั้ง" }); }
 
     const json = JSON.stringify(data);
     const blob = await put("bd-data-" + Date.now() + ".json", json, {
@@ -72,6 +83,8 @@ export default async function handler(req, res) {
       blobs.sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));
       for (const b of blobs.slice(KEEP)) await del(b.url);
     } catch { /* best-effort cleanup */ }
+    /* ลบสมุดได้เฉพาะรายการที่ snapshot นี้ดูดเข้าไปแล้ว — ที่มาทีหลังต้องอยู่ต่อ */
+    try { await jrnPrune(list, del, cur.jrnAt || 0); } catch { /* ไว้คราวหน้า */ }
 
     res.json({ ok: true, url: blob.url });
   } catch (e) {

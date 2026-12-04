@@ -135,6 +135,57 @@ server login/sync code (real data comes from the API, not the file).
 
 ## Golden rule — NEVER let previously uploaded data disappear
 The owner was badly burned by data loss once; data safety is the #1 priority.
+
+### 📒 EVERY SMALL WRITE GOES INTO A JOURNAL FIRST — the 4 Dec 26 data loss
+The owner, with two photos of the same slip: the supervisor's targets for 7 Dec read
+**9 lines / 52 cases** in the morning and **6 lines / 27 cases** in the afternoon:
+*"ผมเห็นกับตาว่ามันขึ้น 52 ลังฝั่งซุปวันที่ 7 เอาข้อมูล 52 ลังเดิมกลับมาด้วย มันจะหายไปได้ยังไง"*,
+then: *"ต่อจากนี้คนทำงานผ่านเวปนี้มีหลายภาคส่วน ปัญหานี้ผมเจอเยอะมาก ให้แก้ไขให้ทุกคนทำงานแล้วเห็น
+ข้อมูลตรงกัน แล้วข้อมูลไม่หายผิดเพี้ยนแบบนี้อีก เจาะระบบอย่างละเอียด"*.
+⚠️ **Two earlier replies claimed nothing was lost. Both were wrong**, and the evidence that
+settled it was the app's own new box — *"วันที่ตั้งเป้าไว้แล้ว: 7 ธ.ค."*, one day only. When the
+owner says a figure he saw has moved, **measure before answering, and never argue from a
+reconstruction of his screens.**
+**The cause was systemic and had nothing to do with that day's changes.** All **seven** small
+write paths — `api/spord.js` · `plan` · `pjpvisit` · `request` · `promo` · `dtd` · `leadstatus` —
+did the same thing: **read the whole snapshot, change one key, write the whole snapshot back,
+with no merge at all** (only `api/save.js` ever merged). Anything written between that read and
+that write is erased. Vercel Blob is read through a CDN, so `list()` can miss a blob written
+seconds earlier — the supervisor pressing 💾 line after line therefore kept only a scattered
+subset. Reproduced in `test/journal.test.mjs`: with a 3-tick listing lag, nine saves of 52 cases
+come back as **28**.
+**The fix is a journal, because it removes the race instead of narrowing it.** Every keyed change
+is first written to **its own immutable blob** (`bd-jrn-<at>-<rand>.json`, `JRN_PREFIX`), and
+`newestReal` **replays the journal over the snapshot on every read** — so the snapshot is only a
+compaction and no writer can erase another's work by definition. Nine saves now come back as
+**52**, and two people reading the same state and writing over each other both survive.
+Six rules, each proved by reverting it (2 / 1 / 1 / 3 / 1 / 1 checks fail):
+**journal first, snapshot second** — if the snapshot write fails the record is already safe, and a
+failed journal write returns an error and writes nothing (the "a failed save must never be silent"
+rule); **replay is idempotent and newest-`at` wins**, the same rule as `newestByAt`, so replaying
+an entry already compacted is a no-op; **`v:null` is a real key delete** (only `CSTOCK.sub` has
+one) and applies **only when the delete is newer than what is there**, or a key re-created later
+would be deleted on every read; **pruning removes only entries the snapshot has actually absorbed**
+(`at <= cur.jrnAt`), never the ones that arrived between the read and the write, and `upto 0`
+prunes nothing; **a journal with entries but no snapshot yet must not read as empty**; and **an
+unreadable journal must not fail the request** — the snapshot still answers.
+⚠️ `jrnSnap`/`jrnDiff` capture the changed keys by **diffing the maps before and after**, not by
+instrumenting each assignment — `api/spord.js` alone writes at 8 places, and a new write site
+joins the journal by itself. ⚠️ Paths are any depth, so `REQUESTS.data.<date>` works beside
+`CSTOCK.key`. ⚠️ **Never journal the whole state** — one key per entry is the whole point.
+Prove it with **`node test/journal.test.mjs`** (14 checks, a fake blob store with a settable
+listing lag) beside `node test/merge-safety.test.mjs` (409).
+
+### 🛟 Recovering what was already lost (`api/restore.js`)
+The 8 rolling `bd-data-*` backups still hold the records a clobbering write dropped, so the owner
+has a **🛟 กู้ข้อมูลจากสำรอง** box in his own 🤖 zone on a slip (`spRstHtml`/`spRstScan`/`spRstGo`).
+It lists every backup with how many lines and cases it holds for that slip, and restores
+**only keys that are missing from the current state** — a key that still exists, or that was
+deliberately cancelled (`it:{}`), is never touched, so a restore can neither resurrect a cancel nor
+lower a newer figure, and everything skipped is counted with its reason. The restore itself writes
+**through the journal**, like every other write. Manager-only on the server, not by hiding the
+button; `GET` is read-only. ⚠️ Backups are evicted after 8 writes — tell the owner to stop saving
+before recovering, not after.
 - Data persists in **Vercel Blob** as a single JSON snapshot (prefix `bd-data-`).
 - `api/save.js` does a **server-side `mergeState`**: it merges the incoming payload INTO the
   current server state key-by-key (keyed maps union; snapshots keep the fresher/bigger one);

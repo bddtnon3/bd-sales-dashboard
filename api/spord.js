@@ -1,6 +1,6 @@
 import { put, list, del } from "@vercel/blob";
 import { verify, bearer } from "../lib/auth.js";
-import { newestReal, looksEmpty } from "../lib/snapshot.js";
+import { newestReal, looksEmpty, jrnSnap, jrnDiff, jrnWrite, jrnPrune } from "../lib/snapshot.js";
 
 /* ============================================================================
  * 📦 ออเดอร์พิเศษ — เซลล์ / ทีมคลัง / ทีมสายส่ง เขียน "ทีละช่องเดียว"
@@ -133,6 +133,11 @@ export default async function handler(req, res) {
     if (!C.rep) C.rep = {};
     if (!C.whq) C.whq = {};
     if (!C.ask) C.ask = {};
+
+    /* 📒 ถ่ายรูปไว้ก่อนแก้ — ตอนท้ายจะเทียบว่าคีย์ไหนเปลี่ยน แล้วลงสมุดก่อนเขียน snapshot
+       เส้นทางนี้เขียน 8 จุด (ask/whq/rep/key/gin/sub ทั้งเพิ่มและลบ) เทียบทีเดียวจึงไม่ตกหล่น */
+    const JF = ["key", "gin", "rep", "whq", "ask", "sub", "subdel"];
+    const jb = jrnSnap(C, JF);
 
     const existing = C.sub[key] || null;
     const now = Date.now();
@@ -354,6 +359,13 @@ export default async function handler(req, res) {
 
     if (looksEmpty(data)) return res.status(409).json({ error: "ข้อมูลว่างเปล่า — ยกเลิกการบันทึกเพื่อป้องกันข้อมูลเดิมหาย" });
 
+    /* 📒 ลงสมุดก่อน แล้วค่อยเขียน snapshot — เหตุผลทั้งหมดอยู่ที่ lib/snapshot.js หมวด JOURNAL
+       สมุดคือของจริงที่ทับกันไม่ได้ · snapshot เป็นแค่การยุบรวมให้โหลดเร็ว
+       ⚠️ สมุดเขียนไม่สำเร็จ = ตอบ error แล้วไม่เขียนอะไรต่อ ห้ามเงียบ (กฎ "บันทึกไม่สำเร็จต้องไม่เงียบ") */
+    const jrn = jrnDiff("CSTOCK", C, JF, jb);
+    try { await jrnWrite(put, jrn, who); }
+    catch (e) { return res.status(500).json({ error: "บันทึกไม่สำเร็จ ยังไม่ได้เขียนอะไรเลย — ลองกดใหม่อีกครั้ง" }); }
+
     const blob = await put("bd-data-" + Date.now() + ".json", JSON.stringify(data), {
       access: "public", contentType: "application/json", addRandomSuffix: true,
     });
@@ -363,8 +375,10 @@ export default async function handler(req, res) {
       blobs.sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));
       for (const b of blobs.slice(KEEP)) await del(b.url);
     } catch { /* best-effort cleanup */ }
+    /* ลบได้เฉพาะรายการที่ snapshot นี้ดูดเข้าไปแล้วจริง ๆ (กฎ ③) — ที่มาทีหลังต้องอยู่ต่อ */
+    try { await jrnPrune(list, del, cur.jrnAt || 0); } catch { /* ไว้คราวหน้า */ }
 
-    return res.status(200).json({ ok: true, url: blob.url, key });
+    return res.status(200).json({ ok: true, url: blob.url, key, jrn: jrn.length });
   } catch (e) {
     return res.status(500).json({ error: String((e && e.message) || e) });
   }

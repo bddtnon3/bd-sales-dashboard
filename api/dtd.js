@@ -1,6 +1,6 @@
 import { put, list, del } from "@vercel/blob";
 import { verify, bearer } from "../lib/auth.js";
-import { newestReal, looksEmpty } from "../lib/snapshot.js";
+import { newestReal, looksEmpty, jrnSnap, jrnDiff, jrnWrite, jrnPrune } from "../lib/snapshot.js";
 
 /* ============================================================================
  * 💸 DT Discount — โปรโมชั่นที่ "ศูนย์ตั้งเอง" ตอนสิ้นเดือน
@@ -101,6 +101,10 @@ export default async function handler(req, res) {
     const data = cur.data;
 
     const D = data.DTD || (data.DTD = {});
+    /* 📒 ถ่ายรูปไว้ก่อนแก้ — ตอนท้ายเทียบว่าคีย์ไหนเปลี่ยน แล้วลงสมุดก่อนเขียน snapshot
+       เหตุผล: lib/snapshot.js หมวด JOURNAL (เขียนทับทั้งก้อนโดยไม่ merge = ข้อมูลหาย) */
+    const JF = ["items", "del"];
+    const jb = jrnSnap(D, JF);
     if (!D.items) D.items = {};
     if (!D.del) D.del = {};
 
@@ -124,6 +128,12 @@ export default async function handler(req, res) {
 
     if (looksEmpty(data)) return res.status(409).json({ error: "ข้อมูลว่างเปล่า — ยกเลิกการบันทึกเพื่อป้องกันข้อมูลเดิมหาย" });
 
+    /* 📒 ลงสมุดก่อน แล้วค่อยเขียน snapshot — สมุดคือของจริงที่ทับกันไม่ได้
+       ⚠️ สมุดเขียนไม่สำเร็จ = ตอบ error แล้วไม่เขียนอะไรต่อ ห้ามเงียบ */
+    const jrn = jrnDiff("DTD", D, JF, jb);
+    try { await jrnWrite(put, jrn, who); }
+    catch (e) { return res.status(500).json({ error: "บันทึกไม่สำเร็จ ยังไม่ได้เขียนอะไรเลย — ลองกดใหม่อีกครั้ง" }); }
+
     const blob = await put("bd-data-" + Date.now() + ".json", JSON.stringify(data), {
       access: "public", contentType: "application/json", addRandomSuffix: true,
     });
@@ -133,6 +143,8 @@ export default async function handler(req, res) {
       blobs.sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));
       for (const b of blobs.slice(KEEP)) await del(b.url);
     } catch { /* best-effort cleanup */ }
+    /* ลบสมุดได้เฉพาะรายการที่ snapshot นี้ดูดเข้าไปแล้ว — ที่มาทีหลังต้องอยู่ต่อ */
+    try { await jrnPrune(list, del, cur.jrnAt || 0); } catch { /* ไว้คราวหน้า */ }
 
     return res.status(200).json({ ok: true, url: blob.url, id });
   } catch (e) {

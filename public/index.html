@@ -885,6 +885,10 @@ tr.sp-backl>td{background:#fff;font-size:13px}
 .sp-wd-x{font-size:12px;color:#8A6400;font-weight:700;margin-top:4px;line-height:1.5}
 @media(max-width:400px){.sp-wd-v{font-size:17.5px}}
  
+ 
+.sp-rst{margin-top:12px;padding:11px;border:1.5px solid #E6C45C;border-radius:12px;background:#FEF7E3}
+.sp-rst-h{font-size:13.5px;font-weight:800;color:#6b5210;line-height:1.5}
+.sp-rst-h small{display:block;font-weight:600;margin-top:2px}
 .sp-dall{margin-top:10px;padding:10px;border:1.5px solid var(--line);border-radius:12px;
   background:#FBFCFE}
 .sp-dall-h{font-size:13px;font-weight:800;color:var(--ink);line-height:1.5}
@@ -3233,10 +3237,12 @@ async function bdReauthGo(){
   }catch(ex){err.textContent="เชื่อมต่อเซิร์ฟเวอร์ไม่ได้: "+ex.message;}
 }
  
-async function bdPost(url,body){
-  const go=()=>fetch(url,{method:"POST",
-    headers:{"Content-Type":"application/json","Authorization":"Bearer "+(bdTok()||"")},
-    body:JSON.stringify(body)});
+async function bdPost(url,body,method){
+   
+  const m=(method==="GET")?"GET":"POST";
+  const go=()=>fetch(url,Object.assign({method:m,
+    headers:{"Content-Type":"application/json","Authorization":"Bearer "+(bdTok()||"")}},
+    m==="GET"?{}:{body:JSON.stringify(body)}));
   let r=await go();
   if(r.status!==401)return r;
   if(await bdRenew(true)){r=await go();if(r.status!==401)return r;}    
@@ -19460,6 +19466,74 @@ function spGinPasteHtml(sid){
       onclick="spGinPasteOpen(0)">ปิดช่องนี้</button></div></div>`;
 }
  
+ 
+let SPRST={sid:"",d:"",busy:0,rows:null,msg:""};
+function spRstHtml(sid,ymd){
+  if(!bdOwner())return "";
+  const R=SPRST;
+  const head=`<div class="sp-rst"><div class="sp-rst-h">🛟 กู้ข้อมูลจากสำรอง
+      <small class="psub">ถ้าเป้าที่ตั้งไว้หายไป ให้กดดูว่าสำรองชุดไหนยังมีครบ แล้วค่อยดึงกลับ ·
+        ดึงกลับเฉพาะสายที่หายไปจริง ๆ สายที่ยังมีอยู่จะไม่ถูกแตะ</small></div>`;
+  let body=`<div class="cst-fb" style="margin-top:8px">
+      <button type="button" class="btn-go" ${R.busy?"disabled":""}
+        onclick="spRstScan('${anaEsc(sid)}','${ymd}')">🔎 ดูสำรองของวันที่ ${anaEsc(fmtDayMon(ymd))}</button>
+      <button type="button" class="btn-ghost" ${R.busy?"disabled":""}
+        onclick="spRstScan('${anaEsc(sid)}','')">🔎 ดูสำรองทั้งใบ (ทุกวัน)</button></div>`;
+  if(R.busy)body+=`<div class="psub" style="margin-top:6px">กำลังอ่านสำรอง…</div>`;
+  if(R.msg)body+=`<div class="insight" style="margin-top:8px">${R.msg}</div>`;
+  if(R.rows&&R.sid===sid){
+    const now=R.rows[0]||null;
+    body+=`<div class="tblwrap" style="margin-top:8px"><table class="dt-lt">
+      <thead><tr><th class="l">สำรอง</th><th>สาย</th><th>ลัง</th><th class="r">กู้</th></tr></thead><tbody>`+
+      R.rows.map((x,i)=>{
+        const better=now&&x.ok&&now.ok&&(x.cs>now.cs);
+        return `<tr${better?' class="dt-bad"':""}>
+          <td class="l">${i===0?"<b>ปัจจุบัน</b>":"ชุดที่ "+i}
+            <small class="psub">${anaEsc(spRstWhen(x.at))}${x.ok?"":" · อ่านไม่ได้"}</small></td>
+          <td>${x.ok?x.live:"-"}</td>
+          <td>${x.ok?x.cs.toLocaleString():"-"}${x.pc?` <small class="psub">${x.pc} ชิ้น</small>`:""}</td>
+          <td class="r">${(i>0&&x.ok&&better)
+            ?`<button type="button" class="btn-mini" ${R.busy?"disabled":""}
+                onclick="spRstGo('${anaEsc(sid)}','${anaEsc(R.d)}',${i})">⤵︎ ดึงกลับ</button>`
+            :'<span class="psub">—</span>'}</td></tr>`;}).join("")+
+      `</tbody></table></div>
+      <div class="psub" style="margin-top:6px">⤵︎ ขึ้นเฉพาะชุดที่ <b>มีมากกว่าปัจจุบัน</b> ·
+        ดึงกลับแล้วให้รีเฟรชหน้าเว็บหนึ่งครั้ง</div>`;
+  }
+  return head+body+`</div>`;
+}
+function spRstWhen(iso){
+  const d=new Date(String(iso||""));
+  if(isNaN(d.getTime()))return "";
+  const p=n=>String(n).padStart(2,"0");
+  return fmtDayMon(ymdOf(d))+" "+p(d.getHours())+":"+p(d.getMinutes())+" น.";
+}
+async function spRstScan(sid,d){
+  if(!bdOwner()){alert("บัญชีนี้เปิดส่วนนี้ไม่ได้");return;}
+  SPRST={sid:sid,d:d||"",busy:1,rows:null,msg:""};renderSpord();
+  try{
+    const r=await bdPost("/api/restore?sec=key&sid="+encodeURIComponent(sid)+(d?"&d="+d:""),null,"GET");
+    const j=await r.json();
+    if(!r.ok)throw new Error(j.error||("HTTP "+r.status));
+    SPRST.rows=j.backups||[];
+    SPRST.msg=SPRST.rows.length?"":"ไม่มีสำรองในระบบ";
+  }catch(e){SPRST.msg="อ่านสำรองไม่ได้: "+anaEsc(String((e&&e.message)||e));}
+  SPRST.busy=0;renderSpord();
+}
+async function spRstGo(sid,d,i){
+  if(!bdOwner()){alert("บัญชีนี้เปิดส่วนนี้ไม่ได้");return;}
+  if(!confirm("ดึงเป้าที่หายไปจากสำรองชุดที่ "+i+" กลับมา?\nสายที่ยังมีอยู่ในปัจจุบันจะไม่ถูกแตะ"))return;
+  SPRST.busy=1;renderSpord();
+  try{
+    const r=await bdPost("/api/restore",{act:"restore",sec:"key",sid:sid,d:d||"",i:i});
+    const j=await r.json();
+    if(!r.ok)throw new Error(j.error||("HTTP "+r.status));
+    SPRST.msg=j.added
+      ? "✅ ดึงกลับแล้ว <b>"+j.added+"</b> สาย รวม <b>"+(j.cs||0).toLocaleString()+"</b> ลัง — รีเฟรชหน้าเว็บหนึ่งครั้งเพื่อดูผล"
+      : anaEsc(j.msg||"ไม่มีสายที่หายไป");
+  }catch(e){SPRST.msg="กู้ไม่สำเร็จ: "+anaEsc(String((e&&e.message)||e));}
+  SPRST.busy=0;renderSpord();
+}
 function spCutHtml(sid){
   if(!bdOwner())return "";
   if(spGrpOf(spSlip(sid))!=="D")return "";
@@ -20369,6 +20443,7 @@ function spAdmHtml(sid){
       ${spAutoGinHtml(sid,ymd)}
       ${spGinPasteHtml(sid)}
       ${spDriftHtml(sid)}
+      ${spRstHtml(sid,ymd)}
       ${spCutHtml(sid)}
       ${haveFile?`<div class="psub" style="margin-top:6px">เลข GIN ที่มีในไฟล์: ${
         ALLOC.gins.slice(0,40).map(x=>`<code>${anaEsc(x)}</code>`).join(" ")}${

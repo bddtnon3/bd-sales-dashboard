@@ -1,7 +1,7 @@
 import { put, list, del } from "@vercel/blob";
 import { gunzipSync } from "zlib";
 import { verify, bearer } from "../lib/auth.js";
-import { newestReal, looksEmpty } from "../lib/snapshot.js";
+import { newestReal, looksEmpty, jrnPrune } from "../lib/snapshot.js";
 
 // Accept a gzipped raw body (sent when the state is large, to stay under the
 // serverless request-size limit). Read the raw stream and inflate.
@@ -621,6 +621,9 @@ export default async function handler(req, res) {
       blobs.sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));
       for (const b of blobs.slice(KEEP)) await del(b.url);
     } catch { /* cleanup best-effort */ }
+    /* 📒 snapshot นี้ยุบสมุดถึงจุด cur.jrnAt เข้าไปแล้ว (newestReal เล่นสมุดให้ก่อน merge)
+       จึงลบได้เฉพาะรายการถึงจุดนั้น · ที่มาถึงระหว่างอ่านกับเขียนต้องอยู่ต่อ ไม่งั้นหาย */
+    try { await jrnPrune(list, del, cur.jrnAt || 0); } catch { /* ไว้คราวหน้า */ }
 
     res.json({ ok: true, url: blob.url });
   } catch (e) {
