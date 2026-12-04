@@ -977,8 +977,11 @@ const ORIGIN='https://bd-spord.test/';
  t('...เก็บจำนวนที่กรอกไว้ถูกต้อง',
    two.rec&&two.rec.it['64849613'].sc===6&&two.rec.it['65456729'].sc===3,
    JSON.stringify(two.rec&&two.rec.it));
- t('🔑 ...และยอดรวมขึ้นใบใหญ่ตามที่เจ้าของสั่ง',
-   /เป้าวันนี้ทั้งใบ/.test(two.cards)&&two.sum['64849613'].sc===6);
+ /* ⚠️ การ์ดต้องมี "วัน" กำกับ และห้ามเขียนคำว่า "วันนี้" (4 ธ.ค. 69 — ดู spday.test.cjs):
+    เดิมเขียน "เป้าวันนี้ทั้งใบ" ขณะที่หัวข้ออาจเป็นวันอื่น สองคนจึงเทียบเลขข้ามวันกันได้ */
+ t('🔑 ...และยอดรวมขึ้นใบใหญ่ตามที่เจ้าของสั่ง · การ์ดมีวันกำกับ ไม่เขียน "วันนี้"',
+   /เป้าทั้งใบ · /.test(two.cards)&&!/เป้าวันนี้ทั้งใบ/.test(two.cards)&&
+   two.sum['64849613'].sc===6,two.cards.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').slice(0,80));
  t('🔒 เซลล์เห็นหน้า "สายของฉัน" แก้เป้าของหัวหน้าเซลล์ไม่ได้ และไม่เห็นสายอื่น',
    two.salesRead&&two.salesSees&&two.salesNoOther,
    JSON.stringify({mine:two.salesRead,sees:two.salesSees,noOther:two.salesNoOther}));

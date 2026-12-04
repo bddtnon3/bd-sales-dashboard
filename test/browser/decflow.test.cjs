@@ -32,7 +32,7 @@ const R=await pg.evaluate(async()=>{
     return Promise.resolve({ok:true,status:200,json:()=>Promise.resolve({ok:true})});};
   const out={};
   const sid='B20261204-01',D='2026-12-04',CODE='65427743';
-  const blank=()=>({slips:{},lots:{},del:{},sdel:{},ex:{},key:{},gin:{},rep:{},whq:{},ask:{},alc:{}});
+  const blank=()=>({slips:{},lots:{},del:{},sdel:{},ex:{},key:{},gin:{},rep:{},whq:{},ask:{},alc:{},sub:{},subdel:{}});
   CSTOCK=blank();
   CSTOCK.slips[sid]={id:sid,d:D,own:'Supervisor',g:'D',pm:'',at:Date.now(),up:1,by:'admin1',byName:'แอดมิน 1'};
   CSTOCK.lots[sid+'-r1']={id:sid+'-r1',sl:sid,sq:1,d:D,ln:'',own:'Supervisor',

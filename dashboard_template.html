@@ -13225,6 +13225,13 @@ function cstOk(){
   /* 📋 ask["sid|id"] = คำสั่งของแอดมิน "วันที่นั้นให้เซลล์คีย์รหัสนี้กี่ลัง" (เจ้าของสั่ง 1 ธ.ค. 69)
      เป็นรูปร่างถาวรเหมือน key/gin/rep ด้วยเหตุผลเดียวกัน — หน้าอ่านอย่างเดียวห้ามสร้างแมพเอง */
   if(!CSTOCK.ask)CSTOCK.ask={};
+  /* 🧾 sub/subdel = เลขออเดอร์แบบเก่า (แท็บ "🧾 เลขออเดอร์" ที่เลิกใช้แล้วแต่ข้อมูลยังอยู่)
+     ย้ายมาอยู่ในรูปร่างถาวรที่นี่ 4 ธ.ค. 69 ด้วยเหตุผลเดียวกับ key/gin/rep เป๊ะ ๆ:
+     เดิม spOk() สร้างสองแมพนี้เอง และ spSlip() เรียก spOk() — ซึ่งทุกหน้าของกลุ่มนี้เรียก
+     วัดแล้ว: แค่ "วาด" หน้าซุปจด CSTOCK ก็งอก sub:{} + subdel:{} ขึ้นมา = หน้าอ่านอย่างเดียว
+     กลายเป็นการแก้ข้อมูล แล้วติดไปกับการเซฟครั้งถัดไปโดยไม่มีใครตั้งใจ
+     ⚠️ ไม่มีไบต์ไหนในเซิร์ฟเวอร์ขยับ — api/save.js merge สองคีย์นี้อยู่แล้ว (mergeSubOne) */
+  if(!CSTOCK.sub)CSTOCK.sub={};if(!CSTOCK.subdel)CSTOCK.subdel={};
   return CSTOCK;
 }
 /* ---------- สายวิ่ง / ผู้รับผิดชอบ ที่ให้เลือกในฟอร์ม ----------
@@ -16326,13 +16333,15 @@ function alPick(gins,codes){
    "key" ทำให้เซลล์ที่เพิ่งเปิดหน้ามาไปโผล่ที่ ✍️ ซุปจด (ซึ่งใบตัวกระจายมีแท็บนี้จริง) แทน
    📲 เซลล์คีย์ — เจ้าของทัก 27 พ.ย. 69: *"ให้ในส่วนออร์เดอร์พิเศษเปิดเข้ามาแล้วเจอหมวด
    เซลล์คีย์เลย ไม่ต้องพาไปหน้าซุปจดก่อนให้งง"* · ว่างไว้แล้วให้ spSec() เลือกตามบทบาทเอง */
-let SP={sid:"",q:"",busy:0,view:"mon",ym:"",yr:"",sec:"",day:"",gin:"",cm:"",cmpLn:"",me:0,chkD:"",
+let SP={sid:"",q:"",busy:0,view:"mon",ym:"",yr:"",sec:"",day:"",daySid:"",gin:"",cm:"",cmpLn:"",me:0,chkD:"",
         trk:{},ocr:0,nodt:0,miss:{on:0,sid:"",day:undefined},
         back:{on:0,sid:"",busy:0,i:0,n:0,open:{}}};
         /* trk = สายที่กางเลขออเดอร์ไว้ในตารางติดตาม · ocr = ชุดรูปที่กำลังอ่าน
            nodt = ตัวหน่วงเขียนร่างเลขออเดอร์ · miss = กล่องย้อนหาเลขที่ตกหล่น
+           daySid = วันที่ใน SP.day ถูกเลือกไว้ "ในใบไหน" (ดู spDay)
            ไม่มีอะไรในนี้ sync */
-function spOk(){const C=cstOk();if(!C.sub)C.sub={};if(!C.subdel)C.subdel={};return C;}
+/* sub/subdel สร้างใน cstOk() แล้ว (ดูเหตุผลที่นั่น) — เหลือไว้เป็นชื่อเดิมให้โค้ดที่เรียกอยู่ */
+function spOk(){return cstOk();}
 /* ---------- สองฝั่งของงาน: ฝั่งเซลล์ (sup) กับ ฝั่งแอดมิน ----------
    เจ้าของย่อจาก 6 ขั้นตอนเหลือ 2 เมื่อ 25 พ.ย. 69 — *"เริ่มจากง่าย ๆ ก่อน เป็นแค่ฝั่งเซลล์และ
    ฝั่งแอดมินทำงานร่วมกัน 2 ขั้นตอนก็พอ"* · ของเดิม 6 ขั้นตอน (CSTOCK.sub) **ไม่ได้ลบ**
@@ -16490,7 +16499,16 @@ function spDays(sid){
   return Object.keys(s).sort();
 }
 function spDay(sid){
-  if(SP.day)return SP.day;
+  /* 📅 วันที่คนกดเลือกเอง ใช้ได้เฉพาะ "ในใบที่กดเลือก" เท่านั้น
+     วัดไว้ 4 ธ.ค. 69 จากสองจอของเจ้าของในนาทีเดียวกัน (ซุป 52 ลัง 9 สาย · ผู้จัดการ 20 ลัง 5 สาย):
+     เดิมคืน SP.day ทันทีโดยไม่สนว่าเป็นวันของใบนี้หรือไม่ และ SP.day เป็นตัวแปรของทั้งหน้า
+     ไม่ถูกล้างเวลาเปิดใบใหม่หรือย้ายแท็บ — ใครเคยกดวันไหนไว้ (ปฏิทินหน้าไหนก็ได้ ใบไหนก็ได้)
+     ก็ติดมาเป็น "วันที่กำลังบันทึกงาน" ของใบนี้ สองคนจึงอ่านคนละวันแล้วสรุปว่าตัวเลขไม่ตรงกัน
+     วัดแล้ว: เลือก 30 พ.ย. ในใบอื่น แล้วเปิดใบนี้ → หน้าซุปจดขึ้น "วันที่ 30 พ.ย." 0 ลัง 0 สาย
+     ทั้งที่ใบนี้มีเป้าอยู่ครบ = อ่านได้ว่า "ซุปยังไม่ได้ตั้งเป้า" ซึ่งไม่จริง
+     ⚠️ ยังกดเปิดวันที่ไม่มีงานได้เหมือนเดิม (กฎ 29 พ.ย.: ทุกช่องในปฏิทินกดได้) — spSetDay
+     จะจำใบไว้ให้พร้อมกัน ที่ตัดออกคือ "วันของใบอื่น" เท่านั้น */
+  if(SP.day&&(!SP.daySid||SP.daySid===sid))return SP.day;
   const ds=spDays(sid);
   if(!ds.length)return todayISO();
   /* 👤 เซลล์เปิดมาต้องเจอ "วันที่ต้องคีย์" ไม่ใช่วันล่วงหน้าที่ซุปตั้งไว้ข้ามสัปดาห์
@@ -16518,7 +16536,8 @@ function spDay(sid){
   if(back.length)return back[back.length-1];
   return ds[0];
 }
-function spSetDay(v){SP.day=v||"";if(v)SP.cm=String(v).slice(0,7);renderSpord();}
+/* 📅 จำไว้ด้วยว่าวันนี้ถูกเลือก "ในใบไหน" — ดูเหตุผลที่ spDay */
+function spSetDay(v){SP.day=v||"";SP.daySid=v?SP.sid:"";if(v)SP.cm=String(v).slice(0,7);renderSpord();}
 /* เลื่อนวงล้อให้เดือนปัจจุบันมาอยู่บนสุด — ปีอื่นที่ไม่ใช่ปีนี้ให้เริ่มที่บนสุดตามปกติ
    ⚠️ ไม่ใช้ scrollIntoView เพราะมันลากทั้งหน้าจอตามไปด้วย ใช้ scrollTop ของตัวกล่องเอง */
 function spMonScroll(){
@@ -17737,14 +17756,15 @@ function spBack(){
    (เลือกเดือน → เลือกใบ → แท็บในใบ) เลยต้องมีประวัติของตัวเอง
    ⚠️ เก็บแค่ 30 ชั้น กันโตไม่สิ้นสุด และไม่อยู่ใน state ที่ sync */
 function spNavPush(){
-  SP.hist=((SP.hist||[]).concat([{view:SP.view,sid:SP.sid,ym:SP.ym,sec:SP.sec,day:SP.day}])).slice(-30);
+  SP.hist=((SP.hist||[]).concat([{view:SP.view,sid:SP.sid,ym:SP.ym,sec:SP.sec,
+    day:SP.day,daySid:SP.daySid}])).slice(-30);
   if(typeof navUpd==="function")navUpd();
 }
 function spNavBack(){
   const h=SP.hist||[];
   if(!h.length)return false;
   const x=h.pop();
-  SP.view=x.view;SP.sid=x.sid;SP.ym=x.ym;SP.sec=x.sec;SP.day=x.day;
+  SP.view=x.view;SP.sid=x.sid;SP.ym=x.ym;SP.sec=x.sec;SP.day=x.day;SP.daySid=x.daySid||"";
   renderSpord();
   if(typeof navUpd==="function")navUpd();
   return true;
@@ -17755,7 +17775,8 @@ function spOpenMon(ym){spNavPush();SP.ym=ym;SP.view="mon";renderSpord();}
 /* ⚠️ ทุกบทบาทลงที่ "ขั้นของตัวเอง" — ซุป→ซุปจด · เซลล์→เซลล์คีย์ · แอดมิน→แอดมินตรวจ ·
    คลัง/สายส่ง→คลังจัดส่ง (ดูบันทึกที่ `spHomeSec`) เป็นหน้าแรกที่ลงจอดเท่านั้น ไม่ใช่สิทธิ์ */
 function spFirstSec(sid){return spHomeSec(spTabsOn(spSlip(sid)));}
-function spOpenSlip(sid){spNavPush();SP.sid=sid;SP.view="slip";SP.day="";SP.sec=spFirstSec(sid);renderSpord();}
+function spOpenSlip(sid){spNavPush();SP.sid=sid;SP.view="slip";SP.day="";SP.daySid="";
+  SP.sec=spFirstSec(sid);renderSpord();}
 /* เดือนของใบ (ใช้วันที่ตัดบิล ถ้าไม่มีใช้วันที่สร้าง) */
 function spYm(sl){
   const d=String((sl&&sl.d)||"");
@@ -19242,7 +19263,7 @@ function renderSpord(){
       ||open.slice().sort((a,b)=>String(a.d).localeCompare(String(b.d)))[0]||js[0];
     if(pick&&spSlip(pick.sid)){
       SP.sid=pick.sid;SP.ym=spYm(spSlip(pick.sid));SP.view="slip";SP.sec="rep";SP.day=pick.d;
-      SP.cm=String(pick.d).slice(0,7);
+      SP.daySid=pick.sid;SP.cm=String(pick.d).slice(0,7);
     }
   }
   /* กล่องเลือกใบ */
@@ -19855,10 +19876,14 @@ function spKeyHtml(sid){
         <td class="c2">${anaEsc(c.code)}</td>
         <td>${inp("sc",v.sc)}</td><td>${inp("sp",v.sp)}</td></tr>`;
     }).join("");
+    /* 📭 สายที่ยังไม่มีเป้าต้องบอกว่า "ยังไม่ได้ตั้งเป้า" — ไม่รู้ ≠ ศูนย์
+       4 ธ.ค. 69 จอผู้จัดการขึ้น CT11 เป็นช่องว่าง ไม่มีป้ายอะไรเลย อ่านได้ว่า "ซุปใส่ 0"
+       ทั้งที่ความจริงคือวันนั้นสายนี้ไม่มีเป้า (เป้าของ CT11 อยู่อีกวัน) */
     body+=`<tr class="lnh"><td class="c1" colspan="4"><div class="sp-k4-lh">
       <span class="sp-k4-sp">🚚 สาย ${anaEsc(ln)}${
       rec?` <span class="psub">· กรอกโดย ${anaEsc(rec.byName||rec.by||"")} ${
-        rec.at?fmtDateTime(rec.at):""}</span>`:""}</span>${
+        rec.at?fmtDateTime(rec.at):""}</span>`
+       :` <span class="psub">· ยังไม่ได้ตั้งเป้าของ ${anaEsc(fmtDayMon(ymd))}</span>`}</span>${
       can?`<button type="button" class="btn-mini"
         onclick="spKeyLineSave('${anaEsc(sid)}','${ymd}','${anaEsc(ln)}')">💾 บันทึกสายนี้</button>`+
         (rec?`<button type="button" class="btn-mini sp-cancel"
@@ -19875,12 +19900,25 @@ function spKeyHtml(sid){
   const isSales=spRole()==="sales";
   /* 👤 เซลล์เห็นเฉพาะเป้าของสายตัวเอง — ตัวเลขของอีก 11 สายไม่ใช่เรื่องที่เซลล์ต้องเห็น */
   if(isSales)return spTgtMineHtml(sid,ymd);
+  /* 📭 ใบนี้ไม่มีเป้าของวันที่เปิดอยู่เลย — ต้องพูดออกมา พร้อมบอกว่าวันไหนมี
+     ไม่ใช่ปล่อยให้เห็นตาราง 0 ทั้งใบ ซึ่งอ่านได้ว่า "ซุปยังไม่ได้ตั้งเป้าให้สักสาย" */
+  const dsAll=spDays(sid),other=dsAll.filter(d=>d!==ymd).slice(-6);
+  const none=dsAll.indexOf(ymd)<0?`<div class="insight" style="margin-top:10px">
+    📭 <b>ใบนี้ยังไม่มีเป้าของ ${anaEsc(fmtDayMon(ymd))}</b>`+
+    (other.length?` · วันที่ตั้งเป้าไว้แล้ว: `+other.map(d=>
+      `<button type="button" class="btn-mini" onclick="spSetDay('${d}')">${anaEsc(fmtDayMon(d))}</button>`
+      ).join(" "):` · ใบนี้ยังไม่มีเป้าของวันไหนเลย`)+`</div>`:"";
   return `<div class="panel">
     <h3>🎯 เป้าที่ต้องคีย์ วันที่ ${fmtDate(ymd)}</h3>
+    ${spWorkDayBar(ymd,"📅 กำลังตั้งเป้าของวันที่")}
     <div class="psub">${can?"กรอกทีละสาย แล้วกด <b>💾 บันทึกสายนี้</b> — กรอกเฉพาะช่องที่มี ปล่อยว่างได้":
       "ดูอย่างเดียว"}</div>
+    ${none}
+    ${/* ⚠️ ห้ามเขียน "วันนี้" บนการ์ดที่อาจเป็นวันอื่น (กฎเดียวกับการ์ดของเซลล์) —
+         4 ธ.ค. 69 การ์ดเขียน "เป้าวันนี้ทั้งใบ" ขณะที่หัวข้อบอก 7 ธ.ค. จึงใส่วันลงบนการ์ดไปเลย */""}
     <div class="cards" style="margin-top:10px">
-      <div class="card" style="border-top:3px solid var(--blue)"><div class="k">เป้าวันนี้ทั้งใบ</div>
+      <div class="card" style="border-top:3px solid var(--blue)">
+        <div class="k">เป้าทั้งใบ · ${anaEsc(fmtDayMon(ymd))}</div>
         <div class="v">${(T.sc+T.fc).toLocaleString()}</div>
         <div class="s">ลัง${(T.sp+T.fp)?" + "+(T.sp+T.fp)+" ชิ้น":""}</div></div>
       <div class="card"><div class="k">สายที่เซลล์คีย์แล้ว</div>
@@ -19907,6 +19945,7 @@ function spTgtMineHtml(sid,ymd){
   }).join("");
   return `<div class="panel">
     <h3>🎯 เป้าของสาย ${anaEsc(ln)} · ${fmtDate(ymd)}</h3>
+    ${spWorkDayBar(ymd,"📅 เป้าของวันที่")}
     <div class="psub">นี่คือจำนวนที่หัวหน้าเซลล์แจงมาให้สายคุณ — คีย์เสร็จแล้วไปบันทึกที่แท็บ <b>② 📲 เซลล์คีย์</b></div>
     <div class="cards" style="margin-top:10px">
       <div class="card" style="border-top:3px solid var(--blue)"><div class="k">เป้ารวมวันนี้</div>
@@ -20272,15 +20311,19 @@ function spDayRel(ymd){
   const n=Math.round((a-b)/86400000);
   return n<0?{t:"ย้อนหลัง "+(-n)+" วัน",c:"back"}:{t:"ล่วงหน้า "+n+" วัน",c:"fwd"};
 }
-/* แถบวันที่ของการ์ดคีย์ — ตัวใหญ่ สีตามว่าใช่วันนี้หรือไม่ ไม่ใช่ตัวหนังสือเล็ก ๆ ปนบรรทัดอื่น */
-function spWorkDayBar(ymd){
+/* แถบวันที่ของการ์ดคีย์ — ตัวใหญ่ สีตามว่าใช่วันนี้หรือไม่ ไม่ใช่ตัวหนังสือเล็ก ๆ ปนบรรทัดอื่น
+   📅 `lab` ให้แต่ละขั้นเรียกชื่องานของตัวเอง (ซุปตั้งเป้า / แอดมินตรวจ) — ปล่อยว่างได้
+   เหตุผลที่ต้องมีทุกขั้น: 4 ธ.ค. 69 หน้าซุปจดบอกวันแค่เป็นหัวข้อเฉย ๆ ไม่มีป้าย
+   วันนี้/ล่วงหน้า/ย้อนหลัง สองคนเปิดคนละวันแล้วเทียบเลขกันโดยไม่รู้ว่าคนละวัน */
+function spWorkDayBar(ymd,lab){
   const r=spDayRel(ymd);
   return `<div class="sp-wd ${r.c}">
-    <div class="sp-wd-l">📅 กำลังใส่เลขออเดอร์ของวันที่</div>
+    <div class="sp-wd-l">${anaEsc(lab||"📅 กำลังใส่เลขออเดอร์ของวันที่")}</div>
     <div class="sp-wd-v">${anaEsc(spDayFull(ymd))}${
       r.t?` <span class="sp-wd-p">${anaEsc(r.t)}</span>`:""}</div>
-    ${r.c==="back"?`<div class="sp-wd-x">ตรวจให้แน่ใจว่ารูปที่จะอัพเป็นรูปของ ${
-      anaEsc(fmtDayMon(ymd))} จริง ๆ ไม่ใช่ของวันอื่น</div>`:""}
+    ${r.c==="back"?`<div class="sp-wd-x">${lab
+      ?"นี่เป็นวันย้อนหลัง ไม่ใช่วันนี้ — ตรวจให้แน่ใจว่าเป็นวันที่ต้องการ"
+      :"ตรวจให้แน่ใจว่ารูปที่จะอัพเป็นรูปของ "+anaEsc(fmtDayMon(ymd))+" จริง ๆ ไม่ใช่ของวันอื่น"}</div>`:""}
   </div>`;
 }
 /* ---------- ตารางของ "สายฉัน" — เซลล์กรอกจำนวนที่คีย์จริง ----------
@@ -23847,6 +23890,7 @@ function spAdmHtml(sid){
   /* 🎯 แถบรวมทั้งใบ (ตั้งต้น → เซลล์คีย์ → คลังจัด → ผลต่าง → % ตรง) อยู่ตรงนี้ **ขั้นเดียว**
      เจ้าของสั่ง 29 พ.ย. 69 ให้ย้ายส่วนคลังจัดและ % ออกจากขั้นเซลล์คีย์มาไว้ที่แอดมินตรวจ */
   let h=spBalHtml(sid)+`<div class="panel"><h3>🔎 ฝั่งแอดมิน — ตรวจของที่คลังจัดออก วันที่ ${fmtDate(ymd)}</h3>
+    ${spWorkDayBar(ymd,"📅 กำลังตรวจงานของวันที่")}
     <div class="psub">ใส่ <b>เลข GIN</b> ของวันนั้น แล้วกดตรวจ · ไฟล์ใบจัดของอัพที่ปุ่ม
       <b>📥 ไฟล์ใบจัดของ</b> ด้านบนของหน้า ทีเดียวใช้ได้ทุกใบทุกวัน</div>`;
   if(!can)h+=`<div class="insight" style="margin-top:10px">ดูอย่างเดียว</div>`;

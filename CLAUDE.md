@@ -2533,6 +2533,48 @@ code, never printed.
   tab". Both `spSec()` (no tab chosen yet) and `spFirstSec()` (opening a slip from the list) go
   through the one function. ⚠️ **It is a landing page, not a permission**: every role still opens
   every tab, and who may write is still decided inside each function and in `api/spord.js`.
+  **📅 …and "ซุปกับผู้จัดการเห็นตัวเลขไม่ตรงกัน" is two people reading TWO DIFFERENT DAYS**
+  (`SP.daySid`/`spWorkDayBar`, owner 4 Dec 26 with two photos taken in the same minute, 10:41:
+  *"ซุปเข้าไปตั้งเป้าไว้แล้ว บัคแรกที่เจอคือจำนวนที่ในเวปซุปใส่ มันขึ้นไม่ตรงเว็บ Manager ช่วยเจาะเข้าไป
+  หาปัญหาหน่อยว่าทำไมเป็นแบบนี้ แล้วยึดจำนวนจากเว็บของซุป แล้วช่วยแก้ไขปัญหาส่วนอื่นด้วย แต่ละเว็บ
+  ผู้ใช้งานข้อมูลไม่ตรงกัน"*). **Nothing was lost and both screens were right**, which is the answer to
+  give him first: ซุป read **52 ลัง · 9 สาย · CT11 "กรอกโดย Supervisor 10:37"**, the manager read
+  **"วันที่ 7 ธ.ค." · 20 ลัง · 5 สาย · CT11 blank with no label**, and 20 = 4 × 5 lines while 52 is
+  nine lines of mixed amounts — two real days of the same slip. Reproduced in a browser on a fixture
+  of that exact shape before anything was changed. **Three faults, each fixed in a different place:**
+  **① `SP.day` is page state with no owner.** `spDay(sid)` returned it **before looking at the slip
+  at all**, and nothing clears it when the slip changes outside `spOpenSlip` (`spNavBack`, the rep
+  landing logic). Measured: pick 30 พ.ย. in another slip, open this one, and ✍️ ซุปจด reads
+  **"วันที่ 30 พ.ย. · 0 ลัง · 0 สาย"** while the slip's targets sit there untouched — i.e. it reads
+  as *"ซุปยังไม่ได้ตั้งเป้า"*, which is false. **`SP.daySid` now records which slip the day was picked
+  in** and `spDay` honours it only there; every writer of `SP.day` sets it in step. ⚠️ This does
+  **not** narrow what a person may open — the 29 Nov rule that every calendar cell is clickable
+  stands, because clicking sets both. What is cut is only *another slip's* day.
+  **② The day was a bare `<h3>`, so nobody noticed they were on different days.** `spWorkDayBar`
+  — the big date + **วันนี้ / ล่วงหน้า N วัน / ย้อนหลัง N วัน** pill built for the rep's card on
+  28 Nov — is now on **✍️ ซุปจด, 🔎 แอดมินตรวจ and the rep's เป้าของสายฉัน** too, with a label per
+  step (`spWorkDayBar(ymd,lab)`; the default keeps the three original call sites byte-identical).
+  **Every step that works by day must carry it** — a day-based page without it is this bug waiting
+  to happen again.
+  **③ The card said "เป้าวันนี้ทั้งใบ" on a day that was not today**, the §26 rule ("no stray
+  วันนี้") applied to ซุปจด at last; it reads **`เป้าทั้งใบ · 7 ธ.ค.`** now. And **a line with no
+  target rendered as empty inputs with no label**, which is exactly what the manager read as
+  *"ซุปใส่ 0"* — it says **· ยังไม่ได้ตั้งเป้าของ 7 ธ.ค.** (ไม่รู้ ≠ ศูนย์), while a day the slip has
+  no target on at all gets a box naming the days that do.
+  **🔒 One data-safety defect fell out of the same measurement and is older than all of it:**
+  `spOk()` created `CSTOCK.sub`/`subdel` itself and **`spSlip()` calls `spOk()`**, so merely drawing
+  any page of this group grew two empty maps on the state — a read-only page becoming a change that
+  the next save carries up. Same bug `spRepOk` had; same fix: they are built in **`cstOk()`** with
+  the rest of CSTOCK's permanent shape and `spOk()` is now a plain alias. **No stored byte moved** —
+  `api/save.js` has always merged both (`mergeSubOne`). ⚠️ A fixture that snapshots `CSTOCK` must
+  therefore carry `sub:{}`/`subdel:{}` as well (the `ask:{}` lesson), **except** the one in
+  `spday.test.cjs`, which deliberately omits them to prove drawing adds nothing.
+  Prove all of it with **`node test/browser/spday.test.cjs`** (22 checks, self-contained with
+  made-up codes). ⚠️ Verified by reverting each of the seven guards: scoping `SP.day` to its slip
+  fails 2 checks, the bar on ซุปจด 2, the day on the card 2, the per-line "ยังไม่ได้ตั้งเป้า" 1, the
+  empty-day box 1, the bar on แอดมินตรวจ 1, and `sub`/`subdel` in the permanent shape 2.
+  ⚠️ `spord.test.cjs` asserted the old card wording and moved with this change — a test that
+  disagrees with the rule is the bug.
   **📷 …and the rep can get those numbers in by SCREENSHOT instead of typing** (`spOcrNos`/
   `spOcrGo`/`ocrWords`, owner 27 Nov 26: *"ปรับให้เป็นการใส่หน้าแคปหน้าจอ จากเลขออเดอร์ได้ไหม
   ให้เซลล์แคปหน้าจอหลังกดคีย์ออเดอร์ … อัพได้ 10-20 รูป แล้วให้ระบบอ่านเลขออเดอร์อัตโนมัติ …

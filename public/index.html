@@ -11627,6 +11627,8 @@ function cstOk(){
   if(!CSTOCK.whq)CSTOCK.whq={};
    
   if(!CSTOCK.ask)CSTOCK.ask={};
+   
+  if(!CSTOCK.sub)CSTOCK.sub={};if(!CSTOCK.subdel)CSTOCK.subdel={};
   return CSTOCK;
 }
  
@@ -14262,11 +14264,12 @@ function alPick(gins,codes){
 }
 
  
-let SP={sid:"",q:"",busy:0,view:"mon",ym:"",yr:"",sec:"",day:"",gin:"",cm:"",cmpLn:"",me:0,chkD:"",
+let SP={sid:"",q:"",busy:0,view:"mon",ym:"",yr:"",sec:"",day:"",daySid:"",gin:"",cm:"",cmpLn:"",me:0,chkD:"",
         trk:{},ocr:0,nodt:0,miss:{on:0,sid:"",day:undefined},
         back:{on:0,sid:"",busy:0,i:0,n:0,open:{}}};
          
-function spOk(){const C=cstOk();if(!C.sub)C.sub={};if(!C.subdel)C.subdel={};return C;}
+ 
+function spOk(){return cstOk();}
  
 function spSupOk(){const r=spRole();return r==="sup"||r==="manager";}
 function spAdmOk(){return spRole()==="manager";}
@@ -14376,7 +14379,8 @@ function spDays(sid){
   return Object.keys(s).sort();
 }
 function spDay(sid){
-  if(SP.day)return SP.day;
+   
+  if(SP.day&&(!SP.daySid||SP.daySid===sid))return SP.day;
   const ds=spDays(sid);
   if(!ds.length)return todayISO();
    
@@ -14396,7 +14400,8 @@ function spDay(sid){
   if(back.length)return back[back.length-1];
   return ds[0];
 }
-function spSetDay(v){SP.day=v||"";if(v)SP.cm=String(v).slice(0,7);renderSpord();}
+ 
+function spSetDay(v){SP.day=v||"";SP.daySid=v?SP.sid:"";if(v)SP.cm=String(v).slice(0,7);renderSpord();}
  
 function spMonScroll(){
   const box=document.getElementById("spMons");if(!box)return;
@@ -15330,14 +15335,15 @@ function spBack(){
 }
  
 function spNavPush(){
-  SP.hist=((SP.hist||[]).concat([{view:SP.view,sid:SP.sid,ym:SP.ym,sec:SP.sec,day:SP.day}])).slice(-30);
+  SP.hist=((SP.hist||[]).concat([{view:SP.view,sid:SP.sid,ym:SP.ym,sec:SP.sec,
+    day:SP.day,daySid:SP.daySid}])).slice(-30);
   if(typeof navUpd==="function")navUpd();
 }
 function spNavBack(){
   const h=SP.hist||[];
   if(!h.length)return false;
   const x=h.pop();
-  SP.view=x.view;SP.sid=x.sid;SP.ym=x.ym;SP.sec=x.sec;SP.day=x.day;
+  SP.view=x.view;SP.sid=x.sid;SP.ym=x.ym;SP.sec=x.sec;SP.day=x.day;SP.daySid=x.daySid||"";
   renderSpord();
   if(typeof navUpd==="function")navUpd();
   return true;
@@ -15346,7 +15352,8 @@ function spOpenMon(ym){spNavPush();SP.ym=ym;SP.view="mon";renderSpord();}
  
  
 function spFirstSec(sid){return spHomeSec(spTabsOn(spSlip(sid)));}
-function spOpenSlip(sid){spNavPush();SP.sid=sid;SP.view="slip";SP.day="";SP.sec=spFirstSec(sid);renderSpord();}
+function spOpenSlip(sid){spNavPush();SP.sid=sid;SP.view="slip";SP.day="";SP.daySid="";
+  SP.sec=spFirstSec(sid);renderSpord();}
  
 function spYm(sl){
   const d=String((sl&&sl.d)||"");
@@ -16616,7 +16623,7 @@ function renderSpord(){
       ||open.slice().sort((a,b)=>String(a.d).localeCompare(String(b.d)))[0]||js[0];
     if(pick&&spSlip(pick.sid)){
       SP.sid=pick.sid;SP.ym=spYm(spSlip(pick.sid));SP.view="slip";SP.sec="rep";SP.day=pick.d;
-      SP.cm=String(pick.d).slice(0,7);
+      SP.daySid=pick.sid;SP.cm=String(pick.d).slice(0,7);
     }
   }
    
@@ -17138,10 +17145,12 @@ function spKeyHtml(sid){
         <td class="c2">${anaEsc(c.code)}</td>
         <td>${inp("sc",v.sc)}</td><td>${inp("sp",v.sp)}</td></tr>`;
     }).join("");
+     
     body+=`<tr class="lnh"><td class="c1" colspan="4"><div class="sp-k4-lh">
       <span class="sp-k4-sp">🚚 สาย ${anaEsc(ln)}${
       rec?` <span class="psub">· กรอกโดย ${anaEsc(rec.byName||rec.by||"")} ${
-        rec.at?fmtDateTime(rec.at):""}</span>`:""}</span>${
+        rec.at?fmtDateTime(rec.at):""}</span>`
+       :` <span class="psub">· ยังไม่ได้ตั้งเป้าของ ${anaEsc(fmtDayMon(ymd))}</span>`}</span>${
       can?`<button type="button" class="btn-mini"
         onclick="spKeyLineSave('${anaEsc(sid)}','${ymd}','${anaEsc(ln)}')">💾 บันทึกสายนี้</button>`+
         (rec?`<button type="button" class="btn-mini sp-cancel"
@@ -17158,12 +17167,23 @@ function spKeyHtml(sid){
   const isSales=spRole()==="sales";
    
   if(isSales)return spTgtMineHtml(sid,ymd);
+   
+  const dsAll=spDays(sid),other=dsAll.filter(d=>d!==ymd).slice(-6);
+  const none=dsAll.indexOf(ymd)<0?`<div class="insight" style="margin-top:10px">
+    📭 <b>ใบนี้ยังไม่มีเป้าของ ${anaEsc(fmtDayMon(ymd))}</b>`+
+    (other.length?` · วันที่ตั้งเป้าไว้แล้ว: `+other.map(d=>
+      `<button type="button" class="btn-mini" onclick="spSetDay('${d}')">${anaEsc(fmtDayMon(d))}</button>`
+      ).join(" "):` · ใบนี้ยังไม่มีเป้าของวันไหนเลย`)+`</div>`:"";
   return `<div class="panel">
     <h3>🎯 เป้าที่ต้องคีย์ วันที่ ${fmtDate(ymd)}</h3>
+    ${spWorkDayBar(ymd,"📅 กำลังตั้งเป้าของวันที่")}
     <div class="psub">${can?"กรอกทีละสาย แล้วกด <b>💾 บันทึกสายนี้</b> — กรอกเฉพาะช่องที่มี ปล่อยว่างได้":
       "ดูอย่างเดียว"}</div>
+    ${none}
+    ${ ""}
     <div class="cards" style="margin-top:10px">
-      <div class="card" style="border-top:3px solid var(--blue)"><div class="k">เป้าวันนี้ทั้งใบ</div>
+      <div class="card" style="border-top:3px solid var(--blue)">
+        <div class="k">เป้าทั้งใบ · ${anaEsc(fmtDayMon(ymd))}</div>
         <div class="v">${(T.sc+T.fc).toLocaleString()}</div>
         <div class="s">ลัง${(T.sp+T.fp)?" + "+(T.sp+T.fp)+" ชิ้น":""}</div></div>
       <div class="card"><div class="k">สายที่เซลล์คีย์แล้ว</div>
@@ -17190,6 +17210,7 @@ function spTgtMineHtml(sid,ymd){
   }).join("");
   return `<div class="panel">
     <h3>🎯 เป้าของสาย ${anaEsc(ln)} · ${fmtDate(ymd)}</h3>
+    ${spWorkDayBar(ymd,"📅 เป้าของวันที่")}
     <div class="psub">นี่คือจำนวนที่หัวหน้าเซลล์แจงมาให้สายคุณ — คีย์เสร็จแล้วไปบันทึกที่แท็บ <b>② 📲 เซลล์คีย์</b></div>
     <div class="cards" style="margin-top:10px">
       <div class="card" style="border-top:3px solid var(--blue)"><div class="k">เป้ารวมวันนี้</div>
@@ -17447,14 +17468,15 @@ function spDayRel(ymd){
   return n<0?{t:"ย้อนหลัง "+(-n)+" วัน",c:"back"}:{t:"ล่วงหน้า "+n+" วัน",c:"fwd"};
 }
  
-function spWorkDayBar(ymd){
+function spWorkDayBar(ymd,lab){
   const r=spDayRel(ymd);
   return `<div class="sp-wd ${r.c}">
-    <div class="sp-wd-l">📅 กำลังใส่เลขออเดอร์ของวันที่</div>
+    <div class="sp-wd-l">${anaEsc(lab||"📅 กำลังใส่เลขออเดอร์ของวันที่")}</div>
     <div class="sp-wd-v">${anaEsc(spDayFull(ymd))}${
       r.t?` <span class="sp-wd-p">${anaEsc(r.t)}</span>`:""}</div>
-    ${r.c==="back"?`<div class="sp-wd-x">ตรวจให้แน่ใจว่ารูปที่จะอัพเป็นรูปของ ${
-      anaEsc(fmtDayMon(ymd))} จริง ๆ ไม่ใช่ของวันอื่น</div>`:""}
+    ${r.c==="back"?`<div class="sp-wd-x">${lab
+      ?"นี่เป็นวันย้อนหลัง ไม่ใช่วันนี้ — ตรวจให้แน่ใจว่าเป็นวันที่ต้องการ"
+      :"ตรวจให้แน่ใจว่ารูปที่จะอัพเป็นรูปของ "+anaEsc(fmtDayMon(ymd))+" จริง ๆ ไม่ใช่ของวันอื่น"}</div>`:""}
   </div>`;
 }
  
@@ -20258,6 +20280,7 @@ function spAdmHtml(sid){
   const haveFile=!!ALLOC;
    
   let h=spBalHtml(sid)+`<div class="panel"><h3>🔎 ฝั่งแอดมิน — ตรวจของที่คลังจัดออก วันที่ ${fmtDate(ymd)}</h3>
+    ${spWorkDayBar(ymd,"📅 กำลังตรวจงานของวันที่")}
     <div class="psub">ใส่ <b>เลข GIN</b> ของวันนั้น แล้วกดตรวจ · ไฟล์ใบจัดของอัพที่ปุ่ม
       <b>📥 ไฟล์ใบจัดของ</b> ด้านบนของหน้า ทีเดียวใช้ได้ทุกใบทุกวัน</div>`;
   if(!can)h+=`<div class="insight" style="margin-top:10px">ดูอย่างเดียว</div>`;
