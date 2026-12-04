@@ -31107,12 +31107,25 @@ function dtXlsx(ver){
   const R=dtRows(ver);
   if(!R.body.length){alert("ไม่มีแถวที่จะออกไฟล์");return;}
   const wb=XLSX.utils.book_new();
-  const ws=XLSX.utils.aoa_to_sheet([R.head].concat(R.body));
+  /* 📄 เขียนให้เหมือน "ไฟล์ที่ Excel เขียนเอง" เป๊ะ ๆ — วัดจากไฟล์ที่ระบบเจนจริง 4 ธ.ค. 69
+     เทียบกับตารางผลลัพธ์ในคู่มือมาโคร V.2.3 (หน้าสุดท้าย) ซึ่งเป็นไฟล์จริงที่อัปผ่าน:
+     โครงสร้างตรงกันทุกคอลัมน์อยู่แล้ว ต่างกันแค่ "วิธีเก็บข้อความใน xlsx" สองจุด
+     ① ช่องว่าง (Discount Code ที่ปล่อยว่าง) — SheetJS เขียนเป็นเซลล์ข้อความว่าง
+        `<c t="str"><v></v></c>` แต่ไฟล์ที่ Excel เขียนจะ **ไม่มีเซลล์นั้นเลย**
+        ⇒ ส่ง null ให้ aoa_to_sheet เพื่อให้ไม่สร้างเซลล์ (สเปกบอกช่องนี้ "ว่างได้")
+        ⚠️ ปลอดภัยกว่าไม่ใช่เสี่ยงกว่า: ไฟล์จริงของมาโครก็ไม่มีเซลล์นี้ (Excel เขียน)
+     ② bookSST:true — เก็บข้อความใน sharedStrings (t="s") แบบที่ Excel ทำ แทน t="str"
+        ซึ่งในสเปก ECMA-376 หมายถึง "ผลลัพธ์สูตรที่แคชไว้" ไม่ใช่ข้อความธรรมดา
+     วัดแล้ว: ค่าในเซลล์ **ไม่ต่างกันเลยทั้ง 24,401 ช่อง** ชนิดตัวเลขยังเป็นตัวเลข
+     (Min Buy / Get Value) รหัสร้าน/รหัสสินค้า/วันที่ยังเป็นข้อความ และไฟล์เล็กลง
+     889 KB → 752 KB ⇒ ไม่มีตัวเลขไหนเปลี่ยน มีแต่รูปแบบที่ตรงกับไฟล์จริงมากขึ้น */
+  const body=R.body.map(r=>r.map(v=>(v===""?null:v)));
+  const ws=XLSX.utils.aoa_to_sheet([R.head].concat(body));
   ws["!cols"]=R.head.map(h=>({wch:Math.max(11,Math.min(26,String(h).length+3))}));
   XLSX.utils.book_append_sheet(wb,ws,R.ver);
   const d=new Date(),p=n=>String(n).padStart(2,"0");
   const stamp=d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"_"+p(d.getHours())+p(d.getMinutes());
-  XLSX.writeFile(wb,fnAscii("DT_Discount_"+R.ver+"_"+stamp,"DT_Discount")+".xlsx");
+  XLSX.writeFile(wb,fnAscii("DT_Discount_"+R.ver+"_"+stamp,"DT_Discount")+".xlsx",{bookSST:true});
   toast("สร้างไฟล์ "+R.ver+" แล้ว "+R.body.length.toLocaleString()+" แถว");
 }
 /* ----------------------------------------------------------------------------

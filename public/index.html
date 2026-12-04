@@ -26465,12 +26465,14 @@ function dtXlsx(ver){
   const R=dtRows(ver);
   if(!R.body.length){alert("ไม่มีแถวที่จะออกไฟล์");return;}
   const wb=XLSX.utils.book_new();
-  const ws=XLSX.utils.aoa_to_sheet([R.head].concat(R.body));
+   
+  const body=R.body.map(r=>r.map(v=>(v===""?null:v)));
+  const ws=XLSX.utils.aoa_to_sheet([R.head].concat(body));
   ws["!cols"]=R.head.map(h=>({wch:Math.max(11,Math.min(26,String(h).length+3))}));
   XLSX.utils.book_append_sheet(wb,ws,R.ver);
   const d=new Date(),p=n=>String(n).padStart(2,"0");
   const stamp=d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"_"+p(d.getHours())+p(d.getMinutes());
-  XLSX.writeFile(wb,fnAscii("DT_Discount_"+R.ver+"_"+stamp,"DT_Discount")+".xlsx");
+  XLSX.writeFile(wb,fnAscii("DT_Discount_"+R.ver+"_"+stamp,"DT_Discount")+".xlsx",{bookSST:true});
   toast("สร้างไฟล์ "+R.ver+" แล้ว "+R.body.length.toLocaleString()+" แถว");
 }
  

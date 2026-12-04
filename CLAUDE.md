@@ -612,7 +612,7 @@ that macro and its 29-page manual before anything was written, and the measureme
   `sel.sub`, which reads as "do not filter by subtype" — **byte-for-byte the old behaviour**, so no
   stored setup changed meaning. ⚠️ `dtTog`/`dtTogAll`/`dtShopHtml` all go through **`dtPickMap`**;
   never write the field name at a call site again, or one of the three rows silently ticks another.
-  Prove it with §⑧.5 of **`node test/browser/dtd.test.cjs`** (128 checks). ⚠️ Verified by reverting
+  Prove it with §⑧.5 of **`node test/browser/dtd.test.cjs`** (134 checks). ⚠️ Verified by reverting
   each of the eight guards: the subtype count fails 4 checks, the subtype filter 4, the `two` rule
   1, `dtTogAll`'s routing 1, the clash message 1, the server's `sel.sub` 1, sending `sel.sub` 2 and
   reading it back 1. ⚠️ A block that changes `DT.ty`/`DT.sub` must **restore what the previous
@@ -663,8 +663,41 @@ that macro and its 29-page manual before anything was written, and the measureme
   single most important figure on the page stands entirely on the stock file. So the page opens with
   both dates and row counts, warns when the stock file is **older than `DT_STKOLD` (2) days**, and
   states plainly that the system does not pull from dcode by itself — never implying it does.
+- **📄 The generated file was checked against the macro's OWN output, and it matches column for
+  column** (owner, 4 Dec 26, with the two files the page had just produced: *"ช่วยตรวจสอบความถูกต้อง
+  ของไฟล์ที่ระบบเจน … ลองตรวจดูว่าตรงกัน 100% ในเรื่องของ format แบบรูปแบบเพื่อให้อัพผ่าน"*). The
+  reference is **the last page of the macro's own 29-page manual**, which prints the file the macro
+  produces — the real file that uploads — so this is a comparison against the primary source, not
+  against our own notes. Measured on his `DT-Discount-V1/V2-20261204-1141.xlsx` (1,876 rows ·
+  469 shops × 4 setups × 1 slab): header identical to `DT_H1`/`DT_H2` character for character, one
+  sheet named `V1`/`V2`, `Discount Code` blank exactly as the macro leaves it, `level = P`,
+  `UOM = PCS`, `For Every = N`, dates `yyyy-mm-dd` **as text not an Excel serial**, outlet/product
+  codes **text** and quantities **numbers** on all 1,876 rows, no duplicate row, and the 11 columns
+  V1 and V2 share agree on all 20,636 cells. Three things the manual settles that are easy to get
+  wrong: **`Buy Type A` = ยอดเงิน (บาท) and `Q` = ชิ้น** — it says so six times and its own example
+  output uses `A` with `Min Buy 150` summarised as *"ทุก 150 บาท แถม 1 ชิ้น"*, so a file carrying
+  `A` promises *"ครบ N บาท"* and the page must keep printing the unit beside the figure; the row cap
+  really is **50,000** (`DT_ROWMAX`) — the manual's V2.3 changelog reads *"เพิ่มการรองรับบรรทัดต่อ
+  ไฟล์จาก 2,500 → 50,000"* and the MAIN sheet locks that field, so the older screenshots showing
+  `(2,500)` and 380 split files are a **setting**, not today's limit; and **ห้ามเพิ่ม/ลดคอลัมน์
+  โดยเด็ดขาด** while deleting rows is allowed.
+  **Two things did change, and neither moves a number** (`dtXlsx`): the file is now written the way
+  **Excel itself writes one**, because that is what "ตรงกัน 100%" means at the byte level. SheetJS
+  wrote a blank `Discount Code` as an empty text cell `<c t="str"><v></v></c>`, where an Excel-made
+  file has **no cell at all** — so the blank is passed as `null` and the cell is not created; and
+  literal text went out as **`t="str"`, which ECMA-376 defines as a cached FORMULA result**, so
+  `bookSST:true` now puts it in `sharedStrings` as `t="s"`, Excel's own form. Measured with the same
+  xlsx 0.18.5 the page loads: **0 of 24,401 cells changed value**, numbers stayed numbers, codes and
+  dates stayed text, and the file shrank 889 KB → 752 KB. ⚠️ Omitting the blank cell is **safer, not
+  riskier**: the macro's real file omits it too, so an importer that cannot cope would already fail
+  on the macro's own output. ⚠️ `fnAscii` turns every run of non-alphanumerics into `-`, so the file
+  is named `DT-Discount-V2-YYYYMMDD-HHMM.xlsx` — hyphens, not the underscores in the code.
+  Prove it with §⑩ of **`node test/browser/dtd.test.cjs`** (134 checks); the test stubs
+  `XLSX.writeFile` and asserts `bookSST` is passed and the blank arrives as `null`, because the real
+  library comes from a CDN the test cannot reach. ⚠️ Verified by reverting each guard: `bookSST`
+  fails 1 check, the `null` blank 1.
 - Prove it with **`node test/browser/dtmulti.test.cjs`** (47 checks, self-contained with made-up
-  codes) and **`node test/browser/dtd.test.cjs`** (115 checks, self-contained with made-up codes
+  codes) and **`node test/browser/dtd.test.cjs`** (134 checks, self-contained with made-up codes
   and shop names — the repo is public) plus the `DTD` cases in `merge-safety` (356). The suite also
   measures the page at **390px**: no horizontal scroll, every option inside its own wrapping row,
   and no button under 40px — which is why **`#dtdBody .btn-mini` is 40px here** while the site's
@@ -1571,7 +1604,7 @@ code, never printed.
   search**: two boxes answering the same question differently on one site is the thing being fixed
   here (the `stkWhTh` / "one rulebook, never two" rule). `otFind` is **not** one of these — it
   resolves order *numbers* and has its own documented rules. Prove it with §10 of
-  **`node test/browser/psi.test.cjs`** (130 checks) and `dtd.test.cjs` (115, unchanged).
+  **`node test/browser/psi.test.cjs`** (130 checks) and `dtd.test.cjs` (134, unchanged).
   ⚠️ Verified by reverting each guard: the whole-query `psiHit` fails 2 checks, not collapsing
   spaces 1, OR instead of AND 4, and dropping the `\u0001` separator 1.
   **📅 Month first** — `psiYm()` is shared by both sub-tabs (so switching tabs does not move the

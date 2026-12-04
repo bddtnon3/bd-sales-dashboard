@@ -356,6 +356,42 @@ const ORIGIN='https://bd-dtd.test/';
  t('V1 ไม่มีช่อง Buy Type จึงบอก "เป็นชิ้น" ไม่ได้ — ต้องกันไว้',
    /V1/.test(v1q)&&/Buy Type/.test(v1q),v1q.slice(0,140));
 
+ /* 📄 ไฟล์ที่เขียนออกไปจริง ต้องเป็นแบบที่ "Excel เขียนเอง"
+    วัดจากไฟล์ที่ระบบเจนจริง (4 ธ.ค. 69) เทียบกับตารางผลลัพธ์หน้าสุดท้ายของคู่มือมาโคร
+    V.2.3 ซึ่งเป็นไฟล์จริงที่อัปผ่าน: โครงสร้างตรงกันทุกคอลัมน์อยู่แล้ว เหลือสองจุดที่เป็น
+    วิธีเก็บข้อความใน xlsx — ช่องที่ปล่อยว่างต้อง "ไม่มีเซลล์" และข้อความต้องอยู่ใน
+    sharedStrings (t="s") ไม่ใช่ t="str" ซึ่งสเปกหมายถึงผลลัพธ์สูตรที่แคชไว้
+    ⚠️ XLSX ตัวจริงมาจาก CDN ซึ่งเทสต์ไปไม่ถึง จึงตรวจสองอย่างที่เป็นของเราเอง:
+       ส่ง bookSST ไปที่ writeFile จริงไหม · และส่ง null (ไม่ใช่ "") มาที่ aoa_to_sheet จริงไหม
+       (ว่า null แล้ว SheetJS ไม่สร้างเซลล์ · bookSST แล้วได้ t="s" เป็นพฤติกรรมของไลบรารี
+        วัดกับ xlsx 0.18.5 ตัวเดียวกับที่หน้าเว็บโหลด: 24,401 ช่อง ค่าไม่ต่างกันเลย) */
+ const wrote=await ev(()=>{
+   const old=XLSX.writeFile;let cap=null;window.__alert='';
+   XLSX.writeFile=(wb,fn,opt)=>{cap={wb:wb,fn:fn,opt:opt||null};};
+   try{dtXlsx('V2');}finally{XLSX.writeFile=old;}
+   if(!cap)return {none:1,alert:window.__alert};
+   const aoa=cap.wb.Sheets[cap.wb.SheetNames[0]].__aoa||[];
+   return {fn:cap.fn,sst:!!(cap.opt&&cap.opt.bookSST===true),
+     sheets:cap.wb.SheetNames.length,sn:cap.wb.SheetNames[0],
+     head:(aoa[0]||[]).join('|'),rows:aoa.length,
+     r0:aoa[1],wide:aoa.every(r=>r&&r.length===13),
+     blank:aoa.slice(1).reduce((n,r)=>n+r.filter(v=>v==='').length,0)};});
+ t('ไฟล์ที่เขียนออกไปมีชีทเดียว ชื่อตามรูปแบบที่เลือก',
+   wrote.sheets===1&&wrote.sn==='V2',wrote.sn+' x'+wrote.sheets+
+   (wrote.none?' (ไม่ได้เขียนไฟล์เลย: '+wrote.alert+')':''));
+ t('ชื่อไฟล์เป็น ASCII ล้วนและลงท้าย .xlsx',
+   /^DT-Discount-V2-\d{8}-\d{4}\.xlsx$/.test(wrote.fn||''),wrote.fn);
+ t('เก็บข้อความใน sharedStrings แบบที่ Excel ทำ (bookSST)',wrote.sst===true,String(wrote.sst));
+ t('ช่องที่ปล่อยว่างส่งเป็น null ไม่ใช่ข้อความว่าง (Excel ไม่เขียนเซลล์ว่าง)',
+   wrote.blank===0&&wrote.r0&&wrote.r0[0]===null,
+   'ข้อความว่าง '+wrote.blank+' ช่อง · A2='+JSON.stringify(wrote.r0&&wrote.r0[0]));
+ t('หัวตารางและ 13 คอลัมน์ยังครบทุกแถว (ไม่ได้หายไปพร้อมช่องว่าง)',
+   wrote.head==='Discount Code|Outlet Code*|Product Hierarchy level|Product Hierarchy value|Min Buy*|Buy Type*|Get Type*|Get Value*|Product Code|UOM|For Every|Start Date*|End Date*'&&
+   wrote.wide===true&&wrote.rows===7,wrote.rows+' แถว · 13 ช่อง '+wrote.wide);
+ t('ช่องที่มีค่าไม่ถูกกลายเป็น null ไปด้วย',
+   !!wrote.r0&&wrote.r0[1]==='T001'&&wrote.r0[4]===8&&wrote.r0[8]==='60900012'&&
+   wrote.r0[9]==='PCS'&&wrote.r0[11]==='2026-12-26',JSON.stringify(wrote.r0));
+
  /* ================= ⑪ ของแถมพอไหม — ตัวเลขที่มาโครไม่คิดให้ ================= */
  const need=await ev(()=>{
    DT.ty={'TEST - SMALL':1,'TEST - BIG':1};DT.ln={};DT.man='';DT.ex='';
