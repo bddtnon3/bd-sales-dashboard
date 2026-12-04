@@ -184,6 +184,10 @@ tbody tr:hover{background:var(--bg)}
 .dt-opt.on .n{color:#dbe8fb}
 .dt-opt .n{font-weight:600;color:var(--muted);font-size:12px}
 .dt-opt.big{font-size:15.5px;padding:11px 18px;min-height:52px}
+/* 🚫 ชิปร้านที่ dcode ไม่รับ — ชื่อร้านยาวได้ จึงต้องพับในตัวเอง ไม่ใช่ล้นออกนอกแถว
+   ⚠️ ต้องมีทั้งสองชั้น: max-width ของชิป + min-width:0 ของข้อความข้างใน (บทเรียน .cst-hid) */
+.dt-opt.dt-dx{max-width:100%;flex-wrap:wrap;white-space:normal;cursor:default}
+.dt-dx .dxn{min-width:0;overflow-wrap:anywhere}
 .dt-f{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 10px}
 .dt-fld{flex:1 1 180px;min-width:0}
 .dt-fld label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:0 0 5px}
@@ -3183,6 +3187,16 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
         <input id="filePriceHS" type="file" accept=".xls,.xlsx" class="hidden">
         <label class="drop" for="filePriceBUM">🔒 <b>ไฟล์ BUM</b><small>ไฟล์ <b>BUM_DT_…xlsx</b></small></label>
         <input id="filePriceBUM" type="file" accept=".xls,.xlsx" class="hidden">
+      </div>
+      <!-- 🚫 ผลอัพ DT Discount — เจ้าของสั่ง 4 ธ.ค. 69 หลังอัพไฟล์โปรเข้า dcode แล้วติด 84 แถว
+           *"ช่วยให้ cowork รีโมทมาทำเลย แล้วให้ใส่เข้าไปในตารางการอัพไฟล์ทุกวันได้เลย
+             ตัดไฟล์ outlet pjp master"*
+           ร้านที่ dcode ไม่รับ **ไฟล์ Master บอกว่า Active** และวัดแล้วว่าแยกจากรหัสไม่ได้
+           (14 ร้านที่ติดเป็นเลข 7 หลักปกติ และ 326 ร้านที่ผ่านมีรหัสอยู่ในช่วงเดียวกัน)
+           ⇒ ข้อมูลนี้มีแต่ dcode รู้ ไฟล์ที่ dcode ตอบกลับจึงเป็นทางเดียว -->
+      <div class="up-row" data-group="dtd">
+        <label class="drop" for="fileDtErr">🚫 <b>ผลอัพ DT Discount (ร้านที่ dcode ไม่รับ)</b><small>ไฟล์ <b>Customer_discount_Error.xlsx</b> ที่ dcode ส่งกลับมาหลังอัพไฟล์โปร · อัพได้ทุกวันเหมือนไฟล์อื่น · ร้านที่ dcode ไม่รับจะถูก<b>ตัดออกจากรายชื่อร้านในหน้า DT Discount</b> ให้เอง (ร้านยังอยู่ในหน้าอื่นครบ) · ร้านที่รอบนี้ผ่านแล้ว ระบบเอากลับมาให้เอง</small></label>
+        <input id="fileDtErr" type="file" accept=".xlsx,.xls" multiple class="hidden">
       </div>
       <div class="log" id="uplog"></div>
     </div>
@@ -26477,6 +26491,10 @@ function parsePjpDcode(name,rows,H){
     if(pjpRaw)o.pj=pjpRaw;
     o.sec=S(r,cSec);o.sday=sec.idx;                   /* เก็บช่องวันไว้ด้วย ใช้สร้างแผนเดือนถัดไปได้ */
     const old=P.out[code];
+    /* 🚫 ผลอัพ DT Discount (dx) ไม่ได้มาจากไฟล์นี้เลย — ยกมา **ทุกกรณี** รวมทั้งแถวซ้ำใน
+       ไฟล์เดียวกัน (ร้านหนึ่งร้านอยู่หลายช่องวัน จึงมาซ้ำปกติ) ไม่งั้นอัพ Master เดือนหน้า
+       แล้วหายทั้งหมด — บทเรียนเดียวกับ `ty` */
+    if(old&&old.dx&&!o.dx)o.dx=old.dx;
     if(old&&old.up!==now){                            /* ของที่ไฟล์นี้ไม่มี แต่ไฟล์อื่นเคยเติมไว้ ห้ามหาย */
       if(o.la==null&&old.la!=null){o.la=old.la;o.lo=old.lo;}
       ["a","ph","t","ty","ps","psd","e","st","d","sd","sal","emp","pj","rt2"].forEach(k=>{
@@ -26598,6 +26616,9 @@ function parseOutlet(name,buf){
        แถวซ้ำ "ในไฟล์เดียวกัน") — เดิมเทียบกับของเก่าด้วย ร้านที่ไฟล์ใหม่ย้ายสาย/เปลี่ยนชื่อ
        แต่คะแนนเท่าเดิมจึงไม่ถูกอัพเดตเลย ขัดกับที่เจ้าของสั่ง "อัพเมื่อไหร่ข้อมูลต้องอัพเดต" */
     const fresh=!!old&&old.up===now;
+    /* 🚫 ผลอัพ DT Discount (dx) ไม่ได้มาจากไฟล์นี้ — ยกมา **ทุกกรณี** รวมทั้งแถวซ้ำใน
+       ไฟล์เดียวกัน ไม่งั้นอัพ Master เดือนหน้าแล้วหายทั้งหมด (บทเรียนเดียวกับ `ty`) */
+    if(old&&old.dx&&!o.dx)o.dx=old.dx;
     if(!fresh||sc(o)>sc(old)){
       /* แถวที่ชนะไม่มีเลข PJP แต่แถวที่แพ้ของรหัสเดียวกันมี — เก็บเลขไว้ ไม่ทิ้ง */
       if(fresh&&!o.pj&&old.pj){o.pj=old.pj;if(old.emp&&!o.emp)o.emp=old.emp;}
@@ -29424,10 +29445,12 @@ const UP_CATS={sales:"📊 ยอดขาย",kpi:"🎯 eB2B & Self Ordering",e
   ps:"⭐ Perfect Store",order:"🛒 การสั่งของ",stock:"📦 สต็อก",cstock:"🧊 สต็อคกลาง",spord:"📦 ออเดอร์พิเศษ",
   dci:"📈 DCI Score",ana:"🧪 วิเคราะห์เชิงลึก",pjp:"🗺 PJP & ร้านค้า",
   dcode:"🧾 DCODE",price:"💰 ราคา & ทุน",psib:"📥 สถานะออเดอร์ (ซื้อ)",
-  otrk:"📋 สถานะออเดอร์ (ขาย)"};
+  otrk:"📋 สถานะออเดอร์ (ขาย)",dtd:"💸 DT Discount"};
 const UP_TAB={sales:"sales",kpi:"kpi",eb:"eb",ps:"ps",order:"order",pos:"order",ordhist:"order",
   stock:"stock",strep:"stock",psib:"psib",
-  cstock:"cstock",spord:"spord",otrk:"otrk",ana:"ana",dci:"dci",pjp:"pjp",price:"price",cost:"price",dcode:"dcode"};
+  cstock:"cstock",spord:"spord",otrk:"otrk",ana:"ana",dci:"dci",pjp:"pjp",price:"price",cost:"price",dcode:"dcode",
+  /* 💸 แท็บ dtd เคยไม่มีในตารางนี้ จึงตกไปเปิดที่ "ทุกหมวด" — ตั้งแต่ 4 ธ.ค. 69 มีช่องอัพของตัวเองแล้ว */
+  dtd:"dtd"};
 const UP_SUB={psib:"ไฟล์ PSI จากศูนย์ — บอกว่าของที่สั่งไปแล้วเข้าคลังเราวันไหน จับคู่กับใบสั่งด้วยรหัสสินค้า",
   otrk:"ไฟล์ที่เซลล์คีย์เข้าระบบ — ใช้ได้ทั้งหน้าสถานะออเดอร์และตรวจกับออเดอร์พิเศษ จับคู่ด้วยเลขออเดอร์เดียวกัน",
   spord:"ไฟล์ใบจัดของจากคลัง — อ่านในเครื่องนี้เพื่อตรวจกับที่เซลล์คีย์ ไม่ได้เก็บไฟล์ขึ้นเซิร์ฟเวอร์",
@@ -29487,6 +29510,9 @@ const UP_KIND={
   master:  {nm:"📚 Master Data (สินค้า)",   o:2, f:(n,b)=>parseMaster(n,b)},
   pjpout:  {nm:"🏪🗺 ร้านค้า + แผน PJP",     o:3, f:(n,b)=>parseOutlet(n,b)},
   pjpplan: {nm:"🗺 แผน PJP (แบบเดิม)",      o:3, f:(n,b)=>parsePJP(n,b)},
+  /* 🚫 ไฟล์ที่ dcode ตอบกลับหลังอัพไฟล์โปร DT Discount — ต้องอ่าน **หลัง** ไฟล์ร้าน (o:3)
+     เพราะมันจับรหัสร้านกับเรคอร์ดที่ไฟล์ Master สร้างไว้ ไม่ได้สร้างร้านใหม่เอง */
+  dterr:   {nm:"🚫 ผลอัพ DT Discount (ร้านที่ dcode ไม่รับ)",o:4,f:(n,b)=>parseDtErr(n,b)},
   blank:   {nm:"🔎 ใบเปล่า (ดูโปรฯ ก่อนสั่ง)",o:4, f:(n,b)=>parseOrderForm(n,b,"blank")},
   order:   {nm:"🛒 ใบสั่งของ",              o:5, f:(n,b)=>parseOrderForm(n,b,"order")},
   drop:    {nm:"❌ ใบ Drop",                o:6, f:(n,b)=>parseDrop(n,b)},
@@ -29597,6 +29623,13 @@ const UP_SNIFF=[
                  h.some(v=>String(v==null?"":v).indexOf("Item_Code")>=0);})],
  /* ไฟล์ที่สองของสต็อก — จับจากหัวที่ไม่มีในไฟล์อื่นเลย (Product Code + On Hand + In Transit)
     ⚠️ ไฟล์ PSI ละเอียดมี "Stock Type" เหมือนกัน แต่ไม่มีสองช่องนี้ จึงไม่ชนกัน */
+ /* 🚫 ไฟล์ที่ dcode ตอบกลับหลังอัพไฟล์โปร DT Discount — ชื่อชีทที่ dcode ตั้งให้ **หรือ**
+    หัวตารางที่มีทั้ง "Outlet Code*" และ "Error Message"
+    ⚠️ ไฟล์ V1/V2 ที่เราเจนเอง **ไม่มีคอลัมน์ Error Message** จึงไม่เข้าเงื่อนไขนี้
+       (ถ้าใครอัพไฟล์นั้นมาที่ปุ่มรวม ต้องถูกรายงานว่าแยกไม่ออก ไม่ใช่อ่านเป็นไฟล์ error) */
+ ["dterr",   P=>P.names.some(s=>DT_ERRSH.test(String(s||"")))||
+               P.heads.some(h=>{const ix=hdrFind(h);
+                 return ix(DT_ERRH.out)>=0&&ix(DT_ERRH.msg)>=0;})],
  ["isl",     P=>P.heads.some(h=>islIsFile(h))],
  ["stockd",  P=>P.heads.some(h=>{const s=h.map(x=>String(x==null?"":x).replace(/\s+/g,""));
                const has=k=>s.some(v=>v.indexOf(k)>=0);
@@ -29634,6 +29667,7 @@ const UP_FN=[
  [/^bd[_\s]?\d/i,"order"],
  [/dataextract/i,"stockd"],
  [/inventory[_\s]*summary[_\s]*listing/i,"isl"],
+ [/customer[_\s]*discount[\s\S]*error/i,"dterr"],
  [/หัวเสือ|huasuer/i,"pricehs"]
 ];
 function upByName(name){
@@ -29741,6 +29775,7 @@ document.getElementById("fileMaster").addEventListener("change",e=>handleTyped(e
 document.getElementById("filePSI").addEventListener("change",e=>handleTyped(e,"psi"));
 document.getElementById("fileAna").addEventListener("change",e=>handleTyped(e,"ana"));
 document.getElementById("fileDCI").addEventListener("change",e=>handleTyped(e,"dci"));
+document.getElementById("fileDtErr").addEventListener("change",e=>handleTyped(e,"dterr"));
 
 /* timezone-safe date -> YYYY-MM-DD (avoids UTC rollback of Excel dates) */
 function serialToYMD(serial){const d=new Date(Date.UTC(1899,11,30)+Math.round(serial)*86400000);
@@ -30796,6 +30831,133 @@ function dtFree(){
   return out;
 }
 /* ----------------------------------------------------------------------------
+ * 🚫 ไฟล์ที่ dcode ตอบกลับ — "ร้านที่ dcode ไม่รับ"
+ *
+ * เจ้าของสั่ง 4 ธ.ค. 69 หลังอัพไฟล์โปรเข้า dcode จริงแล้วติด error:
+ * *"ช่วยให้ cowork รีโมทมาทำเลย แล้วให้ใส่เข้าไปในตารางการอัพไฟล์ทุกวันได้เลย
+ *   ตัดไฟล์ outlet pjp master"*
+ *
+ * 📏 วัดจากไฟล์จริงที่ dcode ส่งกลับ (`Customer_discount_Error.xlsx`) ก่อนเขียนบรรทัดแรก:
+ *   · 1 ชีท ชื่อ `promotion.cdp.metadata-Error` = ไฟล์ที่อัพไป + คอลัมน์ที่ 14 `Error Message`
+ *   · 2,898 แถว · **ผ่าน 2,814 แถว** · ติด **84 แถว** = **14 ร้าน × 6 สินค้า**
+ *     ทุกร้านติดครบทั้ง 6 รหัส ⇒ เป็นเรื่องของ **ร้าน** ไม่ใช่สินค้า และฟอร์แมตไฟล์ถูกหมด
+ *   · ข้อความมีแบบเดียว: `,Outlet Code should be active and valid`
+ *     (ขึ้นต้นด้วยคอมมาจริง — dcode ต่อข้อความด้วยคอมมา)
+ *   · ทุกช่องในไฟล์เป็นข้อความ (`t="s"`) รวมช่องตัวเลข — ห้ามสมมติว่า Min Buy เป็นตัวเลข
+ *
+ * 🔑 **ระบบเดาล่วงหน้าไม่ได้ และนั่นคือเหตุผลที่ต้องอ่านไฟล์นี้**
+ *    ไฟล์ Master บอกว่าทั้ง 14 ร้านเป็น `Active` (หน้านี้จึงเสนอให้) · ทั้ง 14 เป็นเลข 7 หลัก
+ *    ปกติ และ **326 ร้านที่ผ่านมีรหัสอยู่ในช่วงเดียวกัน** ⇒ ห้ามเขียนกฎเดาจากรูปแบบ/ช่วงรหัส
+ *    ⛔ และคู่มือมาโคร 29 หน้าไม่ได้พูดถึงเรื่องนี้เลย เพราะเป็นตัวตรวจของ dcode ตอนอัพ
+ *
+ * ที่เก็บ: **ฟิลด์บนเรคอร์ดเดิม** `PJP.out[code].dx = {at,msg,n}` ไม่ใช่ section ใหม่
+ *   (`api/save.js` merge `PJP.out` ทีละคีย์อยู่แล้ว จึงไม่ต้องแก้ฝั่งเซิร์ฟเวอร์)
+ * ⚠️ ยกเลิก = เขียน `dx:0` ทับ **ห้ามลบคีย์** — แท็บเก่าจะ union กลับมา (กฎ `del:1`/`ok:0`/`it:{}`)
+ * ⚠️ เลื่อน `up` ของเรคอร์ดด้วยทุกครั้งที่แก้ `dx` — `newestByUp` ตัดสินด้วย `>=` แท็บที่ค้างไว้
+ *    และยังไม่รู้จักฟิลด์นี้จะชนะตอนเสมอกันแล้วลบ `dx` ทิ้ง
+ * ⚠️ ตัดออกแค่ "ตอนเลือกร้านลงไฟล์" (`dtCodes`) เท่านั้น — ร้านยังอยู่ใน `PJP.out` ครบ
+ *    และยังขึ้นในหน้า PJP / ยอดขาย / ทุกหน้าตามเดิม
+ * -------------------------------------------------------------------------- */
+const DT_ERRH={out:"Outlet Code*",msg:"Error Message"};
+const DT_ERRSH=/promotion\.cdp\.metadata/i;      /* ชื่อชีทที่ dcode ตั้งให้ */
+const DT_ERRMAX=40;                              /* โชว์รายชื่อร้านบนจอได้เท่านี้ ที่เหลือบอกจำนวน */
+/* ข้อความไหน "ตัดร้าน" ได้ — ต้องพูดถึง outlet code และบอกว่า active/valid
+   ⚠️ ข้อความอื่นที่ไม่รู้จัก **ห้ามตัดร้าน** (กฎ OT_ST / poClosedKind: เก็บดิบไว้แล้วรายงาน)
+      error ระดับสินค้า (เช่นรหัสสินค้าผิด) ต้องไม่ไปแบนร้านทั้งร้าน */
+function dtErrIsShop(m){const s=String(m||"");
+  return /outlet\s*code/i.test(s)&&/active|valid/i.test(s);}
+/* ร้านทั้งหมดที่ dcode ไม่รับ (อ่านอย่างเดียว) + วันที่ของไฟล์ล่าสุดที่บอกเรื่องนี้ */
+function dtDxAll(){
+  const po=((typeof PJP!=="undefined"&&PJP&&PJP.out)||{});
+  const list=[];let at=0;
+  Object.keys(po).forEach(c=>{
+    const o=po[c];if(!o||!o.dx)return;
+    const d=o.dx,t=+((d&&d.at)||0);if(t>at)at=t;
+    list.push({c:c,n:String(o.n||""),msg:String((d&&d.msg)||""),rows:+((d&&d.n)||0),at:t});
+  });
+  list.sort((a,b)=>String(a.c).localeCompare(String(b.c)));
+  return {list:list,at:at};
+}
+function parseDtErr(name,buf){
+  const wb=XLSX.read(buf,{type:"array"});
+  let A=null,H=null,sh="",sawOut=0,sawMsg=0;
+  wb.SheetNames.forEach(sn=>{
+    const g=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:null});
+    const h=(g[0]||[]).map(x=>String(x==null?"":x).trim());
+    const ix=hdrFind(h),iO=ix(DT_ERRH.out),iM=ix(DT_ERRH.msg);
+    if(iO>=0)sawOut=1;
+    if(iM>=0)sawMsg=1;
+    if(A)return;
+    if(iO>=0&&iM>=0){A=g;H=h;sh=sn;}
+  });
+  /* หัวตารางขาดอันใดอันหนึ่ง = throw แล้ว **ไม่เก็บอะไรเลย** (กฎเดียวกับทุกตัวอ่านในเว็บนี้) */
+  if(!A)throw new Error((sawOut&&!sawMsg)
+    ?('ไฟล์นี้ไม่มีคอลัมน์ "'+DT_ERRH.msg+'" — เป็นไฟล์โปรที่เว็บสร้างให้ (V1/V2) ไม่ใช่ไฟล์ที่ '+
+      'dcode ตอบกลับ · ให้อัพไฟล์ที่ดาวน์โหลดจาก dcode หลังอัพโปรเสร็จ (ชีท promotion.cdp.metadata-Error)')
+    :('ไม่พบคอลัมน์ "'+DT_ERRH.out+'" กับ "'+DT_ERRH.msg+'" ในไฟล์นี้ — ต้องเป็นไฟล์ที่ dcode '+
+      'ตอบกลับหลังอัพไฟล์โปร (ชีท promotion.cdp.metadata-Error) · ยังไม่ได้เก็บอะไรลงระบบ'));
+  const ix=hdrFind(H),cO=ix(DT_ERRH.out),cM=ix(DT_ERRH.msg);
+  const P=pjOk(),now=Date.now();
+  const msgs={},hit={},okc={};
+  let nRow=0,nPass=0,nErr=0,noCode=0;
+  for(let i=1;i<A.length;i++){
+    const r=A[i];if(!r)continue;
+    const code=String(r[cO]==null?"":r[cO]).trim();
+    const m=String(r[cM]==null?"":r[cM]).replace(/[ \s]+/g," ").trim();
+    if(!code&&!m)continue;
+    nRow++;
+    if(!m){nPass++;if(code)okc[code]=1;continue;}
+    nErr++;msgs[m]=(msgs[m]||0)+1;
+    if(!dtErrIsShop(m))continue;                              /* ไม่รู้จัก = ไม่ตัดร้าน */
+    if(!code){noCode++;continue;}
+    hit[code]=hit[code]||{n:0,msg:m};
+    hit[code].n++;
+  }
+  if(!nRow)throw new Error("อ่านไฟล์ได้ แต่ไม่มีแถวข้อมูลเลย — ยังไม่ได้เก็บอะไรลงระบบ");
+  /* ---- ตัดร้านที่ติด ---- */
+  const bad=Object.keys(hit),miss=[];
+  let cut=0;
+  bad.forEach(c=>{
+    const o=P.out[c];
+    /* ไม่มีใน Master = **นับและบอกรหัส** ห้ามเพิ่มร้านใหม่เข้าไปเอง */
+    if(!o){miss.push(c);return;}
+    o.dx={at:now,msg:hit[c].msg,n:hit[c].n};o.up=now;cut++;
+  });
+  /* ---- ร้านที่รอบนี้ dcode รับแล้ว เอากลับมาให้เอง ----
+     ไฟล์นี้ถือทั้งแถวที่ผ่านและแถวที่ติด ⇒ ร้านที่อยู่ในไฟล์และไม่ติดเลย = dcode รับแล้วจริง
+     ⚠️ แตะเฉพาะรหัสที่ "อยู่ในไฟล์รอบนี้" เท่านั้น (กฎเดียวกับ parseDailyDcode: เขียนเฉพาะคีย์
+        ที่ไฟล์พามา) และเขียน `dx:0` ทับ ไม่ลบคีย์ */
+  let back=0;
+  Object.keys(okc).forEach(c=>{
+    if(hit[c])return;                       /* ติดอย่างน้อยหนึ่งแถว = ยังไม่รับ */
+    const o=P.out[c];if(!o||!o.dx)return;
+    o.dx=0;o.up=now;back++;
+  });
+  /* ---- รายงานทุกอย่างที่เจอ ไม่มีอะไรเงียบ ---- */
+  ulog("🚫 "+anaEsc(name)+" (ผลอัพ DT Discount จาก dcode · ชีท "+anaEsc(sh)+") → "+
+    nRow.toLocaleString()+" แถว · ผ่าน "+nPass.toLocaleString()+" แถว · <b>ติด "+
+    nErr.toLocaleString()+" แถว</b>");
+  ulog("&nbsp;&nbsp;↳ 🏪 ร้านที่ dcode ไม่รับ <b>"+bad.length.toLocaleString()+"</b> ร้าน"+
+    (cut?" · ตัดออกจากรายชื่อร้านในหน้า DT Discount แล้ว <b>"+cut.toLocaleString()+"</b> ร้าน":"")+
+    (back?" · ร้านที่รอบนี้ผ่านแล้ว เอากลับมาให้ "+back.toLocaleString()+" ร้าน":""));
+  Object.keys(msgs).sort((a,b)=>msgs[b]-msgs[a]).forEach(m=>{
+    ulog("&nbsp;&nbsp;↳ ข้อความจาก dcode: “"+anaEsc(m)+"” — "+msgs[m].toLocaleString()+" แถว"+
+      (dtErrIsShop(m)?"":" · ⚠️ ไม่ใช่ข้อความระดับร้าน ระบบจึง <b>ไม่ตัดร้าน</b> ให้ "+
+        "(error ระดับสินค้าต้องไม่แบนร้านทั้งร้าน) — ต้องไปแก้ที่ตัวรายการเอง"));
+  });
+  if(miss.length)ulog("&nbsp;&nbsp;↳ ⚠️ รหัสร้าน "+miss.length.toLocaleString()+
+    " รหัสที่ติด ไม่มีในไฟล์ร้านค้าของระบบ จึงไม่ได้ทำอะไรกับมัน (ระบบไม่เพิ่มร้านใหม่เอง): "+
+    miss.slice(0,12).map(anaEsc).join(", ")+(miss.length>12?" …":"")+
+    " — ถ้าเป็นร้านจริง ให้อัพไฟล์ <b>ร้านค้า + แผน PJP</b> รอบใหม่ก่อน แล้วอัพไฟล์นี้อีกครั้ง");
+  if(noCode)ulog("&nbsp;&nbsp;↳ ⚠️ แถวที่ติดแต่ไม่มีรหัสร้าน "+noCode.toLocaleString()+" แถว — ข้ามไว้");
+  if(!bad.length)ulog("&nbsp;&nbsp;↳ ✅ ไฟล์นี้ไม่มีร้านที่ dcode ปฏิเสธเลย");
+  if(CURTAB==="dtd"&&typeof renderDtd==="function")renderDtd();
+  /* ⚠️ `PJP.out` อยู่ในตาราง SYNCBIGP (["pj","PJP","out"]) ⇒ ต้องตั้งธงที่ "บรรทัดสุดท้าย"
+     ของตัวอ่าน ไม่ใช่ตอนเริ่มเขียน ไม่งั้นที่อ่านมาไม่ถูกส่งขึ้นเซิร์ฟเวอร์เลย */
+  if(cut||back){syncBig("pj");syncToServer();}
+  return bad.length;
+}
+/* ----------------------------------------------------------------------------
  * 🏪 ร้านค้า — จาก PJP.out (ไฟล์ Master ร้าน/PJP ที่อัพเดือนละครั้งอยู่แล้ว)
  *
  * ⚠️ มาโครให้เลือกด้วย **Outlet Type Name** (9 ค่า) · เว็บเก็บ **Outlet Subtype Name**
@@ -30865,14 +31027,21 @@ function dtCodes(){
       codes.push(x.c);
     });
   }
-  const seen={},keep=[];let cut=0;
+  const po=((typeof PJP!=="undefined"&&PJP&&PJP.out)||{});
+  const seen={},keep=[],dxL=[];let cut=0;
   codes.forEach(c=>{
     if(ex[c]){cut++;return;}
     if(seen[c])return;
-    seen[c]=1;keep.push(c);
+    seen[c]=1;
+    /* 🚫 ร้านที่ dcode ตอบกลับว่าไม่รับ — ตัดที่จุดเดียวกับ "ยกเว้นร้าน" แต่ **นับแยก**
+       เพื่อให้หน้าจอบอกได้ว่าตัดเพราะอะไร และอ่านมาจากไฟล์ผลอัพวันไหน
+       ⚠️ ยังไม่มีไฟล์ error เลย (ไม่มี `dx` หรือ `dx:0`) = พฤติกรรมเดิมเป๊ะทุกประการ */
+    if((po[c]||{}).dx){dxL.push(c);return;}
+    keep.push(c);
   });
-  keep.sort();
-  return {codes:keep,unk:unk,cut:cut,man:man.length,byMan:!!man.length,idx:X,
+  keep.sort();dxL.sort();
+  return {codes:keep,unk:unk,cut:cut,cutDx:dxL.length,dxList:dxL,
+    man:man.length,byMan:!!man.length,idx:X,
     anyTy:anyTy,anySub:anySub,anyLn:anyLn};
 }
 /* ----------------------------------------------------------------------------
@@ -31314,12 +31483,17 @@ function dtSrcHtml(){
   const old=st&&st.days>DT_STKOLD;
   const line=(ic,lab,v,sub)=>`<div><div class="k">${ic} ${lab}</div><div class="v">${v}</div>
     <div class="s">${sub}</div></div>`;
+  /* 🚫 ไฟล์ที่สาม — ผลอัพที่ dcode ตอบกลับ · ขึ้นเฉพาะเมื่อมีไฟล์นี้แล้ว
+     (ยังไม่มี = ไม่ขึ้นอะไรเลย พฤติกรรมเดิมเป๊ะ) */
+  const D=dtDxAll(),dt=dtAgeTxt(D.at);
   return `<div class="dt-src${old||!nStk||!nShop?" warn":""}">
     <div class="dt-cnt">
       ${line("📦","ไฟล์สต็อก (Sound/Free)",st?anaEsc(st.txt):"ยังไม่มี",
         nStk?nStk.toLocaleString()+" รายการ":"อัพไฟล์สต็อก dcode สักครั้ง")}
       ${line("🏪","ไฟล์ร้าน + แผน PJP",pt?anaEsc(pt.txt):"ยังไม่มี",
         nShop?nShop.toLocaleString()+" ร้าน":"อัพไฟล์ร้านค้า + แผน PJP สักครั้ง")}
+      ${D.list.length?line("🚫","ไฟล์ผลอัพจาก dcode",dt?anaEsc(dt.txt):"ไม่ทราบวัน",
+        "ร้านที่ dcode ไม่รับ "+D.list.length.toLocaleString()+" ร้าน"):""}
     </div>
     <div class="dt-sub">${old
       ? "⚠️ <b>ไฟล์สต็อกเก่ากว่า "+DT_STKOLD+" วัน</b> — ตัวเลข “ของแถมพอไหม” ยืนอยู่บนไฟล์นี้ "+
@@ -31480,6 +31654,10 @@ function dtLive(){
   if(a)a.innerHTML=dtLiveHtml();
   const b=document.getElementById("dtChk");
   if(b)b.innerHTML=dtChkHtml();
+  /* 🚫 จำนวนร้านที่โดนตัดเปลี่ยนตามช่อง "วางรหัสร้านเอง"/"ยกเว้นร้าน" ด้วย — ต้องอัพเดตตอนพิมพ์
+     ไม่งั้นตัวเลขบนจอค้างอยู่กับรอบก่อน */
+  const d=document.getElementById("dtDx");
+  if(d)d.innerHTML=dtDxHtml();
 }
 function dtQty(cs,pc,ps){
   const t=spCsTxt(cs,pc);
@@ -31569,7 +31747,8 @@ function dtChkHtml(){
     <div><div class="k">📋 รายการในไฟล์</div><div class="v">${A.n}</div>
       <div class="s">รายการ</div></div>
     <div><div class="k">🏪 ร้านที่เลือก</div><div class="v">${C.codes.length.toLocaleString()}</div>
-      <div class="s">ร้าน${C.cut?" · ยกเว้น "+C.cut:""}</div></div>
+      <div class="s">ร้าน${C.cut?" · ยกเว้น "+C.cut:""}${
+        C.cutDx?" · dcode ไม่รับ "+C.cutDx:""}</div></div>
     ${/* หลายรายการ = หลายขั้น จึงไม่มี "ขั้น" ตัวเดียวให้โชว์ — ตารางรายการบอกรายตัวแทน */""}
     <div><div class="k">🪜 ขั้นบันได</div><div class="v">${A.many?"รายตัว":K.steps}</div>
       <div class="s">${A.many?"ดูในตารางรายการ":"ขั้น"}</div></div>
@@ -31594,6 +31773,58 @@ function dtChkHtml(){
   if(A.warn.length)h+=`<div class="dt-warn"><b>⚠️ ต้องรู้ไว้ก่อนอัพ</b><ul>`+
     A.warn.map(x=>"<li>"+x+"</li>").join("")+`</ul></div>`;
   if(!A.err.length&&!A.warn.length)h+=`<div class="dt-good">✅ ตรวจแล้วเรียบร้อย กดออกไฟล์ได้เลย</div>`;
+  return h;
+}
+/* 🚫 กล่องบอกว่าตัดร้านไหนออกไปเพราะ dcode ไม่รับ + ปุ่มเอากลับมารายร้าน
+   ⚠️ **ไม่รู้ ≠ ร้านปิด** — เราไม่รู้เหตุผลจริงที่ dcode ปฏิเสธ (Master ในระบบบอกว่า Active)
+      ข้อความจึงต้องเป็น "dcode ไม่รับร้านนี้ตอนอัพวันที่ …" ห้ามเขียนว่า "ร้านปิดแล้ว"
+   ⚠️ สิ่งที่หายห้ามย่อทิ้ง (กฎ obHead) — บอกจำนวน เหตุผล และวันที่ของไฟล์ที่อ่านมา */
+function dtDxCan(){
+  /* `PJP.out` บันทึกผ่าน /api/save ซึ่งรับเฉพาะ role manager (กฎเดิมของเซิร์ฟเวอร์ ไม่ได้แก้)
+     จึงต้องเป็นผู้จัดการ/แอดมินจริง ๆ ไม่ใช่แค่คนที่แก้หน้านี้ได้ */
+  return dtCanEdit()&&((S.user&&S.user.role)||"")==="manager";
+}
+function dtDxBack(code){
+  if(!dtDxCan()){alert("บัญชีนี้แก้ส่วนนี้ไม่ได้");return;}      /* ตรวจในฟังก์ชัน ไม่ใช่แค่ซ่อนปุ่ม */
+  const P=pjOk(),o=P.out[String(code)];
+  if(!o){alert("ไม่พบร้านรหัสนี้ในไฟล์ร้านค้าของระบบ");return;}
+  if(!o.dx){renderDtd();return;}
+  o.dx=0;o.up=Date.now();          /* เขียน 0 ทับ ห้ามลบคีย์ — แท็บเก่าจะ union กลับมา */
+  syncBig("pj");syncToServer();
+  renderDtd();
+  toast("เอาร้าน "+code+" กลับมาให้โปรนี้แล้ว");
+}
+function dtDxHtml(){
+  const D=dtDxAll();
+  if(!D.list.length)return "";               /* ยังไม่มีไฟล์ error = ไม่มีอะไรขึ้นจอ */
+  const C=dtCodes(),a=dtAgeTxt(D.at),can=dtDxCan();
+  const show=D.list.slice(0,DT_ERRMAX);
+  let h=`<div class="dt-warn"><b>🚫 ตัดร้านที่ dcode ไม่รับ ${C.cutDx.toLocaleString()} ร้าน</b>
+    · อ่านจากไฟล์ผลอัพเมื่อ <b>${a?anaEsc(a.txt):"ไม่ทราบวัน"}</b>
+    <div class="dt-sub" style="margin-top:4px">ไฟล์ที่ dcode ตอบกลับบอกว่า
+      <b>dcode ไม่รับร้านพวกนี้ตอนอัพ${a?"วันที่ "+anaEsc(fmtDate(a.ymd)):""}</b> —
+      เหตุผลจริงมีแต่ dcode รู้ (ไฟล์ร้านค้าในระบบยังบอกว่า Active) ระบบจึงไม่ลงไฟล์ให้ร้านพวกนี้
+      เพื่อไม่ให้ทั้งไฟล์ติด error อีก · ร้านยังอยู่ในระบบและในหน้าอื่นครบทุกหน้า</div>`;
+  if(C.cutDx<D.list.length)
+    h+=`<div class="dt-sub">ในระบบมีร้านที่ dcode ไม่รับทั้งหมด ${D.list.length.toLocaleString()} ร้าน —
+      รอบนี้เลือกมาโดนตัด ${C.cutDx.toLocaleString()} ร้าน (ที่เหลือไม่ได้อยู่ในร้านที่ติ๊กไว้)</div>`;
+  h+=`<div class="dt-pick" style="margin-top:6px">`+show.map(x=>{
+    const t=dtAgeTxt(x.at);
+    return `<span class="dt-opt dt-dx" title="${anaEsc(
+      "dcode ไม่รับร้านนี้ตอนอัพ"+(t?"วันที่ "+fmtDate(t.ymd):"")+
+      (x.msg?" · ข้อความจาก dcode: "+x.msg:"")+(x.rows?" · ติด "+x.rows+" แถว":""))}"><span
+      class="dxn">${anaEsc(x.c)}${x.n?" · "+anaEsc(x.n):""}</span>${can
+        ?`<button type="button" class="btn-mini" onclick="dtDxBack('${
+            String(x.c).replace(/'/g,"&#39;")}')">เอากลับมา</button>`:""}</span>`;
+  }).join("")+`</div>`;
+  if(D.list.length>show.length)
+    h+=`<div class="dt-sub">… อีก ${(D.list.length-show.length).toLocaleString()} ร้าน
+      (ดูทั้งหมดได้ในรายงานตอนอัพไฟล์)</div>`;
+  /* การกระทำที่บัญชีนี้ทำไม่ได้ ไม่ต้องขึ้นให้เห็น (กฎของบ้านนี้) — บอกทางที่ทำได้แทน */
+  h+=`<div class="dt-sub">${can
+    ?"ถ้า dcode รับร้านไหนแล้ว กด <b>เอากลับมา</b> ได้เลย — หรืออัพไฟล์ผลอัพรอบใหม่ "+
+      "ระบบจะเอาร้านที่ผ่านแล้วกลับมาให้เอง"
+    :"อัพไฟล์ผลอัพรอบใหม่เมื่อไหร่ ร้านที่ dcode รับแล้วจะกลับมาให้เอง"}</div></div>`;
   return h;
 }
 /* ③ เลือกร้าน */
@@ -31640,6 +31871,7 @@ function dtShopHtml(){
     if(!C.byMan&&(C.anyTy||C.anySub||C.anyLn)&&!C.codes.length)
       h+=`<div class="dt-err">ติ๊กไว้แล้ว แต่ไม่มีร้านไหนตรง <b>ทุกชั้นที่ติ๊ก</b> พร้อมกัน —
         ลองเอาออกสักชั้น (เช่น ติ๊กประเภทใหญ่กับประเภทย่อยที่อยู่คนละก้อนกัน)</div>`;
+    h+=`<div id="dtDx">${dtDxHtml()}</div>`;
     if(X.off)h+=`<div class="dt-sub">ข้ามร้านที่ไม่ Active ไป ${X.off.toLocaleString()} ร้าน</div>`;
     if(!X.big)h+=`<div class="dt-sub">ตอนนี้เลือกด้วย <b>ประเภทย่อย</b> เพราะไฟล์ร้านที่อัพไว้ยังไม่มีช่องประเภทใหญ่ — อัพไฟล์ร้านค้ารอบหน้าแล้วจะขึ้นเป็นประเภทใหญ่เอง (ผลลัพธ์เหมือนกัน เพราะสิ่งที่ dcode รับคือรหัสร้าน)</div>`;
   }

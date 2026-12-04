@@ -174,7 +174,7 @@ instrumenting each assignment — `api/spord.js` alone writes at 8 places, and a
 joins the journal by itself. ⚠️ Paths are any depth, so `REQUESTS.data.<date>` works beside
 `CSTOCK.key`. ⚠️ **Never journal the whole state** — one key per entry is the whole point.
 Prove it with **`node test/journal.test.mjs`** (14 checks, a fake blob store with a settable
-listing lag) beside `node test/merge-safety.test.mjs` (409).
+listing lag) beside `node test/merge-safety.test.mjs` (415).
 
 ### 🛟 Recovering what was already lost — the system does it, there is NO BUTTON
 The journal stops the next loss; the records already dropped are still in the 8 rolling
@@ -240,7 +240,7 @@ stop saving before a recovery, not after.
   and a single CDN hiccup would have republished the July seed and then evicted all 8 backups.
 - **Do NOT change any merge logic in a way that could drop old keys/sections.** If you touch
   `mergeState` / `mergeRequests` / `lib/snapshot.js`, prove old data survives before pushing by
-  running **`node test/merge-safety.test.mjs`** (409 checks against the real `api/save.js`, the real
+  running **`node test/merge-safety.test.mjs`** (415 checks against the real `api/save.js`, the real
   `api/ordtrk.js` and the
   real `lib/snapshot.js`: old browser tab without a new field, new upload vs existing keys,
   empty/crashed client, fresh blob store, manager-vs-sales requests, PS tombstones, eB2B, PO
@@ -459,7 +459,7 @@ writer first, never guessing**; and if a future writer forgets `syncBig()` the s
 just changed did not save", visible on the first try — never "old data vanished", because the
 server keeps its own copy. Prove it with **`node test/browser/savesize.test.cjs`** (37 checks,
 including one that reads **every known writer function's own source** for `syncBig(`) and TEST
-26–28 of **`node test/merge-safety.test.mjs`** (409 checks). ⚠️ Verified by reverting each guard:
+26–28 of **`node test/merge-safety.test.mjs`** (415 checks). ⚠️ Verified by reverting each guard:
 removing `syncBigCut` from `_doSync` fails 10 checks, clearing the flags before `r.ok` fails 2,
 letting `syncBigCut` mutate the live object fails 7, and a reader that forgets its flag fails 1
 and names it. ⚠️ A test that reads the built page must `node build.cjs` **after** restoring a
@@ -612,7 +612,7 @@ that macro and its 29-page manual before anything was written, and the measureme
   `sel.sub`, which reads as "do not filter by subtype" — **byte-for-byte the old behaviour**, so no
   stored setup changed meaning. ⚠️ `dtTog`/`dtTogAll`/`dtShopHtml` all go through **`dtPickMap`**;
   never write the field name at a call site again, or one of the three rows silently ticks another.
-  Prove it with §⑧.5 of **`node test/browser/dtd.test.cjs`** (134 checks). ⚠️ Verified by reverting
+  Prove it with §⑧.5 of **`node test/browser/dtd.test.cjs`** (159 checks). ⚠️ Verified by reverting
   each of the eight guards: the subtype count fails 4 checks, the subtype filter 4, the `two` rule
   1, `dtTogAll`'s routing 1, the clash message 1, the server's `sel.sub` 1, sending `sel.sub` 2 and
   reading it back 1. ⚠️ A block that changes `DT.ty`/`DT.sub` must **restore what the previous
@@ -623,7 +623,8 @@ that macro and its 29-page manual before anything was written, and the measureme
   type, 0 ambiguous**, so selecting by subtype gives the same answer — what dcode receives is outlet
   codes, not a type name. Both Master readers now also store **`ty`** (the big type) on the existing
   `PJP.out[code]` record — a field, not a new section — and `ty` is in `parsePjpDcode`'s carry-over
-  list and in `parseOutlet`'s, so a later file cannot drop it; the chips become the macro's own 9
+  list and in `parseOutlet`'s, so a later file cannot drop it (**`dx` is in both lists too, but
+  unconditionally — see the 🚫 bullet below for why `ty`'s placement is not enough**); the chips become the macro's own 9
   types by themselves after the next monthly upload, and the page says which it is using. Only
   `Active` shops count (`pmActive`, the `/^active$/` rule — `/active/i` matches "Inactive").
   Pasted outlet codes beat the chips, exclusions are applied last, and **codes that are not in the
@@ -692,12 +693,63 @@ that macro and its 29-page manual before anything was written, and the measureme
   riskier**: the macro's real file omits it too, so an importer that cannot cope would already fail
   on the macro's own output. ⚠️ `fnAscii` turns every run of non-alphanumerics into `-`, so the file
   is named `DT-Discount-V2-YYYYMMDD-HHMM.xlsx` — hyphens, not the underscores in the code.
-  Prove it with §⑩ of **`node test/browser/dtd.test.cjs`** (134 checks); the test stubs
+  Prove it with §⑩ of **`node test/browser/dtd.test.cjs`** (159 checks); the test stubs
   `XLSX.writeFile` and asserts `bookSST` is passed and the blank arrives as `null`, because the real
   library comes from a CDN the test cannot reach. ⚠️ Verified by reverting each guard: `bookSST`
   fails 1 check, the `null` blank 1.
+- **🚫 dcode refuses some shops, and only dcode knows which — so the web reads the file dcode hands
+  back** (`parseDtErr`/`PJP.out[code].dx`/`dtDxAll`/`dtDxHtml`/`dtDxBack`, owner 4 Dec 26 after the
+  first real upload: *"ช่วยให้ cowork รีโมทมาทำเลย แล้วให้ใส่เข้าไปในตารางการอัพไฟล์ทุกวันได้เลย
+  ตัดไฟล์ outlet pjp master"*). dcode returned `Customer_discount_Error.xlsx` — the file just
+  uploaded plus a 14th column `Error Message`. **Measured on it before anything was written: the
+  format passed in full and the shops are the problem** — 2,898 rows, 2,814 blank, **84 failed =
+  14 shops × 6 products**, every shop failing on all six codes, one message only,
+  `,Outlet Code should be active and valid` (it really does start with a comma). ⛔ **And the system
+  cannot predict it**: all 14 are ordinary 7-digit codes and **326 passing shops sit in the same
+  range**, so no rule over the code can separate them — the Master the app holds says `Active`,
+  which is why the page offered them. The file dcode returns is the only source, so it is now an
+  upload like any other: a new category **💸 DT Discount** in the one upload button (which also
+  closed a gap — tab `dtd` was missing from `UP_TAB` and fell through to ทุกหมวด), `UP_KIND.dterr`
+  with **`o:4` so the Master (o:3) is always read first**, and `upSniff` identifying it **from the
+  file's own contents** (the sheet `promotion.cdp.metadata-Error`, or both headers `Outlet Code*`
+  and `Error Message`) — our own V1/V2 output has no `Error Message`, so it is reported as unknown
+  and **never read as an error file** (the "ปุ่มรวมไม่เดา" rule).
+  It is stored as **a field on the shop record that already exists** — `PJP.out[code].dx =
+  {at,msg,n}`, never a new section — and the cut happens **only where the DT Discount page picks
+  shops** (`dtCodes`, at the same point as "ยกเว้นร้าน" but **counted separately as `cutDx`**), so
+  the shop stays in `PJP.out` and on every other page. Eight rules, each one this file's own:
+  **an unrecognised message never cuts a shop** (`dtErrIsShop` needs `/outlet code/i` **and**
+  `/active|valid/i`) — a product-level error must not ban a whole shop — while **every message found
+  is reported raw with its count** in the upload log, so improving the test later re-reads old files
+  correctly (the `poClosedKind` rule); a missing header **throws and stores nothing**; a code the
+  Master does not hold is **counted and named, never added as a new shop**; **ไม่รู้ ≠ ร้านปิด** —
+  the screen says *"dcode ไม่รับร้านนี้ตอนอัพวันที่ …"* and that the real reason is dcode's alone,
+  and must **never** say "ร้านปิดแล้ว"; **"เอากลับมา" writes `dx:0` over the record, never a key
+  delete** (a stale tab unions a deleted key back), and it is gated **inside** `dtDxBack`
+  (`dtDxCan()` = `dtCanEdit()` **and** role `manager`, because `PJP.out` is saved through
+  `/api/save`, which takes only `manager`) with the button not rendered for anyone else;
+  **every record touched must bump its own `up`** — `mergeState` merges `PJP.out` with `newestByUp`
+  using **`>=`**, so without the bump a tab open since before the field existed wins the tie and
+  blanks it; **the returned file carries passing rows too**, so a shop with no failing row this
+  round is **restored automatically** (`dx:0`), scoped to the codes that file carries (the
+  `parseDailyDcode` rule); and **with no error file ever uploaded the behaviour is byte-identical**
+  — no `dx` means nothing is cut. ⚠️ `parseDtErr` must call **`syncBig("pj")` on its last line**
+  (`PJP.out` is in `SYNCBIGP`) or nothing reaches the server, and `dx` must be carried over in
+  **both** Master readers **unconditionally** — not inside `ty`'s `old.up!==now` / `!fresh` branch,
+  because one shop legitimately repeats across day slots in `parsePjpDcode` and across duplicate
+  rows in `parseOutlet`, so the `ty` placement loses it. Prove it with §⑪ of
+  **`node test/browser/dtd.test.cjs`** (159 checks; 162 with the owner's real file via
+  `DTD_ERR=/path/Customer_discount_Error.xlsx`, which holds real shop codes and never enters the
+  repo), §2b of **`upall.test.cjs`** (58), §3b of **`pjpdc.test.cjs`** (36) and the `PJP.out[].dx`
+  cases in `merge-safety` (415). ⚠️ Verified by reverting each of the 16 guards: `dtErrIsShop`
+  fails 8 checks, the cut in `dtCodes` 5, `cutDx` counted apart 4, never adding a missing shop 4,
+  the band on screen 3, the 390px wrap 3, the carry-over in `parsePjpDcode` 2, in `parseOutlet` 1,
+  `dtDxCan` 2, the auto-restore 2, `upSniff` 2, `dx:0`-not-delete 1, the `up` bump 1,
+  `syncBig("pj")` 1, `o:4` 1 and `UP_TAB.dtd` 1 — and the first three of those were **green until
+  the test was fixed to measure the rendered DOM, the stored `up` and the real CSS**. The whole
+  analysis is in `tools/dtdiscount/NOTES.md` and `tools/dtdiscount/TASK-ERRFILE.md` §8.
 - Prove it with **`node test/browser/dtmulti.test.cjs`** (47 checks, self-contained with made-up
-  codes) and **`node test/browser/dtd.test.cjs`** (134 checks, self-contained with made-up codes
+  codes) and **`node test/browser/dtd.test.cjs`** (159 checks, self-contained with made-up codes
   and shop names — the repo is public) plus the `DTD` cases in `merge-safety` (356). The suite also
   measures the page at **390px**: no horizontal scroll, every option inside its own wrapping row,
   and no button under 40px — which is why **`#dtdBody .btn-mini` is 40px here** while the site's
@@ -1072,7 +1124,7 @@ code, never printed.
   Drop Report"**; header found but no dropped row = **"ไฟล์นี้อ่านได้ปกติ แต่ไม่มีรายการที่ถูก Drop
   เลยสักตัว"** plus the day and where the button is. ⚠️ A silent `🕓 รอผล` on a day whose file was
   uploaded always means one of these three — never guess at a fourth. Prove it with
-  **`node test/merge-safety.test.mjs`** (409 checks, TEST 36) and
+  **`node test/merge-safety.test.mjs`** (415 checks, TEST 36) and
   **`node test/browser/nodrop.test.cjs`** (42 checks, §9). ⚠️ Verified by reverting each guard:
   `mergeOrderDays` fails 4 checks, the `du`/`dayHasDrop` tie-break 2, pairing `vals` with `rounds` 1,
   unioning `rounds` on an equal `ru` 1, `ymdReal` 4, and splitting the two error messages 3.
@@ -1604,7 +1656,7 @@ code, never printed.
   search**: two boxes answering the same question differently on one site is the thing being fixed
   here (the `stkWhTh` / "one rulebook, never two" rule). `otFind` is **not** one of these — it
   resolves order *numbers* and has its own documented rules. Prove it with §10 of
-  **`node test/browser/psi.test.cjs`** (130 checks) and `dtd.test.cjs` (134, unchanged).
+  **`node test/browser/psi.test.cjs`** (130 checks) and `dtd.test.cjs` (159, unchanged).
   ⚠️ Verified by reverting each guard: the whole-query `psiHit` fails 2 checks, not collapsing
   spaces 1, OR instead of AND 4, and dropping the `\u0001` separator 1.
   **📅 Month first** — `psiYm()` is shared by both sub-tabs (so switching tabs does not move the
@@ -1978,7 +2030,7 @@ code, never printed.
   หมวด/แบรนด์ chip pattern), with `stkWhPick` falling back to คลังขาย so a stale choice can never
   render a blank page that reads as a broken site. **Do not hard-code "there are three types"** —
   `DC_WH`/`DC_WH_ORD` is a table and a new dcode type must still reach the unknown branch.
-  Prove it with the 🛠 cases in **`stockdc.test.cjs`** and TEST 35 of **`merge-safety`** (409).
+  Prove it with the 🛠 cases in **`stockdc.test.cjs`** and TEST 35 of **`merge-safety`** (415).
   `STOCKD` is a whole-object snapshot (`pickNewerStock`), so no merge change was needed; those
   cases prove a stale tab holding the 2-warehouse reading cannot roll the split back and that a
   client sending no `STOCKD` cannot delete it. ⚠️ Verified by reverting each guard: dropping the
@@ -2048,7 +2100,7 @@ code, never printed.
   page renders in **26 ms** and a search keystroke costs 9 ms.
   Prove it with **`node test/browser/stockisl.test.cjs`** (48 checks, self-contained with made-up
   codes; 50 with the real file via `ISL_FILE=/path/Inventory_Summary_Listing.xlsx`, which never
-  enters the repo) and TEST 37 of **`merge-safety`** (409). ⚠️ Verified by reverting each guard:
+  enters the repo) and TEST 37 of **`merge-safety`** (415). ⚠️ Verified by reverting each guard:
   dropping the pieces-then-split rule fails 1 check, the `raw` flag 3, the ISL pack size 4, the
   ไม่รู้ ≠ ใช่ filter rule 4, and `pickNewerISL` 2 merge-safety checks. ⚠️ Two sibling suites moved
   with the redesign: `savesize` counts the synced sections (22 → **23**) and `stockdc` asserts the
@@ -3968,7 +4020,7 @@ code, never printed.
   why `parseMasterDcode` finds its price file; and `handleTyped` and `upAllRun` dispatch through
   the **same `UP_KIND` table**, so a per-category slot and the master button can never read one
   file differently. Retired kinds carry `off:1` and the master button never routes to them.
-  Prove it with **`node test/browser/upall.test.cjs`** (51 checks, self-contained).
+  Prove it with **`node test/browser/upall.test.cjs`** (58 checks, self-contained).
   **A retired slot is hidden, never deleted** (`data-off="1"` + `hidden`, skipped by `upRows`):
   ยอดรายร้าน, แข่งขันเปิด eB2B and the สต็อคกลาง Excel form went on 25 Nov 26, and PJP collapsed to
   one slot because dcode merged Master Outlet and the plan into one file — *"ช่วยปรับเอาปุ่มที่ไม่
@@ -3980,7 +4032,12 @@ code, never printed.
   once, and the cstock-tab upload button opened the daily-sales slots; an unmapped tab now opens on
   ทุกหมวด. The cstock test walks every tab to prove each mapped one opens its own category, that
   switching to another category works without leaving the page, and that no page carries a second
-  upload button.
+  upload button — it compares against `UP_TAB` itself, so the check count does not move when a tab
+  joins the table, it simply starts covering it. **💸 DT Discount joined on 4 Dec 26** (category
+  `dtd`, the slot 🚫 ผลอัพ DT Discount), which closed exactly that gap for tab `dtd`; its
+  `UP_KIND` entry carries **`o:4`, greater than `pjpout`'s `o:3`**, because that reader matches
+  shop codes against records the Master creates and must therefore run after it. See the 🚫 bullet
+  in the DT Discount section for the whole rule.
   **A button must look like a button.** `.btn-ghost` is the site's secondary button (40 uses) and
   carried only a `background` and a `color` — inside `.modal-actions` another rule finished the job,
   so everywhere else it rendered as the browser's bare default. That is what the owner saw on
@@ -4202,7 +4259,7 @@ be empty. The file has no visit-order column either, so row order is the order. 
 validation and what the file is missing: `HANDOFF.md` §5. The rep's page also lists
 **🛑 ร้านที่ยังไม่มีบิลเลย** (`pjNoBuy`), which counts only from `DCODE_START` onward and takes the
 shop list from `PJP.out`, not from that day's plan. Prove it with
-**`node test/browser/pjpdc.test.cjs`** (32 checks; 34 with the real file via `DCODE_PJP=...`, which
+**`node test/browser/pjpdc.test.cjs`** (36 checks; 38 with the real file via `DCODE_PJP=...`, which
 holds real customer names and never enters the repo).
 
 ## Working style

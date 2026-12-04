@@ -191,6 +191,38 @@ function mkOldPjp(rows){
  t('🛟 ร้านที่มีในไฟล์อัพเดตชื่อใหม่ แต่ของที่ไฟล์ใหม่ไม่มี (เบอร์โทรเก่า) ไม่หาย',
    keep.upd&&keep.upd.n==='ชื่อใหม่'&&keep.upd.ph==='021234567',JSON.stringify(keep.upd));
 
+ /* ---------- 3b) 🚫 ผลอัพ DT Discount (dx) ห้ามหายตอนอัพ Master รอบใหม่ ----------
+    4 ธ.ค. 69: ร้านที่ dcode ไม่รับตอนอัพไฟล์โปร เก็บเป็นฟิลด์ `dx` บนเรคอร์ดร้านเดิม
+    ซึ่ง **ไฟล์ Master ไม่มีช่องนี้เลย** ⇒ ไม่ยกค่าเดิมมา = อัพ Master เดือนหน้าแล้วหายทั้งหมด
+    (บทเรียนเดียวกับ `ty`) · ต้องใส่ **ทั้งสองตัวอ่าน** (parsePjpDcode + parseOutlet)
+    ⚠️ และต้องรอดแม้ร้านเดียวกันมาซ้ำหลายแถวในไฟล์เดียว ซึ่งเป็นเรื่องปกติของไฟล์นี้
+       (ร้านหนึ่งร้านอยู่หลายช่องวัน) — เป็นจุดที่ทางยกค่าเดิมของ ty ไม่ครอบ */
+ const DXV={at:1764800000000,msg:',Outlet Code should be active and valid',n:6};
+ const dxDc=await ev(a=>{window.__reset();
+   PJP.out['2491011']={n:'ชื่อเก่า',rt:'209611',up:1,dx:a.dx};
+   PJP.out['2491328']={n:'ร้านที่เอากลับมาแล้ว',rt:'209611',up:1,dx:0};
+   parseOutlet('x_112026.xlsx',Uint8Array.from(atob(a.b64),c=>c.charCodeAt(0)));
+   return {a:PJP.out['2491011'],b:PJP.out['2491328']};},
+   {dx:DXV,b64:mk([row({code:'2491011',pjp:'209611',idx:1,name:'ชื่อใหม่'}),
+                   row({code:'2491011',pjp:'209611',idx:7,name:'ชื่อใหม่'}),
+                   row({code:'2491328',pjp:'209611',idx:1})])});
+ t('🚫 อัพ Master ของ dcode รอบใหม่ → `dx` (ร้านที่ dcode ไม่รับ) ต้องไม่หาย',
+   !!(dxDc.a&&dxDc.a.n==='ชื่อใหม่'&&dxDc.a.dx&&dxDc.a.dx.n===6),
+   JSON.stringify(dxDc.a&&dxDc.a.dx));
+ t('...และข้อความดิบของ dcode ยังอยู่ (แม้ร้านเดียวกันมาซ้ำหลายช่องวันในไฟล์เดียว)',
+   !!(dxDc.a&&dxDc.a.dx&&/active and valid/.test(dxDc.a.dx.msg)),'');
+ t('...ร้านที่เอากลับมาแล้ว (dx:0) ยังอ่านว่าไม่ถูกตัด',
+   !!(dxDc.b&&!dxDc.b.dx),JSON.stringify(dxDc.b));
+ const dxOld=await ev(a=>{window.__reset();
+   PJP.out['2491011']={n:'ชื่อเก่า',rt:'209611',up:1,dx:a.dx};
+   parseOutlet('Master_Outlet_Data.xlsx',Uint8Array.from(atob(a.b64),c=>c.charCodeAt(0)));
+   return PJP.out['2491011'];},
+   {dx:DXV,b64:mkOldOut([
+     ['2491011','ร้านเดิม','อ.ปากเกร็ด','100.55','13.90','021234567','MPS','Active'],
+     ['2491011','ร้านเดิม','อ.ปากเกร็ด','0','0','','MPS','Active']])});
+ t('🚫 ไฟล์ Master Outlet แบบเดิมก็ต้องยก `dx` มาด้วย (ตัวอ่านสองตัว ต้องใส่ทั้งคู่)',
+   !!(dxOld&&dxOld.dx&&dxOld.dx.n===6),JSON.stringify(dxOld&&dxOld.dx));
+
  /* ---------- 4) แผนเดือนอื่นไม่หาย ---------- */
  const mm=await ev(a=>{window.__reset();
    PJP.plan['2026-10-05']={'209611':'1111111:1'};

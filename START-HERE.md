@@ -141,6 +141,7 @@ PSI_FILE=/path/PSI_Detail_Report_3.xlsx   node test/browser/psi.test.cjs
 ORDTRK_TXN=/path/Transaction_Inquiry_....xlsx node test/browser/ordtrk.test.cjs
 ORDER_BLANK_A=/path/ใบ24.xlsm ORDER_BLANK_B=/path/ใบ25.xlsm node test/browser/promoend.test.cjs
 SP_OCRSHOT=/path/a.jpg,/path/b.jpg        node test/browser/ocr-promo.test.cjs
+DTD_ERR=/path/Customer_discount_Error.xlsx node test/browser/dtd.test.cjs
 ```
 
 เทส **`pjp` · `price` · `pricelist`** ขึ้น SKIP เมื่อไม่มีไฟล์จริง — ปกติ ไม่ใช่ความผิดพลาด
@@ -165,14 +166,14 @@ node tools/distrib/selftest.cjs        # ต้องขึ้น ALL PASS
 วัดเมื่อ **2 ธ.ค. 2026** ที่ commit `0d4902c` (+ งานของเสีย 02-Damaged):
 
 ```
-merge-safety 409 · journal 14 · heal 64 · auth-renew 74
-cstock 249 · dailydc 32 · datestep 78 · dcode 111 · dropback 45 · dtd 134 · kpi 21
+merge-safety 415 · journal 14 · heal 64 · auth-renew 74
+cstock 249 · dailydc 32 · datestep 78 · dcode 111 · dropback 45 · dtd 159 · kpi 21
 layout 65 · nodrop 42 · ocr-promo 36 · ordercolor 46 · ordhist 35 · ordtrk 112
-pjp SKIP · pjpcal 58 · pjpdc 32 · plan 107 · price SKIP · pricelist SKIP
+pjp SKIP · pjpcal 58 · pjpdc 36 · plan 107 · price SKIP · pricelist SKIP
 promoend 56 · promolink 93 · promotrk 81 · psbill 25 · psi 130 · reauth 25
 stockisl 48 (50 กับไฟล์จริง)
 reqback 41 · reqlines 31 · reqstatus 17 · savesize 37 · spask 49
-spord 630 (ตก 7 — ดูข้อ 7.2) · spday 28 · sreq 39 · stockdc 56 · upall 51
+spord 630 (ตก 7 — ดูข้อ 7.2) · spday 28 · sreq 39 · stockdc 56 · upall 58
 ```
 
 **กฎการเขียนเทสในโปรเจกต์นี้:**
@@ -187,17 +188,21 @@ spord 630 (ตก 7 — ดูข้อ 7.2) · spday 28 · sreq 39 · stockdc 5
 
 ## 7) งานที่ยังค้าง (วัดแล้ว ยังไม่ได้ทำ)
 
-### 7.0 🚫 อ่านไฟล์ error ของ dcode แล้วตัดร้านที่ไม่รับออก — **เจ้าของสั่งให้ Cowork ทำ (4 ธ.ค. 69)**
+### 7.0 ✅ อ่านไฟล์ error ของ dcode แล้วตัดร้านที่ไม่รับออก — **ทำแล้ว 4 ธ.ค. 69**
 *"ช่วยให้ cowork รีโมทมาทำเลย แล้วให้ใส่เข้าไปในตารางการอัพไฟล์ทุกวันได้เลย ตัดไฟล์ outlet pjp master"*
 
 อัพไฟล์ DT Discount เข้า dcode แล้วติด **84 แถว = 14 ร้าน × 6 สินค้า** ข้อความเดียว
 *"Outlet Code should be active and valid"* — **ฟอร์แมตไฟล์ถูกหมด ติดที่ร้าน** และ **ระบบเดาเองไม่ได้**
 (ทั้ง 14 เป็นเลข 7 หลักปกติ · 326 ร้านที่ผ่านมีรหัสช่วงเดียวกัน) ⇒ มีแต่ dcode รู้
 
-👉 **สเปกครบอยู่ใน `tools/dtdiscount/TASK-ERRFILE.md`** — อ่านไฟล์นั้นก่อนเริ่ม
-สามกับดักที่ทำให้งานนี้เงียบ ๆ ไม่ทำงาน (เขียนไว้ในสเปกแล้ว): ต้องใส่ฟิลด์ใหม่ใน **รายการยกค่าเดิม
-ของตัวอ่าน Master ทั้งสองตัว** · ต้องเรียก **`syncBig("pj")` ที่ท้ายตัวอ่าน** เพราะ `PJP.out`
-อยู่ในตาราง `SYNCBIGP` · และต้องเพิ่มชื่อตัวอ่านใน `savesize.test.cjs:244`
+ทำครบแล้ว: ช่องอัพหมวดใหม่ **💸 DT Discount** ในปุ่มอัพปุ่มเดียว (`UP_KIND.dterr` `o:4` อ่านหลัง
+Master · `upSniff` จับจากเนื้อไฟล์) · ตัวอ่าน `parseDtErr` · เก็บเป็นฟิลด์ **`PJP.out[code].dx`** ·
+ตัดเฉพาะตอนเลือกร้านในหน้า DT Discount และบอกบนหน้าจอว่าตัดกี่ร้าน อ่านจากไฟล์วันไหน +
+ปุ่ม "เอากลับมา" รายร้าน · **ร้านยังอยู่ครบในทุกหน้า**
+👉 รายละเอียด + ตารางพิสูจน์กันชน 16 ข้อ: **`tools/dtdiscount/TASK-ERRFILE.md` ข้อ 8**
+⚠️ **ที่ยังค้างข้อเดียว: ยังไม่ได้รันกับไฟล์จริง** — ไฟล์ถือรหัสร้านลูกค้าจริง จึงต้องให้เจ้าของแนบใหม่
+ทุก session แล้วรัน `DTD_ERR=/path/Customer_discount_Error.xlsx node test/browser/dtd.test.cjs`
+⇒ ต้องได้ **162 ข้อ**
 
 ### 7.1 `STOREPROD.data` จะชนเพดานประมาณ เม.ย. 2027
 วัดไว้: ก้อนนี้ **10.63 MB ดิบ / 2.31 MB หลังบีบอัด = เกินครึ่งของทั้ง payload**

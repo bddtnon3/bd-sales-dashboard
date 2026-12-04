@@ -781,6 +781,39 @@ console.log("TEST 20 — PJP: the monthly visit plan, the outlet book and the vi
   check("...and a stale tab cannot un-clear it",
         mergeState(p12, p11).PJP.done["2493638|2026-10-26"].cl === 1);
 
+  // 🚫 PJP.out[code].dx — "dcode refused this shop when the DT Discount file was uploaded".
+  // Read from the file dcode sends back (Customer_discount_Error.xlsx); it is a FIELD on the
+  // outlet record, never a new section. The reader bumps that record's `up`, because
+  // newestByUp settles a tie in the client's favour — so without the bump a tab left open
+  // since before the field existed would win the tie and blank it.
+  const dx = JSON.parse(JSON.stringify(p12));
+  dx.PJP.out["2493638"] = Object.assign({}, dx.PJP.out["2493638"],
+    { dx: { at: 11000, msg: ",Outlet Code should be active and valid", n: 6 }, up: 11000 });
+  const p13 = mergeState(p12, dx);
+  check("a shop dcode refused is marked on the outlet record it already had",
+        p13.PJP.out["2493638"].dx.n === 6 &&
+        /active and valid/.test(p13.PJP.out["2493638"].dx.msg));
+  check("...without touching any other shop",
+        !p13.PJP.out["4887526"].dx && p13.PJP.out["4887526"].n === "Washmax");
+  check("...and a tab that never heard of the field cannot erase it",
+        mergeState(p13, p12).PJP.out["2493638"].dx.n === 6);
+  // the restore button writes dx:0 over it — never a deleted key, or a stale tab unions the
+  // refusal straight back (the del:1 / ok:0 / it:{} rule)
+  const dxBack = JSON.parse(JSON.stringify(p13));
+  dxBack.PJP.out["2493638"] = Object.assign({}, dxBack.PJP.out["2493638"], { dx: 0, up: 12000 });
+  const p14 = mergeState(p13, dxBack);
+  check("bringing a shop back is dx:0 written over it, with the key still there",
+        "dx" in p14.PJP.out["2493638"] && p14.PJP.out["2493638"].dx === 0);
+  check("...and a stale tab cannot resurrect the refusal",
+        mergeState(p14, p13).PJP.out["2493638"].dx === 0);
+  // a Master re-upload must keep it — proved in the browser suite for the two readers, and
+  // here for the merge: the Master's record is newer, so whatever it sends is what sticks
+  const dxMaster = JSON.parse(JSON.stringify(p13));
+  dxMaster.PJP.out["2493638"] = { n: "ธงฟ้าสารภี", la: 13.9, lo: 100.48, up: 13000,
+    dx: { at: 11000, msg: ",Outlet Code should be active and valid", n: 6 } };
+  check("a Master upload that carries dx over keeps it",
+        mergeState(p13, dxMaster).PJP.out["2493638"].dx.n === 6);
+
   // uploading PJP must disturb nothing else
   check("the visit plan disturbs no other section",
         Object.keys(p12.ORDERS.data).length === Object.keys(srv.ORDERS.data).length &&

@@ -16,6 +16,7 @@
  */
 const fs=require('fs');const path=require('path');
 const {chromium}=require('playwright-core');
+const XLSX=require('xlsx');
 const ROOT=path.resolve(__dirname,'..','..');
 const PAGE=path.join(ROOT,'public','index.html');
 const BROWSER=require('./_chrome.cjs').chromePath();
@@ -29,6 +30,9 @@ const ORIGIN='https://bd-dtd.test/';
  const html=fs.readFileSync(PAGE,'utf8');
  await pg.route(ORIGIN+'**',r=>r.fulfill({status:200,contentType:'text/html; charset=utf-8',body:html}));
  await pg.goto(ORIGIN,{waitUntil:'domcontentloaded'});
+ /* ไลบรารี XLSX ตัวจริงจาก node_modules — ใช้ "อ่าน" ไฟล์ผลอัพจาก dcode (§⑪)
+    ส่วนขา "เขียนไฟล์" ยังใช้ตัวปลอมด้านล่าง เพื่อจับหัวตาราง/เนื้อแถวที่เว็บเจนออกมา */
+ await pg.addScriptTag({path:require.resolve('xlsx/dist/xlsx.full.min.js')});
  const A=[];const t=(n,c,x)=>A.push([!!c,n,x===undefined?'':String(x)]);
  const ev=(f,a)=>pg.evaluate(f,a);
 
@@ -47,10 +51,15 @@ const ORIGIN='https://bd-dtd.test/';
    /* XLSX ตัวจริงโหลดจาก CDN ซึ่งในเทสต์ไปไม่ถึง — ใส่ตัวปลอมที่จดว่าเขียนอะไรลงไฟล์
       จะได้ตรวจหัวตาราง/เนื้อแถว/ชื่อไฟล์ได้ โดยไม่ต้องพึ่งไลบรารีภายนอก */
    window.__xl=null;
+   /* ⚠️ ขา "อ่าน" ใช้ไลบรารีตัวจริงที่เพิ่งใส่เข้าไป (read / sheet_to_json)
+      ขา "เขียน" เป็นตัวปลอม เพื่อจับว่าเว็บเจนหัวตาราง/แถว/ชื่อไฟล์อะไรออกมา */
+   window.__XR=window.XLSX;
    window.XLSX={utils:{
      book_new:()=>({SheetNames:[],Sheets:{}}),
      aoa_to_sheet:a=>({__aoa:a}),
-     book_append_sheet:(wb,ws,nm)=>{wb.SheetNames.push(nm);wb.Sheets[nm]=ws;}},
+     book_append_sheet:(wb,ws,nm)=>{wb.SheetNames.push(nm);wb.Sheets[nm]=ws;},
+     sheet_to_json:(ws,o)=>window.__XR.utils.sheet_to_json(ws,o)},
+     read:(b,o)=>window.__XR.read(b,o),
      writeFile:(wb,fn)=>{window.__xl={fn:fn,sheet:wb.SheetNames[0],
        aoa:wb.Sheets[wb.SheetNames[0]].__aoa};}};
    window.bdPost=async(u,b)=>{window.__posts.push({u:u,b:b});
@@ -602,6 +611,194 @@ const ORIGIN='https://bd-dtd.test/';
    (nofile.h.match(/ยังไม่มีไฟล์สต็อก[^<]*/)||['(ไม่เจอข้อความ) gt='+nofile.gt])[0].slice(0,120));
  t('ยังไม่มีรายชื่อร้าน ต้องบอกว่าต้องอัพไฟล์ร้านค้า',/ร้านค้า/.test(nofile.e)&&/PJP/.test(nofile.e),
    nofile.e.slice(0,140));
+
+ /* ================= ⑪ 🚫 ไฟล์ผลอัพจาก dcode — ร้านที่ dcode ไม่รับ =================
+    เจ้าของอัพไฟล์โปรเข้า dcode จริง 4 ธ.ค. 69 แล้วได้ไฟล์ error กลับมา: 2,898 แถว
+    ผ่าน 2,814 · ติด 84 = 14 ร้าน × 6 สินค้า · ข้อความแบบเดียว
+    ",Outlet Code should be active and valid" ⇒ ฟอร์แมตไฟล์ถูกหมด ติดที่ตัว **ร้าน**
+    และวัดแล้วว่าแยกร้านกลุ่มนี้จากรหัสไม่ได้ (ทั้ง 14 เป็นเลข 7 หลักปกติ และ 326 ร้าน
+    ที่ผ่านมีรหัสอยู่ในช่วงเดียวกัน) ⇒ **มีแต่ dcode รู้** ไฟล์ที่ dcode ตอบกลับจึงเป็นทางเดียว
+    ⛔ รหัสร้าน/รหัสสินค้าในชุดนี้สมมติทั้งหมด — รีโปเป็นสาธารณะ */
+ const DTH2=['Discount Code','Outlet Code*','Product Hierarchy level','Product Hierarchy value',
+   'Min Buy*','Buy Type*','Get Type*','Get Value*','Product Code','UOM','For Every',
+   'Start Date*','End Date*'];
+ const ERRMSG=',Outlet Code should be active and valid';
+ /* ⚠️ ไฟล์จริงเก็บทุกช่องเป็น "ข้อความ" รวมช่องตัวเลข — fixture จึงเป็นสตริงทั้งแถว */
+ const eRow=(code,msg,prod)=>['',code,'P',prod||'60100012','11','Q','F','3','60900012',
+   'PCS','N','2026-12-05','2026-12-31',msg||''];
+ function mkErr(rows,sheet,head){
+   const w=XLSX.utils.book_new();
+   const aoa=[head||DTH2.concat(['Error Message'])].concat(rows);
+   XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet(aoa),
+     sheet||'promotion.cdp.metadata-Error');
+   return Buffer.from(XLSX.write(w,{bookType:'xlsx',type:'array'})).toString('base64');
+ }
+ const errFile=mkErr([
+   eRow('T001',ERRMSG,'60100012'),eRow('T001',ERRMSG,'60200072'),   /* ติดครบทุกรหัส = เรื่องของร้าน */
+   eRow('T002',ERRMSG,'60100012'),
+   eRow('T003','','60100012'),eRow('T003','','60200072'),           /* ผ่าน */
+   eRow('T005','','60100012'),                                      /* ผ่าน */
+   eRow('T777',ERRMSG,'60100012'),                                  /* ไม่มีในไฟล์ร้านค้า */
+   eRow('T004','Product Code should be valid','60300000')]);        /* ข้อความที่ไม่รู้จัก */
+
+ /* ยังไม่มีไฟล์ error = พฤติกรรมเดิมเป๊ะทุกประการ */
+ const dx0=await ev(()=>{
+   window.__ul=[];window.ulog=m=>window.__ul.push(String(m).replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' '));
+   DT.man='';DT.ex='';DT.sub={};DT.ln={};
+   dtTogAll('ty',1);
+   const C=dtCodes();
+   return {n:C.codes.length,cutDx:C.cutDx,band:dtDxHtml(),src:dtSrcHtml()};});
+ t('🚫 ยังไม่มีไฟล์ผลอัพเลย → จำนวนร้านเท่าเดิมเป๊ะ และไม่มีอะไรขึ้นจอ',
+   dx0.n===6&&dx0.cutDx===0&&dx0.band===''&&!/ไฟล์ผลอัพ/.test(dx0.src),
+   dx0.n+' ร้าน · cutDx='+dx0.cutDx);
+
+ const dxRead=await ev(a=>{
+   window.__ul=[];
+   const before=JSON.stringify({d:DTD,s:STOCKD});
+   /* ⚠️ `up` ของแต่ละเรคอร์ดต้องถูกเลื่อนตอนแก้ `dx` — api/save.js ตัดสิน PJP.out ด้วย
+      newestByUp ซึ่งใช้ `>=` ⇒ ถ้าไม่เลื่อน แท็บที่เปิดค้างไว้และยังไม่รู้จักฟิลด์นี้
+      จะชนะตอนเสมอกัน แล้วลบ `dx` ทิ้ง */
+   ['T001','T002','T003','T004'].forEach(c=>{PJP.out[c].up=1000;});
+   let n=0,err='';
+   try{n=parseDtErr('Customer_discount_Error.xlsx',
+     Uint8Array.from(atob(a),c=>c.charCodeAt(0)));}catch(e){err=String(e.message||e);}
+   const C=dtCodes();
+   renderDtd();                                  /* กล่องต้องอยู่ "ในหน้าจริง" ไม่ใช่แค่ฟังก์ชันคืนค่า */
+   const el=document.getElementById('dtDx');
+   return {n:n,err:err,log:window.__ul.join('\n'),
+     t1:PJP.out.T001.dx,t2:PJP.out.T002.dx,t3:PJP.out.T003.dx,t4:PJP.out.T004.dx,
+     up1:PJP.out.T001.up,up3:PJP.out.T003.up,
+     t777:!!PJP.out.T777,codes:C.codes.slice(),cutDx:C.cutDx,dxList:C.dxList.slice(),
+     band:el?el.textContent.replace(/\s+/g,' '):'(ไม่มีกล่องนี้ในหน้า)',
+     page:document.getElementById('dtdBody').textContent.replace(/\s+/g,' '),
+     src:dtSrcHtml(),chk:dtChkHtml(),
+     same:JSON.stringify({d:DTD,s:STOCKD})===before};},errFile);
+ t('🚫 อ่านไฟล์แล้วตัดร้านถูกตัว (T001 ติด 2 แถว · T002 ติด 1 แถว)',
+   !dxRead.err&&dxRead.n===3&&dxRead.t1&&dxRead.t1.n===2&&dxRead.t2&&dxRead.t2.n===1,
+   dxRead.err||JSON.stringify([dxRead.t1,dxRead.t2]));
+ t('🚫 ...เก็บข้อความดิบของ dcode ไว้ (ไม่แปล ไม่ตีความ)',
+   !!(dxRead.t1&&dxRead.t1.msg===ERRMSG),dxRead.t1&&dxRead.t1.msg);
+ t('🚫 ร้านที่แถวผ่าน ไม่ถูกตัด',!dxRead.t3,JSON.stringify(dxRead.t3));
+ t('🛟 ข้อความที่ไม่รู้จัก **ห้ามตัดร้าน** (error ระดับสินค้าต้องไม่แบนร้านทั้งร้าน)',
+   !dxRead.t4,JSON.stringify(dxRead.t4));
+ t('🛟 ...แต่ต้องรายงานข้อความนั้นออกมา พร้อมบอกว่าไม่ได้ตัดร้านให้',
+   /Product Code should be valid/.test(dxRead.log)&&/ไม่ตัดร้าน/.test(dxRead.log),
+   (dxRead.log.split('\n').filter(x=>/Product Code/.test(x))[0]||'').slice(0,160));
+ t('🛟 รหัสที่ไม่มีในไฟล์ร้านค้า ถูกนับและบอกรหัส และ **ไม่** ถูกเพิ่มเป็นร้านใหม่',
+   !dxRead.t777&&/T777/.test(dxRead.log),
+   (dxRead.log.split('\n').filter(x=>/T777/.test(x))[0]||'').slice(0,160));
+ t('🚫 รายงานจำนวนแถวทั้งหมด / ผ่าน / ติด ครบ',
+   /8 แถว/.test(dxRead.log)&&/ผ่าน 3 แถว/.test(dxRead.log)&&/ติด 5 แถว/.test(dxRead.log),
+   (dxRead.log.split('\n')[0]||'').slice(0,180));
+ t('🚫 รายชื่อร้านที่ลงไฟล์หายไป 2 ร้าน และนับแยกเป็น cutDx (ไม่ปนกับ "ยกเว้นร้าน")',
+   dxRead.codes.length===4&&dxRead.cutDx===2&&dxRead.dxList.join(',')==='T001,T002',
+   dxRead.codes.join(',')+' · cutDx='+dxRead.cutDx);
+ t('🔑 ...และเลื่อน `up` ของเรคอร์ดที่แก้ (ไม่งั้นแท็บเก่าชนะตอนเสมอกันแล้วลบ dx ทิ้ง)',
+   dxRead.up1>1000&&dxRead.up3===1000,'T001 up='+dxRead.up1+' · T003 up='+dxRead.up3);
+ t('🚫 กล่องบอกเหตุผลอยู่ "ในหน้าจริง" และบอกว่าตัดกี่ร้าน อ่านจากไฟล์ผลอัพวันไหน',
+   /ตัดร้านที่ dcode ไม่รับ 2 ร้าน/.test(dxRead.band)&&/อ่านจากไฟล์ผลอัพเมื่อ/.test(dxRead.band),
+   dxRead.band.slice(0,220));
+ t('🚫 ...และกล่องนั้นถูกวาดลงหน้า DT Discount จริง ไม่ใช่มีแค่ฟังก์ชัน',
+   /ตัดร้านที่ dcode ไม่รับ/.test(dxRead.page),dxRead.page.slice(0,120));
+ t('⚠️ ไม่รู้ ≠ ร้านปิด — ข้อความต้องเป็น "dcode ไม่รับร้านนี้" ห้ามเขียนว่าร้านปิดแล้ว',
+   /dcode ไม่รับร้าน/.test(dxRead.band)&&!/ร้านปิด|ปิดแล้ว|เลิกกิจการ/.test(dxRead.band),
+   dxRead.band.slice(0,260));
+ t('🚫 การ์ดสรุปบอก "dcode ไม่รับ 2" แยกจากช่อง "ยกเว้น"',
+   /dcode ไม่รับ 2/.test(dxRead.chk),
+   (dxRead.chk.replace(/<[^>]*>/g,' ').match(/ร้าน[^|]{0,60}/)||[''])[0].slice(0,120));
+ t('🚫 แถบแหล่งข้อมูลขึ้นวันที่ของไฟล์ผลอัพเป็นใบที่สาม',
+   /ไฟล์ผลอัพจาก dcode/.test(dxRead.src),'');
+ t('🔒 อ่านไฟล์นี้ไม่แตะข้อมูลอื่น (โปรที่บันทึกไว้ · ไฟล์สต็อก เท่าเดิมทุกไบต์)',
+   dxRead.same===true,String(dxRead.same));
+
+ /* หัวตารางขาด = throw แล้วไม่เก็บอะไรเลย (กฎเดียวกับทุกตัวอ่านในเว็บนี้) */
+ const dxNoHdr=await ev(a=>{
+   const before=JSON.stringify(PJP);
+   const r={};
+   try{parseDtErr('x.xlsx',Uint8Array.from(atob(a.v12),c=>c.charCodeAt(0)));}
+   catch(e){r.v12=String(e.message||e);}
+   try{parseDtErr('y.xlsx',Uint8Array.from(atob(a.noOut),c=>c.charCodeAt(0)));}
+   catch(e){r.noOut=String(e.message||e);}
+   r.same=JSON.stringify(PJP)===before;
+   return r;},
+   {v12:mkErr([eRow('T006','')],'V2',DTH2),
+    noOut:mkErr([['x','y']],'Sheet1',['Something','Error Message'])});
+ t('🛟 ไฟล์ V1/V2 ที่เว็บเจนเอง (ไม่มีคอลัมน์ Error Message) → ฟ้องว่าใช่ไฟล์ไหน ไม่เก็บอะไร',
+   /Error Message/.test(dxNoHdr.v12||'')&&/V1\/V2|dcode/.test(dxNoHdr.v12||''),
+   (dxNoHdr.v12||'').slice(0,160));
+ t('🛟 หัวตาราง "Outlet Code*" หาย → ฟ้องชื่อคอลัมน์ ไม่เก็บอะไร',
+   /Outlet Code\*/.test(dxNoHdr.noOut||''),(dxNoHdr.noOut||'').slice(0,160));
+ t('🛟 ...และข้อมูลร้านเดิมไม่ถูกแตะเลยทั้งสองกรณี',dxNoHdr.same===true,String(dxNoHdr.same));
+
+ /* ปุ่ม "เอากลับมา" — เขียน dx:0 ทับ ห้ามลบคีย์ */
+ const dxBack=await ev(()=>{
+   dtDxBack('T001');
+   const C=dtCodes();
+   return {has:('dx' in PJP.out.T001),v:PJP.out.T001.dx,n:C.codes.length,cutDx:C.cutDx};});
+ t('🚫 ปุ่ม "เอากลับมา" → ร้านกลับมาลงไฟล์ได้อีก',
+   dxBack.n===5&&dxBack.cutDx===1,dxBack.n+' ร้าน · cutDx='+dxBack.cutDx);
+ t('🛟 ...เขียน dx:0 ทับ ไม่ได้ลบคีย์ (แท็บเก่าจะ union ของเก่ากลับมา)',
+   dxBack.has===true&&dxBack.v===0,JSON.stringify(dxBack.v));
+
+ /* สิทธิ์ตรวจในฟังก์ชัน ไม่ใช่แค่ซ่อนปุ่ม */
+ const dxRole=await ev(()=>{
+   const keep=S.user;S.user={id:'sup',role:'sup',name:'หัวหน้าเซลล์'};
+   window.__alert='';
+   const before=JSON.stringify(PJP.out.T002);
+   dtDxBack('T002');
+   const after=JSON.stringify(PJP.out.T002);
+   const btn=/เอากลับมา/.test(dtDxHtml());
+   S.user=keep;
+   return {alert:window.__alert,same:before===after,btn:btn};});
+ t('🔒 บัญชีที่บันทึกส่วนนี้ไม่ได้ → ปฏิเสธในฟังก์ชัน และข้อมูลไม่ขยับ',
+   /แก้ส่วนนี้ไม่ได้/.test(dxRole.alert)&&dxRole.same===true,dxRole.alert);
+ t('🔒 ...และไม่โชว์ปุ่มที่กดไม่ได้ให้เห็น',dxRole.btn===false,String(dxRole.btn));
+
+ /* อัพไฟล์ผลอัพรอบใหม่ที่ร้านนั้นผ่านแล้ว → ระบบเอากลับมาให้เอง
+    ⚠️ ตั้งชื่อร้าน T006 ให้ยาวจริงด้วย เพราะชิปร้านที่โดนตัดต้องพับในตัวเองที่ 390px
+       (วัดใน §⑳) — ชื่อสั้นวัดไม่เจอกฎนี้ */
+ const dxAgain=await ev(a=>{
+   window.__ul=[];
+   PJP.out.T006.n='ร้านทดสอบ หก ชื่อยาวมากเพื่อวัดการพับบรรทัดที่ 390 พิกเซล สาขาถนนทดสอบ';
+   parseDtErr('Customer_discount_Error.xlsx',Uint8Array.from(atob(a),c=>c.charCodeAt(0)));
+   const C=dtCodes();
+   return {t2:PJP.out.T002.dx,t6:PJP.out.T006.dx,n:C.codes.length,
+     log:window.__ul.join('\n')};},
+   mkErr([eRow('T002','','60100012'),eRow('T006',ERRMSG,'60100012')]));
+ t('🚫 รอบใหม่ร้านผ่านแล้ว → ระบบเอากลับมาให้เอง (dx:0) ไม่ต้องกดเอง',
+   dxAgain.t2===0&&/เอากลับมาให้/.test(dxAgain.log),JSON.stringify(dxAgain.t2));
+ t('🚫 ...และร้านที่ติดรอบนี้ ถูกตัดเพิ่ม',
+   !!(dxAgain.t6&&dxAgain.t6.n===1)&&dxAgain.n===5,
+   JSON.stringify(dxAgain.t6)+' · '+dxAgain.n+' ร้าน');
+
+ /* ---------- ⑪.2 ไฟล์จริงที่ dcode ตอบกลับ (ไม่อยู่ในรีโป) ----------
+    ไฟล์นี้ถือรหัสร้านลูกค้าจริง ⛔ ห้ามเข้ารีโป — รีโปเป็นสาธารณะ · เจ้าของแนบใหม่ทุกครั้ง
+    DTD_ERR=/path/Customer_discount_Error.xlsx node test/browser/dtd.test.cjs */
+ const REAL=process.env.DTD_ERR;
+ if(!REAL)console.log('  — ข้ามไฟล์จริง (ตั้ง DTD_ERR=/path/Customer_discount_Error.xlsx เพื่อตรวจเพิ่ม)');
+ else{
+   const R=await ev(a=>{
+     window.__ul=[];
+     const keep=JSON.parse(JSON.stringify(PJP));
+     let n=0,err='';
+     try{n=parseDtErr('Customer_discount_Error.xlsx',
+       Uint8Array.from(atob(a),c=>c.charCodeAt(0)));}catch(e){err=String(e.message||e);}
+     const log=window.__ul.join('\n'),dx=dtDxAll().list.length;
+     PJP=keep;                /* คืนสภาพทันที ไม่ให้รหัสร้านจริงค้างไปถึงเทสถัดไป */
+     return {n:n,err:err,log:log,dx:dx};},
+     fs.readFileSync(REAL).toString('base64'));
+   const num=s=>+String(s||'').replace(/,/g,'');
+   const m=R.log.match(/(\d[\d,]*) แถว · ผ่าน (\d[\d,]*) แถว · ติด (\d[\d,]*) แถว/);
+   t('📏 ไฟล์จริงจาก dcode อ่านได้ และตัวเลขสอดคล้องกัน (แถวทั้งหมด = ผ่าน + ติด)',
+     !R.err&&!!m&&num(m[1])===num(m[2])+num(m[3]),R.err||(m?m[0]:'(อ่านบรรทัดสรุปไม่ได้)'));
+   t('📏 ...และรายงานข้อความ error ทุกแบบที่เจอในไฟล์ (เก็บข้อความดิบ ไม่ตีความ)',
+     /ข้อความจาก dcode:/.test(R.log)||num(m&&m[3])===0,
+     (R.log.split('\n').filter(x=>/ข้อความจาก dcode/.test(x))[0]||'(ไม่มีแถวที่ติด)').slice(0,160));
+   t('📏 ...และบอกจำนวนร้านที่ dcode ไม่รับ ตรงกับที่ตัดจริง',
+     /ร้านที่ dcode ไม่รับ/.test(R.log)&&R.dx<=R.n,
+     (R.log.split('\n').filter(x=>/ร้านที่ dcode ไม่รับ/.test(x))[0]||'')
+       .replace(/\d{5,}/g,'…').slice(0,160));
+ }
 
  /* ================= ⑳ มือถือ 390px — แถวตัวเลือกต้องไม่เลื่อนซ้ายขวา ================= */
  await pg.setViewportSize({width:390,height:844});
