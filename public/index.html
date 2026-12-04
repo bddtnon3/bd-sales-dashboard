@@ -889,6 +889,9 @@ tr.sp-backl>td{background:#fff;font-size:13px}
 .sp-rst{margin-top:12px;padding:11px;border:1.5px solid #E6C45C;border-radius:12px;background:#FEF7E3}
 .sp-rst-h{font-size:13.5px;font-weight:800;color:#6b5210;line-height:1.5}
 .sp-rst-h small{display:block;font-weight:600;margin-top:2px}
+ 
+.sp-heal{margin-top:12px;padding:11px;border:1.5px solid #9BD3AE;border-radius:12px;background:#F1FAF4}
+.sp-heal-h{font-size:13.5px;font-weight:800;color:#14683C;line-height:1.5}
 .sp-dall{margin-top:10px;padding:10px;border:1.5px solid var(--line);border-radius:12px;
   background:#FBFCFE}
 .sp-dall-h{font-size:13px;font-weight:800;color:var(--ink);line-height:1.5}
@@ -3259,6 +3262,56 @@ function bdKeepAlive(){
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)bdRenew();});
 }
  
+let HEAL={on:0,done:0,added:0,cut:0,by:null,at:0};
+ 
+function bdHealApply(ent){
+  const SEC={};
+  try{SEC.CSTOCK=CSTOCK;SEC.PLAN=PLAN;SEC.PROMO=PROMO;SEC.DTD=DTD;SEC.PJP=PJP;SEC.LEADS=LEADS;}
+  catch(e){return 0;}
+  let n=0;
+  for(const e of ent||[]){
+    const p=String((e&&e.s)||"").split(".").filter(Boolean);
+    if(p.length<2||!e.k||!e.v)continue;
+    let o=SEC[p[0]];if(!o)continue;
+    for(let i=1;i<p.length;i++){
+      if(!o[p[i]]||typeof o[p[i]]!=="object")o[p[i]]={};
+      o=o[p[i]];
+    }
+    const cur=o[e.k],ca=(cur&&+cur.at)||0,na=(+e.v.at)||0;
+    if(!cur||na>ca){o[e.k]=e.v;n++;}
+  }
+  return n;
+}
+async function bdHealGo(){
+  if(HEAL.on||HEAL.done)return;
+  if(typeof TOKEN==="undefined"||!bdTok())return;      
+  HEAL.on=1;
+  try{
+    const r=await fetch("/api/heal",{method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+(bdTok()||"")},
+      body:"{}"});
+    if(r&&r.ok){
+      const j=await r.json().catch(()=>null);
+      if(j){
+        HEAL.done=1;HEAL.at=+j.at||0;HEAL.added=+j.added||0;HEAL.cut=+j.cut||0;HEAL.by=j.by||null;
+        if(HEAL.added>0&&bdHealApply(j.ent)&&typeof CURTAB!=="undefined"){
+          try{_switchTab(CURTAB);}catch(e){}
+        }
+      }
+    }
+  }catch(e){   }
+  HEAL.on=0;
+}
+ 
+function bdHealNote(){
+  if(typeof bdOwner!=="function"||!bdOwner()||!(HEAL.added>0))return "";
+  const by=HEAL.by||{};
+  const li=Object.keys(by).map(k=>`${anaEsc(k)} ${by[k]} รายการ`).join(" · ");
+  return `<div class="sp-heal"><div class="sp-heal-h">🛟 ระบบดึงข้อมูลที่หายกลับมาให้แล้ว ${
+    HEAL.added} รายการ</div><div class="psub" style="margin-top:3px">${li||"—"}${
+    HEAL.cut?` · ยังเหลืออีก ${HEAL.cut} รายการ ระบบจะตามเก็บให้เองในรอบถัดไป`:""}</div></div>`;
+}
+ 
 function bdReflow(){
   if(typeof Chart!=="function"||typeof Chart.getChart!=="function")return;
   document.querySelectorAll("canvas").forEach(cv=>{
@@ -3316,6 +3369,8 @@ async function loadData(){
     buildStoreIdx();initKeys();render();initKPI();initOrder();initAnalytics();initPlan();initPromo();initPjp();navReset();
     try{cstImport();}catch(e){console.error("cstImport",e);}    
     _switchTab(tabHome());    
+     
+    try{bdHealGo();}catch(e){}
   }catch(ex){alert("โหลดข้อมูลจากเซิร์ฟเวอร์ไม่ได้: "+ex.message);}
 }
 function logout(){S.user=null;TOKEN=null;_switchTab("sales");localStorage.removeItem("bd_token");localStorage.removeItem("bd_user");
@@ -20443,7 +20498,8 @@ function spAdmHtml(sid){
       ${spAutoGinHtml(sid,ymd)}
       ${spGinPasteHtml(sid)}
       ${spDriftHtml(sid)}
-      ${spRstHtml(sid,ymd)}
+      ${ ""}
+      ${bdHealNote()}
       ${spCutHtml(sid)}
       ${haveFile?`<div class="psub" style="margin-top:6px">เลข GIN ที่มีในไฟล์: ${
         ALLOC.gins.slice(0,40).map(x=>`<code>${anaEsc(x)}</code>`).join(" ")}${

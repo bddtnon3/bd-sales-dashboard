@@ -176,16 +176,56 @@ joins the journal by itself. ⚠️ Paths are any depth, so `REQUESTS.data.<date
 Prove it with **`node test/journal.test.mjs`** (14 checks, a fake blob store with a settable
 listing lag) beside `node test/merge-safety.test.mjs` (409).
 
-### 🛟 Recovering what was already lost (`api/restore.js`)
-The 8 rolling `bd-data-*` backups still hold the records a clobbering write dropped, so the owner
-has a **🛟 กู้ข้อมูลจากสำรอง** box in his own 🤖 zone on a slip (`spRstHtml`/`spRstScan`/`spRstGo`).
-It lists every backup with how many lines and cases it holds for that slip, and restores
-**only keys that are missing from the current state** — a key that still exists, or that was
-deliberately cancelled (`it:{}`), is never touched, so a restore can neither resurrect a cancel nor
-lower a newer figure, and everything skipped is counted with its reason. The restore itself writes
-**through the journal**, like every other write. Manager-only on the server, not by hiding the
-button; `GET` is read-only. ⚠️ Backups are evicted after 8 writes — tell the owner to stop saving
-before recovering, not after.
+### 🛟 Recovering what was already lost — the system does it, there is NO BUTTON
+The journal stops the next loss; the records already dropped are still in the 8 rolling
+`bd-data-*` backups. That first shipped as a **🛟 กู้ข้อมูลจากสำรอง** box the owner pressed himself
+(`api/restore.js` + `spRstHtml`/`spRstScan`/`spRstGo`), and he rejected the shape the same day:
+*"คุณดึงให้เองเลย ไม่ต้องทำปุ่ม เอาปุ่มออกไปคนยิ่งงงกันไปใหญ่"*. So the sweep runs by itself in
+**`lib/heal.js` + `api/heal.js`**, and the box is **unhooked from the screen, not deleted** — put
+the `spRstHtml(sid,ymd)` call back in the admin-check block and the whole manual set returns with
+`api/restore.js` behind it (the retired-tab rule).
+**The rule that makes an unattended restore sound is this project's own tombstone discipline:**
+nothing here ever deletes a key to cancel work — a cancel is written over the record (`del:1` ·
+`it:{}` · `ok:0` · `v:0`), because a stale tab unions a deleted key straight back. Therefore
+**a key that is in an older backup and absent from the current state was lost, not deleted**, and
+no human has to judge it. Guards, each proved by reverting it (26 / 8 / 1 / 7 / 1 / 2 / 2 / 2 / 1 / 1
+checks fail): **never overwrite an existing key** — one that is still there, with content or
+cancelled, is not touched; **never resurrect a real delete** — every key under a tombstone is
+skipped with its reason (`CSTOCK.sdel` for a whole slip — which `api/save.js` really does sweep
+`key/gin/rep/whq/ask` for — `CSTOCK.del` for a lot, `CSTOCK.subdel`, `PLAN`/`PROMO`/`DTD`/`LEADS.del`,
+and `delpfx` for the keys that carry the id before a `|`); **the newest backup that holds the key
+decides**, so a cancel cannot be undone by reaching further back; **a newer figure always wins**,
+because the restore goes **through the journal** and the record keeps its **own original `at`** —
+if anyone has saved over it since, theirs wins by the same `newestByAt` rule; **never restore an
+empty record**; **a section missing from the current state is not guessed at** (ไม่รู้ ≠ หาย); and
+there is a **cap per run (`HEAL_MAX` 400) that is counted and reported**, never silent.
+🚫 **`REQUESTS.data` is deliberately NOT in `HEAL_MAPS` and must never be added**: `api/request.js`
+really does delete the key when a rep clears their own basket, and there is no tombstone, so an
+auto-restore would resurrect requests the rep cancelled and the depot would order them. The
+file-fed sections (`DATA` · `STOCKD` · `ISL` · `PSI` · `KPI` · `POSTATUS` · `ANALYTICS` ·
+`STOREPROD` · `PSTORE` · `MASTER` · `ORDERS` · `PJP.out`/`plan` …) are out for the same class of
+reason — they already merge key-by-key in `api/save.js` and some carry their own tombstones, so a
+re-upload that drops a row would be rolled back. **`HEAL_MAPS` is hand-typed maps only.**
+**It costs nothing visible.** The page calls `/api/heal` **after it has finished drawing**
+(`bdHealGo` at the end of `loadData`, fire-and-forget, plain `fetch` **not `bdPost`** so a 401 can
+never pop the password box mid-load), and the server rate-limits itself with one tiny `bd-heal-*`
+marker blob — `HEAL_EVERY` 6 h, or `HEAL_SOON` 20 min when the last run found something — so twenty
+open tabs cost one sweep of the 8 backups and nobody waits. A duplicate sweep is harmless: the
+second one reads the state **through `newestReal`**, so the keys just restored read as present. An
+unreadable store **writes no marker**, or a hiccup would mute the heal for six hours. The endpoint
+takes **any logged-in account**, on purpose — the first person to open the site heals it for
+everyone, and nothing leaks because `/api/data` already serves the whole state to every login; all
+it can do is fill a missing key. `api/heal.js` **returns the entries** so the open page applies them
+in memory (`bdHealApply`, same never-overwrite + newest-`at` rule) and redraws with `_switchTab(CURTAB)`
+instead of paying for a second `/api/data`. The owner alone gets **one read-only line, no button**
+(`bdHealNote`, `.sp-heal`), and only when something actually came back — because a figure he has
+already seen must never move without saying why.
+⚠️ `api/heal.js` must **only ever write through `jrnPut`**; a snapshot write there would be the
+clobbering bug it exists to clean up. Prove all of it with **`node test/heal.test.mjs`**
+(64 checks, a fake blob store with a settable listing lag), which reproduces 7 Dec exactly —
+9 lines / 52 cases saved the old way come back as **28**, the sweep restores 4 keys, and the state
+reads **9 lines / 52 cases** again. ⚠️ Backups are evicted after 8 writes, so tell the owner to
+stop saving before a recovery, not after.
 - Data persists in **Vercel Blob** as a single JSON snapshot (prefix `bd-data-`).
 - `api/save.js` does a **server-side `mergeState`**: it merges the incoming payload INTO the
   current server state key-by-key (keyed maps union; snapshots keep the fresher/bigger one);
@@ -4023,6 +4063,11 @@ code, never printed.
   shop straight to the admin who opens the customer account. Download filenames must stay
   ASCII (`fnAscii`) — Chromium drops a non-ASCII `a.download` name *and its extension*; see
   `HANDOFF.md` §5.
+- `api/heal.js` + `lib/heal.js` — the unattended recovery: it reads the 8 rolling backups, finds
+  the hand-typed keys that are missing from the current state and not under a tombstone, and writes
+  them back **through the journal**. No button anywhere; the page calls it after it has drawn.
+  Every rule and every exclusion is in the 🛟 section above — read it before touching `HEAL_MAPS`.
+  `api/restore.js` is the same job done by hand, unhooked from the screen but still working.
 - `lib/auth.js` — token sign/verify. `lib/snapshot.js` — the one shared blob-read walk
   (`newestReal`) + `looksEmpty`, used by `data`, `save` and `request` so they cannot drift.
   `seed-data.json` — bundled starting data (used until the

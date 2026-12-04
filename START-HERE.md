@@ -155,6 +155,8 @@ SP_OCRSHOT=/path/a.jpg,/path/b.jpg        node test/browser/ocr-promo.test.cjs
 ```bash
 npm i --no-save playwright-core        # ครั้งเดียวต่อเครื่อง (เทสเบราว์เซอร์ต้องใช้)
 node test/merge-safety.test.mjs        # สำคัญสุด — ต้อง ALL PASS
+node test/journal.test.mjs             # สมุดบันทึก — คนหลายคนบันทึกพร้อมกันไม่ลบกันเอง
+node test/heal.test.mjs                # ระบบกู้ของที่หายกลับมาเอง
 node test/auth-renew.test.mjs
 node test/browser/<ชื่อ>.test.cjs
 node tools/distrib/selftest.cjs        # ต้องขึ้น ALL PASS
@@ -163,14 +165,14 @@ node tools/distrib/selftest.cjs        # ต้องขึ้น ALL PASS
 วัดเมื่อ **2 ธ.ค. 2026** ที่ commit `0d4902c` (+ งานของเสีย 02-Damaged):
 
 ```
-merge-safety 409 · auth-renew 74
+merge-safety 409 · journal 14 · heal 64 · auth-renew 74
 cstock 249 · dailydc 32 · datestep 78 · dcode 111 · dropback 45 · dtd 115 · kpi 21
 layout 65 · nodrop 42 · ocr-promo 36 · ordercolor 46 · ordhist 35 · ordtrk 112
 pjp SKIP · pjpcal 58 · pjpdc 32 · plan 107 · price SKIP · pricelist SKIP
 promoend 56 · promolink 93 · promotrk 81 · psbill 25 · psi 130 · reauth 25
 stockisl 48 (50 กับไฟล์จริง)
 reqback 41 · reqlines 31 · reqstatus 17 · savesize 37 · spask 49
-spord 630 (ตก 7 — ดูข้อ 7.2) · sreq 39 · stockdc 56 · upall 51
+spord 630 (ตก 7 — ดูข้อ 7.2) · spday 28 · sreq 39 · stockdc 56 · upall 51
 ```
 
 **กฎการเขียนเทสในโปรเจกต์นี้:**
@@ -203,7 +205,7 @@ spord 630 (ตก 7 — ดูข้อ 7.2) · sreq 39 · stockdc 56 · upall 5
 พิสูจน์ด้วย `git stash` แล้วว่า **ตกอยู่ก่อนการแก้ล่าสุด ไม่ใช่ของใหม่**
 (วัดซ้ำ 4 ธ.ค. 69: 7 จาก 630 เท่าเดิม — เลขนี้เคยเขียนไว้ 9 ซึ่งไม่ตรงแล้ว)
 
-✅ **`spday.test.cjs` (22 ข้อ) เพิ่มใหม่ 4 ธ.ค. 69** — "สองเว็บตัวเลขไม่ตรงกัน" ของเจ้าของ
+✅ **`spday.test.cjs` (28 ข้อ) เพิ่มใหม่ 4 ธ.ค. 69** — "สองเว็บตัวเลขไม่ตรงกัน" ของเจ้าของ
 วัดแล้วว่า **ไม่มีข้อมูลหาย** เป็นเป้าของคนละวันในใบเดียวกัน (52 ลัง 9 สาย กับ 20 ลัง 5 สาย)
 ชุดนี้ตรึงไว้ว่า เปิดสด ๆ ทุกบทบาทลงวันเดียวกัน · วันของใบอื่นไม่ติดมา · ทุกขั้นมีแถบบอกวัน ·
 สายที่ไม่มีเป้าเขียนว่า "ยังไม่ได้ตั้งเป้า" · และ **การวาดจอต้องไม่งอกคีย์ใน `CSTOCK`**
@@ -276,6 +278,12 @@ api/                      19 ไฟล์ serverless (ESM)
 lib/accounts.js           รายชื่อบัญชีจริงอันเดียว (รหัสผ่านไม่เคยถึงเบราว์เซอร์)
 lib/auth.js               เซ็น/ตรวจ token (TOKEN_TTL 30 วัน)
 lib/snapshot.js           ตัวเดินอ่าน blob ตัวเดียวที่ทุกเส้นใช้ร่วมกัน + prefix ของทุก blob
+                          + 📒 สมุดบันทึก (journal) — ทุกการบันทึกช่องเดียวเขียนไฟล์ของตัวเอง
+                            แล้วเล่นทับตอนอ่าน ⇒ คนหลายคนบันทึกพร้อมกันลบกันไม่ได้ตามนิยาม
+lib/heal.js + api/heal.js  🛟 ระบบกู้ของที่หายกลับมาเอง **ไม่มีปุ่ม** (เจ้าของสั่ง 4 ธ.ค. 69)
+                            อ่านสำรอง 8 ชุด เติมเฉพาะช่องที่หายและไม่มีร่องรอยการลบ ผ่านสมุด
+                            ⚠️ คำขอสินค้าของเซลล์กับส่วนที่มาจากไฟล์อัพโหลด ห้ามใส่ในรายการกู้
+api/restore.js            กล่องกู้แบบกดเอง — ถอดออกจากหน้าจอแล้ว แต่โค้ดยังอยู่ครบ
 test/merge-safety.test.mjs  409 เช็ค — ด่านสุดท้ายของ "ข้อมูลเก่าไม่หาย"
 test/browser/*.test.cjs     34 ชุด (Playwright)
 tools/distrib/              เครื่องมือวิเคราะห์ตัวกระจายที่เจ้าของสั่งเอง + LOG.md

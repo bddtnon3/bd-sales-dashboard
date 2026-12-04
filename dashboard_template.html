@@ -1010,6 +1010,10 @@ tr.sp-backl>td{background:#fff;font-size:13px}
 .sp-rst{margin-top:12px;padding:11px;border:1.5px solid #E6C45C;border-radius:12px;background:#FEF7E3}
 .sp-rst-h{font-size:13.5px;font-weight:800;color:#6b5210;line-height:1.5}
 .sp-rst-h small{display:block;font-weight:600;margin-top:2px}
+/* 🛟 บรรทัดเดียวบอกว่าระบบดึงของที่หายกลับมาให้แล้ว — ไม่มีปุ่ม เห็นเฉพาะเจ้าของ
+   สีเขียวเพราะเป็นข่าวดี (ของกลับมา) ไม่ใช่สิ่งที่ต้องไปทำอะไรต่อ */
+.sp-heal{margin-top:12px;padding:11px;border:1.5px solid #9BD3AE;border-radius:12px;background:#F1FAF4}
+.sp-heal-h{font-size:13.5px;font-weight:800;color:#14683C;line-height:1.5}
 .sp-dall{margin-top:10px;padding:10px;border:1.5px solid var(--line);border-radius:12px;
   background:#FBFCFE}
 .sp-dall-h{font-size:13px;font-weight:800;color:var(--ink);line-height:1.5}
@@ -3706,8 +3710,9 @@ async function bdReauthGo(){
 /* ยิง POST พร้อม token · เจอ 401 = ต่ออายุ/ขอรหัสผ่านแล้ว "ส่งซ้ำให้เอง" หนึ่งครั้ง
    คนใช้จึงไม่ต้องคีย์ใหม่ และไม่ต้องรู้ด้วยซ้ำว่าเกิดอะไรขึ้น */
 async function bdPost(url,body,method){
-  /* method "GET" = อ่านอย่างเดียว (หน้า 🛟 กู้ข้อมูลใช้ตอนดูรายการสำรอง) — ได้ token
-     และการต่ออายุ/ขอรหัสผ่านซ้ำเหมือนกันทุกประการ จึงไม่ต้องมี fetch อีกชุดในเว็บ */
+  /* method "GET" = อ่านอย่างเดียว (api/restore.js ใช้ตอนดูรายการสำรอง — ตอนนี้ถอดออกจาก
+     หน้าจอแล้ว เพราะ lib/heal.js กู้ให้เอง) — ได้ token และการต่ออายุ/ขอรหัสผ่านซ้ำ
+     เหมือนกันทุกประการ จึงไม่ต้องมี fetch อีกชุดในเว็บ */
   const m=(method==="GET")?"GET":"POST";
   const go=()=>fetch(url,Object.assign({method:m,
     headers:{"Content-Type":"application/json","Authorization":"Bearer "+(bdTok()||"")}},
@@ -3727,6 +3732,75 @@ function bdKeepAlive(){
   if(_bdAlive)return;_bdAlive=1;             /* ตั้งนาฬิกากับ listener ครั้งเดียวพอ */
   setInterval(()=>bdRenew(),1000*60*60*6);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)bdRenew();});
+}
+/* ============================================================================
+ * 🛟 ของที่หายไปแล้ว — ระบบดึงกลับมาเอง ไม่มีปุ่มให้ใครกด
+ *
+ * เจ้าของ 4 ธ.ค. 69 หลังเห็นกล่อง "กู้ข้อมูลจากสำรอง" ที่ทำไว้ให้กดเอง:
+ *   *"คุณดึงให้เองเลย ไม่ต้องทำปุ่ม เอาปุ่มออกไปคนยิ่งงงกันไปใหญ่"*
+ *
+ * สมุดบันทึก (lib/snapshot.js) กันของที่จะหายต่อจากนี้ · ไฟล์ lib/heal.js ตามเก็บของที่
+ * หายไปก่อนหน้านั้นจากสำรอง 8 ชุด · กฎการกู้ทุกข้อและเหตุผลอยู่ใน lib/heal.js
+ *
+ * ฝั่งหน้าเว็บทำแค่สามอย่าง และทั้งสามอย่างนี้สำคัญ:
+ *  ① เรียก **หลังวาดจอเสร็จแล้ว** (ท้าย loadData) แบบยิงแล้วไม่รอ ⇒ หน้าไม่ช้าลงเลย
+ *     และใช้ fetch ธรรมดา ไม่ใช่ bdPost — เจอ 401 ให้เงียบไปเลย ห้ามเด้งกล่องรหัสผ่าน
+ *     ขึ้นมากลางการเปิดหน้า (ทาง loadData/bdRenew จัดการเรื่อง token อยู่แล้ว)
+ *  ② ทาบรายการที่กู้ได้ลงบน state ในหน่วยความจำทันที (`ent` ที่เซิร์ฟเวอร์ส่งกลับมา)
+ *     แล้ววาดหน้าเดิมซ้ำ ⇒ **ไม่ต้องยิง /api/data รอบสอง** ซึ่งเป็นส่วนที่หนักที่สุด
+ *     กฎการทาบเหมือนฝั่งเซิร์ฟเวอร์เป๊ะ: เติมเฉพาะคีย์ที่ไม่มี และของที่ `at` ใหม่กว่าชนะ
+ *  ③ บอกเจ้าของหนึ่งบรรทัดว่าดึงอะไรกลับมา — เพราะ "ตัวเลขที่เขาเคยเห็นขยับ ต้องบอกว่า
+ *     ทำไมมันขยับก่อนโชว์ตัวเลขใหม่" (กฎใน CLAUDE.md) · บรรทัดนี้ **ไม่มีปุ่ม** และ
+ *     เห็นเฉพาะ bdOwner() · ไม่มีอะไรขึ้นเลยถ้าไม่ได้กู้อะไร
+ * ==========================================================================*/
+let HEAL={on:0,done:0,added:0,cut:0,by:null,at:0};
+/* ทาบคีย์ที่กู้ได้ลงบน state — เติมเฉพาะที่ "ไม่มี" · ของที่ใหม่กว่าต้องชนะเสมอ */
+function bdHealApply(ent){
+  const SEC={};
+  try{SEC.CSTOCK=CSTOCK;SEC.PLAN=PLAN;SEC.PROMO=PROMO;SEC.DTD=DTD;SEC.PJP=PJP;SEC.LEADS=LEADS;}
+  catch(e){return 0;}
+  let n=0;
+  for(const e of ent||[]){
+    const p=String((e&&e.s)||"").split(".").filter(Boolean);
+    if(p.length<2||!e.k||!e.v)continue;
+    let o=SEC[p[0]];if(!o)continue;
+    for(let i=1;i<p.length;i++){
+      if(!o[p[i]]||typeof o[p[i]]!=="object")o[p[i]]={};
+      o=o[p[i]];
+    }
+    const cur=o[e.k],ca=(cur&&+cur.at)||0,na=(+e.v.at)||0;
+    if(!cur||na>ca){o[e.k]=e.v;n++;}
+  }
+  return n;
+}
+async function bdHealGo(){
+  if(HEAL.on||HEAL.done)return;
+  if(typeof TOKEN==="undefined"||!bdTok())return;     /* โหมดไฟล์เดียว ไม่มีเซิร์ฟเวอร์ */
+  HEAL.on=1;
+  try{
+    const r=await fetch("/api/heal",{method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+(bdTok()||"")},
+      body:"{}"});
+    if(r&&r.ok){
+      const j=await r.json().catch(()=>null);
+      if(j){
+        HEAL.done=1;HEAL.at=+j.at||0;HEAL.added=+j.added||0;HEAL.cut=+j.cut||0;HEAL.by=j.by||null;
+        if(HEAL.added>0&&bdHealApply(j.ent)&&typeof CURTAB!=="undefined"){
+          try{_switchTab(CURTAB);}catch(e){}
+        }
+      }
+    }
+  }catch(e){ /* เงียบ — การกู้เป็นงานเบื้องหลัง ล้มเหลวแล้วรอบหน้าค่อยลองใหม่ */ }
+  HEAL.on=0;
+}
+/* บรรทัดเดียว ไม่มีปุ่ม เห็นเฉพาะเจ้าของ และขึ้นเฉพาะเมื่อกู้ได้จริง */
+function bdHealNote(){
+  if(typeof bdOwner!=="function"||!bdOwner()||!(HEAL.added>0))return "";
+  const by=HEAL.by||{};
+  const li=Object.keys(by).map(k=>`${anaEsc(k)} ${by[k]} รายการ`).join(" · ");
+  return `<div class="sp-heal"><div class="sp-heal-h">🛟 ระบบดึงข้อมูลที่หายกลับมาให้แล้ว ${
+    HEAL.added} รายการ</div><div class="psub" style="margin-top:3px">${li||"—"}${
+    HEAL.cut?` · ยังเหลืออีก ${HEAL.cut} รายการ ระบบจะตามเก็บให้เองในรอบถัดไป`:""}</div></div>`;
 }
 /* 📱 หมุนจอแล้วสั่งให้กราฟวัดกล่องใหม่ — กันเหนียวของการแก้ CSS ที่ `.chart-wrap`
    พอช่องกริดหดได้แล้ว ResizeObserver ของ Chart.js ก็ทำงานเองอยู่แล้ว แต่บน iOS Safari
@@ -24084,7 +24158,12 @@ function spAdmHtml(sid){
       ${spAutoGinHtml(sid,ymd)}
       ${spGinPasteHtml(sid)}
       ${spDriftHtml(sid)}
-      ${spRstHtml(sid,ymd)}
+      ${/* 🛟 กล่อง "กู้ข้อมูลจากสำรอง" (spRstHtml) ถอดออกจากหน้าจอ 4 ธ.ค. 69 ตามที่เจ้าของสั่ง
+            — "คุณดึงให้เองเลย ไม่ต้องทำปุ่ม เอาปุ่มออกไปคนยิ่งงงกันไปใหญ่"
+            ตอนนี้ lib/heal.js + api/heal.js กู้ให้เองเบื้องหลัง ไม่มีใครต้องกดอะไร
+            spRstHtml/spRstScan/spRstGo และ api/restore.js ยังอยู่ครบ — เรียก spRstHtml(sid,ymd)
+            กลับมาที่บรรทัดนี้ ปุ่มก็กลับมาทั้งชุด (กฎ "ปิดหมวดคือลบบรรทัดในตาราง ไม่ใช่ลบโค้ด") */""}
+      ${bdHealNote()}
       ${spCutHtml(sid)}
       ${haveFile?`<div class="psub" style="margin-top:6px">เลข GIN ที่มีในไฟล์: ${
         ALLOC.gins.slice(0,40).map(x=>`<code>${anaEsc(x)}</code>`).join(" ")}${

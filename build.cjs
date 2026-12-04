@@ -288,6 +288,9 @@ async function loadData(){
     buildStoreIdx();initKeys();render();initKPI();initOrder();initAnalytics();initPlan();initPromo();initPjp();navReset();
     try{cstImport();}catch(e){console.error("cstImport",e);}   /* นำเข้าลอตเก่า 4 ใบ ครั้งเดียว (ดูหมายเหตุที่ cstImpDefs) */
     _switchTab(tabHome());   /* never leave the previous user's tab (incl. manager-only ones) open */
+    /* 🛟 ให้ระบบตามเก็บของที่หายกลับมาเอง — ยิงแล้วไม่รอ **หลังวาดจอเสร็จ** จึงไม่ทำให้หน้าช้าลง
+       ไม่มีปุ่ม ไม่มีใครต้องกด (เจ้าของสั่ง 4 ธ.ค. 69) · กฎทั้งหมด: lib/heal.js */
+    try{bdHealGo();}catch(e){}
   }catch(ex){alert("โหลดข้อมูลจากเซิร์ฟเวอร์ไม่ได้: "+ex.message);}
 }
 function logout(){S.user=null;TOKEN=null;_switchTab("sales");localStorage.removeItem("bd_token");localStorage.removeItem("bd_user");
