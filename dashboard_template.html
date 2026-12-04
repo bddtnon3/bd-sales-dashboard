@@ -196,17 +196,42 @@ tbody tr:hover{background:var(--bg)}
   border-radius:10px;font-size:15px;background:var(--bg)}
 .dt-srch input:focus{outline:none;border-color:var(--blue);background:#fff}
 .dt-list{max-height:330px;overflow:auto;border:1px solid var(--line);border-radius:11px}
-.dt-row{display:flex;align-items:center;gap:10px;width:100%;background:#fff;border:0;
-  border-bottom:1px solid var(--line);padding:11px 13px;text-align:left;min-height:52px}
+/* ⚠️ แถวหนึ่งมีสองปุ่ม: ตัวแถวเอง (เลือกเข้าฟอร์ม) กับ ➕ (เพิ่มเป็นอีกรายการในไฟล์)
+   จึงเป็น <div> ครอบ <button> ไม่ใช่ปุ่มเดี่ยวเหมือนเดิม — ปุ่มซ้อนปุ่มไม่ได้ */
+.dt-row{display:flex;align-items:center;gap:6px;width:100%;background:#fff;border:0;
+  border-bottom:1px solid var(--line);padding:0 10px 0 0;text-align:left;min-height:52px}
+.dt-rowb{display:flex;align-items:center;gap:10px;flex:1 1 auto;min-width:0;background:none;
+  border:0;padding:11px 13px;text-align:left;font-family:inherit;cursor:pointer;color:inherit}
+.dt-add{flex:0 0 auto;min-width:40px;min-height:40px;border:1.5px solid var(--blue);
+  border-radius:10px;background:#fff;color:var(--blue);font-size:15px;font-weight:800;
+  font-family:inherit;cursor:pointer}
+.dt-add:hover{background:var(--blue);color:#fff}
 .dt-row:last-child{border-bottom:0}
 .dt-row:hover{background:var(--blue-soft)}
 .dt-row.on{background:#E7F6EE}
-.dt-row .nm{flex:1 1 auto;min-width:0;font-size:13.5px;font-weight:700;line-height:1.4;
+.dt-lt{width:100%;border-collapse:collapse;font-size:13px}
+.dt-lt th,.dt-lt td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:right;
+  white-space:nowrap}
+.dt-lt th{background:var(--blue-soft);font-size:11.5px;color:var(--muted);font-weight:800}
+.dt-lt th.l,.dt-lt td.l{text-align:left;white-space:normal}
+.dt-lt th.r,.dt-lt td.r{text-align:right}
+.dt-lt td small{display:block;font-weight:600;font-size:11px}
+.dt-lt tr.dt-bad td{background:#FDECEA}
+.dt-sum2{margin-top:10px;padding:10px;border:1.5px solid var(--line);border-radius:11px;
+  background:#FBFCFE}
+.dt-sum2>small{display:block;margin-bottom:6px}
+.dt-src{margin-bottom:12px;padding:10px;border:1.5px solid var(--line);border-radius:11px;
+  background:#FBFCFE}
+.dt-src.warn{border-color:#E6C45C;background:#FEF7E3}
+/* 👆 หน้านี้เจ้าของสั่งไว้ว่า *"ทำปุ่มให้กดง่ายขึ้น"* — ปุ่มเล็ก 32px ของทั้งเว็บจึงขยายเป็น
+   40px เฉพาะหน้านี้ (ซุปใช้จากมือถือ) · เทสของหน้านี้วัดว่าไม่มีปุ่มไหนต่ำกว่า 40px */
+#dtdBody .btn-mini{min-height:40px;padding:8px 12px}
+.dt-rowb .nm{flex:1 1 auto;min-width:0;font-size:13.5px;font-weight:700;line-height:1.4;
   overflow:hidden;text-overflow:ellipsis}
-.dt-row .nm small{display:block;font-weight:600;color:var(--muted);font-size:11.5px}
-.dt-row .q{flex:0 0 auto;font-size:13px;font-weight:800;text-align:right}
-.dt-row .q small{font-weight:600;color:var(--muted)}
-.dt-row .go{flex:0 0 auto;background:var(--blue);color:#fff;border:0;border-radius:9px;
+.dt-rowb .nm small{display:block;font-weight:600;color:var(--muted);font-size:11.5px}
+.dt-rowb .q{flex:0 0 auto;font-size:13px;font-weight:800;text-align:right}
+.dt-rowb .q small{font-weight:600;color:var(--muted)}
+.dt-rowb .go{flex:0 0 auto;background:var(--blue);color:#fff;border:0;border-radius:9px;
   padding:8px 12px;font-size:12.5px;font-weight:800;white-space:nowrap}
 .dt-sel{display:flex;align-items:center;gap:10px;background:#E7F6EE;border:1.5px solid #BEE6CD;
   border-radius:11px;padding:10px 13px;margin:0 0 10px;min-height:52px}
@@ -30474,6 +30499,7 @@ const DT_H2=["Discount Code","Outlet Code*","Product Hierarchy level","Product H
 let DT={sec:"new",pick:"",pq:"",fq:"",id:"",
   f:{nm:"",m:"",buy:"",bn:"",bt:"A",min:0,minU:"pc",gt:"F",gv:0,gvU:"pc",gc:"",gn:"",
      steps:1,fe:"N",d1:"",d2:"",dc:""},
+  list:[],                     /* 📋 รายการที่จะลงไฟล์เดียวกัน — ดู dtList */
   ty:{},ln:{},man:"",ex:"",ver:"V2"};
 function dtOk(){
   if(typeof DTD!=="object"||!DTD)DTD={items:{},del:{},up:0};
@@ -30612,27 +30638,31 @@ function dtCodes(){
  * หน่วย: ไฟล์กรอกเป็น "ชิ้น" ล้วน (UOM=PCS) แต่ซุปคิดเป็นลัง จึงมีปุ่มเลือกหน่วย
  * ⚠️ รหัสที่ไม่รู้ขนาดลัง **คืน null** และหน้าจอต้องบอกว่าทำไม — ห้ามเดาเป็น 1
  * -------------------------------------------------------------------------- */
-function dtSteps(){
-  const f=DT.f;
+/* ⚠️ ทุกตัวข้างล่างรับ "รายการที่กำลังคิด" เข้ามาได้ (ff) ไม่ใส่ = ฟอร์มที่กรอกอยู่
+   เพราะตั้งแต่ 4 ธ.ค. 69 ไฟล์หนึ่งใบถือได้ "หลายรายการ" (ดู dtList) — เจ้าของแจ้งว่า
+   *"เวลาตั้งทีนึงเราตั้งหลายตัวมากในรายการแถมและขาย"* ซึ่ง dcode รองรับอยู่แล้ว:
+   1 แถว = 1 ร้าน × 1 ขั้น × 1 รายการ และมาโครเองก็ติ๊กหลายโปรลงไฟล์เดียวได้ */
+function dtSteps(ff){
+  const f=ff||DT.f;
   if(f.gt!=="F")return 1;
   return Math.max(1,Math.min(DT_STEPMAX,Math.round(+f.steps||1)));
 }
-function dtMinVal(){
-  const f=DT.f,v=+f.min||0;
+function dtMinVal(ff){
+  const f=ff||DT.f,v=+f.min||0;
   if(!(v>0))return null;
   if(f.bt==="A")return Math.round(v*100)/100;
   if(f.minU==="cs"){const ps=spPsOf(f.buy);return (ps>0)?Math.round(v*ps):null;}
   return Math.round(v);
 }
-function dtGvVal(){
-  const f=DT.f,v=+f.gv||0;
+function dtGvVal(ff){
+  const f=ff||DT.f,v=+f.gv||0;
   if(!(v>0))return null;
   if(f.gt==="P")return Math.round(v*100)/100;
   if(f.gvU==="cs"){const ps=spPsOf(f.gc);return (ps>0)?Math.round(v*ps):null;}
   return Math.round(v);
 }
-function dtLadder(){
-  const f=DT.f,min=dtMinVal(),gv=dtGvVal(),n=dtSteps(),out=[];
+function dtLadder(ff){
+  const f=ff||DT.f,min=dtMinVal(f),gv=dtGvVal(f),n=dtSteps(f),out=[];
   if(min==null||gv==null)return out;
   for(let i=1;i<=n;i++)out.push({i:i,min:Math.round(min*i*100)/100,
     gv:(f.gt==="F")?Math.round(gv*i):gv});
@@ -30641,11 +30671,11 @@ function dtLadder(){
 /* 💰 ของแถมพอไหม — ตัวเลขที่มาโครไม่คำนวณให้ และเป็นเงินของศูนย์เอง
    เพดานต่อร้าน = ขั้นสูงสุด (slab ไม่ใช่สะสม: ร้านได้ขั้นที่ไปถึงขั้นเดียว)
    For Every = Y (ไม่จำกัดโควต้า) ⇒ คิดเพดานไม่ได้เลย ต้องบอกว่า "ไม่รู้" ไม่ใช่ตอบ 0 */
-function dtFreeNeed(){
-  const f=DT.f;
+function dtFreeNeed(ff){
+  const f=ff||DT.f;
   if(f.gt!=="F")return null;
-  const gv=dtGvVal();if(gv==null)return null;
-  const C=dtCodes(),st=dtSteps(),per=gv*st;
+  const gv=dtGvVal(f);if(gv==null)return null;
+  const C=dtCodes(),st=dtSteps(f),per=gv*st;
   const g=dtStk(f.gc,"gift"),s=dtStk(f.gc,"sale");
   return {per:per,shops:C.codes.length,
     max:(f.fe==="Y")?null:per*C.codes.length,
@@ -30657,9 +30687,9 @@ function dtFreeNeed(){
  * ✅ ตรวจก่อนออกไฟล์ — ทุกข้อเป็นกฎที่วัดมาจากคู่มือ/มาโครจริง
  *   err  = ออกไฟล์ไม่ได้   ·   warn = ออกได้แต่ต้องรู้ไว้
  * -------------------------------------------------------------------------- */
-function dtCheck(){
-  const f=DT.f,E=[],W=[],C=dtCodes();
-  const st=dtSteps(),min=dtMinVal(),gv=dtGvVal();
+function dtCheck(ff){
+  const f=ff||DT.f,E=[],W=[],C=dtCodes();
+  const st=dtSteps(f),min=dtMinVal(f),gv=dtGvVal(f);
   /* ① เงื่อนไขที่ dcode ไม่รองรับ — กันไว้ตรงนี้ ไม่ใช่ปล่อยไปเด้งที่ dcode */
   if(f.bt==="Q"&&!f.buy)
     E.push("dcode <b>ไม่รองรับ</b> เงื่อนไข “ครบ xx ชิ้น + รวมยอดทั้งบิล” — ต้องเลือกสินค้าที่ต้องซื้อ หรือเปลี่ยนไปนับเป็น <b>ยอดเงิน (บาท)</b>");
@@ -30716,8 +30746,10 @@ function dtCheck(){
   /* ⑦ V1 ไม่มีคอลัมน์ Buy Type ⇒ บอกเป็น "ชิ้น" ไม่ได้ */
   if(DT.ver==="V1"&&f.bt==="Q")
     E.push("ไฟล์แบบ <b>V1</b> ไม่มีคอลัมน์ Buy Type จึงบอกว่านับเป็นชิ้นไม่ได้ — ใช้ <b>V2</b> หรือเปลี่ยนเงื่อนไขเป็นยอดเงิน");
-  /* ⑧ ของแถมพอไหม — ตัวเลขที่สำคัญที่สุดของหน้านี้ */
-  const N=dtFreeNeed();
+  /* ⑧ ของแถมพอไหม — ตัวเลขที่สำคัญที่สุดของหน้านี้
+     ⚠️ นี่คือเพดานของ "รายการนี้ตัวเดียว" · ถ้าไฟล์มีหลายรายการที่แถมรหัสเดียวกัน
+        ของในคลังเป็นก้อนเดียวกัน จึงต้องรวมข้ามรายการด้วย → ดู dtFreeSum/dtCheckAll */
+  const N=dtFreeNeed(f);
   if(N){
     if(N.max==null)
       W.push("ตั้ง <b>ไม่จำกัดโควต้า</b> ไว้ — ระบบคิดเพดานของแถมให้ไม่ได้ (ร้านหนึ่งซื้อมากเท่าไหร่ก็แถมไปเรื่อย ๆ) ของในคลังอาจไม่พอโดยไม่รู้ตัว");
@@ -30737,27 +30769,91 @@ function dtCheck(){
  *   ช่อง Product Hierarchy level/value ปล่อยว่างเมื่อเป็น "รวมยอดทั้งบิล" (ไม่มีสินค้า)
  *   UOM ใส่เฉพาะกรณีของแถม — แถวส่วนลดในไฟล์ของมาโครส่วนใหญ่ปล่อยว่าง
  * -------------------------------------------------------------------------- */
+/* 📋 รายการทั้งหมดที่จะลงไฟล์ใบนี้
+   ตะกร้าว่าง = ไฟล์คือฟอร์มที่กรอกอยู่ (พฤติกรรมเดิมทุกประการ ไม่มีอะไรเปลี่ยน)
+   มีของในตะกร้า = ไฟล์คือตะกร้า — ฟอร์มเป็นแค่ "ตัวที่กำลังกรอกอยู่" ยังไม่เข้าไฟล์
+   ⚠️ กฎนี้มีกับดักหนึ่งข้อ: กรอกฟอร์มค้างไว้แล้วลืมกด ➕ → dtCheckAll เตือนเสมอ
+      (กฎ "สิ่งที่หายไปห้ามย่อทิ้ง") */
+function dtList(){
+  const L=(DT.list||[]).filter(x=>x&&typeof x==="object");
+  return L.length?L:[DT.f];
+}
 function dtRows(ver){
-  const f=DT.f,C=dtCodes(),L=dtLadder();
+  const C=dtCodes();
   const v2=(ver||DT.ver)!=="V1";
   const head=v2?DT_H2.slice():DT_H1.slice();
   const body=[];
-  const lvl=f.buy?DT_LVL:"",val=f.buy?String(f.buy):"";
-  const pc=(f.gt==="F")?String(f.gc||""):"";
-  const uom=(f.gt==="F")?DT_UOM:"";
-  const dc=String(f.dc||"");
-  C.codes.forEach(out=>{
-    L.forEach(s=>{
-      body.push(v2
-        ?[dc,String(out),lvl,val,s.min,f.bt,f.gt,s.gv,pc,uom,f.fe,f.d1,f.d2]
-        :[dc,String(out),lvl,val,s.min,f.gt,s.gv,pc,uom,f.d1,f.d2]);
+  /* จำนวนแถว = ร้าน × ขั้น × รายการ — สูตรเดียวกับมาโคร (NOTES ข้อ 5) */
+  dtList().forEach(f=>{
+    const L=dtLadder(f);
+    const lvl=f.buy?DT_LVL:"",val=f.buy?String(f.buy):"";
+    const pc=(f.gt==="F")?String(f.gc||""):"";
+    const uom=(f.gt==="F")?DT_UOM:"";
+    const dc=String(f.dc||"");
+    C.codes.forEach(out=>{
+      L.forEach(s=>{
+        body.push(v2
+          ?[dc,String(out),lvl,val,s.min,f.bt,f.gt,s.gv,pc,uom,f.fe,f.d1,f.d2]
+          :[dc,String(out),lvl,val,s.min,f.gt,s.gv,pc,uom,f.d1,f.d2]);
+      });
     });
   });
   return {head:head,body:body,ver:v2?"V2":"V1"};
 }
+/* 💰 ของแถมพอไหม "ทั้งไฟล์" — รวมทุกรายการที่แถมรหัสเดียวกัน แล้วค่อยเทียบกับคลัง
+   นี่คือเหตุผลที่หน้านี้มีอยู่: ของแถมทุกชิ้นเป็นเงินของศูนย์เอง บริษัทไม่คืนให้
+   ⚠️ ไม่รู้ ≠ ศูนย์ — รายการที่ตั้ง "ไม่จำกัดโควต้า" คิดเพดานไม่ได้ ต้องนับแยกและพูดออกมา */
+function dtFreeSum(){
+  const C=dtCodes(),by={},open=[];
+  dtList().forEach((f,i)=>{
+    if(f.gt!=="F"||!f.gc)return;
+    const gv=dtGvVal(f);if(gv==null)return;
+    if(f.fe==="Y"){open.push({i:i,c:f.gc});return;}
+    const per=gv*dtSteps(f);
+    const k=String(f.gc);
+    if(!by[k])by[k]={c:k,nm:f.gn||"",need:0,n:0};
+    by[k].need+=per*C.codes.length;by[k].n++;
+    if(!by[k].nm&&f.gn)by[k].nm=f.gn;
+  });
+  const out=Object.keys(by).map(k=>{
+    const g=dtStk(k,"gift"),s=dtStk(k,"sale");
+    const have=(g&&g.pcs!=null)?g.pcs:((s&&s.pcs!=null)?s.pcs:null);
+    return Object.assign(by[k],{have:have,short:(have!=null&&by[k].need>have)?(by[k].need-have):0,
+      unknown:have==null});
+  });
+  out.sort((a,b)=>b.short-a.short||b.need-a.need);
+  return {rows:out,open:open,shops:C.codes.length};
+}
+/* ✅ ตรวจทั้งไฟล์ — ตรวจทีละรายการ แล้วบอกว่าเป็นรายการไหน + เพดานของแถมรวมข้ามรายการ */
+function dtCheckAll(){
+  const L=dtList(),many=(DT.list||[]).length>0;
+  const E=[],W=[];let rows=0;
+  L.forEach((f,i)=>{
+    const K=dtCheck(f);
+    const tag=many?("รายการที่ "+(i+1)+(f.nm?" ("+anaEsc(f.nm)+")":"")+": "):"";
+    K.err.forEach(m=>E.push(tag+m));
+    K.warn.forEach(m=>W.push(tag+m));
+    rows+=K.rows;
+  });
+  /* กรอกฟอร์มค้างไว้แล้วยังไม่กด ➕ — ของที่หายไปจากไฟล์ ต้องบอก ไม่ใช่เงียบ */
+  if(many&&(DT.f.buy||DT.f.gc))
+    W.push("ฟอร์มข้างบนยังกรอกค้างอยู่ และ <b>ยังไม่ได้กด ➕ เพิ่มเข้าไฟล์</b> — ตัวนี้จะไม่ลงไฟล์");
+  if(rows>DT_ROWMAX)
+    E.push("ทั้งไฟล์จะมี <b>"+rows.toLocaleString()+" แถว</b> เกินเพดาน "+DT_ROWMAX.toLocaleString()+
+      " แถว/ไฟล์ — ลดจำนวนขั้น ลดจำนวนร้าน หรือแยกเป็นหลายไฟล์");
+  const S=dtFreeSum();
+  S.rows.forEach(r=>{
+    if(r.unknown||r.n<2)return;        /* รายการเดียว dtCheck เตือนไปแล้ว ไม่ต้องพูดซ้ำ */
+    if(r.short>0)
+      W.push("⚠️ <b>ของแถมรหัส "+anaEsc(r.c)+" อาจไม่พอ</b> — ไฟล์นี้มี "+r.n+
+        " รายการที่แถมตัวนี้ รวมกันสูงสุด "+r.need.toLocaleString()+" ชิ้น แต่ในคลังมี "+
+        (r.have||0).toLocaleString()+" ชิ้น (ขาด "+r.short.toLocaleString()+" ชิ้น)");
+  });
+  return {err:E,warn:W,rows:rows,n:L.length,many:many,free:S};
+}
 function dtXlsx(ver){
   if(!dtCanEdit()){alert("บัญชีนี้แก้ส่วนนี้ไม่ได้");return;}
-  const K=dtCheck();
+  const K=dtCheckAll();
   if(K.err.length){alert("ยังออกไฟล์ไม่ได้ — มี "+K.err.length+" เรื่องที่ต้องแก้ก่อน (ดูกล่องแดงในหน้า)");return;}
   const R=dtRows(ver);
   if(!R.body.length){alert("ไม่มีแถวที่จะออกไฟล์");return;}
@@ -30778,33 +30874,53 @@ function dtXlsx(ver){
 function dtNewId(){
   return "D"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 }
-function dtItemOf(){
-  const f=DT.f;
+function dtItemOf(ff){
+  const f=ff||DT.f;
   return {nm:String(f.nm||"").trim(),m:f.m||todayISO().slice(0,7),
     buy:f.buy,bt:f.bt,min:+f.min||0,minU:f.minU,
     gt:f.gt,gv:+f.gv||0,gvU:f.gvU,gc:f.gc,
-    steps:dtSteps(),fe:f.fe,d1:f.d1,d2:f.d2,dc:String(f.dc||"").trim(),ver:DT.ver,
+    steps:dtSteps(f),fe:f.fe,d1:f.d1,d2:f.d2,dc:String(f.dc||"").trim(),ver:DT.ver,
     sel:{ty:Object.keys(DT.ty||{}).filter(k=>DT.ty[k]),
          ln:Object.keys(DT.ln||{}).filter(k=>DT.ln[k]),
          man:dtIds(DT.man),ex:dtIds(DT.ex)}};
 }
+/* 💾 บันทึก — ยิงทีละใบผ่าน api/dtd เหมือนเดิม (เซิร์ฟเวอร์รับทีละ setup)
+   ตะกร้ามีหลายรายการ ⇒ ยิงทีละรายการเรียงกัน · ตัวไหนไม่ผ่านบอกชื่อตัวนั้น ไม่เหมารวม
+   ⚠️ รูปร่าง DTD.items[id] ไม่เปลี่ยน — ของที่บันทึกไว้เดิมอ่านได้เหมือนเดิม และ merge เดิมใช้ได้ */
+async function dtSaveOne(it,id){
+  const r=await bdPost("/api/dtd",{act:"save",id:id,item:it});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||("HTTP "+r.status));
+  const D=dtOk();
+  D.items[id]=Object.assign({},it,{id:id,at:(D.items[id]&&D.items[id].at)||Date.now(),
+    up:Date.now(),by:(S.user&&S.user.id)||"",byName:(S.user&&S.user.name)||""});
+  delete D.del[id];
+}
 async function dtSave(){
   if(!dtCanEdit()){alert("บัญชีนี้แก้ส่วนนี้ไม่ได้");return;}
-  const it=dtItemOf();
-  if(!it.nm){alert("ใส่ชื่อโปรไว้สักหน่อย เพื่อให้เดือนหน้าหาเจอ เช่น “โอโมน้ำ 1300 ซื้อ 8 แถม 1”");return;}
-  const id=DT.id||dtNewId();
+  const many=(DT.list||[]).length>0;
   const b=document.getElementById("dtSaveBtn");
   if(b){b.disabled=true;b.textContent="กำลังบันทึก…";}
   try{
-    const r=await bdPost("/api/dtd",{act:"save",id:id,item:it});
-    const j=await r.json().catch(()=>({}));
-    if(!r.ok)throw new Error(j.error||("HTTP "+r.status));
-    const D=dtOk();
-    D.items[id]=Object.assign({},it,{id:id,at:(D.items[id]&&D.items[id].at)||Date.now(),
-      up:Date.now(),by:(S.user&&S.user.id)||"",byName:(S.user&&S.user.name)||""});
-    delete D.del[id];
-    DT.id=id;
-    toast("บันทึกโปรแล้ว");
+    if(!many){
+      const it=dtItemOf();
+      if(!it.nm)throw new Error("ใส่ชื่อโปรไว้สักหน่อย เพื่อให้เดือนหน้าหาเจอ เช่น “โอโมน้ำ 1300 ซื้อ 8 แถม 1”");
+      const id=DT.id||dtNewId();
+      await dtSaveOne(it,id);
+      DT.id=id;
+      toast("บันทึกโปรแล้ว");
+    }else{
+      let n=0;
+      for(let i=0;i<DT.list.length;i++){
+        const it=dtItemOf(DT.list[i]);
+        it.nm=dtAutoNm(DT.list[i]);
+        try{await dtSaveOne(it,dtNewId());n++;}
+        catch(e){throw new Error("รายการที่ "+(i+1)+" ("+it.nm+") บันทึกไม่สำเร็จ: "+
+          ((e&&e.message)||e)+" · บันทึกไปแล้ว "+n+" รายการ");}
+      }
+      DT.id="";
+      toast("บันทึกแล้ว "+n+" รายการ");
+    }
   }catch(e){
     alert("บันทึกไม่สำเร็จ: "+((e&&e.message)||e)+"\nลองกดบันทึกอีกครั้ง — ที่กรอกไว้ยังอยู่ครบ");
   }
@@ -30901,6 +31017,166 @@ function dtIn(k,v){
   else f[k]=v;
   dtLive();
 }
+/* ----------------------------------------------------------------------------
+ * 📋 ตะกร้ารายการ — ไฟล์เดียวถือได้หลายรายการ (เจ้าของแจ้ง 4 ธ.ค. 69)
+ *   ⚠️ dcode ถือ "1 แถว = 1 รหัสสินค้าที่ต้องซื้อ" เสมอ (ช่อง Product Hierarchy value)
+ *      ⇒ "ซื้อคละสูตรรวมกันครบ 11 ชิ้น" **ทำไม่ได้** ในรูปแบบไฟล์นี้ ต้องแยกรายการ
+ *         แล้วลูกค้าต้องซื้อครบในแต่ละรหัสเอง — ต้องพูดออกมา ไม่ใช่ออกไฟล์ให้แล้วเข้าใจผิด
+ *   ⚠️ ไม่ sync ขึ้นเซิร์ฟเวอร์ (DT ทั้งก้อนเป็นสถานะหน้าจอ) · 💾 บันทึกทีละใบเหมือนเดิม
+ * -------------------------------------------------------------------------- */
+/* ----------------------------------------------------------------------------
+ * 📅 ข้อมูลที่หน้านี้ยืนอยู่บน — สดแค่ไหน
+ * คู่มือมาโครสั่งให้วาง Outlet & PJP Master + Stock Inquiry II ใหม่ "ทุกครั้ง" ก่อนทำไฟล์
+ * เว็บไม่ต้องอัปซ้ำ เพราะอ่านของที่อัปไว้แล้ว (PJP.out / STOCKD.rows) — แต่ "ของที่อัปไว้แล้ว"
+ * เก่าได้ และเลขสำคัญที่สุดของหน้านี้ (ของแถมพอไหม) ยืนอยู่บนไฟล์สต็อกล้วน ๆ
+ * ⇒ ต้องบอกวันที่ของทั้งสองไฟล์ออกมาตรง ๆ และเตือนเมื่อสต็อกเก่าเกิน DT_STKOLD วัน
+ * ⚠️ ระบบไม่ได้ไปดึงไฟล์เองจาก dcode — ไม่มีใครอัป ก็ไม่มีของใหม่ ต้องพูดออกมา ไม่ใช่เดา
+ * -------------------------------------------------------------------------- */
+const DT_STKOLD=2;
+function dtAgeTxt(ms){
+  if(!ms)return null;
+  const d=new Date(+ms);if(isNaN(d.getTime()))return null;
+  const ymd=ymdOf(d),t=todayISO();
+  const n=Math.round((new Date(t+"T00:00:00")-new Date(ymd+"T00:00:00"))/86400000);
+  return {ymd:ymd,days:n,txt:fmtDate(ymd)+(n<=0?" (วันนี้)":(n===1?" (เมื่อวาน)":" ("+n+" วันก่อน)"))};
+}
+function dtSrcHtml(){
+  const st=dtAgeTxt(STOCKD&&STOCKD.up),nStk=((STOCKD&&STOCKD.rows)||[]).length;
+  const po=(typeof PJP==="object"&&PJP&&PJP.out)||{};
+  let pUp=0;Object.keys(po).forEach(k=>{const u=+((po[k]||{}).up||0);if(u>pUp)pUp=u;});
+  const pt=dtAgeTxt(pUp),nShop=Object.keys(po).length;
+  const old=st&&st.days>DT_STKOLD;
+  const line=(ic,lab,v,sub)=>`<div><div class="k">${ic} ${lab}</div><div class="v">${v}</div>
+    <div class="s">${sub}</div></div>`;
+  return `<div class="dt-src${old||!nStk||!nShop?" warn":""}">
+    <div class="dt-cnt">
+      ${line("📦","ไฟล์สต็อก (Sound/Free)",st?anaEsc(st.txt):"ยังไม่มี",
+        nStk?nStk.toLocaleString()+" รายการ":"อัพไฟล์สต็อก dcode สักครั้ง")}
+      ${line("🏪","ไฟล์ร้าน + แผน PJP",pt?anaEsc(pt.txt):"ยังไม่มี",
+        nShop?nShop.toLocaleString()+" ร้าน":"อัพไฟล์ร้านค้า + แผน PJP สักครั้ง")}
+    </div>
+    <div class="dt-sub">${old
+      ? "⚠️ <b>ไฟล์สต็อกเก่ากว่า "+DT_STKOLD+" วัน</b> — ตัวเลข “ของแถมพอไหม” ยืนอยู่บนไฟล์นี้ "+
+        "ควรอัพไฟล์สต็อกของวันนี้ก่อนออกไฟล์"
+      : "หน้านี้ใช้สองไฟล์นี้ให้เอง <b>ไม่ต้องวางใหม่เหมือนตอนใช้มาโคร</b> — "+
+        "แต่ระบบไม่ได้ไปดึงเองจาก dcode ใครอัพล่าสุดเมื่อไหร่ ก็เป็นของวันนั้น"}</div></div>`;
+}
+function dtFclone(f){return JSON.parse(JSON.stringify(f||DT.f));}
+/* ตั้งชื่อให้เองถ้าไม่ได้ตั้ง เพื่อให้ตารางอ่านรู้เรื่องและเดือนหน้าหาเจอ */
+function dtAutoNm(f){
+  const n=String(f.nm||"").trim();if(n)return n;
+  const b=f.buy?(f.bn||f.buy):"ทั้งบิล";
+  const g=(f.gt==="F")?("แถม "+(f.gn||f.gc||"?")):("ลด "+(+f.gv||0)+"%");
+  return b+" · "+g;
+}
+function dtAdd(){
+  if(!dtCanEdit()){alert("บัญชีนี้แก้ส่วนนี้ไม่ได้");return;}
+  const K=dtCheck(DT.f);
+  if(K.err.length){alert("รายการนี้ยังเพิ่มไม่ได้ — มี "+K.err.length+" เรื่องที่ต้องแก้ก่อน (ดูกล่องแดงข้างล่าง)");return;}
+  const f=dtFclone(DT.f);f.nm=dtAutoNm(f);
+  DT.list=(DT.list||[]).concat([f]);
+  /* เคลียร์เฉพาะ "ตัวสินค้า" — วันที่ ร้าน รูปแบบไฟล์ ใช้ร่วมกันทั้งไฟล์ จึงคงไว้
+     ให้กรอกตัวถัดไปต่อได้ทันที ซึ่งคือวิธีที่ซุปทำงานจริง */
+  DT.f.buy="";DT.f.bn="";DT.f.gc="";DT.f.gn="";DT.f.nm="";DT.f.min=0;DT.f.gv=0;
+  DT.pick="";DT.pq="";DT.fq="";
+  renderDtd();
+  toast("เพิ่มแล้ว — ไฟล์นี้มี "+DT.list.length+" รายการ");
+}
+/* ➕ จากในลิสต์ค้นหา: เอากฎของฟอร์มตอนนี้ ไปใช้กับรหัสที่กด แล้วเข้าตะกร้าเลย
+   ใช้ตอนตั้งหลายสูตรของแบรนด์เดียวกัน (บรีสเอกเซล 4 สูตร) ซึ่งเป็นงานจริงของซุป */
+function dtAddCode(which,code,name){
+  if(!dtCanEdit()){alert("บัญชีนี้แก้ส่วนนี้ไม่ได้");return;}
+  const f=dtFclone(DT.f);
+  if(which==="buy"){f.buy=code;f.bn=name||"";}
+  else{f.gc=code;f.gn=name||"";}
+  const K=dtCheck(f);
+  if(K.err.length){
+    /* ยังกรอกไม่ครบ — เติมเข้าฟอร์มแทน แล้วบอกว่าทำไม ไม่ใช่เงียบ */
+    dtPickGo(which,code,name);
+    toast("ใส่ให้ในฟอร์มแล้ว — กรอกจำนวนให้ครบก่อนจึงกด ➕ เพิ่มเข้าไฟล์ได้");
+    return;
+  }
+  f.nm=dtAutoNm(f);
+  DT.list=(DT.list||[]).concat([f]);
+  renderDtd();
+  toast("เพิ่ม "+(name||code)+" แล้ว — ไฟล์นี้มี "+DT.list.length+" รายการ");
+}
+function dtDrop(i){
+  if(!dtCanEdit()){alert("บัญชีนี้แก้ส่วนนี้ไม่ได้");return;}
+  const L=DT.list||[];if(!L[i])return;
+  DT.list=L.slice(0,i).concat(L.slice(i+1));
+  renderDtd();
+}
+/* ✏️ เอากลับขึ้นไปแก้ในฟอร์ม — ถอดออกจากตะกร้า ไม่ใช่ทิ้ง (กด ➕ ใหม่เพื่อใส่กลับ) */
+function dtEditRow(i){
+  if(!dtCanEdit()){alert("บัญชีนี้แก้ส่วนนี้ไม่ได้");return;}
+  const L=DT.list||[];if(!L[i])return;
+  const f=L[i];
+  DT.list=L.slice(0,i).concat(L.slice(i+1));
+  ["nm","buy","bn","bt","min","minU","gt","gv","gvU","gc","gn","steps","fe"].forEach(k=>{
+    if(f[k]!==undefined)DT.f[k]=f[k];});
+  DT.pick="";
+  renderDtd();
+  toast("เอาขึ้นมาแก้แล้ว — แก้เสร็จกด ➕ เพิ่มเข้าไฟล์อีกครั้ง");
+}
+function dtClearList(){
+  if(!dtCanEdit()){alert("บัญชีนี้แก้ส่วนนี้ไม่ได้");return;}
+  if(!(DT.list||[]).length)return;
+  if(!confirm("เอารายการทั้งหมด "+DT.list.length+" รายการออกจากไฟล์นี้?"))return;
+  DT.list=[];renderDtd();
+}
+/* ตารางรายการในไฟล์ — ต้องเห็นทุกตัวก่อนกดดาวน์โหลด */
+function dtListHtml(){
+  const L=DT.list||[],C=dtCodes(),S=dtFreeSum();
+  if(!L.length)return `<div class="dt-step"><div class="dt-h">📋 รายการในไฟล์นี้</div>
+    <div class="dt-sub">ตอนนี้ไฟล์มี <b>รายการเดียว</b> คือที่กรอกไว้ข้างบน —
+      ถ้าจะใส่หลายสินค้าในไฟล์เดียว กด <b>➕ เพิ่มเข้าไฟล์</b> แล้วกรอกตัวถัดไปต่อได้เลย
+      (วันที่ ร้าน และรูปแบบไฟล์ ใช้ร่วมกันทั้งไฟล์)</div></div>`;
+  const shortOf={};S.rows.forEach(r=>{if(r.short>0)shortOf[r.c]=r.short;});
+  const body=L.map((f,i)=>{
+    const st=dtSteps(f),gv=dtGvVal(f),min=dtMinVal(f);
+    const get=(f.gt==="F")
+      ?((gv==null?"?":gv)+" ชิ้น · "+anaEsc(f.gn||f.gc||"-"))
+      :((+f.gv||0)+"%");
+    const bad=(f.gt==="F"&&shortOf[f.gc])?' class="dt-bad"':"";
+    return `<tr${bad}><td class="l">${i+1}. ${anaEsc(dtAutoNm(f))}
+        <small class="psub">${f.buy?("ซื้อ "+anaEsc(f.buy)):"รวมยอดทั้งบิล"}${
+          f.gt==="F"?(" · แถม "+anaEsc(f.gc||"-")):""}</small></td>
+      <td>${min==null?"?":min.toLocaleString()}<small class="psub">${f.bt==="A"?"บาท":"ชิ้น"}</small></td>
+      <td>${get}</td>
+      <td>${st}<small class="psub">ขั้น</small></td>
+      <td>${(C.codes.length*st).toLocaleString()}<small class="psub">แถว</small></td>
+      <td class="r"><button type="button" class="btn-mini" onclick="dtEditRow(${i})">✏️</button>
+        <button type="button" class="btn-mini" onclick="dtDrop(${i})">🗑</button></td></tr>`;}).join("");
+  return `<div class="dt-step"><div class="dt-h">📋 รายการในไฟล์นี้ <span class="psub">· ${L.length} รายการ</span></div>
+    <div class="tblwrap"><table class="dt-lt"><thead><tr><th class="l">รายการ</th><th>ต้องซื้อครบ</th>
+      <th>ได้อะไร</th><th>ขั้น</th><th>แถว/รายการ</th><th class="r">แก้</th></tr></thead>
+      <tbody>${body}</tbody></table></div>
+    <div class="dt-sub">⚠️ dcode นับ <b>ทีละรหัสสินค้า</b> — ลูกค้าต้องซื้อครบ
+      <b>ในแต่ละรหัส</b>ของตัวเอง ซื้อคละสูตรแล้วรวมยอดกันไม่ได้
+      <button type="button" class="btn-mini" onclick="dtClearList()">ล้างรายการทั้งหมด</button></div>
+    ${dtFreeSumHtml()}</div>`;
+}
+/* 💰 รวมของแถมทั้งไฟล์ต่อรหัส — ตัวเลขที่มาโครไม่เคยคิดให้ และเป็นเงินของศูนย์ */
+function dtFreeSumHtml(){
+  const S=dtFreeSum();
+  if(!S.rows.length&&!S.open.length)return "";
+  const row=r=>`<tr class="${r.short>0?"dt-bad":""}"><td class="l">${anaEsc(r.nm||r.c)}
+      <small class="psub">รหัส ${anaEsc(r.c)} · ${r.n} รายการในไฟล์นี้</small></td>
+    <td>${r.need.toLocaleString()}<small class="psub">ชิ้น</small></td>
+    <td>${r.unknown?'<span class="psub">ไม่รู้</span>':r.have.toLocaleString()+
+      '<small class="psub">ชิ้น</small>'}</td>
+    <td>${r.unknown?'<span class="psub">เทียบไม่ได้</span>'
+      :(r.short>0?('<b style="color:var(--bad)">ขาด '+r.short.toLocaleString()+'</b>'):'<b>พอ</b>')}</td></tr>`;
+  return `<div class="dt-sum2"><b>💰 ของแถมที่อาจจ่ายออกไปทั้งไฟล์</b>
+    <small class="psub">คิดจาก ${S.shops.toLocaleString()} ร้าน × ขั้นสูงสุด ×
+      จำนวนแถม รวมทุกรายการที่แถมรหัสเดียวกัน — ของแถมทุกชิ้นเป็นเงินของศูนย์เอง</small>
+    <div class="tblwrap"><table class="dt-lt"><thead><tr><th class="l">ของแถม</th>
+      <th>อาจแถมสูงสุด</th><th>ในคลัง</th><th>พอไหม</th></tr></thead>
+      <tbody>${S.rows.map(row).join("")}</tbody></table></div>
+    ${S.open.length?`<div class="dt-sub">⚠️ อีก ${S.open.length} รายการตั้ง
+      <b>ไม่จำกัดโควต้า</b> ไว้ จึงคิดเพดานไม่ได้เลย (ไม่ใช่ศูนย์ — คือไม่รู้)</div>`:""}</div>`;
+}
 function dtTog(kind,key){
   const m=(kind==="ty")?(DT.ty=DT.ty||{}):(DT.ln=DT.ln||{});
   if(m[key])delete m[key];else m[key]=1;
@@ -30950,11 +31226,17 @@ function dtFreeRows(){
   const hit=L.filter(x=>dtHit(x.c,x.n,q));
   if(!L.length)return '<div class="dt-row"><div class="nm">ไม่มีของค้างในคลังแถมเลย — ไม่ต้องตั้งโปรเคลียร์ของ<small>ถ้าคิดว่าควรมี ให้อัพไฟล์สต็อกของวันนี้อีกครั้ง</small></div></div>';
   if(!hit.length)return '<div class="dt-row"><div class="nm">ไม่เจอ “'+anaEsc(q)+'” ในของค้างคลังแถม<small>พิมพ์ได้ทั้งรหัสและชื่อสินค้า เว้นวรรคได้ เช่น “โอโม 1300”</small></div></div>';
-  return hit.slice(0,400).map(x=>`<button type="button" class="dt-row${DT.f.gc===x.c?" on":""}"
-    onclick="dtPickGo('gc','${anaEsc(x.c)}','${anaEsc(x.n).replace(/'/g,"&#39;")}')">
-    <div class="nm">${anaEsc(x.n||x.c)}<small>รหัส ${anaEsc(x.c)}${x.br?" · "+anaEsc(x.br):""}</small></div>
-    <div class="q">${dtQty(x.cs,x.pc,x.ps)}</div>
-    <div class="go">${DT.f.gc===x.c?"✓ เลือกแล้ว":"เลือกตัวนี้"}</div></button>`).join("");
+  /* ➕ ปุ่มที่สอง = เพิ่มรหัสนี้ "เป็นอีกรายการ" ในไฟล์เดียวกัน โดยใช้กฎของฟอร์มตอนนี้
+     ทำให้ตั้งหลายสูตรของแบรนด์เดียวกันรวดเดียวได้ (บรีสเอกเซล 4 สูตร) */
+  return hit.slice(0,400).map(x=>`<div class="dt-row${DT.f.gc===x.c?" on":""}">
+    <button type="button" class="dt-rowb"
+      onclick="dtPickGo('gc','${anaEsc(x.c)}','${anaEsc(x.n).replace(/'/g,"&#39;")}')">
+      <div class="nm">${anaEsc(x.n||x.c)}<small>รหัส ${anaEsc(x.c)}${x.br?" · "+anaEsc(x.br):""}</small></div>
+      <div class="q">${dtQty(x.cs,x.pc,x.ps)}</div>
+      <div class="go">${DT.f.gc===x.c?"✓ เลือกแล้ว":"เลือกตัวนี้"}</div></button>
+    <button type="button" class="dt-add" title="เพิ่มตัวนี้เป็นอีกรายการในไฟล์"
+      onclick="dtAddCode('gc','${anaEsc(x.c)}','${anaEsc(x.n).replace(/'/g,"&#39;")}')">➕</button>
+    </div>`).join("");
 }
 /* ตัวเลือกสินค้า (คลังขาย Sound) — ใช้กับช่อง "ต้องซื้ออะไร" และช่องของแถมแบบพิมพ์เอง */
 function dtPickRows(which){
@@ -30971,11 +31253,15 @@ function dtPickRows(which){
   if(!L.length)return '<div class="dt-row"><div class="nm">ยังไม่มีไฟล์สต็อกในระบบ<small>อัพไฟล์สต็อกของ dcode สักครั้งก่อน</small></div></div>';
   if(!hit.length)return '<div class="dt-row"><div class="nm">ไม่เจอ “'+anaEsc(q)+'”<small>พิมพ์ได้ทั้งรหัสและชื่อ เว้นวรรคได้ · ทุกคำที่พิมพ์ต้องอยู่ในชื่อนั้น</small></div></div>';
   const cur=(which==="buy")?DT.f.buy:DT.f.gc;
-  return hit.slice(0,400).map(x=>`<button type="button" class="dt-row${cur===x.c?" on":""}"
-    onclick="dtPickGo('${which}','${anaEsc(x.c)}','${anaEsc(x.n).replace(/'/g,"&#39;")}')">
-    <div class="nm">${anaEsc(x.n||x.c)}<small>รหัส ${anaEsc(x.c)}</small></div>
-    <div class="q">${dtQty(x.cs,x.pc,x.ps)}</div>
-    <div class="go">${cur===x.c?"✓ เลือกแล้ว":"เลือกตัวนี้"}</div></button>`).join("");
+  return hit.slice(0,400).map(x=>`<div class="dt-row${cur===x.c?" on":""}">
+    <button type="button" class="dt-rowb"
+      onclick="dtPickGo('${which}','${anaEsc(x.c)}','${anaEsc(x.n).replace(/'/g,"&#39;")}')">
+      <div class="nm">${anaEsc(x.n||x.c)}<small>รหัส ${anaEsc(x.c)}</small></div>
+      <div class="q">${dtQty(x.cs,x.pc,x.ps)}</div>
+      <div class="go">${cur===x.c?"✓ เลือกแล้ว":"เลือกตัวนี้"}</div></button>
+    <button type="button" class="dt-add" title="เพิ่มตัวนี้เป็นอีกรายการในไฟล์"
+      onclick="dtAddCode('${which}','${anaEsc(x.c)}','${anaEsc(x.n).replace(/'/g,"&#39;")}')">➕</button>
+    </div>`).join("");
 }
 function dtPickBox(which,title){
   if(DT.pick!==which)return "";
@@ -31011,13 +31297,25 @@ function dtLiveHtml(){
 }
 /* กล่องตรวจ + ตัวเลขที่ต้องเห็นก่อนกดออกไฟล์ */
 function dtChkHtml(){
-  const K=dtCheck(),C=K.codes,N=K.need;
+  /* ตรวจ "ทั้งไฟล์" — ตะกร้าว่างก็คือรายการเดียว ผลลัพธ์เท่าเดิมทุกประการ */
+  const A=dtCheckAll(),K=dtCheck(),C=K.codes,N=A.many?null:K.need;
   let h=`<div class="dt-cnt">
+    <div><div class="k">📋 รายการในไฟล์</div><div class="v">${A.n}</div>
+      <div class="s">รายการ</div></div>
     <div><div class="k">🏪 ร้านที่เลือก</div><div class="v">${C.codes.length.toLocaleString()}</div>
       <div class="s">ร้าน${C.cut?" · ยกเว้น "+C.cut:""}</div></div>
-    <div><div class="k">🪜 ขั้นบันได</div><div class="v">${K.steps}</div><div class="s">ขั้น</div></div>
-    <div><div class="k">📄 แถวในไฟล์</div><div class="v${K.rows>DT_ROWMAX?" down":""}">${K.rows.toLocaleString()}</div>
+    ${/* หลายรายการ = หลายขั้น จึงไม่มี "ขั้น" ตัวเดียวให้โชว์ — ตารางรายการบอกรายตัวแทน */""}
+    <div><div class="k">🪜 ขั้นบันได</div><div class="v">${A.many?"รายตัว":K.steps}</div>
+      <div class="s">${A.many?"ดูในตารางรายการ":"ขั้น"}</div></div>
+    <div><div class="k">📄 แถวในไฟล์</div><div class="v${A.rows>DT_ROWMAX?" down":""}">${A.rows.toLocaleString()}</div>
       <div class="s">เพดาน ${DT_ROWMAX.toLocaleString()}</div></div>`;
+  if(A.many){
+    const tot=A.free.rows.reduce((s,r)=>s+r.need,0);
+    const bad=A.free.rows.some(r=>r.short>0);
+    h+=`<div><div class="k">🎁 อาจแถมสูงสุด</div>
+      <div class="v${bad?" down":""}">${A.free.open.length&&!tot?"ไม่จำกัด":tot.toLocaleString()}</div>
+      <div class="s">ชิ้น · รวมทุกรายการ</div></div>`;
+  }
   if(N){
     const bad=(N.max!=null&&N.have!=null&&N.max>N.have);
     h+=`<div><div class="k">🎁 อาจแถมสูงสุด</div>
@@ -31025,11 +31323,11 @@ function dtChkHtml(){
       <div class="s">ชิ้น · ในคลัง ${N.have==null?"?":N.have.toLocaleString()}</div></div>`;
   }
   h+=`</div>`;
-  if(K.err.length)h+=`<div class="dt-err"><b>❌ ยังออกไฟล์ไม่ได้</b><ul>`+
-    K.err.map(x=>"<li>"+x+"</li>").join("")+`</ul></div>`;
-  if(K.warn.length)h+=`<div class="dt-warn"><b>⚠️ ต้องรู้ไว้ก่อนอัพ</b><ul>`+
-    K.warn.map(x=>"<li>"+x+"</li>").join("")+`</ul></div>`;
-  if(!K.err.length&&!K.warn.length)h+=`<div class="dt-good">✅ ตรวจแล้วเรียบร้อย กดออกไฟล์ได้เลย</div>`;
+  if(A.err.length)h+=`<div class="dt-err"><b>❌ ยังออกไฟล์ไม่ได้</b><ul>`+
+    A.err.map(x=>"<li>"+x+"</li>").join("")+`</ul></div>`;
+  if(A.warn.length)h+=`<div class="dt-warn"><b>⚠️ ต้องรู้ไว้ก่อนอัพ</b><ul>`+
+    A.warn.map(x=>"<li>"+x+"</li>").join("")+`</ul></div>`;
+  if(!A.err.length&&!A.warn.length)h+=`<div class="dt-good">✅ ตรวจแล้วเรียบร้อย กดออกไฟล์ได้เลย</div>`;
   return h;
 }
 /* ③ เลือกร้าน */
@@ -31131,7 +31429,10 @@ function dtFormHtml(){
       <div class="dt-pick">${seg("minU","pc","ชิ้น")}${seg("minU","cs","ลัง")}</div></div>`;
   else h+=`<div class="dt-fld"><label>หน่วย</label>
       <div class="dt-pick"><button type="button" class="dt-opt on" disabled>บาท</button></div></div>`;
-  h+=`</div></div>`;
+  h+=`</div>
+    <div class="dt-dl" style="margin-top:10px">
+      <button type="button" class="dt-big" onclick="dtAdd()">➕ เพิ่มเข้าไฟล์ แล้วกรอกตัวถัดไป</button>
+    </div></div>`;
   return h;
 }
 /* ④ ช่วงวันที่ + ตรวจ + ออกไฟล์ */
@@ -31162,7 +31463,8 @@ function dtOutHtml(){
     <div id="dtChk">${dtChkHtml()}</div>
     <div class="dt-dl">
       <button type="button" class="dt-big" onclick="dtXlsx()">📥 ดาวน์โหลดไฟล์ ${DT.ver}</button>
-      <button type="button" class="btn-ghost" id="dtSaveBtn" onclick="dtSave()">💾 บันทึกโปรนี้ไว้</button>
+      <button type="button" class="btn-ghost" id="dtSaveBtn" onclick="dtSave()">💾 บันทึก${
+        (DT.list||[]).length>1?("ทั้ง "+DT.list.length+" รายการ"):"โปรนี้"}ไว้</button>
     </div></div>`;
   return h;
 }
@@ -31222,11 +31524,15 @@ function renderDtd(){
       <h3>💸 ตั้งโปรของศูนย์เอง แล้วสร้างไฟล์ไปอัพ dcode</h3>
       <div class="psub">ใช้ตอนโปรของเดือนหมดรอบ แต่ของแถมยังค้างอยู่ในคลัง —
         กรอก 4 ขั้นแล้วกดดาวน์โหลด ระบบคิดขั้นบันได หน่วย และรายชื่อร้านให้เอง</div>
+      ${dtSrcHtml()}
       ${dtFormHtml()}
-      ${dtShopHtml()}
       <div id="dtLive">${dtLiveHtml()}</div>
+      ${dtListHtml()}
+      ${dtShopHtml()}
       ${dtOutHtml()}
     </div>`;
+  /* ลำดับบนจอ: แหล่งข้อมูล → กรอกสินค้า (1,2) → สรุปโปรนี้ → 📋 รายการในไฟล์ →
+     🏪 ร้าน (3) → 📅 วันที่+ออกไฟล์ (4) · ร้าน/วันที่ใช้ร่วมกันทั้งไฟล์ จึงอยู่หลังรายการ */
 }
 
 /* focus login credential list for reference (manager can view via console) */

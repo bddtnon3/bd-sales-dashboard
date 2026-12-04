@@ -509,10 +509,51 @@ that macro and its 29-page manual before anything was written, and the measureme
   `Active` shops count (`pmActive`, the `/^active$/` rule — `/active/i` matches "Inactive").
   Pasted outlet codes beat the chips, exclusions are applied last, and **codes that are not in the
   Master are counted and named**, never dropped silently.
-- Prove it with **`node test/browser/dtd.test.cjs`** (115 checks, self-contained with made-up codes
+- **📋 ONE FILE CARRIES MANY SETUPS — the page took one, and that was the gap** (`DT.list`/`dtList`/
+  `dtAdd`/`dtAddCode`/`dtListHtml`, owner 4 Dec 26 on the บรีสเอกเซล 6X1250 screen, where all four
+  variants sit in Free: *"ในส่วนของโปรแถมมันเลือกได้แค่รายการเดียวทั้งของแถมของขาย ลองตรวจสอบว่ามันทำ
+  หลายรายการได้ไหม เพราะเวลาตั้งทีนึงเราตั้งหลายตัวมากในรายการแถมและขาย"*). He is right, and so is
+  dcode: `dtRows` built only from the one form, while the macro's own row formula is
+  **ร้าน × ขั้น × จำนวนโปรที่ติ๊ก** (`NOTES.md` §5) — the format has always allowed it, since one row
+  is one outlet × one slab × one setup. The page now keeps a **basket**: ➕ on any row of either
+  picker adds that code as another setup under the form's current rule (which is how a supervisor
+  sets four สูตร of one brand), ➕ under the form adds the one being typed and clears only the
+  product fields, and every setup is listed in a table with ✏️ / 🗑 before anything is downloaded.
+  Six rules: **an empty basket is the old behaviour byte for byte** (`dtList()` returns `[DT.f]`), so
+  nothing that worked before changed; **dates, shops and the file version are shared by the whole
+  file** and are never cleared by ➕; **`DTD.items[id]` did not change shape** — 💾 writes one setup
+  per `api/dtd` call as it always did, so the server, the merge and every saved setup are untouched,
+  and a failure names the setup that failed and how many were already saved; a setup left **typed in
+  the form but not added is warned about**, never quietly left out of the file; `dtCheck` now takes
+  the setup to check so **every** one is validated and the message says which; and ⚠️ **dcode holds
+  ONE code in `Product Hierarchy value`**, so *"ซื้อคละสูตรรวมยอดกันครบ 11"* **cannot be expressed** —
+  separate setups mean the customer must reach the quantity on each code by itself, and the page
+  says so rather than handing over a file that reads as mixed.
+- **💰 …which makes the free-goods ceiling a per-CODE question across the whole file** (`dtFreeSum`/
+  `dtCheckAll`). The depot pays for every free piece, so this is the page's reason to exist. Several
+  setups giving the same free code draw on **one** pile of Free stock, and checking them one at a
+  time would pass each while the file as a whole empties the warehouse. The band sums per free code
+  over every setup — อาจแถมสูงสุด vs ในคลัง vs ขาดอีก — and a setup with **`For Every = Y` is counted
+  separately and never as 0**, because no quota means no computable ceiling (ไม่รู้ ≠ ศูนย์).
+- **📅 …and the page now says how old its two files are** (`dtSrcHtml`/`DT_STKOLD`, his second
+  question: *"ตอนอ่านคู่มือมันน่าจะบอกให้เราอัพ outlet pjp master และ stock inquiry II ด้วยทุกครั้ง
+  ก่อนเราจะทำไฟล์ คุณได้ดึงข้อมูลอัพเดตมาใส่ในเวปนี้อัตโนมัติให้ผมเลยไหม"*). The honest answer is
+  **yes and no, and both halves must be said**: the macro makes you paste both files every run, and
+  the web does not — it reads `STOCKD.rows` and `PJP.out` that are already in the system (`NOTES.md`
+  §7). But **nothing fetches them from dcode**; they are only as fresh as the last upload, and the
+  single most important figure on the page stands entirely on the stock file. So the page opens with
+  both dates and row counts, warns when the stock file is **older than `DT_STKOLD` (2) days**, and
+  states plainly that the system does not pull from dcode by itself — never implying it does.
+- Prove it with **`node test/browser/dtmulti.test.cjs`** (47 checks, self-contained with made-up
+  codes) and **`node test/browser/dtd.test.cjs`** (115 checks, self-contained with made-up codes
   and shop names — the repo is public) plus the `DTD` cases in `merge-safety` (356). The suite also
   measures the page at **390px**: no horizontal scroll, every option inside its own wrapping row,
-  and no button under 40px. ⚠️ Two sibling suites count the groups and will move with this list:
+  and no button under 40px — which is why **`#dtdBody .btn-mini` is 40px here** while the site's
+  `.btn-mini` is 32px: the owner asked for big targets on this page and the supervisor works from a
+  phone. ⚠️ Verified by reverting each of the seven guards in `dtmulti`: looping every setup in
+  `dtRows` fails 6 checks, the per-code ceiling 6, the "not added yet" warning 1, the freshness band
+  6, the stale-stock warning 1, the sentence about dcode's one-code limit 1, and the 40px rule 1.
+  ⚠️ Two sibling suites count the groups and will move with this list:
   `dcode.test.cjs` (the admin site's and the main site's group lists) and `promotrk.test.cjs`
   (what a `sup` account sees).
 

@@ -365,8 +365,11 @@ const ORIGIN='https://bd-dtd.test/';
    return {body:body,live:document.getElementById('dtLive').innerHTML,
      chk:document.getElementById('dtChk').innerHTML,
      steps:document.querySelectorAll('#dtdBody .dt-step').length,
+     nos:document.querySelectorAll('#dtdBody .dt-h .no').length,
      dl:!!document.querySelector('#dtdBody .dt-big')};});
- t('หน้าแบ่งเป็น 4 ขั้นชัดเจน',scr.steps===4,scr.steps);
+ /* 4 ขั้นที่มีหมายเลข + กล่อง 📋 รายการในไฟล์ ที่เพิ่มมา 4 ธ.ค. 69 (ไฟล์เดียวหลายรายการ) */
+ t('หน้าแบ่งเป็น 4 ขั้นที่มีหมายเลข + กล่องรายการในไฟล์',
+   scr.steps===5&&scr.nos===4&&/📋 รายการในไฟล์นี้/.test(scr.body),scr.steps+' กล่อง · '+scr.nos+' หมายเลข');
  t('กล่องสรุปบอกเป็นประโยคที่คนอ่านได้',
    /ซื้อ/.test(scr.live)&&/8 ชิ้น/.test(scr.live)&&/แถม/.test(scr.live),scr.live.slice(0,200));
  t('โชว์ตารางขั้นบันไดให้ตรวจเอง',/ขั้นบันได/.test(scr.live)&&/<table/.test(scr.live));
