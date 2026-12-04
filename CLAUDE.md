@@ -2610,10 +2610,31 @@ code, never printed.
   `api/save.js` has always merged both (`mergeSubOne`). ⚠️ A fixture that snapshots `CSTOCK` must
   therefore carry `sub:{}`/`subdel:{}` as well (the `ask:{}` lesson), **except** the one in
   `spday.test.cjs`, which deliberately omits them to prove drawing adds nothing.
-  Prove all of it with **`node test/browser/spday.test.cjs`** (22 checks, self-contained with
-  made-up codes). ⚠️ Verified by reverting each of the seven guards: scoping `SP.day` to its slip
-  fails 2 checks, the bar on ซุปจด 2, the day on the card 2, the per-line "ยังไม่ได้ตั้งเป้า" 1, the
-  empty-day box 1, the bar on แอดมินตรวจ 1, and `sub`/`subdel` in the permanent shape 2.
+  **📅 …and the same day he asked the opposite question — "why did your fix make it SMALLER?"**
+  (`spKeyDays`/`spKeyDaysHtml`, owner 4 Dec 26 on ✍️ ซุปจด showing 7 ธ.ค. · 27 ลัง · 6 สาย:
+  *"ฝากเช็คใหม่ ทำไมคุณแก้แล้วจำนวนมันลดลง ดูข้อมูลที่ซุปกรอกตอนแรก มัน 50 กว่าลังแล้วนะ
+  เอาข้อมูลเดิมกลับมา"*). **Nothing was lost, and his own two photos prove it** — that is the answer
+  to give, with the arithmetic: at 10:41 the manager's screen showed **7 ธ.ค. = 20 ลัง · 5 สาย with
+  CT11 blank**; the new screen shows **27 ลัง · 6 สาย with CT11 7 ลัง saved at 10:43**, so
+  20 + 7 = 27 and 5 + 1 = 6 — the day **grew**. And the 52 ลัง / 9 สาย cannot be 7 ธ.ค. at all,
+  because at 10:41 that day held five lines. ⚠️ No figure in this change touches a quantity: the
+  three fixes above are `SP.day` scoping and labelling only.
+  **What was genuinely missing is a place to SEE that it is still there.** The page shows one day,
+  the calendar shows colour but no numbers, and ◀ ▶ walk one day at a time — so a day with a
+  smaller target reads as a loss and there is nothing on screen to contradict it. ✍️ ซุปจด now
+  opens with **📅 เป้าทั้งใบนี้ รวม N ลัง · ตั้งไว้ N วัน** over one chip per day
+  (`5 ธ.ค. 52 ลัง 9 สาย` · `7 ธ.ค. 27 ลัง 6 สาย`), the open day outlined, each chip jumping to
+  that day. Four rules: it reads **`spKeySum`/`spKeyByLine`, the very functions the table below
+  uses**, so the strip and the table can never disagree; a day that has a check or a rep's keying
+  but **no supervisor target is not listed** (this is the ซุปจด page); with **fewer than two days
+  it does not render at all**, because the card already says it; and it is **read-only** — the
+  chips call `spSetDay` and post nothing.
+  Prove all of it with **`node test/browser/spday.test.cjs`** (28 checks, self-contained with
+  made-up codes; §⑦ reproduces his exact sequence — CT11 added on the second day gives 27/6 while
+  the first day stays 52/9 and the strip totals 79). ⚠️ Verified by reverting each of the eight
+  guards: scoping `SP.day` to its slip fails 2 checks, the bar on ซุปจด 2, the day on the card 2,
+  the per-line "ยังไม่ได้ตั้งเป้า" 1, the empty-day box 1, the bar on แอดมินตรวจ 1,
+  `sub`/`subdel` in the permanent shape 2, and the per-day strip **4**.
   ⚠️ `spord.test.cjs` asserted the old card wording and moved with this change — a test that
   disagrees with the rule is the bug.
   **📷 …and the rep can get those numbers in by SCREENSHOT instead of typing** (`spOcrNos`/

@@ -1005,6 +1005,20 @@ tr.sp-backl>td{background:#fff;font-size:13px}
 .sp-wd.fwd .sp-wd-p{background:#6B4CA8}
 .sp-wd-x{font-size:12px;color:#8A6400;font-weight:700;margin-top:4px;line-height:1.5}
 @media(max-width:400px){.sp-wd-v{font-size:17.5px}}
+/* 📅 แถบ "เป้าทั้งใบ แยกตามวัน" — ห้ามเลื่อนซ้ายขวา ต้องพับลงบรรทัดใหม่ (กฎแถบหมวดของเจ้าของ) */
+.sp-dall{margin-top:10px;padding:10px;border:1.5px solid var(--line);border-radius:12px;
+  background:#FBFCFE}
+.sp-dall-h{font-size:13px;font-weight:800;color:var(--ink);line-height:1.5}
+.sp-dall-h b{font-size:16px}
+.sp-dall-h small{display:block;font-weight:600;margin-top:1px}
+.sp-dall-r{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.sp-dchip{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:5px 12px;
+  border:1.5px solid var(--line);border-radius:11px;background:#fff;color:var(--ink);
+  font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.sp-dchip b{font-size:15px;font-weight:800}
+.sp-dchip span{font-size:11.5px;font-weight:700;color:var(--muted)}
+.sp-dchip:hover{border-color:var(--blue);background:var(--blue-soft)}
+.sp-dchip.on{border-color:var(--blue);border-width:2px;background:var(--blue-soft)}
 .sp-rg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:11px}
 .sp-rf label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px}
 .sp-rf input{width:100%;padding:13px 12px;border:1.6px solid var(--line);border-radius:11px;
@@ -19874,6 +19888,46 @@ function spStepDay(n){
   t.setDate(t.getDate()+n);
   spSetDay(ymdOf(t));
 }
+/* ----------------------------------------------------------------------------
+ * 📅 เป้าทั้งใบ แยกตามวัน — เพราะหน้านี้โชว์ทีละวัน และไม่มีที่ไหนบอกยอดรวมทั้งใบเลย
+ *
+ * เจ้าของ 4 ธ.ค. 69 เห็นหน้าวันที่ 7 ขึ้น 27 ลัง แล้วถามว่า *"ทำไมคุณแก้แล้วจำนวนมันลดลง
+ * ดูข้อมูลที่ซุปกรอกตอนแรก มัน 50 กว่าลังแล้วนะ เอาข้อมูลเดิมกลับมา"*
+ * พิสูจน์จากรูปสองใบของเขาเอง (ถ่ายนาทีเดียวกัน 10:41) ว่า **ไม่มีอะไรหาย**:
+ *   จอผู้จัดการ 10:41 · วันที่ 7 ธ.ค. = 20 ลัง 5 สาย · CT11 ว่าง
+ *   จอปัจจุบัน        · วันที่ 7 ธ.ค. = 27 ลัง 6 สาย · CT11 7 ลัง บันทึก 10:43
+ *   ⇒ 20+7=27 · 5+1=6 — ยอดวันที่ 7 "เพิ่มขึ้น" และ 52 ลัง 9 สาย เป็นของอีกวัน
+ *     (ตอน 10:41 วันที่ 7 มีแค่ 5 สาย จึงเป็นวันที่ 7 ไม่ได้)
+ * ที่ขาดคือ **ที่ทางให้เห็นว่ามันยังอยู่** — ปฏิทินบอกแค่สี ◀ ▶ ต้องเดินทีละวัน
+ * แถบนี้จึงบอกทุกวันที่ตั้งเป้าไว้ + ยอดรวมทั้งใบ กดวันไหนก็กระโดดไปวันนั้น
+ * ⚠️ อ่านอย่างเดียว · ใช้ spKeySum/spKeyByLine ตัวเดียวกับตารางข้างล่าง
+ *    สองตัวเลขบนจอเดียวกันจึงขัดกันเองไม่ได้ (กฎเดิมของโปรเจกต์)
+ * -------------------------------------------------------------------------- */
+function spKeyDays(sid){
+  const out=[];
+  spDays(sid).forEach(d=>{
+    const by=spKeyByLine(sid,d),lns=Object.keys(by);
+    if(!lns.length)return;                       /* วันที่มีแต่ผลตรวจ/เซลล์คีย์ ไม่ใช่วันที่ซุปตั้งเป้า */
+    const t=spKeySum(sid,d);let cs=0,pc=0;
+    Object.keys(t).forEach(c=>{cs+=(+t[c].sc||0)+(+t[c].fc||0);pc+=(+t[c].sp||0)+(+t[c].fp||0);});
+    out.push({d:d,cs:cs,pc:pc,n:lns.length});
+  });
+  return out;
+}
+function spKeyDaysHtml(sid,ymd){
+  const L=spKeyDays(sid);
+  if(L.length<2)return "";                       /* วันเดียว ไม่ต้องมีแถบ — การ์ดบอกครบแล้ว */
+  let CS=0,PC=0;L.forEach(x=>{CS+=x.cs;PC+=x.pc;});
+  const chip=x=>`<button type="button" class="sp-dchip${x.d===ymd?" on":""}"
+      onclick="spSetDay('${x.d}')">${anaEsc(fmtDayMon(x.d))}
+      <b>${x.cs.toLocaleString()}</b> ลัง${x.pc?" "+x.pc+" ชิ้น":""}
+      <span>${x.n} สาย</span></button>`;
+  return `<div class="sp-dall">
+    <div class="sp-dall-h">📅 เป้าทั้งใบนี้ รวม <b>${CS.toLocaleString()}</b> ลัง${
+      PC?" "+PC.toLocaleString()+" ชิ้น":""} · ตั้งไว้ ${L.length} วัน
+      <small class="psub">กดวันไหนก็ไปดูวันนั้นได้ — ตารางข้างล่างเป็นของวันที่เลือกไว้วันเดียว</small></div>
+    <div class="sp-dall-r">${L.map(chip).join("")}</div></div>`;
+}
 function spKeyHtml(sid){
   const ymd=spDay(sid),codes=spSlipCodes(sid),lines=spSlipLines(sid);
   const can=spSupOk();
@@ -19938,6 +19992,7 @@ function spKeyHtml(sid){
     ${spWorkDayBar(ymd,"📅 กำลังตั้งเป้าของวันที่")}
     <div class="psub">${can?"กรอกทีละสาย แล้วกด <b>💾 บันทึกสายนี้</b> — กรอกเฉพาะช่องที่มี ปล่อยว่างได้":
       "ดูอย่างเดียว"}</div>
+    ${spKeyDaysHtml(sid,ymd)}
     ${none}
     ${/* ⚠️ ห้ามเขียน "วันนี้" บนการ์ดที่อาจเป็นวันอื่น (กฎเดียวกับการ์ดของเซลล์) —
          4 ธ.ค. 69 การ์ดเขียน "เป้าวันนี้ทั้งใบ" ขณะที่หัวข้อบอก 7 ธ.ค. จึงใส่วันลงบนการ์ดไปเลย */""}
