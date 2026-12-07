@@ -109,6 +109,51 @@ const ORIGIN='https://bd-upall.test/';
  t('🛟 ไม่มีทั้งสองอย่าง = ไม่เดา ต้องบอกว่าแยกไม่ออก (เดาผิดทางจะกลืนจำนวนที่สั่งหายไป)',
    fNone.k===null&&/ใบสั่งของ/.test(fNone.why),JSON.stringify(fNone));
 
+ /* ---------- 2b) 🚫 ไฟล์ที่ dcode ตอบกลับหลังอัพโปร DT Discount ----------
+    เนื้อในไฟล์ต้องเป็นตัวตัดสิน ไม่ใช่ชื่อไฟล์ · จับได้สองทาง: ชื่อชีทที่ dcode ตั้งให้
+    หรือหัวตารางที่มีทั้ง "Outlet Code*" และ "Error Message"
+    ⚠️ ไฟล์ V1/V2 ที่เว็บเจนเอง **ไม่มีคอลัมน์ Error Message** ⇒ ต้องรายงานว่าแยกไม่ออก
+       ห้ามอ่านเป็นไฟล์ error (ถ้าเดา จะเอารหัสร้านทั้งไฟล์ไปตัดออกจากโปรทิ้ง)
+    ⛔ รหัสร้านในชุดนี้สมมติทั้งหมด — รีโปเป็นสาธารณะ */
+ const DTH2=['Discount Code','Outlet Code*','Product Hierarchy level','Product Hierarchy value',
+   'Min Buy*','Buy Type*','Get Type*','Get Value*','Product Code','UOM','For Every',
+   'Start Date*','End Date*'];
+ const dtErrRow=['','T000001','P','60100012','11','Q','F','3','60900012','PCS','N',
+   '2026-12-05','2026-12-31'];
+ const dtErrSheet=(nm)=>[{name:nm,rows:[DTH2.concat(['Error Message']),
+   dtErrRow.concat([',Outlet Code should be active and valid']),dtErrRow.concat([''])]}];
+ const e1=await ev(a=>window.__sniff('x-dterr.xlsx',a),
+   mkb64(dtErrSheet('promotion.cdp.metadata-Error')));
+ t('🔎 แยกออกจากหัวตารางในไฟล์: ผลอัพ DT Discount (ร้านที่ dcode ไม่รับ)',
+   e1.k==='dterr'&&e1.how==='หัวตารางในไฟล์',JSON.stringify(e1));
+ const e2=await ev(a=>window.__sniff('x-dterr2.xlsx',a),mkb64(dtErrSheet('Sheet1')));
+ t('🔎 ...จับได้จากหัวตาราง ถึงชีทจะไม่ได้ชื่อตามที่ dcode ตั้ง',
+   e2.k==='dterr',JSON.stringify(e2));
+ const e3=await ev(a=>window.__sniff('DT-Discount-V2-20261204-1141.xlsx',a),
+   mkb64([{name:'V2',rows:[DTH2,dtErrRow]}]));
+ t('🛟 ไฟล์ V1/V2 ที่เว็บเจนเอง ต้อง **ไม่** ถูกอ่านเป็นไฟล์ error (ไม่มีคอลัมน์ Error Message)',
+   e3.k===null&&!!e3.why,JSON.stringify(e3));
+ const e4=await ev(()=>({fn:upByName('Customer_discount_Error.xlsx'),
+   kind:!!UP_KIND.dterr,order:UP_KIND.dterr.o>UP_KIND.pjpout.o,
+   cat:UP_CATS.dtd||'',tab:UP_TAB.dtd||''}));
+ t('📛 ชื่อไฟล์จริง "Customer_discount_Error.xlsx" → dterr (ตัวช่วย ไม่ใช่ตัวตัดสิน)',
+   e4.fn==='dterr',e4.fn);
+ t('🔑 ต้องอ่านหลังไฟล์ร้านค้า (o > pjpout) ไฟล์นี้จึงจับรหัสร้านกับเรคอร์ดเดิมได้',
+   e4.kind&&e4.order,JSON.stringify(e4));
+ t('📤 มีหมวดอัพของตัวเองในตารางอัพไฟล์ และแท็บ dtd เปิดหมวดนี้เอง',
+   /DT Discount/.test(e4.cat)&&e4.tab==='dtd',JSON.stringify(e4));
+ const e5=await ev(()=>{openUpload();
+   const row=document.querySelector('#modal .up-row[data-group="dtd"]');
+   const inp=document.getElementById('fileDtErr');
+   upSetCat('dtd');
+   const vis=!!(row&&row.style.display!=='none');
+   const cats=document.getElementById('upCats').textContent;
+   closeUpload();
+   return {row:!!row,inp:!!inp,vis:vis,chip:/DT Discount/.test(cats),
+     grp:upGroups().indexOf('dtd')>=0};});
+ t('📤 ช่องอัพอยู่ในกล่องอัพโหลดจริง และขึ้นเป็นชิปหมวดของตัวเอง',
+   e5.row&&e5.inp&&e5.vis&&e5.chip&&e5.grp,JSON.stringify(e5));
+
  /* ---------- 3) ไฟล์ที่ไม่รู้จัก ต้องถูกรายงาน ไม่ใช่โยนเข้าตัวอ่านที่ใกล้สุด ---------- */
  const unk=await ev(a=>window.__sniff('อะไรสักอย่าง.xlsx',a),
    mkb64([{name:'Sheet1',rows:[['A','B','C'],[1,2,3]]}]));

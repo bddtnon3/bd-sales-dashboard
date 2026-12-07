@@ -241,7 +241,9 @@ const ORIGIN='https://bd-save.test/';
  /* ตาข่ายกันลืม: ตัวอ่านไฟล์ทุกตัวที่เขียนก้อนใหญ่ ต้องเรียก syncBig() */
  const wr=await ev(()=>{
    const F=['parseAnalytics','parsePS','psDeleteRound','parseTxn','parseDailyDcode','parseDaily',
-            'parsePjpDcode','parseOutlet','parsePJP','pjSaveVisit'];
+            'parsePjpDcode','parseOutlet','parsePJP','pjSaveVisit',
+            /* 🚫 ไฟล์ผลอัพ DT Discount เขียน PJP.out[].dx (4 ธ.ค. 69) */
+            'parseDtErr','dtDxBack'];
    const miss=[];F.forEach(n=>{const f=window[n];
      if(typeof f!=='function'){miss.push(n+'(ไม่พบ)');return;}
      if(!/syncBig\(/.test(String(f)))miss.push(n);});
