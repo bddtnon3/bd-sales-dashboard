@@ -612,7 +612,7 @@ that macro and its 29-page manual before anything was written, and the measureme
   `sel.sub`, which reads as "do not filter by subtype" — **byte-for-byte the old behaviour**, so no
   stored setup changed meaning. ⚠️ `dtTog`/`dtTogAll`/`dtShopHtml` all go through **`dtPickMap`**;
   never write the field name at a call site again, or one of the three rows silently ticks another.
-  Prove it with §⑧.5 of **`node test/browser/dtd.test.cjs`** (171 checks). ⚠️ Verified by reverting
+  Prove it with §⑧.5 of **`node test/browser/dtd.test.cjs`** (185 checks). ⚠️ Verified by reverting
   each of the eight guards: the subtype count fails 4 checks, the subtype filter 4, the `two` rule
   1, `dtTogAll`'s routing 1, the clash message 1, the server's `sel.sub` 1, sending `sel.sub` 2 and
   reading it back 1. ⚠️ A block that changes `DT.ty`/`DT.sub` must **restore what the previous
@@ -638,7 +638,7 @@ that macro and its 29-page manual before anything was written, and the measureme
   **rule alone** and never an example computed from `?`. ⚠️ **The default is still `fe:"N"`** —
   dcode's own team uses `Y`, but `Y` makes the free-goods ceiling uncomputable, which is this
   page's most important figure, so flipping it is the owner's call, not a tidy-up. Prove it with
-  §⑭.5 of **`node test/browser/dtd.test.cjs`** (171 checks). ⚠️ Verified by reverting each guard:
+  §⑭.5 of **`node test/browser/dtd.test.cjs`** (185 checks). ⚠️ Verified by reverting each guard:
   dropping `dtFeSay()` fails 8 checks, dropping the `dtCheck` warning 1.
   ⚠️ **The manual has no page on cancelling or amending a promo already uploaded** — it ends at the
   generated file, and the only thing it says is *"หากต้องการหยุดโปรโมชั่น ต้องทำในระบบล่วงหน้า
@@ -647,6 +647,50 @@ that macro and its 29-page manual before anything was written, and the measureme
   assigns it, and the manual never explains it. Say that plainly; never invent the steps.
   The whole reading, with the measured dates of the three uploaded files, is in
   `tools/dtdiscount/NOTES.md` §📕.
+- **🔀 ร้านมาก่อนสินค้า — the page is ordered by what blocks what** (`renderDtd`, owner 7 Dec 26:
+  *"ปรับการเรียงหน้าใหม่ ให้ขึ้นให้กดเลือกสายที่จะตั้งโปร หรือใส่รหัสร้านไว้ก่อนเลย เพราะว่าตอนนี้
+  เราเลือกสินค้าแล้ว แต่กดแอดไม่ได้ ต้องมาเลือกรหัสร้านค้าก่อน"*). `dtCheck` counts "no shop
+  chosen" as an **error**, so ➕ was refused after the user had already filled the product in —
+  the page asked for things in the opposite order to the one it enforces. The four steps are now
+  **1 🏪 ร้าน → 2 🎁 ของแถม → 3 🛒 ต้องซื้อ → 4 📅 วันที่+ออกไฟล์**: shops and dates are set
+  **once per file**, the product is the part typed over and over, so what is typed once comes
+  first. It is ordering only — `dtCheck`, `dtRows` and every figure are untouched.
+- **➕ ต้องไม่ล้างค่าที่กรอกไว้ — only the two product codes are cleared** (`dtAdd`, same message:
+  *"พอกด add ไปรายการนึง มันจะล้างค่าที่ใส่ไว้หมด ผมยังอยากให้คงไว้พวกสินค้าที่ขึ้นให้กดเลือก
+  จำนวนของแถม ของขายหลัก เพื่อให้กดเลือกสูตรต่อไปลงไปในบรรทัดได้ง่ายขึ้น"*). The real job is one
+  brand in several สูตร (บรีสเอกเซล 4 สูตร), where **every setup shares the same rule and differs
+  only in the code** — so clearing `min`/`gv`/`steps`/`fe` and the search boxes made him retype
+  the same numbers four times. `dtAdd` now clears `buy`/`bn`/`gc`/`gn`/`nm` and nothing else;
+  **never clear `DT.pick`/`DT.pq`/`DT.fq` again** — that is what made the list "go back to the
+  start". **`dtRenderKeep`** is the `spRenderKeep` lesson applied here: what scrolls is not the
+  page but **the list box** (`.dt-list` has `max-height` + `overflow:auto`), which is reborn at
+  `scrollTop:0` on every redraw, so it restores window scroll, every list's `scrollTop`, and the
+  focused field — twice, once immediately and once in `requestAnimationFrame`. Every
+  redraw-after-an-action path uses it (`dtAdd`, `dtAddCode`, `dtPickGo`, `dtDrop`, `dtEditRow`).
+- **👤 `sup` already had the whole page — measured, not assumed.** Asked to "make it work for the
+  sup account", the page was opened as all three roles in a real browser: **sup and manager get a
+  byte-identical page** (same length, same 28 buttons, same download and save), and a `sales`
+  account gets "บัญชีนี้เปิดส่วนนี้ไม่ได้". Say that plainly rather than inventing a permission
+  change. Two real gaps were closed instead: the one upload button is `.admin-upload`
+  (manager-only), so every "อัพไฟล์สต็อกสักครั้ง" message was telling the supervisor to press a
+  button they do not have — **`dtUpAsk`** now says *"ขอให้แอดมินอัพไฟล์…ให้"* for a non-manager,
+  at all six places. ⚠️ The other gap needs no code: **`sup` cannot open `/admin` at all**
+  (`siteRoleOk` admits role `manager` or id `admin<N>`), so the supervisor must use the main site.
+  The one button that is genuinely manager-only here stays so — 🚫 "เอากลับมา" (`dtDxCan`), because
+  `PJP.out` saves through `/api/save`, which takes only `manager`.
+- **📖 จัดหน้าให้สบายตา — two changes, not a redesign** (owner: *"ฝากปรับการจัดหน้าให้ดูง่ายขึ้น
+  สบายตากว่านี้นิดนึง"*). **`#dtdBody{max-width:1000px}`**: on a wide monitor the product name and
+  its quantity were pushed to opposite edges and the eye had to travel the whole screen — that is
+  what "ลายตา" actually was. And **each numbered step is its own card** (`.dt-step` gained a
+  border, radius and padding), because four steps used to run together with no rule between them.
+  📱 On a phone the row is **name on its own line → quantity + เลือกตัวนี้ on the next → ➕ on the
+  right of the whole row**, which took the row from **147px to 101px**. ⚠️ A pre-existing
+  `@media(max-width:720px){.dt-row{flex-wrap:wrap}}` is what pushed ➕ onto a line of its own, so
+  the 480px block **must be declared after it and after `.dt-rowb .nm/.q/.go`** — same specificity,
+  and a media query adds no weight, so putting it earlier loses silently (the `.sp-zone` lesson).
+  Prove all four with §⑲.5 and §⑳ of **`node test/browser/dtd.test.cjs`** (185 checks) and
+  **`node test/browser/dtmulti.test.cjs`** (51). ⚠️ Verified by reverting each: the reorder fails
+  3 checks, keeping the quantities 2, `dtUpAsk` 1, and the phone row rule 5.
 - **🏪 Shops are selected by type or by route, and the output is outlet codes either way.** The macro
   selects by **Outlet Type Name** (9 values) while the app has long stored **Outlet Subtype Name**
   (`o.t`, 16 values). Measured on the real 2,891-shop file: **every subtype maps to exactly one
@@ -723,7 +767,7 @@ that macro and its 29-page manual before anything was written, and the measureme
   riskier**: the macro's real file omits it too, so an importer that cannot cope would already fail
   on the macro's own output. ⚠️ `fnAscii` turns every run of non-alphanumerics into `-`, so the file
   is named `DT-Discount-V2-YYYYMMDD-HHMM.xlsx` — hyphens, not the underscores in the code.
-  Prove it with §⑩ of **`node test/browser/dtd.test.cjs`** (171 checks); the test stubs
+  Prove it with §⑩ of **`node test/browser/dtd.test.cjs`** (185 checks); the test stubs
   `XLSX.writeFile` and asserts `bookSST` is passed and the blank arrives as `null`, because the real
   library comes from a CDN the test cannot reach. ⚠️ Verified by reverting each guard: `bookSST`
   fails 1 check, the `null` blank 1.
@@ -768,7 +812,7 @@ that macro and its 29-page manual before anything was written, and the measureme
   **both** Master readers **unconditionally** — not inside `ty`'s `old.up!==now` / `!fresh` branch,
   because one shop legitimately repeats across day slots in `parsePjpDcode` and across duplicate
   rows in `parseOutlet`, so the `ty` placement loses it. Prove it with §⑪ of
-  **`node test/browser/dtd.test.cjs`** (171 checks; 174 with the owner's real file via
+  **`node test/browser/dtd.test.cjs`** (185 checks; 174 with the owner's real file via
   `DTD_ERR=/path/Customer_discount_Error.xlsx`, which holds real shop codes and never enters the
   repo), §2b of **`upall.test.cjs`** (58), §3b of **`pjpdc.test.cjs`** (36) and the `PJP.out[].dx`
   cases in `merge-safety` (415). ⚠️ Verified by reverting each of the 16 guards: `dtErrIsShop`
@@ -778,8 +822,8 @@ that macro and its 29-page manual before anything was written, and the measureme
   `syncBig("pj")` 1, `o:4` 1 and `UP_TAB.dtd` 1 — and the first three of those were **green until
   the test was fixed to measure the rendered DOM, the stored `up` and the real CSS**. The whole
   analysis is in `tools/dtdiscount/NOTES.md` and `tools/dtdiscount/TASK-ERRFILE.md` §8.
-- Prove it with **`node test/browser/dtmulti.test.cjs`** (47 checks, self-contained with made-up
-  codes) and **`node test/browser/dtd.test.cjs`** (171 checks, self-contained with made-up codes
+- Prove it with **`node test/browser/dtmulti.test.cjs`** (51 checks, self-contained with made-up
+  codes) and **`node test/browser/dtd.test.cjs`** (185 checks, self-contained with made-up codes
   and shop names — the repo is public) plus the `DTD` cases in `merge-safety` (356). The suite also
   measures the page at **390px**: no horizontal scroll, every option inside its own wrapping row,
   and no button under 40px — which is why **`#dtdBody .btn-mini` is 40px here** while the site's
@@ -1686,7 +1730,7 @@ code, never printed.
   search**: two boxes answering the same question differently on one site is the thing being fixed
   here (the `stkWhTh` / "one rulebook, never two" rule). `otFind` is **not** one of these — it
   resolves order *numbers* and has its own documented rules. Prove it with §10 of
-  **`node test/browser/psi.test.cjs`** (130 checks) and `dtd.test.cjs` (171, unchanged).
+  **`node test/browser/psi.test.cjs`** (130 checks) and `dtd.test.cjs` (185, unchanged).
   ⚠️ Verified by reverting each guard: the whole-query `psiHit` fails 2 checks, not collapsing
   spaces 1, OR instead of AND 4, and dropping the `\u0001` separator 1.
   **📅 Month first** — `psiYm()` is shared by both sub-tabs (so switching tabs does not move the

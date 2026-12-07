@@ -845,6 +845,69 @@ const ORIGIN='https://bd-dtd.test/';
        .replace(/\d{5,}/g,'…').slice(0,160));
  }
 
+ /* ================= ⑲.5 🔀 ลำดับหน้า + สิทธิ์ของซุป (เจ้าของสั่ง 7 ธ.ค. 69) =================
+    *"ปรับการเรียงหน้าใหม่ ให้ขึ้นให้กดเลือกสายที่จะตั้งโปร หรือใส่รหัสร้านไว้ก่อนเลย
+      เพราะว่าตอนนี้เราเลือกสินค้าแล้ว แต่กดแอดไม่ได้ ต้องมาเลือกรหัสร้านค้าก่อน"*
+    + *"ขอปรับในส่วนให้แอคเค้า sup ใช้งานได้"* */
+ const ord=await ev(()=>{
+   S.user={id:'manager',role:'manager',name:'ผู้จัดการ'};
+   DT.ty={};DT.sub={};DT.ln={};DT.man='';DT.ex='';DT.list=[];
+   DT.f.gt='F';DT.f.gc='60900012';DT.f.gn='ของแถม';DT.f.gv=1;DT.f.gvU='pc';
+   DT.f.buy='60100012';DT.f.bn='ของขาย';DT.f.bt='Q';DT.f.min=8;DT.f.minU='pc';
+   DT.f.steps=1;DT.f.fe='N';DT.f.d1=dtTomorrow();DT.f.d2='2026-12-31';
+   renderDtd();
+   const b=document.getElementById('dtdBody');
+   const steps=[...b.querySelectorAll('.dt-h .no')].map(e=>
+     e.textContent.trim()+(e.parentElement.textContent||'').replace(/\s+/g,' ').trim().slice(1,12));
+   /* ยังไม่เลือกร้าน → dtCheck ต้องฟ้อง (นี่คือเหตุผลที่ร้านต้องขึ้นก่อน) */
+   const noShop=dtCheck(DT.f).err.join(' | ');
+   return {steps:steps,noShop:noShop,
+     shopTop:b.innerHTML.indexOf('โปรนี้ให้ร้านไหน'),
+     formTop:b.innerHTML.indexOf('ลูกค้าจะได้อะไร'),
+     outTop:b.innerHTML.indexOf('ช่วงวันที่ แล้วออกไฟล์')};});
+ t('ขั้นที่ 1 คือ "เลือกร้าน" — ขึ้นก่อนทุกอย่าง',
+   /^1\s*🏪/.test(ord.steps[0]||''),JSON.stringify(ord.steps));
+ t('…แล้วค่อยสินค้า (2,3) และวันที่/ออกไฟล์ (4)',
+   /^2\s*🎁/.test(ord.steps[1]||'')&&/^3\s*🛒/.test(ord.steps[2]||'')&&/^4\s*📅/.test(ord.steps[3]||''),
+   JSON.stringify(ord.steps));
+ t('…ลำดับบนหน้าจอจริงก็เรียงแบบนั้น (ร้าน → สินค้า → ออกไฟล์)',
+   ord.shopTop>0&&ord.shopTop<ord.formTop&&ord.formTop<ord.outTop,
+   ord.shopTop+' < '+ord.formTop+' < '+ord.outTop);
+ t('เหตุผลที่ต้องสลับ: ยังไม่เลือกร้าน = กด ➕ ไม่ได้ (เป็น error จริง)',
+   /ร้าน/.test(ord.noShop),ord.noShop.slice(0,90));
+
+ const sup=await ev(()=>{
+   /* ⚠️ ล้าง dx ก่อน — ปุ่ม "เอากลับมา" เป็นของผู้จัดการคนเดียวโดยตั้งใจ (PJP.out บันทึกผ่าน
+      /api/save ซึ่งรับแต่ role manager) §⑪ ตรวจข้อนั้นไว้แล้ว ตรงนี้วัด "หน้าทำงานปกติ" */
+   Object.keys((PJP&&PJP.out)||{}).forEach(k=>{delete PJP.out[k].dx;});
+   const grab=(who)=>{S.user=who;renderDtd();
+     const b=document.getElementById('dtdBody');
+     return {html:b.innerHTML.length,
+       btn:[...b.querySelectorAll('button')].length,
+       dl:/ดาวน์โหลดไฟล์/.test(b.textContent||''),
+       save:/บันทึกทั้ง|บันทึกโปร/.test(b.textContent||''),
+       edit:dtCanEdit()};};
+   const m=grab({id:'manager',role:'manager',name:'ผู้จัดการ'});
+   const s=grab({id:'sup',role:'sup',name:'หัวหน้าเซลล์'});
+   /* ไม่มีไฟล์สต็อก → ข้อความต้องบอก "สิ่งที่คนคนนั้นทำได้จริง" */
+   const was=STOCKD;STOCKD={rows:[],up:0,date:''};if(typeof stkBust==='function')stkBust();
+   S.user={id:'manager',role:'manager'};renderDtd();
+   const mTxt=(document.getElementById('dtdBody').textContent||'').replace(/\s+/g,' ');
+   S.user={id:'sup',role:'sup'};renderDtd();
+   const sTxt=(document.getElementById('dtdBody').textContent||'').replace(/\s+/g,' ');
+   STOCKD=was;if(typeof stkBust==='function')stkBust();
+   S.user={id:'manager',role:'manager',name:'ผู้จัดการ'};renderDtd();
+   return {m:m,s:s,mTxt:mTxt,sTxt:sTxt};});
+ t('ซุปเขียนได้ (dtCanEdit)',sup.s.edit===true);
+ t('ซุปเห็นหน้าเดียวกับผู้จัดการเป๊ะ — ขนาดเท่ากัน ปุ่มเท่ากัน',
+   sup.s.html===sup.m.html&&sup.s.btn===sup.m.btn,
+   sup.s.html+'/'+sup.m.html+' · '+sup.s.btn+'/'+sup.m.btn+' ปุ่ม');
+ t('…ปุ่มดาวน์โหลดไฟล์และปุ่มบันทึก ซุปมีครบ',sup.s.dl===true&&sup.s.save===true);
+ t('ไม่มีไฟล์สต็อก: ผู้จัดการได้ข้อความ "อัพไฟล์เอง"',/อัพไฟล์สต็อก/.test(sup.mTxt),sup.mTxt.slice(0,120));
+ t('…แต่ซุปอัพไฟล์ไม่ได้ จึงต้องบอกว่า "ขอให้แอดมินอัพให้" ไม่ใช่สั่งสิ่งที่กดไม่ได้',
+   /ขอให้แอดมินอัพไฟล์สต็อก/.test(sup.sTxt)&&!/^.*ควรอัพไฟล์สต็อกของวันนี้ก่อน/.test(sup.sTxt),
+   sup.sTxt.slice(0,140));
+
  /* ================= ⑳ มือถือ 390px — แถวตัวเลือกต้องไม่เลื่อนซ้ายขวา ================= */
  await pg.setViewportSize({width:390,height:844});
  const m=await ev(()=>{
@@ -870,6 +933,29 @@ const ORIGIN='https://bd-dtd.test/';
  t('ทุกตัวเลือกอยู่ในกรอบแถวของตัวเอง (กดโดนจริง)',m.outside===0&&m.rows>0,
    m.outside+' of '+m.rows+' rows');
  t('ปุ่มทุกปุ่มสูงอย่างน้อย 40px (ขนาดนิ้ว)',m.small===0,m.small);
+ /* 📱 แถวสินค้าบนมือถือ — ชื่อเต็มบรรทัด จำนวน+ปุ่มบรรทัดถัดไป ➕ อยู่ขวา ไม่ตกบรรทัด
+    (เจ้าของ 7 ธ.ค. 69: *"ฝากปรับการจัดหน้าให้ดูง่ายขึ้น สบายตากว่านี้นิดนึง"*) */
+ const prow=await ev(()=>{
+   DT.f.gt='F';DT.f.gc='';DT.pick='';DT.fq='';renderDtd();
+   const row=document.querySelector('#dtFreeList .dt-row');if(!row)return {no:1};
+   const g=e=>{const r=e.getBoundingClientRect();
+     return {x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),
+       h:Math.round(r.height),r:Math.round(r.right)};};
+   const R=g(row),add=row.querySelector('.dt-add'),nm=row.querySelector('.nm'),
+     q=row.querySelector('.q'),rb=row.querySelector('.dt-rowb');
+   return {row:R,add:add?g(add):null,nm:nm?g(nm):null,q:q?g(q):null,rb:rb?g(rb):null,
+     rowWrap:getComputedStyle(row).flexWrap};});
+ t('ชื่อสินค้าได้เต็มบรรทัดของตัวเอง (จำนวนลงไปอยู่บรรทัดถัดไป)',
+   prow.nm&&prow.q&&prow.q.y>prow.nm.y+10,
+   'ชื่อ y='+(prow.nm?prow.nm.y:0)+' · จำนวน y='+(prow.q?prow.q.y:0));
+ t('…กว้างเต็มช่องที่มี ไม่ถูกบีบเป็นคอลัมน์แคบ',
+   prow.nm&&prow.rb&&prow.nm.w>=prow.rb.w-30,(prow.nm?prow.nm.w:0)+' จาก '+(prow.rb?prow.rb.w:0));
+ t('ปุ่ม ➕ อยู่บรรทัดเดียวกับแถว ไม่ตกลงไปลอยอยู่ข้างล่าง',
+   prow.add&&prow.add.y>=prow.row.y&&prow.add.y+prow.add.h<=prow.row.y+prow.row.h+1&&
+   prow.rowWrap==='nowrap',JSON.stringify([prow.row.y,prow.add.y,prow.rowWrap]));
+ t('…และชิดขวาของแถว',prow.add&&prow.row.r-prow.add.r<=12,
+   (prow.add?prow.row.r-prow.add.r:0)+'px จากขอบขวา');
+ t('แถวไม่สูงเกินไป (เดิม 147px → ต้องต่ำกว่า 120px)',prow.row.h<120,prow.row.h+'px');
  await pg.setViewportSize({width:1280,height:900});
 
  t('ไม่มี error ในหน้าเว็บตลอดการเทส',errs.length===0,errs.join(' | '));

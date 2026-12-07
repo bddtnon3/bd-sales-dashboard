@@ -169,8 +169,16 @@ tbody tr:hover{background:var(--bg)}
  * ตัวเลือกให้จับ จับตัดอักษรละเอียด"*) · ทุกตัวเลือกสูงอย่างน้อย 44px = ขนาดนิ้ว
  * ⚠️ ห้ามให้แถวตัวเลือกเลื่อนซ้ายขวา — ใช้ flex-wrap เหมือน .tabs/.seg (กฎเดิมของเว็บ)
  * ==========================================================================*/
-.dt-step{margin-bottom:16px}
-.dt-h{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:800;margin:0 0 4px}
+/* 📖 "ปรับการจัดหน้าให้ดูง่ายขึ้น สบายตากว่านี้นิดนึง" (เจ้าของ 7 ธ.ค. 69)
+   สองอย่างเท่านั้น ไม่ได้รื้อ:
+   ① **คุมความกว้างของเนื้อหา** — บนจอกว้าง ชื่อสินค้ากับจำนวนถูกดันไปคนละฝั่งห่างกันเป็นฟุต
+      ตาต้องกวาดไกลมาก (นี่คือ "ลายตา" ตัวจริง) · 1000px ≈ ยาวพอสำหรับตาราง แต่ยังอ่านรวดเดียวได้
+   ② **ทำให้แต่ละขั้นเป็นการ์ดของตัวเอง** — เดิมสี่ขั้นไหลต่อกันเป็นพืดไม่มีเส้นคั่น
+   ⚠️ ที่ ≤720px ลดขอบลง ไม่งั้นกินที่จนแถวตัวเลือกล้น (เทส 390px จับทันที) */
+#dtdBody{max-width:1000px}
+.dt-step{margin:0 0 14px;padding:15px 17px;border:1.5px solid var(--line);
+  border-radius:14px;background:#fff}
+.dt-h{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:800;margin:0 0 5px}
 .dt-h .no{display:inline-flex;width:26px;height:26px;border-radius:50%;background:var(--blue);
   color:#fff;align-items:center;justify-content:center;font-size:13px;flex:0 0 auto}
 .dt-h .ok{color:var(--good)}
@@ -224,8 +232,9 @@ tbody tr:hover{background:var(--bg)}
 .dt-sum2{margin-top:10px;padding:10px;border:1.5px solid var(--line);border-radius:11px;
   background:#FBFCFE}
 .dt-sum2>small{display:block;margin-bottom:6px}
-.dt-src{margin-bottom:12px;padding:10px;border:1.5px solid var(--line);border-radius:11px;
+.dt-src{margin-bottom:14px;padding:11px 13px;border:1.5px solid var(--line);border-radius:14px;
   background:#FBFCFE}
+@media(max-width:720px){.dt-step{padding:12px 13px}}
 .dt-src.warn{border-color:#E6C45C;background:#FEF7E3}
 /* 👆 หน้านี้เจ้าของสั่งไว้ว่า *"ทำปุ่มให้กดง่ายขึ้น"* — ปุ่มเล็ก 32px ของทั้งเว็บจึงขยายเป็น
    40px เฉพาะหน้านี้ (ซุปใช้จากมือถือ) · เทสของหน้านี้วัดว่าไม่มีปุ่มไหนต่ำกว่า 40px */
@@ -276,6 +285,19 @@ tbody tr:hover{background:var(--bg)}
   .dt-opt{font-size:13.5px;padding:8px 13px}
   .dt-row{flex-wrap:wrap}
   .dt-row .nm{flex:1 1 100%}
+}
+/* 📱 แถวสินค้าบนมือถือ — เจ้าของขอให้ "สบายตากว่านี้นิดนึง" (7 ธ.ค. 69)
+   เดิมชื่อสินค้าถูกบีบจนแตก 4 บรรทัด ส่วนจำนวนกับปุ่มเบียดอยู่ขวาสุด และ ➕ ตกไปอยู่บรรทัดล่างลอย ๆ
+   ใหม่: ชื่อเต็มบรรทัด → จำนวน + "เลือกตัวนี้" บรรทัดถัดไป → ➕ อยู่ขวาของทั้งแถว ไม่ตกบรรทัด
+   ⚠️ ต้องอยู่ **หลัง** บล็อก 720px ข้างบนและหลัง .dt-rowb .nm/.q/.go ทุกตัว —
+      ความจำเพาะเท่ากัน และ media query ไม่เพิ่มน้ำหนัก วางก่อนคือแพ้เงียบ ๆ
+      (บทเรียนเดียวกับ .sp-zone ที่ต้องประกาศก่อน .spz-*) */
+@media(max-width:480px){
+  .dt-row{flex-wrap:nowrap}
+  .dt-rowb{flex-wrap:wrap;row-gap:7px}
+  .dt-rowb .nm{flex:1 1 100%}
+  .dt-rowb .q{flex:1 1 auto;text-align:left}
+  .dt-rowb .go{flex:0 0 auto}
 }
 
 /* modal */
@@ -31140,7 +31162,7 @@ function dtCheck(ff){
   }
   /* ④ ร้าน */
   if(!dtShopIdx().list.length)
-    E.push("ยังไม่มีรายชื่อร้านในระบบ — อัพไฟล์ <b>ร้านค้า + แผน PJP</b> สักครั้งก่อน");
+    E.push("ยังไม่มีรายชื่อร้านในระบบ — "+dtUpAsk("<b>ร้านค้า + แผน PJP</b>")+"ก่อน");
   else if(!C.codes.length)
     E.push(C.byMan?"รหัสร้านที่วางมา ไม่มีร้านไหนอยู่ในระบบเลย"
       :(C.anyTy||C.anySub||C.anyLn)
@@ -31482,6 +31504,17 @@ function dtAgeTxt(ms){
   const n=Math.round((new Date(t+"T00:00:00")-new Date(ymd+"T00:00:00"))/86400000);
   return {ymd:ymd,days:n,txt:fmtDate(ymd)+(n<=0?" (วันนี้)":(n===1?" (เมื่อวาน)":" ("+n+" วันก่อน)"))};
 }
+/* ----------------------------------------------------------------------------
+ * 📎 "ใครเป็นคนอัพไฟล์" — ปุ่มอัพโหลดทั้งเว็บเป็น .admin-upload (ผู้จัดการ/แอดมินเท่านั้น)
+ * แต่หน้านี้ **หัวหน้าเซลล์ (sup) ใช้เต็มสิทธิ์** ⇒ ถ้าเขียนว่า "อัพไฟล์สักครั้ง" กับซุป
+ * คือสั่งให้ทำสิ่งที่เขาไม่มีปุ่มให้กด (ทางตัน) · กฎเดิมของโปรเจกต์: บอกสิ่งที่ผู้ใช้ "ทำได้จริง"
+ * วัดแล้ว 7 ธ.ค. 69: หน้านี้สำหรับ sup กับ manager เหมือนกันเป๊ะทุกไบต์ ต่างกันแค่เรื่องอัพไฟล์
+ * -------------------------------------------------------------------------- */
+function dtUpAsk(what){
+  return (((S.user&&S.user.role)||"")==="manager")
+    ? "อัพไฟล์"+what+"สักครั้ง"
+    : "ขอให้แอดมินอัพไฟล์"+what+"ให้";
+}
 function dtSrcHtml(){
   const st=dtAgeTxt(STOCKD&&STOCKD.up),nStk=((STOCKD&&STOCKD.rows)||[]).length;
   const po=(typeof PJP==="object"&&PJP&&PJP.out)||{};
@@ -31496,15 +31529,15 @@ function dtSrcHtml(){
   return `<div class="dt-src${old||!nStk||!nShop?" warn":""}">
     <div class="dt-cnt">
       ${line("📦","ไฟล์สต็อก (Sound/Free)",st?anaEsc(st.txt):"ยังไม่มี",
-        nStk?nStk.toLocaleString()+" รายการ":"อัพไฟล์สต็อก dcode สักครั้ง")}
+        nStk?nStk.toLocaleString()+" รายการ":dtUpAsk("สต็อก dcode"))}
       ${line("🏪","ไฟล์ร้าน + แผน PJP",pt?anaEsc(pt.txt):"ยังไม่มี",
-        nShop?nShop.toLocaleString()+" ร้าน":"อัพไฟล์ร้านค้า + แผน PJP สักครั้ง")}
+        nShop?nShop.toLocaleString()+" ร้าน":dtUpAsk("ร้านค้า + แผน PJP"))}
       ${D.list.length?line("🚫","ไฟล์ผลอัพจาก dcode",dt?anaEsc(dt.txt):"ไม่ทราบวัน",
         "ร้านที่ dcode ไม่รับ "+D.list.length.toLocaleString()+" ร้าน"):""}
     </div>
     <div class="dt-sub">${old
       ? "⚠️ <b>ไฟล์สต็อกเก่ากว่า "+DT_STKOLD+" วัน</b> — ตัวเลข “ของแถมพอไหม” ยืนอยู่บนไฟล์นี้ "+
-        "ควรอัพไฟล์สต็อกของวันนี้ก่อนออกไฟล์"
+        dtUpAsk("สต็อกของวันนี้")+"ก่อนออกไฟล์"
       : "หน้านี้ใช้สองไฟล์นี้ให้เอง <b>ไม่ต้องวางใหม่เหมือนตอนใช้มาโคร</b> — "+
         "แต่ระบบไม่ได้ไปดึงเองจาก dcode ใครอัพล่าสุดเมื่อไหร่ ก็เป็นของวันนั้น"}</div></div>`;
 }
@@ -31522,12 +31555,36 @@ function dtAdd(){
   if(K.err.length){alert("รายการนี้ยังเพิ่มไม่ได้ — มี "+K.err.length+" เรื่องที่ต้องแก้ก่อน (ดูกล่องแดงข้างล่าง)");return;}
   const f=dtFclone(DT.f);f.nm=dtAutoNm(f);
   DT.list=(DT.list||[]).concat([f]);
-  /* เคลียร์เฉพาะ "ตัวสินค้า" — วันที่ ร้าน รูปแบบไฟล์ ใช้ร่วมกันทั้งไฟล์ จึงคงไว้
-     ให้กรอกตัวถัดไปต่อได้ทันที ซึ่งคือวิธีที่ซุปทำงานจริง */
-  DT.f.buy="";DT.f.bn="";DT.f.gc="";DT.f.gn="";DT.f.nm="";DT.f.min=0;DT.f.gv=0;
-  DT.pick="";DT.pq="";DT.fq="";
+  /* เคลียร์เฉพาะ "รหัสสินค้า" เท่านั้น — เจ้าของสั่ง 7 ธ.ค. 69:
+       *"พอกด add ไปรายการนึง มันจะล้างค่าที่ใส่ไว้หมด ผมยังอยากให้คงไว้พวกสินค้าที่ขึ้นให้กดเลือก
+         จำนวนของแถม ของขายหลัก เพื่อให้กดเลือกสูตรต่อไปลงไปในบรรทัดได้ง่ายขึ้น"*
+     งานจริงของซุปคือตั้งแบรนด์เดียวหลายสูตร (บรีสเอกเซล 4 สูตร) ซึ่ง **เงื่อนไขเหมือนกันทุกสูตร**
+     ต่างกันแค่รหัส ⇒ จำนวน (min/gv) · ขั้น · โควต้า · ช่องค้นหา · ลิสต์ที่เปิดอยู่ ต้องอยู่ครบ
+     ⚠️ ห้ามล้าง DT.pick/DT.pq/DT.fq อีก — นั่นคือสิ่งที่ทำให้ลิสต์ "กลับไปเริ่มใหม่" */
+  DT.f.buy="";DT.f.bn="";DT.f.gc="";DT.f.gn="";DT.f.nm="";
+  dtRenderKeep();
+  toast("เพิ่มแล้ว — ไฟล์นี้มี "+DT.list.length+" รายการ · เลือกสูตรถัดไปได้เลย");
+}
+/* ----------------------------------------------------------------------------
+ * 🔁 วาดใหม่โดยไม่ให้หน้าเด้งกลับขึ้นบน และลิสต์สินค้าไม่เลื่อนกลับไปแถวแรก
+ * บทเรียนเดียวกับ spRenderKeep: สิ่งที่เลื่อนไม่ใช่หน้าเว็บอย่างเดียว แต่เป็น **กล่องลิสต์**
+ * (.dt-list มี max-height + overflow:auto) ซึ่งเกิดใหม่ที่ scrollTop:0 ทุกครั้งที่วาดใหม่
+ * คืนค่าสองรอบ — ทันที และใน requestAnimationFrame เพราะเบราว์เซอร์จัดหน้าเสร็จทีหลัง
+ * -------------------------------------------------------------------------- */
+function dtRenderKeep(){
+  const y=window.scrollY||window.pageYOffset||0;
+  const box=[...document.querySelectorAll("#dtdBody .dt-list")].map(e=>[e.id,e.scrollTop]);
+  const ae=document.activeElement,aid=(ae&&ae.id)||"",
+    sel=(ae&&typeof ae.selectionStart==="number")?[ae.selectionStart,ae.selectionEnd]:null;
   renderDtd();
-  toast("เพิ่มแล้ว — ไฟล์นี้มี "+DT.list.length+" รายการ");
+  const put=()=>{
+    window.scrollTo(0,y);
+    const L=[...document.querySelectorAll("#dtdBody .dt-list")];
+    box.forEach((b,i)=>{const e=(b[0]&&document.getElementById(b[0]))||L[i];if(e)e.scrollTop=b[1];});
+    if(aid){const e=document.getElementById(aid);
+      if(e){try{e.focus();if(sel&&typeof e.setSelectionRange==="function")e.setSelectionRange(sel[0],sel[1]);}catch(_){}}}
+  };
+  put();if(typeof requestAnimationFrame==="function")requestAnimationFrame(put);
 }
 /* ➕ จากในลิสต์ค้นหา: เอากฎของฟอร์มตอนนี้ ไปใช้กับรหัสที่กด แล้วเข้าตะกร้าเลย
    ใช้ตอนตั้งหลายสูตรของแบรนด์เดียวกัน (บรีสเอกเซล 4 สูตร) ซึ่งเป็นงานจริงของซุป */
@@ -31545,14 +31602,15 @@ function dtAddCode(which,code,name){
   }
   f.nm=dtAutoNm(f);
   DT.list=(DT.list||[]).concat([f]);
-  renderDtd();
+  /* ➕ จากในลิสต์: ไม่แตะฟอร์มเลย และคงลิสต์/ที่เลื่อนไว้ → กดสูตรถัดไปได้ทันที */
+  dtRenderKeep();
   toast("เพิ่ม "+(name||code)+" แล้ว — ไฟล์นี้มี "+DT.list.length+" รายการ");
 }
 function dtDrop(i){
   if(!dtCanEdit()){alert("บัญชีนี้แก้ส่วนนี้ไม่ได้");return;}
   const L=DT.list||[];if(!L[i])return;
   DT.list=L.slice(0,i).concat(L.slice(i+1));
-  renderDtd();
+  dtRenderKeep();
 }
 /* ✏️ เอากลับขึ้นไปแก้ในฟอร์ม — ถอดออกจากตะกร้า ไม่ใช่ทิ้ง (กด ➕ ใหม่เพื่อใส่กลับ) */
 function dtEditRow(i){
@@ -31563,7 +31621,7 @@ function dtEditRow(i){
   ["nm","buy","bn","bt","min","minU","gt","gv","gvU","gc","gn","steps","fe"].forEach(k=>{
     if(f[k]!==undefined)DT.f[k]=f[k];});
   DT.pick="";
-  renderDtd();
+  dtRenderKeep();
   toast("เอาขึ้นมาแก้แล้ว — แก้เสร็จกด ➕ เพิ่มเข้าไฟล์อีกครั้ง");
 }
 function dtClearList(){
@@ -31643,7 +31701,8 @@ function dtPickGo(which,code,name){
   if(which==="buy"){f.buy=code;f.bn=name||dtNameOf(code);}
   else{f.gc=code;f.gn=name||dtNameOf(code);}
   DT.pick="";
-  renderDtd();
+  /* คงที่เลื่อนของลิสต์ไว้ — กดเลือกแล้วลิสต์ต้องอยู่ที่เดิม ไม่ใช่เด้งกลับแถวแรก */
+  dtRenderKeep();
 }
 function dtPickLive(){
   const el=document.getElementById("dtPickList");
@@ -31675,7 +31734,7 @@ function dtQty(cs,pc,ps){
 function dtFreeRows(){
   const L=dtFree(),q=DT.fq||"";
   const hit=L.filter(x=>dtHit(x.c,x.n,q));
-  if(!L.length)return '<div class="dt-row"><div class="nm">ไม่มีของค้างในคลังแถมเลย — ไม่ต้องตั้งโปรเคลียร์ของ<small>ถ้าคิดว่าควรมี ให้อัพไฟล์สต็อกของวันนี้อีกครั้ง</small></div></div>';
+  if(!L.length)return '<div class="dt-row"><div class="nm">ไม่มีของค้างในคลังแถมเลย — ไม่ต้องตั้งโปรเคลียร์ของ<small>ถ้าคิดว่าควรมี ให้'+dtUpAsk('สต็อกของวันนี้')+'</small></div></div>';
   if(!hit.length)return '<div class="dt-row"><div class="nm">ไม่เจอ “'+anaEsc(q)+'” ในของค้างคลังแถม<small>พิมพ์ได้ทั้งรหัสและชื่อสินค้า เว้นวรรคได้ เช่น “โอโม 1300”</small></div></div>';
   /* ➕ ปุ่มที่สอง = เพิ่มรหัสนี้ "เป็นอีกรายการ" ในไฟล์เดียวกัน โดยใช้กฎของฟอร์มตอนนี้
      ทำให้ตั้งหลายสูตรของแบรนด์เดียวกันรวดเดียวได้ (บรีสเอกเซล 4 สูตร) */
@@ -31701,7 +31760,7 @@ function dtPickRows(which){
     L.push({c:r.c,n:r.n||"",cs:n.cs,pc:n.pc,ps:ps});
   });
   const hit=L.filter(x=>dtHit(x.c,x.n,q));
-  if(!L.length)return '<div class="dt-row"><div class="nm">ยังไม่มีไฟล์สต็อกในระบบ<small>อัพไฟล์สต็อกของ dcode สักครั้งก่อน</small></div></div>';
+  if(!L.length)return '<div class="dt-row"><div class="nm">ยังไม่มีไฟล์สต็อกในระบบ<small>'+dtUpAsk('สต็อก dcode')+'ก่อน</small></div></div>';
   if(!hit.length)return '<div class="dt-row"><div class="nm">ไม่เจอ “'+anaEsc(q)+'”<small>พิมพ์ได้ทั้งรหัสและชื่อ เว้นวรรคได้ · ทุกคำที่พิมพ์ต้องอยู่ในชื่อนั้น</small></div></div>';
   const cur=(which==="buy")?DT.f.buy:DT.f.gc;
   return hit.slice(0,400).map(x=>`<div class="dt-row${cur===x.c?" on":""}">
@@ -31881,11 +31940,11 @@ function dtShopHtml(){
   const chip=(kind,k,lab,n)=>`<button type="button" class="dt-opt${dtPickMap(kind)[k]?" on":""}"
     onclick="dtTog('${kind}','${String(k).replace(/'/g,"&#39;")}')">${anaEsc(lab)}
     <span class="n">${n.toLocaleString()}</span></button>`;
-  let h=`<div class="dt-step"><div class="dt-h"><span class="no">3</span>🏪 โปรนี้ให้ร้านไหน</div>
+  let h=`<div class="dt-step"><div class="dt-h"><span class="no">1</span>🏪 โปรนี้ให้ร้านไหน</div>
     <div class="dt-sub">ติ๊ก <b>${X.big?"ประเภทร้าน":"ประเภทร้าน (ประเภทย่อย)"}</b>${
       X.two?", <b>ประเภทย่อย</b>":""} หรือ <b>สายวิ่ง</b>
       ก็ได้ · ติ๊กหลายอย่าง = เอาร้านที่ตรงทุกอย่าง · ตัวเลขในชิปคือจำนวนร้าน Active</div>`;
-  if(!X.list.length)h+=`<div class="dt-err">ยังไม่มีรายชื่อร้านในระบบ — อัพไฟล์ <b>ร้านค้า + แผน PJP</b> สักครั้งก่อน</div>`;
+  if(!X.list.length)h+=`<div class="dt-err">ยังไม่มีรายชื่อร้านในระบบ — ${dtUpAsk("<b>ร้านค้า + แผน PJP</b>")}ก่อน</div>`;
   else{
     h+=`<div class="dt-pick">${tys.map(k=>chip("ty",k,k,X.ty[k])).join("")}</div>
       <div class="dt-pick" style="margin-bottom:14px">
@@ -31928,12 +31987,12 @@ function dtFormHtml(){
   const seg=(k,v,lab)=>`<button type="button" class="dt-opt${f[k]===v?" on":""}" onclick="dtSet('${k}','${v}')">${lab}</button>`;
   let h="";
   /* ---- ① ของแถม / ส่วนลด ---- */
-  h+=`<div class="dt-step"><div class="dt-h"><span class="no">1</span>🎁 ลูกค้าจะได้อะไร</div>
+  h+=`<div class="dt-step"><div class="dt-h"><span class="no">2</span>🎁 ลูกค้าจะได้อะไร</div>
     <div class="dt-pick">${seg("gt","F","🎁 ของแถม")}${seg("gt","P","💯 ส่วนลด %")}</div>`;
   if(f.gt==="F"){
     h+=`<div class="dt-sub">เลือกของที่ค้างอยู่ในคลังแถม (Free) — เรียงของมากไปน้อย
       นี่คือรายการที่ต้องเคลียร์ทุกสิ้นเดือน</div>`;
-    if(!dtHasStk())h+=`<div class="dt-warn">ยังไม่มีไฟล์สต็อกในระบบ — อัพไฟล์สต็อกของ dcode สักครั้ง แล้วรายการของค้างจะขึ้นเอง (<b>รอไฟล์</b> ไม่ใช่ว่าของหมด)</div>`;
+    if(!dtHasStk())h+=`<div class="dt-warn">ยังไม่มีไฟล์สต็อกในระบบ — ${dtUpAsk("สต็อก dcode")} แล้วรายการของค้างจะขึ้นเอง (<b>รอไฟล์</b> ไม่ใช่ว่าของหมด)</div>`;
     else{
       if(f.gc)h+=`<div class="dt-sel"><div class="nm">${anaEsc(f.gn||f.gc)}
         <small>รหัสของแถม ${anaEsc(f.gc)}${(()=>{const g=dtStk(f.gc,"gift");
@@ -31966,7 +32025,7 @@ function dtFormHtml(){
   }
   h+=`</div>`;
   /* ---- ② ต้องซื้ออะไร ---- */
-  h+=`<div class="dt-step"><div class="dt-h"><span class="no">2</span>🛒 ลูกค้าต้องซื้ออะไร ครบเท่าไหร่</div>
+  h+=`<div class="dt-step"><div class="dt-h"><span class="no">3</span>🛒 ลูกค้าต้องซื้ออะไร ครบเท่าไหร่</div>
     <div class="dt-pick">${seg("bt","A","💰 ครบเป็นยอดเงิน (บาท)")}${seg("bt","Q","🔢 ครบเป็นจำนวน (ชิ้น/ลัง)")}</div>`;
   if(f.buy)h+=`<div class="dt-sel"><div class="nm">${anaEsc(f.bn||f.buy)}
       <small>รหัสที่ต้องซื้อ ${anaEsc(f.buy)}${(()=>{const s=dtStk(f.buy,"sale");
@@ -32083,14 +32142,18 @@ function renderDtd(){
       <div class="psub">ใช้ตอนโปรของเดือนหมดรอบ แต่ของแถมยังค้างอยู่ในคลัง —
         กรอก 4 ขั้นแล้วกดดาวน์โหลด ระบบคิดขั้นบันได หน่วย และรายชื่อร้านให้เอง</div>
       ${dtSrcHtml()}
+      ${dtShopHtml()}
       ${dtFormHtml()}
       <div id="dtLive">${dtLiveHtml()}</div>
       ${dtListHtml()}
-      ${dtShopHtml()}
       ${dtOutHtml()}
     </div>`;
-  /* ลำดับบนจอ: แหล่งข้อมูล → กรอกสินค้า (1,2) → สรุปโปรนี้ → 📋 รายการในไฟล์ →
-     🏪 ร้าน (3) → 📅 วันที่+ออกไฟล์ (4) · ร้าน/วันที่ใช้ร่วมกันทั้งไฟล์ จึงอยู่หลังรายการ */
+  /* ลำดับบนจอ: แหล่งข้อมูล → 🏪 ร้าน (1) → กรอกสินค้า (2,3) → สรุปโปรนี้ →
+     📋 รายการในไฟล์ → 📅 วันที่+ออกไฟล์ (4)
+     ⚠️ ร้านขึ้นก่อน เพราะ dtCheck ถือว่า "ยังไม่เลือกร้าน" เป็น error ⇒ กด ➕ ไม่ได้
+        เจ้าของเจอเอง 7 ธ.ค. 69: *"ตอนนี้เราเลือกสินค้าแล้ว แต่กดแอดไม่ได้ ต้องมาเลือก
+        รหัสร้านค้าก่อน ช่วยปรับให้ flow มันง่าย ๆ หน่อย"* — ร้านกับวันที่ใช้ร่วมกันทั้งไฟล์
+        ตั้งทีเดียวจบ ส่วนสินค้าคือสิ่งที่กรอกซ้ำหลายรอบ จึงต้องอยู่หลังสิ่งที่ตั้งครั้งเดียว */
 }
 
 /* focus login credential list for reference (manager can view via console) */
