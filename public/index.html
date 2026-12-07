@@ -26489,6 +26489,10 @@ function dtCheck(ff){
   if(DT.ver==="V1"&&f.bt==="Q")
     E.push("ไฟล์แบบ <b>V1</b> ไม่มีคอลัมน์ Buy Type จึงบอกว่านับเป็นชิ้นไม่ได้ — ใช้ <b>V2</b> หรือเปลี่ยนเงื่อนไขเป็นยอดเงิน");
    
+   
+  if(f.gt==="F"&&f.fe==="N"&&st<=1)
+    W.push("ตั้ง <b>จำกัดตามขั้น</b> ไว้ <b>1 ขั้น</b> ⇒ โปรนี้จะ <b>แถมครั้งเดียวต่อ 1 บิล</b> "+
+      "ซื้อเพิ่มเท่าไหร่ก็ได้เท่าเดิม — ถ้าต้องการให้ซื้อยกลังแถมเพิ่มตามจำนวน ให้เลือก <b>ไม่จำกัด</b>");
   const N=dtFreeNeed(f);
   if(N){
     if(N.max==null)
@@ -26984,6 +26988,23 @@ function dtPickBox(which,title){
     <div class="dt-list" id="dtPickList">${dtPickRows(which)}</div>`;
 }
  
+function dtFeSay(){
+  const f=DT.f,st=dtSteps(),min=dtMinVal(),gv=dtGvVal(),u=(f.bt==="A")?"บาท":"ชิ้น";
+  const n=x=>(x==null?"?":x.toLocaleString()),has=(min!=null&&gv!=null&&min>0&&gv>0);
+  if(f.fe==="Y")
+    return `<div class="dt-sub">🔁 <b>ไม่จำกัด</b> — ซื้อ <b>ทุก ๆ ${n(min)} ${u}</b> แถม ${n(gv)} ชิ้น
+      ไม่จำกัดจำนวนครั้งต่อ 1 บิล${has?` · ซื้อ ${n(min*2)} ${u} ได้ ${n(gv*2)} ชิ้น ·
+      ซื้อ ${n(min*4)} ${u} ได้ ${n(gv*4)} ชิ้น`:""} <b>ซื้อยกลังแถมเพิ่มตามจำนวน</b></div>`;
+  if(st<=1)
+    return `<div class="dt-warn">🔁 <b>จำกัดตามขั้น + 1 ขั้น = แถมครั้งเดียวต่อ 1 บิล</b> —
+      ${has?`ซื้อ ${n(min)} ${u} ได้ ${n(gv)} ชิ้น และ<b>ซื้อ ${n(min*10)} ${u} ก็ยังได้
+      ${n(gv)} ชิ้นเท่าเดิม</b> · `:""}ถ้าต้องการให้ซื้อยกลังแถมเพิ่มตามจำนวน
+      ให้กด <b>ไม่จำกัด</b> หรือเพิ่มเลขในช่อง “กี่ขั้น”</div>`;
+  return `<div class="dt-sub">🔁 <b>จำกัดตามขั้น ${st} ขั้น</b> — แถมได้มากสุด
+    <b>${st} ชุดต่อ 1 บิล</b>${has?` · ซื้อครบ ${n(min*st)} ${u} ได้ ${n(gv*st)} ชิ้น
+    แล้ว<b>ซื้อเกินจากนี้ไม่แถมเพิ่ม</b>`:""}</div>`;
+}
+ 
 function dtLiveHtml(){
   const f=DT.f,L=dtLadder(),min=dtMinVal(),gv=dtGvVal();
   const what=f.buy?("สินค้า "+anaEsc(f.bn||f.buy)):"<b>รวมยอดทั้งบิล</b>";
@@ -26995,6 +27016,7 @@ function dtLiveHtml(){
   if(f.gt==="F"&&dtSteps()>1)h+=` · ขั้นบันได <b>${dtSteps()} ขั้น</b>`;
   if(f.gt==="F")h+=` · ${f.fe==="Y"?"<b>ไม่จำกัดโควต้า</b>":"จำกัดโควต้า"}`;
   h+="</div>";
+  if(f.gt==="F")h+=dtFeSay();
   if(L.length){
     const show=L.slice(0,12);
     h+=`<div class="dt-ladder"><table><thead><tr><th>ขั้น</th><th>ซื้อครบ (${unit})</th>

@@ -612,11 +612,41 @@ that macro and its 29-page manual before anything was written, and the measureme
   `sel.sub`, which reads as "do not filter by subtype" — **byte-for-byte the old behaviour**, so no
   stored setup changed meaning. ⚠️ `dtTog`/`dtTogAll`/`dtShopHtml` all go through **`dtPickMap`**;
   never write the field name at a call site again, or one of the three rows silently ticks another.
-  Prove it with §⑧.5 of **`node test/browser/dtd.test.cjs`** (159 checks). ⚠️ Verified by reverting
+  Prove it with §⑧.5 of **`node test/browser/dtd.test.cjs`** (171 checks). ⚠️ Verified by reverting
   each of the eight guards: the subtype count fails 4 checks, the subtype filter 4, the `two` rule
   1, `dtTogAll`'s routing 1, the clash message 1, the server's `sel.sub` 1, sending `sel.sub` 2 and
   reading it back 1. ⚠️ A block that changes `DT.ty`/`DT.sub` must **restore what the previous
   block left**, or the next section counts 0 shops — a test broken by another test is the test's bug.
+- **🔁 "โควต้าต่อบิล" must say in words what it will DO — a `Y`/`N` label is not an answer**
+  (`dtFeSay`, owner 7 Dec 26 after the wrong promo was already live in dcode: *"ผมเจอปัญหาละ
+  ผมตั้งผิดเองตั้งเป็นจำกัดโควต้าต่อบิล ต้องเป็นไม่จำ แต่ผมอัพโปรที่ผิดไปแล้ว"*). The screen showed
+  only `จำกัดตามขั้น` / `ไม่จำกัด`, so **`N` with 1 ขั้น** read as a quota setting when what it means
+  is *fires once per bill*: a shop buying a case still got 3 pieces. The summary now states the
+  consequence with that setup's own numbers — `Y` = *"ซื้อ **ทุก ๆ 11 ชิ้น** แถม 3 · ซื้อ 22 ได้ 6 ·
+  ซื้อ 44 ได้ 12 · ซื้อยกลังแถมเพิ่มตามจำนวน"*, `N`+1 = an amber box *"**แถมครั้งเดียวต่อ 1 บิล** —
+  ซื้อ 11 ชิ้น ได้ 3 และ**ซื้อ 110 ชิ้น ก็ยังได้ 3 เท่าเดิม**"* with the way out, `N`+k =
+  *"แถมได้มากสุด **k ชุดต่อ 1 บิล**"* — the macro's own wording, so the two cannot drift.
+  Every claim is the manual's: หน้า Main (2/12) ข้อ 10 (*"Y – ไม่จำกัดโควต้า / N – จำกัดโควต้า
+  (กรณีต้องการมีโควต้ามากกว่า 1 ขั้น ต้องกลับไปกรอกข้อ 6)"*), ข้อ 6 (*"กรณีไม่ต้องการจำกัดโควต้า
+  ไม่ต้องกรอก"*) and the V2.3 changelog (*"เซ็ตโปรแบบไม่จำกัดโควต้าได้ โดยเซ็ตแค่ 1 บรรทัด"*).
+  Four rules: **`N` + 1 ขั้น is a warning, never an error** — the macro's own example file uses `N`
+  with 5 slabs as *"สูงสุด 5 ชุด/บิล"*, so it is a real promo shape dcode accepts (the
+  `poClosedKind` rule: do not guess, do not block, but say); **it must be in `#dtLive`**, because
+  "กี่ขั้น" is a typed field (`dtIn` → `dtLive`) and wording left in `dtFormHtml` would freeze on
+  the previous value; **`dtCheck` warns too**, so it is not visible in one place only (the "a
+  warning nobody reaches is not a safeguard" lesson); and with `min`/`gv` still blank it states the
+  **rule alone** and never an example computed from `?`. ⚠️ **The default is still `fe:"N"`** —
+  dcode's own team uses `Y`, but `Y` makes the free-goods ceiling uncomputable, which is this
+  page's most important figure, so flipping it is the owner's call, not a tidy-up. Prove it with
+  §⑭.5 of **`node test/browser/dtd.test.cjs`** (171 checks). ⚠️ Verified by reverting each guard:
+  dropping `dtFeSay()` fails 8 checks, dropping the `dtCheck` warning 1.
+  ⚠️ **The manual has no page on cancelling or amending a promo already uploaded** — it ends at the
+  generated file, and the only thing it says is *"หากต้องการหยุดโปรโมชั่น ต้องทำในระบบล่วงหน้า
+  1 วัน และมีผลในวันถัดไป"* plus *"1 บรรทัด ต่อ 1 Outlet Code เท่านั้น"* (so a corrected file is not
+  simply layered over the wrong one). `Discount Code` is blank in the macro's own output, i.e. dcode
+  assigns it, and the manual never explains it. Say that plainly; never invent the steps.
+  The whole reading, with the measured dates of the three uploaded files, is in
+  `tools/dtdiscount/NOTES.md` §📕.
 - **🏪 Shops are selected by type or by route, and the output is outlet codes either way.** The macro
   selects by **Outlet Type Name** (9 values) while the app has long stored **Outlet Subtype Name**
   (`o.t`, 16 values). Measured on the real 2,891-shop file: **every subtype maps to exactly one
@@ -693,7 +723,7 @@ that macro and its 29-page manual before anything was written, and the measureme
   riskier**: the macro's real file omits it too, so an importer that cannot cope would already fail
   on the macro's own output. ⚠️ `fnAscii` turns every run of non-alphanumerics into `-`, so the file
   is named `DT-Discount-V2-YYYYMMDD-HHMM.xlsx` — hyphens, not the underscores in the code.
-  Prove it with §⑩ of **`node test/browser/dtd.test.cjs`** (159 checks); the test stubs
+  Prove it with §⑩ of **`node test/browser/dtd.test.cjs`** (171 checks); the test stubs
   `XLSX.writeFile` and asserts `bookSST` is passed and the blank arrives as `null`, because the real
   library comes from a CDN the test cannot reach. ⚠️ Verified by reverting each guard: `bookSST`
   fails 1 check, the `null` blank 1.
@@ -738,7 +768,7 @@ that macro and its 29-page manual before anything was written, and the measureme
   **both** Master readers **unconditionally** — not inside `ty`'s `old.up!==now` / `!fresh` branch,
   because one shop legitimately repeats across day slots in `parsePjpDcode` and across duplicate
   rows in `parseOutlet`, so the `ty` placement loses it. Prove it with §⑪ of
-  **`node test/browser/dtd.test.cjs`** (159 checks; 162 with the owner's real file via
+  **`node test/browser/dtd.test.cjs`** (171 checks; 174 with the owner's real file via
   `DTD_ERR=/path/Customer_discount_Error.xlsx`, which holds real shop codes and never enters the
   repo), §2b of **`upall.test.cjs`** (58), §3b of **`pjpdc.test.cjs`** (36) and the `PJP.out[].dx`
   cases in `merge-safety` (415). ⚠️ Verified by reverting each of the 16 guards: `dtErrIsShop`
@@ -749,7 +779,7 @@ that macro and its 29-page manual before anything was written, and the measureme
   the test was fixed to measure the rendered DOM, the stored `up` and the real CSS**. The whole
   analysis is in `tools/dtdiscount/NOTES.md` and `tools/dtdiscount/TASK-ERRFILE.md` §8.
 - Prove it with **`node test/browser/dtmulti.test.cjs`** (47 checks, self-contained with made-up
-  codes) and **`node test/browser/dtd.test.cjs`** (159 checks, self-contained with made-up codes
+  codes) and **`node test/browser/dtd.test.cjs`** (171 checks, self-contained with made-up codes
   and shop names — the repo is public) plus the `DTD` cases in `merge-safety` (356). The suite also
   measures the page at **390px**: no horizontal scroll, every option inside its own wrapping row,
   and no button under 40px — which is why **`#dtdBody .btn-mini` is 40px here** while the site's
@@ -1656,7 +1686,7 @@ code, never printed.
   search**: two boxes answering the same question differently on one site is the thing being fixed
   here (the `stkWhTh` / "one rulebook, never two" rule). `otFind` is **not** one of these — it
   resolves order *numbers* and has its own documented rules. Prove it with §10 of
-  **`node test/browser/psi.test.cjs`** (130 checks) and `dtd.test.cjs` (159, unchanged).
+  **`node test/browser/psi.test.cjs`** (130 checks) and `dtd.test.cjs` (171, unchanged).
   ⚠️ Verified by reverting each guard: the whole-query `psiHit` fails 2 checks, not collapsing
   spaces 1, OR instead of AND 4, and dropping the `\u0001` separator 1.
   **📅 Month first** — `psiYm()` is shared by both sub-tabs (so switching tabs does not move the
