@@ -101,6 +101,8 @@ function readCustomerDiscount(rows) {
     out.push({
       cdp,
       shop: txt(r[ix.shop]),
+      lvl: hdrIx(H, ["Product Hierarchy level"]) >= 0 ? txt(r[hdrIx(H, ["Product Hierarchy level"])]) : "",
+      uom: hdrIx(H, ["UOM"]) >= 0 ? txt(r[hdrIx(H, ["UOM"])]) : "",
       prod: ix.prod >= 0 ? txt(r[ix.prod]) : "",
       free: ix.free >= 0 ? txt(r[ix.free]) : "",
       bt: ix.bt >= 0 ? txt(r[ix.bt]) : "",
@@ -216,6 +218,56 @@ function build(sel, gs, jc, opt) {
   return { wb, miss };
 }
 
+/* ============================================================================
+ * 📤 ไฟล์สำหรับ "อัปโหลด Excel" ในหน้า Customer Discount
+ *
+ * วัดแล้ว 7 ธ.ค. 69: ไฟล์ที่ **ดาวน์โหลด** จากหน้านั้น มีครบทั้ง 13 ช่องของเทมเพลตอัพ (DT_H2)
+ * ไม่ขาดสักช่อง ต่างกันแค่สองอย่าง — **ลำดับคอลัมน์** (Buy Type/Min Buy สลับกัน และ For Every
+ * อยู่คนละที่) กับการที่ช่อง **Discount Code ถูกเติมมาแล้ว** (ตอนอัพของใหม่ช่องนี้เว้นว่าง)
+ * บวกอีก 2 ช่องที่ระบบใส่เอง (สถานะ · SALAB_UNITS)
+ *
+ * ⚠️ **นี่ยังไม่ใช่ข้อพิสูจน์ว่าอัพทับแล้วจะ "แก้ของเดิม"** — คู่มือไม่ได้เขียนไว้
+ *    จึงต้อง **ทดลองกับ 1 รายการก่อนเสมอ** (--only 1) แล้วดาวน์โหลดมาดูว่า
+ *      · รหัสเดิมเปลี่ยนวันจบ  = อัพทับได้ → ทำทั้ง 6,363 รายการได้ในครั้งเดียว
+ *      · มีรหัส CDP ใหม่โผล่   = มันสร้างซ้ำ → **หยุดทันที** กลับไปใช้วิธีทีละรายการ
+ *
+ * ⚠️ รูปแบบวันที่ต่างกันด้วย: ไฟล์ดาวน์โหลดเขียน dd-mm-yyyy ส่วนเทมเพลตอัพต้องเป็น
+ *    **yyyy-mm-dd เป็นข้อความ** (วัดจากไฟล์ของมาโครเอง) — แปลงให้แล้ว ถ้าไม่แปลงคือผิดทั้งไฟล์
+ * ========================================================================== */
+const DT_H2 = ["Discount Code", "Outlet Code*", "Product Hierarchy level", "Product Hierarchy value",
+  "Min Buy*", "Buy Type*", "Get Type*", "Get Value*", "Product Code", "UOM", "For Every",
+  "Start Date*", "End Date*"];
+
+/* dd-mm-yyyy → yyyy-mm-dd · ที่เป็น yyyy-mm-dd อยู่แล้วปล่อยผ่าน · อ่านไม่ออก = โยน ไม่เดา */
+function isoDate(s) {
+  const t = txt(s);
+  let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
+  if (m) return t;
+  m = /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/.exec(t);
+  if (!m) throw new Error('อ่านวันที่ "' + t + '" ไม่ออก — ต้องเป็น dd-mm-yyyy หรือ yyyy-mm-dd');
+  const d = +m[1], mo = +m[2];
+  if (d < 1 || d > 31 || mo < 1 || mo > 12) throw new Error('วันที่ "' + t + '" ไม่ใช่วันที่จริง');
+  return m[3] + "-" + String(mo).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+}
+const num = (v) => { const n = Number(txt(v)); return Number.isFinite(n) && txt(v) !== "" ? n : null; };
+
+function buildUpload(sel, endDate) {
+  if (!endDate) throw new Error("ต้องบอกวันจบใหม่ด้วย --end dd-mm-yyyy");
+  const end = isoDate(endDate);
+  const body = sel.map((r) => [
+    r.cdp || null,                 /* ← ช่องนี้คือหัวใจ: ของใหม่เว้นว่าง ของแก้ใส่รหัสเดิม */
+    r.shop || null, r.lvl || null, r.prod || null,
+    num(r.min), r.bt || null, r.gt || null, num(r.gv),
+    r.free || null, r.uom || null, r.fe || null,
+    isoDate(r.d1), end,
+  ]);
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet([DT_H2].concat(body));
+  ws["!cols"] = DT_H2.map((h) => ({ wch: Math.max(11, Math.min(26, h.length + 3)) }));
+  XLSX.utils.book_append_sheet(wb, ws, "V2");
+  return wb;
+}
+
 /* ---------- selftest: ข้อมูลสมมติล้วน repo เป็น public ---------- */
 function selftest() {
   let pass = 0, fail = 0;
@@ -278,6 +330,35 @@ function selftest() {
   t("หัวตารางที่ไม่รู้จัก → จับจากรูปแบบ CDP-/JC- ได้", J2.n === 3, J2.n);
   t("…และบอกออกมาว่าใช้กฎไหน ไม่เดาเงียบ ๆ", J2.how.length === 2, JSON.stringify(J2.how));
 
+  /* ---- ไฟล์สำหรับอัปโหลด ---- */
+  const UW = buildUpload(sel, "08-12-2026");
+  const ua = XLSX.utils.sheet_to_json(UW.Sheets.V2, { header: 1, defval: null, raw: true });
+  t("หัวตารางไฟล์อัพ = เทมเพลต V2 เป๊ะทุกตัวอักษร", JSON.stringify(ua[0]) === JSON.stringify(DT_H2), JSON.stringify(ua[0]));
+  t("ชีทชื่อ V2", UW.SheetNames.join(",") === "V2", UW.SheetNames.join(","));
+  t("เรียงคอลัมน์ตามเทมเพลตอัพ ไม่ใช่ตามไฟล์ดาวน์โหลด (Min Buy มาก่อน Buy Type)",
+    ua[1][4] === 11 && ua[1][5] === "Q", JSON.stringify(ua[1]));
+  t("ใส่ Discount Code เดิมไว้ (ของใหม่ช่องนี้เว้นว่าง — นี่คือจุดต่าง)",
+    ua[1][0] === "CDP-aaaa1111bbbb2222", String(ua[1][0]));
+  t("แปลงวันที่ dd-mm-yyyy → yyyy-mm-dd ทั้งวันเริ่มและวันจบ",
+    ua[1][11] === "2026-12-05" && ua[1][12] === "2026-12-08", ua[1][11] + " / " + ua[1][12]);
+  t("วันจบใหม่ทับทุกแถว ส่วนวันเริ่มคงเดิม", ua.slice(1).every((r) => r[12] === "2026-12-08"));
+  t("จำนวนเป็นตัวเลข รหัสเป็นข้อความ",
+    typeof ua[1][4] === "number" && typeof ua[1][7] === "number" && typeof ua[1][1] === "string",
+    typeof ua[1][4] + "/" + typeof ua[1][7] + "/" + typeof ua[1][1]);
+  t("ทุกแถวของที่เลือก ลงไฟล์ครบ", ua.length === 1 + sel.length, ua.length);
+  t("ForEvery/UOM/level ยกมาจากของเดิม ไม่ได้คิดใหม่",
+    ua[1][10] === "N" && ua[1][9] === "PCS" && ua[1][2] === "P", JSON.stringify([ua[1][2], ua[1][9], ua[1][10]]));
+  let uthrew = "";
+  try { buildUpload(sel, ""); } catch (e) { uthrew = e.message; }
+  t("ไม่บอกวันจบใหม่ → หยุด ไม่เขียนไฟล์", /--end/.test(uthrew), uthrew);
+  uthrew = "";
+  try { buildUpload([{ ...sel[0], d1: "ไม่ใช่วันที่" }], "08-12-2026"); } catch (e) { uthrew = e.message; }
+  t("วันที่อ่านไม่ออก → หยุดและฟ้อง ไม่เดา", /อ่านวันที่/.test(uthrew), uthrew);
+  t("isoDate ปล่อยผ่านรูปแบบที่ถูกอยู่แล้ว", isoDate("2026-12-08") === "2026-12-08");
+  uthrew = "";
+  try { isoDate("32-13-2026"); } catch (e) { uthrew = e.message; }
+  t("วันที่ที่ไม่มีจริง → ฟ้อง", /ไม่ใช่วันที่จริง/.test(uthrew), uthrew);
+
   let threw = "";
   try { readCurrentPromotion([["a", "b"], ["1", "2"]]); } catch (e) { threw = e.message; }
   t("ไฟล์ที่ไม่ใช่ → หยุดและฟ้อง ไม่เก็บอะไร", /ไม่พบคอลัมน์/.test(threw), threw);
@@ -301,6 +382,8 @@ function main(argv) {
     else if (a === "--fe") opt.fe = argv[++i];
     else if (a === "--codes") opt.codes = String(argv[++i] || "").split(/[,\s]+/).filter(Boolean);
     else if (a === "--out") opt.out = argv[++i];
+    else if (a === "--upload") opt.upload = argv[++i];
+    else if (a === "--only") opt.only = Math.max(1, parseInt(argv[++i], 10) || 1);
     else if (!a.startsWith("--")) files.push(a);
   }
   if (!files.length) {
@@ -321,8 +404,13 @@ function main(argv) {
     console.log("\nเลือกด้วย --start dd-mm-yyyy (แม่นที่สุด) หรือ --fe / --codes");
     process.exit(1);
   }
-  const sel = pick(R.rows, opt);
+  let sel = pick(R.rows, opt);
   if (!sel.length) { console.log("⚠️ ไม่มีรายการตรงเงื่อนไขที่เลือก — ไม่ได้เขียนไฟล์"); process.exit(1); }
+  const selAll = sel.length;
+  if (opt.only) {
+    sel = sel.slice(0, opt.only);
+    console.log("🧪 โหมดทดลอง: เอาแค่ " + sel.length + " รายการแรก จาก " + selAll.toLocaleString() + " รายการ");
+  }
   const gs = groups(sel);
 
   let jc = null;
@@ -347,5 +435,16 @@ function main(argv) {
   if (jc) console.log("ผูก Promo Code ได้ " + (sel.length - B.miss.length).toLocaleString() +
     " · ยังหาไม่เจอ " + B.miss.length.toLocaleString() + (B.miss.length ? " (อยู่ในชีท 'ยังหาไม่เจอ')" : ""));
   console.log("เขียนไฟล์: " + out);
+
+  if (opt.upload) {
+    XLSX.writeFile(buildUpload(sel, opt.end), opt.upload, { bookSST: true });
+    console.log("\n📤 ไฟล์สำหรับลองอัปโหลด: " + opt.upload + "  (" + sel.length.toLocaleString() + " แถว)");
+    console.log("   เรียงคอลัมน์ตามเทมเพลตอัพ · ใส่ Discount Code เดิมไว้ · วันที่เป็น yyyy-mm-dd");
+    if (!opt.only || sel.length > 1)
+      console.log("   ⚠️ ยังไม่เคยพิสูจน์ว่าอัพทับแล้วแก้ของเดิมได้ — ควรลอง --only 1 ก่อนเสมอ");
+    else
+      console.log("   ✅ ลองอัพไฟล์นี้ แล้วดาวน์โหลด Customer Discount ใหม่: รหัสเดิมเปลี่ยนวันจบ = ใช้ได้ ·" +
+        " มีรหัส CDP ใหม่โผล่ = มันสร้างซ้ำ ให้หยุดทันที");
+  }
 }
 main(process.argv.slice(2));
