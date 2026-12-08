@@ -1882,19 +1882,72 @@ code, never printed.
   figures, names the codes with no order form (with their cases), and says in as many words that
   **neither is ของขาด or ของเกิน**.
   **💡 And it explains the owner's actual question without guessing.** The PSI file has **no order
-  reference of any kind** (every column of both formats checked), so which round a bill answers is
-  unknowable; the centre invoices within 0–2 days of its own round, so the existing rule is right
-  for the bulk. ⛔ **Never replace it with a FIFO backlog-first allocation on a hunch.** Instead the
-  drift band states, when a month has both a short and an over, how many days the centre invoiced
-  on with no order form of ours (naming the weekends) and that their goods are credited to the
-  previous round — the system reports, the person decides (the OCR rule).
+  reference of any kind** (every column of both formats checked), so which round a bill answers
+  cannot be read off the file. The drift band therefore states, when a month has both a short and
+  an over, how many days the centre invoiced on with no order form of ours (naming the weekends)
+  and that their goods are credited to the previous round — the system reports, the person decides
+  (the OCR rule).
+  **🧩 …and the owner then gave the rule that replaces the date entirely, the same day**
+  (`psiAlloc`/`psiAlSig`/`psiEvHtml`/`PSI_LOT_MIN`): *"ไฟล์ PSI คุณสามารถตรวจจากจำนวนของสินค้า
+  รายการสินค้า เทียบกันเป็นลอตลอตไปแบบนี้ได้เลยนะ เพราะของที่สั่งกับของเข้ามันจะล้อไปด้วยกันอยู่แล้ว
+  ถ้ารายการตรงกัน 5-6 ตัว จำนวนใกล้เคียง (ตรวจสอบจากจำนวน drop ก็ได้ว่าเข้าจริงเท่าไหร่) มันจะ
+  สามารถ match กันได้ในเบื้องต้น"*. ⛔ **This supersedes the line that used to stand here — "never
+  replace it with a FIFO backlog-first allocation on a hunch."** It is no longer a hunch: it is his
+  instruction, and the real file was measured against it before anything was written.
+  📏 Measured on `PSI_Detail_Report_15.xlsx`: **47 invoices, median 6 codes each** (range 1–50), so
+  his "5-6 ตัว" is the file's own median; grouped by invoice day there are **11 lots of 13–89 codes
+  and 2–13 invoices**; and the decisive fact — **no two invoice-days overlap 20% in their code set
+  (Jaccard)**, while **103 of 284 individual codes appear on several days, up to 6**. ⇒ a lot's code
+  **SET** separates rounds cleanly and a single code never can, which is why the unit of matching is
+  the lot, not the code.
+  **`psiAlloc` is now the one place that decides which round an arrival belongs to**, and `psiWin`
+  is a two-line lookup into it, so `psiGotFor`/`psiFrFor`/`psiRetFor`/`psiCheck` needed no change.
+  Three rules, readable in three lines: ① a lot is everything the centre invoiced on one day;
+  ② a lot may only serve rounds **already placed** (round ≤ invoice date), plus the code's own first
+  round (goods arriving before it still count for it — the old exception, kept); ③ among those,
+  rounds are ranked by **how many of the lot's codes that round still has outstanding** (due =
+  ordered − Drop, Drop capped at ordered), then by **quantity closeness** (`PSI_LOT_NEAR` 5%), then
+  **oldest first** — so a backlog is cleared before a newer round is credited.
+  Five rules that are easy to get wrong: **ย้ำ — Drop is subtracted before anything** (his own
+  *"ตรวจสอบจากจำนวน drop ก็ได้ว่าเข้าจริงเท่าไหร่"*), and reverting that alone flips a worked case,
+  so it is load-bearing, not hygiene; **every arrival is still counted exactly once** — the property
+  the date rule existed to protect — because a take is subtracted from `left` immediately, and the
+  suite asserts cases and NIV are conserved against the file's own totals; **a row split across
+  rounds must split its money and its invoiced quantity by the same share** (`pc` goes to the first
+  slice only), or NIV is counted once per round the row touches; **the surplus goes to the latest
+  round ≤ the invoice date that ordered that code** — the old date rule, kept as the home for "เกิน"
+  — never to the round that won the score, because scores tie often and the oldest round would
+  become the month's dump; and the allocation reads `dropped`, which **`psiOrdByCode`'s own
+  signature does not cover** (it counts rounds only), so it carries `psiAlSig` and `psiCheckC`
+  memoises on **the allocation's identity**, or changing one day's Drop leaves another day's cached
+  answer stale — the real path being `bdHealApply`, which mutates state and redraws without busting
+  anything.
+  **📋 The evidence is on screen, because this decision moves every figure on the page**
+  (`psiEvHtml`): one row per lot — ศูนย์ออกบิล · N ใบกำกับ · N รหัส · เข้าคู่กับรอบ … (รายการตรงกัน
+  N รหัส) · แบ่งไปลงรอบไหนกี่ลัง — so he can check it against his own order forms rather than
+  trust it. A lot matching fewer than `PSI_LOT_MIN` (5) codes **and** under 60% of its own codes is
+  tagged **(ยังไม่ชัด)**; the tag changes, never the allocation (ไม่รู้ ≠ ใช่).
+  📏 **Measured against his real code sets** by building order rounds out of the file's own lots,
+  so the right answer is known: **11 of 11 lots matched back to their own round in all four
+  scenarios** — orders equal to the arrivals, orders 20% higher (every round short), orders 20%
+  lower (every round over), and a round deliberately left half-filled — with cases conserved at
+  **18,885 = 18,885** every time, and 13–89 codes matching per lot, far above his 5–6.
+  ⚠️ The measurement also pinned down the one behaviour worth knowing: **the code set beats "oldest
+  first"**. A lot of 35 codes invoiced 18 พ.ย. went wholly to the 17 พ.ย. round it matches and did
+  **not** top up a 15 พ.ย. round still short of one of those codes — correct by his rule, and the
+  opposite of blind FIFO. Pure FIFO only decides when the scores tie (a one-code lot), which is the
+  §16 fixture's case: the 2 ธ.ค. round there goes from 535 to **745** because the 3 and 5 ธ.ค. lots
+  fill its backlog first, and the month's ยังค้าง falls from 645 to **435**.
   Prove it with
-  **`node test/browser/psi.test.cjs`** (163 checks, self-contained with made-up codes; 166 with the
+  **`node test/browser/psi.test.cjs`** (174 checks, self-contained with made-up codes; 177 with the
   real file via `PSI_FILE=/path/PSI_Detail_Report_15.xlsx` — either format — which never enters the
-  repo) plus the `PSI` cases in `merge-safety`. ⚠️ Verified by reverting each of the 12 guards:
+  repo) plus the `PSI` cases in `merge-safety`. ⚠️ Verified by reverting each of the **21** guards:
   the prune fails 6 checks, recomputing `P.days` 1, the `mixN` rule 2, pruning only the new file's
   invoices 15, writing `cq` 4, expanding it in `psiIdx` 3, `psiRipe` 8, the ripe-only % 1, the
-  round-scoped cells 3, the weekend wording 2, `psiFitHtml` 2 and the `nSoon` skip 2.
+  round-scoped cells 3, the weekend wording 2, `psiFitHtml` 2, the `nSoon` skip 2, the lot match
+  itself 5, ranking by matching codes 5, subtracting Drop first 3, the "round must exist" limit 6,
+  sending the surplus to the latest round 4, splitting money by share 2, `psiAlSig` 1,
+  `psiCheckC` keyed on the allocation 1 and `psiEvHtml` 2.
   ⚠️ `psi.test.cjs`'s own drift fixture had to gain a later receiving day: it ended at D+1 for the
   20 พ.ย. round, so that round is legitimately **not ripe** and its ขาด 80 is not yet knowable —
   a fixture that disagrees with the measured rule is the fixture's bug.

@@ -21227,19 +21227,124 @@ function psiOrdByCode(){
 }
  
  
-function psiWin(code,ymd,od){
-  const a=psiIdx()[String(code)];if(!a||!a.length)return [];
-  const ds=(od||psiOrdByCode())[String(code)]||[];
-  const i=ds.indexOf(ymd);
-  const next=(i>=0&&i<ds.length-1)?ds[i+1]:"";
-  const first=ds.length?ds[0]:ymd;
-  return a.filter(x=>{
-    const w=x.cr||x.d||"";
-    if(!w)return false;
-    if(next&&w>=next)return false;             
-    if(w<ymd&&ymd!==first)return false;        
-    return true;
+ 
+const PSI_LOT_MIN=5;       
+const PSI_LOT_NEAR=0.05;   
+let _psiAl=null;
+function psiAlBust(){_psiAl=null;}
+ 
+function psiAlSig(){
+  const D=((typeof ORDERS!=="undefined"&&ORDERS&&ORDERS.data)||{});
+  let s="";psiOrdDates().forEach(d=>{const x=D[d]||{},dp=x.dropped||{};
+    let n=0,q=0;Object.keys(dp).forEach(c=>{n++;q+=dropQ(dp[c])||0;});
+    s+=d+":"+n+":"+Math.round(q)+":"+(x.hasResult?1:0)+":"+(x.noDrop?1:0)+"|";});
+  return s;
+}
+function psiAlloc(){
+  const ix=psiIdx(),od=psiOrdByCode(),sg=psiAlSig();
+  if(_psiAl&&_psiAl.ix===ix&&_psiAl.od===od&&_psiAl.sg===sg)return _psiAl.R;
+  const D=((typeof ORDERS!=="undefined"&&ORDERS&&ORDERS.data)||{});
+  const rounds=psiOrdDates();
+   
+  const left={},dueAll={};
+  rounds.forEach(r=>{
+    const day=D[r]||{},om=orderedMerged(day),dp=day.dropped||{},m={};
+    Object.keys(om).forEach(c=>{
+      const ord=Math.round((+om[c]||0)*100)/100;
+      const e=(c in dp)?dp[c]:null;
+      const drop=Math.min(e?dropQ(e):0,ord);
+      m[c]=Math.round((ord-drop)*100)/100;});
+    dueAll[r]=m;left[r]=Object.assign({},m);});
+   
+  const lots={};
+  Object.keys(ix).forEach(c=>ix[c].forEach(e=>{
+    const w=e.cr||e.d||"";if(!w)return;
+    (lots[w]=lots[w]||[]).push({c:c,e:e});}));
+  const by={},ev={},spread={};
+   
+  const take=(r,c,e,cs,fr,iq,v,pc)=>{
+    const k=r+"|"+c,a=by[k]||(by[k]=[]);
+    a.push({d:e.d,cs:cs,pc:pc,v:v,fr:fr,
+      iq:(e.iq==null?null:iq),inv:e.inv||[],cr:e.cr||""});
+     
+    const w=e.cr||e.d||"";if(!w)return;
+    const s=spread[w]||(spread[w]={});
+    s[r]=Math.round(((s[r]||0)+cs)*100)/100;};
+  Object.keys(lots).sort().forEach(w=>{
+    const items=lots[w],qty={};
+    items.forEach(x=>{qty[x.c]=Math.round(((qty[x.c]||0)+(+x.e.cs||0))*100)/100;});
+    const codes=Object.keys(qty);
+     
+    const cand={};
+    codes.forEach(c=>{const ds=od[c]||[];
+      ds.forEach(r=>{if(r<=w)cand[r]=1;});
+      if(ds.length&&w<ds[0])cand[ds[0]]=1;});
+    const list=Object.keys(cand).sort();
+    const sc=list.map(r=>{
+      let hit=0,near=0;
+      codes.forEach(c=>{const L=+left[r][c]||0;if(!(L>0.001))return;hit++;
+        const q=qty[c];if(Math.abs(q-L)<=Math.max(1,L*PSI_LOT_NEAR))near++;});
+      return {r:r,hit:hit,near:near};});
+     
+    const ord2=sc.slice().sort((a,b)=>(b.hit-a.hit)||(b.near-a.near)||(a.r<b.r?-1:1));
+    const best=ord2[0]||null;
+     
+    const fill=best?[best.r].concat(list.filter(r=>r!==best.r)):[];
+    items.forEach(x=>{
+      const cs0=+x.e.cs||0,fr0=+x.e.fr||0,iq0=(x.e.iq==null?0:(+x.e.iq||0)),v0=+x.e.v||0;
+      let cs=cs0,first=1;
+      const tot=cs0||1;
+      for(let i=0;i<fill.length&&cs>0.001;i++){
+        const r=fill[i],L=+left[r][x.c]||0;
+        if(!(L>0.001))continue;
+        const t=Math.min(cs,L),sh=t/tot;
+        take(r,x.c,x.e,Math.round(t*100)/100,Math.round(fr0*sh*100)/100,
+          Math.round(iq0*sh*100)/100,Math.round(v0*sh),first?(+x.e.pc||0):0);
+        first=0;
+        left[r][x.c]=Math.round((L-t)*100)/100;cs=Math.round((cs-t)*100)/100;}
+       
+      if(cs>0.001||(!cs0&&fr0>0.001)){
+        const ds=od[x.c]||[];let tg="";
+        for(let i=ds.length-1;i>=0;i--){if(ds[i]<=w){tg=ds[i];break;}}
+        if(!tg&&ds.length&&w<ds[0])tg=ds[0];
+        if(tg){const sh=cs0?cs/tot:1;
+          take(tg,x.c,x.e,Math.round(cs*100)/100,Math.round(fr0*sh*100)/100,
+            Math.round(iq0*sh*100)/100,Math.round(v0*sh),first?(+x.e.pc||0):0);}}
+    });
+    ev[w]={n:codes.length,inv:items.length,r:best?best.r:"",hit:best?best.hit:0,
+      near:best?best.near:0,sure:!!(best&&(best.hit>=PSI_LOT_MIN||best.hit>=codes.length*0.6)),
+      more:ord2.slice(1,3).filter(x=>x.hit>0).map(x=>({r:x.r,hit:x.hit}))};
   });
+  const R={by:by,ev:ev,spread:spread,due:dueAll};
+  _psiAl={ix:ix,od:od,sg:sg,R:R};return R;
+}
+ 
+function psiEvHtml(ym){
+  const A=psiAlloc(),ds=Object.keys(A.ev).filter(w=>String(w).slice(0,7)===ym).sort().reverse();
+  if(!ds.length)return "";
+  const rows=ds.map(w=>{
+    const e=A.ev[w],sp=A.spread[w]||{};
+    const to=Object.keys(sp).sort().map(r=>
+      `<span class="pill ${r===e.r?"g":"b"}">${anaEsc(fmtDayMon(r))} ${psiN(sp[r])} ลัง</span>`).join(" ");
+    return `<tr><td data-l="ศูนย์ออกบิล" style="text-align:left"><b>${anaEsc(fmtDayMon(w))}</b>
+        <div class="psub">${e.inv} ใบกำกับ · ${e.n} รหัส</div></td>
+      <td data-l="เข้าคู่กับรอบ" style="text-align:left">${e.r
+        ?`<b>${anaEsc(fmtDayMon(e.r))}</b> <div class="psub">รายการตรงกัน <b>${e.hit}</b> รหัส${
+          e.near?(" · จำนวนใกล้เคียง "+e.near):""}${e.sure?"":" · <b>ยังไม่ชัด</b>"}</div>`
+        :'<span class="psub">ไม่มีใบสั่งที่เข้าคู่ได้</span>'}</td>
+      <td data-l="ลงที่รอบ" style="text-align:left">${to||'<span class="psub">-</span>'}</td></tr>`;}).join("");
+  return `<div class="panel"><h3>🧩 ของแต่ละล็อต เป็นของใบสั่งรอบไหน</h3>
+    <div class="psub">จับคู่จาก <b>รายการสินค้า + จำนวน</b> ของล็อตนั้น เทียบกับที่แต่ละรอบ
+      <b>ยังค้าง</b> (สั่ง − Drop) · รอบเก่าได้รับการเติมก่อน · ของที่เกินทุกรอบไปลงรอบล่าสุด
+      ที่สั่งรหัสนั้นไว้ · ล็อตไปลงรอบที่ยังไม่ได้สั่งไม่ได้</div>
+    <div class="tblwrap" style="margin-top:10px"><table class="psi-tbl">
+      <thead><tr><th style="text-align:left">ศูนย์ออกบิล (ล็อต)</th>
+        <th style="text-align:left">เข้าคู่กับใบสั่งรอบ</th>
+        <th style="text-align:left">แบ่งไปลงรอบ</th></tr></thead>
+      <tbody>${rows}</tbody></table></div></div>`;
+}
+function psiWin(code,ymd,od){
+  return psiAlloc().by[ymd+"|"+String(code)]||[];
 }
  
 function psiGotFor(code,ymd,od){
@@ -21348,7 +21453,8 @@ function psiDaySig(ymd){
     Math.round(+day.dropVal||0)+":"+(day.hasResult?1:0)+":"+(day.noDrop?1:0);
 }
 function psiCheckC(ymd){
-  const ix=psiIdx(),od=psiOrdByCode();
+   
+  const ix=psiAlloc(),od=psiOrdByCode();
   if(_psiChk.ix!==ix||_psiChk.od!==od)_psiChk={ix:ix,od:od,m:{}};
   const sig=psiDaySig(ymd),e=_psiChk.m[ymd];
   if(e&&e.sig===sig)return e.R;
@@ -21659,6 +21765,7 @@ function psiCalHtml(){
         <span style="color:var(--bad);font-weight:700">แดง = ยังไม่ครบ</span> ·
         ขีด = ยังไม่มีไฟล์ครอบรอบนั้น · กดที่แถวเพื่อดูรายสินค้า</div>
       ${psiFitHtml(show)}
+      ${psiEvHtml(PSIV.ym)}
       <div class="tblwrap"><table class="psi-tbl psi-cal">
         <thead><tr><th style="text-align:left">ศูนย์ออกบิล</th><th style="text-align:left">ของเข้าคลัง</th>
           <th>ต้องได้</th><th>เข้าคลังแล้ว</th><th>ยังค้าง</th><th>ตีคืน</th><th>มูลค่า (NIV)</th>
