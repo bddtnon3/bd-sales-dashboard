@@ -1824,10 +1824,80 @@ code, never printed.
   (2 months · 12 rounds · 600 codes): the receiving table went from **103,196 ms to 8 ms** (3 ms
   on a repaint), the check page is 54 ms and a search keystroke 12 ms. ⚠️ A cached `psiCheck`
   result is read-only — every caller filters or reduces, none mutates `rows`.
+  **🧹 …and on 8 Dec 26 the receiving table showed MORE goods than the order form** (owner, with
+  two screenshots: *"ลองตรวจสอบจำนวนของเข้าหน่อยสิ ว่าจำนวนถูกไหม ทำไมจำนวนของเข้ามันเยอะกว่า
+  จำนวนของในใบที่สั่งไป เช็คก่อนนะ อย่าเพิ่งแก้ อาจจะเป็นข้อมูลฝั่งผมเองไม่ครบ"*, then
+  *"PSI ล่าสุด แก้ไขเลย … ทีมต้องการดูว่าสินค้าในแต่ละรอบการสั่งเข้าครบหรือยัง หรือมีขาดเกิน ส่งไม่ครบ
+  อย่างไรบ้าง"*). His screen: 4 ธ.ค. **ต้องได้ 730 · เข้าคลังแล้ว 1,547 = 211.9%** with *ยังค้าง 16*
+  and *"ยังไม่มีของเข้า"* in the next cell, while 2 ธ.ค. read 87.4%. **Every figure reconciled
+  exactly** (due 3,805 · got 3,160 · left 1,643 · 83%), so nothing was computing wrongly — the
+  faults were one data defect and four display ones, and two guesses of mine measured **false**.
+  ⛔ **Measured on his real `PSI_Detail_Report_15.xlsx` (510 rows · 284 codes · 47 invoices) and
+  stated plainly, because both of my first hypotheses were wrong**: there are **0** (receiving-day,
+  code) keys carrying two invoice dates, and **0** rows where goods arrive before the invoice
+  (same day 304 rows · +1 day 206 · never further). The three-way identity that does hold is
+  **1 invoice = 1 invoice date = 1 receiving day (47/47)**.
+  **🐞 The real defect: `P.rows` is keyed `"receivingDay|code"` and an upload writes only the keys
+  the file carries** — the right rule for a filtered export, but when dcode **re-states a bill's
+  receiving date** the old key stays for ever and the same goods are counted twice. Measured
+  against his screen: the file says `cr 2 ธ.ค. → เข้า 2 ธ.ค. 535 ลัง` while the screen showed
+  `1 ธ.ค. 535 + 2 ธ.ค. 535`, and `cr 6 ธ.ค. → เข้า 7 ธ.ค. 712` showed `5 ธ.ค. 636 + 7 ธ.ค. 712`.
+  `parsePSI` now prunes **surgically**: for an invoice the new file carries, a stored record of
+  another receiving day that references it is a stale copy and goes. Four rules: only invoices the
+  **new file carries** count (a filtered export still must not delete other days); a record is
+  dropped only when **every** invoice of its that the new file knows has moved away, and one with
+  an invoice the file does not know is **kept and reported** (`mixN`) because quantities are not
+  split per invoice; `P.days` of a pruned day is **recomputed from the rows that remain** (deleted
+  when none); and the log names what was removed, in cases and baht — never silent.
+  **🧾 A latent twin was fixed at the same time** (`cq`/`psiSplit`): `cr` was set from the first row
+  that created a key and never updated, so a Saturday bill and a Sunday bill of one code received
+  together on Monday would collapse into one invoice date — inflating one day and zeroing the other,
+  and handing the whole lot to one order round. `cq` is an **appended** per-invoice-date split
+  written **only** when a key really carries two, so every stored record reads unchanged, and
+  `psiIdx`/`psiCrIdx` expand it in one place so `psiWin`/`psiGotFor`/`psiFrFor`/`psiRetFor` needed
+  no change. **0 keys in the real file**, so nothing moved — this is a trap closed, not a cause.
+  **⏳ `psiRipe` — "ยังค้าง" must not include a round the centre has not had time to invoice.**
+  The card read **1,643 ลัง of which 1,411 (86%) was Monday 7 ธ.ค.**, an order placed the day
+  before, shown as 0% in red. Goods arrive same-day or +1, so a round is answerable once the file
+  covers **D+2** — the very number `psiCrOf` has used since 27 Nov 26, now shared as `PSI_RIPE`.
+  It is **a separate question from `psiCovers`** ("is there any file"): an unripe round keeps
+  showing what has arrived, its shortfall goes to its own `soon` bucket, its row is grey not red,
+  `psiDrift` counts it as `nSoon` and never as drift, and **the month's % uses the same rule as the
+  ยังค้าง card** (ripe rounds only) or two cards on one screen contradict each other.
+  **📅 Every cell of a row must be about THAT ROUND.** *"ยังไม่มีของเข้า"* sat beside *1,547*
+  because the ของเข้าคลัง and NIV cells read `psiCrIdx()[d]` (goods invoiced on that exact day)
+  while เข้าคลังแล้ว reads `psiGotFor` (goods **of that round**, which the centre can invoice later).
+  `psiCheck` now returns the round's own `rec`/`by`/`niv` and `psiRounds` uses them; **`psiCrOf` is
+  untouched**, so 📊 ประวัติการสั่งของ still keys on the invoice date.
+  **🗓 A no-order-form row must say so, and it is usually a weekend.** 5 ธ.ค. 26 is a Saturday and
+  6 ธ.ค. a Sunday — the centre invoices Friday's order over the weekend, so those rows have no
+  order form by nature, nothing to upload. They now read **"ไม่มีใบสั่ง · เสาร์"** and
+  **"ของไปรวมกับรอบ 4 ธ.ค."**, never *"รอไฟล์ PSI"* beside ฿891K read from that very file.
+  A negative gap now reads **"เร็วกว่าบิล N วัน — เช็กวันที่ในไฟล์"**, and on a row that HAS an
+  order form the gap is relabelled **"เริ่มเข้าหลังสั่ง N วัน"**, where a negative is legitimate
+  (`psiWin` credits goods arriving before a code's first round to that round).
+  **🧮 `psiFitHtml` says what no round counted.** From his screen the month's file held 4,942 ลัง
+  by invoice day while the rounds counted 3,160 — **1,782 ลัง (36%)** credited to earlier months'
+  rounds or to codes in no order form at all, and the page said nothing. It now states the three
+  figures, names the codes with no order form (with their cases), and says in as many words that
+  **neither is ของขาด or ของเกิน**.
+  **💡 And it explains the owner's actual question without guessing.** The PSI file has **no order
+  reference of any kind** (every column of both formats checked), so which round a bill answers is
+  unknowable; the centre invoices within 0–2 days of its own round, so the existing rule is right
+  for the bulk. ⛔ **Never replace it with a FIFO backlog-first allocation on a hunch.** Instead the
+  drift band states, when a month has both a short and an over, how many days the centre invoiced
+  on with no order form of ours (naming the weekends) and that their goods are credited to the
+  previous round — the system reports, the person decides (the OCR rule).
   Prove it with
-  **`node test/browser/psi.test.cjs`** (130 checks, self-contained with made-up codes; 133 with the
-  real file via `PSI_FILE=/path/PSI_Detail_Report_3.xlsx` — either format — which never enters the
-  repo) plus the `PSI` cases in `merge-safety`.
+  **`node test/browser/psi.test.cjs`** (163 checks, self-contained with made-up codes; 166 with the
+  real file via `PSI_FILE=/path/PSI_Detail_Report_15.xlsx` — either format — which never enters the
+  repo) plus the `PSI` cases in `merge-safety`. ⚠️ Verified by reverting each of the 12 guards:
+  the prune fails 6 checks, recomputing `P.days` 1, the `mixN` rule 2, pruning only the new file's
+  invoices 15, writing `cq` 4, expanding it in `psiIdx` 3, `psiRipe` 8, the ripe-only % 1, the
+  round-scoped cells 3, the weekend wording 2, `psiFitHtml` 2 and the `nSoon` skip 2.
+  ⚠️ `psi.test.cjs`'s own drift fixture had to gain a later receiving day: it ended at D+1 for the
+  20 พ.ย. round, so that round is legitimately **not ripe** and its ขาด 80 is not yet knowable —
+  a fixture that disagrees with the measured rule is the fixture's bug.
   **📦 A unit toggle on the two product reports** (`UQ`/`uqTogHtml`/`uqTxt`, owner 28 Nov 26:
   *"ทำให้รีพอทกดดูสลับได้ว่าจะดูเป็นแบบ ลังชิ้น หรือชิ้น … รวมไปถึงหน้าออเดอร์พิเศษ ที่แอดมินตรวจ
   … เพราะผมจำได้มันขึ้นซ้อน ๆ กันมันดูลายตามาก ๆ"*). It is **one shared toggle**, remembered per

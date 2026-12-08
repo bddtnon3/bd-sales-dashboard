@@ -753,7 +753,13 @@ function mkOldMaster(rows){
  },{b64:mkDet([
    detRow({code:'90000001',cs:40,v:1000,cre:'2026-11-16',rec:'2026-11-17'}),
    detRow({code:'90000002',cs:120,v:2000,inv:'3100000002',cre:'2026-11-20',rec:'2026-11-21'}),
-   detRow({code:'90000003',cs:30,v:500,inv:'3100000002',cre:'2026-11-20',rec:'2026-11-21'})])});
+   detRow({code:'90000003',cs:30,v:500,inv:'3100000002',cre:'2026-11-20',rec:'2026-11-21'}),
+   /* ⏳ แถวนี้ใส่ไว้ให้ไฟล์ครอบถึง 23 พ.ย. = **รอบ 20 พ.ย. ครบกำหนดแล้ว** (กฎ psiRipe: D+2 —
+      ของเข้าวันเดียวกับบิลหรือช้ากว่า 1 วัน จึงรู้ผลครบเมื่อไฟล์ครอบถึง D+2)
+      ไม่มีแถวนี้ ไฟล์จะจบที่ 21 พ.ย. ⇒ รอบ 20 พ.ย. ยัง "ไม่ครบกำหนด" และ ขาด 80 จะยังตอบไม่ได้
+      ⚠️ ใช้รหัส 90000009 ของรอบ 30 พ.ย. เพราะรอบนั้นยังไม่มีไฟล์ครอบ (ต้องถึง 30 พ.ย.) จึงยัง
+         นับเป็น "รอไฟล์" เหมือนเดิม และไม่ไปทำให้รอบ 16/20 พ.ย. เกิน */
+   detRow({code:'90000009',cs:10,v:100,inv:'3100000003',cre:'2026-11-23',rec:'2026-11-23'})])});
  t('🔑 ระบบชนให้เองทุกรอบ ไม่ต้องเปิดดูทีละวัน (ตรวจ 3 รอบ · ตรง 1 · ไม่ตรง 1 · รอไฟล์ 1)',
    r15.D.nR===3&&r15.D.ok===1&&r15.D.bad===1&&r15.D.nWait===1,JSON.stringify({
      nR:r15.D.nR,ok:r15.D.ok,bad:r15.D.bad,wait:r15.D.nWait}));
@@ -898,6 +904,193 @@ function mkOldMaster(rows){
      live.all===2&&live.one===1,JSON.stringify(live));
    t('...และตัวที่เหลือคือตัวที่ขนาดตรง',live.has41&&!live.has42,JSON.stringify(live));
  }
+
+ /* ================= 16) 🧹 dcode แก้วันรับเข้าของบิลเดิม = ต้องลบของเก่า ไม่ใช่นับซ้ำ ======
+    เจ้าของ 8 ธ.ค. 69: *"ลองตรวจสอบจำนวนของเข้าหน่อยสิ ว่าจำนวนถูกไหม ทำไมจำนวนของเข้ามัน
+    เยอะกว่าจำนวนของในใบที่สั่งไป"* — จอขึ้นรอบ 4 ธ.ค. ต้องได้ 730 · เข้าคลังแล้ว 1,547 (211.9%)
+    📏 วัดไฟล์ล่าสุดเทียบจอ: ไฟล์บอก cr 2 ธ.ค. → เข้า 2 ธ.ค. 535 ลัง แต่จอขึ้น 1 ธ.ค. 535 + 2 ธ.ค. 535
+       และ cr 6 ธ.ค. → เข้า 7 ธ.ค. 712 ลัง แต่จอขึ้น 5 ธ.ค. 636 + 7 ธ.ค. 712  ⇒ นับซ้ำ
+    📏 กฎที่ใช้ล้าง วัดจาก PSI_Detail_Report_15 (510 แถว · 47 ใบกำกับ):
+       ใบกำกับ 1 ใบ = วันออกบิล 1 วัน (47/47) = วันรับเข้า 1 วัน (47/47) */
+ const fOld=mkDet([detRow({code:'90000051',cre:'2026-12-02',inv:'3106099001',rec:'2026-12-01',cs:535,v:279737})]);
+ const fNew=mkDet([detRow({code:'90000051',cre:'2026-12-02',inv:'3106099001',rec:'2026-12-02',cs:535,v:279737})]);
+ const q16=await ev(async a=>{
+   PSI={rows:{},days:{},up:0};window.__log=[];
+   await parsePSI('PSI_Detail_Report_14.xlsx',Uint8Array.from(atob(a.old),c=>c.charCodeAt(0)).buffer);
+   psiBust();psiCrBust();
+   const was={rows:Object.keys(PSI.rows).length,days:Object.keys(PSI.days).length,
+     cs:(psiCrIdx()['2026-12-02']||{}).cs};
+   window.__log=[];
+   await parsePSI('PSI_Detail_Report_15.xlsx',Uint8Array.from(atob(a.nw),c=>c.charCodeAt(0)).buffer);
+   psiBust();psiCrBust();
+   const C=psiCrIdx()['2026-12-02']||{};
+   return {was:was,keys:Object.keys(PSI.rows),days:Object.keys(PSI.days),
+     cs:C.cs,v:C.v,rec:C.rec,log:window.__log.join(' ')};
+ },{old:fOld,nw:fNew});
+ t('🔑 อัพไฟล์เก่าก่อน: ของอยู่ที่วันรับเข้า 1 ธ.ค. · 535 ลัง',
+   q16.was.rows===1&&q16.was.cs===535,JSON.stringify(q16.was));
+ t('🔑 อัพไฟล์ใหม่ที่ dcode ย้ายวันรับเข้า → เหลือคีย์เดียว ไม่ใช่สองคีย์',
+   q16.keys.length===1&&q16.keys[0]==='2026-12-02|90000051',JSON.stringify(q16.keys));
+ t('🛟 จำนวนต้องไม่ถูกนับซ้ำ (535 ลัง ไม่ใช่ 1,070)',q16.cs===535,String(q16.cs));
+ t('🛟 เงินก็ต้องไม่ถูกนับซ้ำ',Math.round(q16.v)===279737,String(q16.v));
+ t('🛟 ของเข้าคลังขึ้นวันเดียว ไม่ใช่สองวัน',
+   (q16.rec||[]).length===1&&q16.rec[0]==='2026-12-02',JSON.stringify(q16.rec));
+ t('🛟 ยอดรวมรายวันของวันที่ถูกล้าง ต้องถูกเอาออกด้วย (PSI.days)',
+   q16.days.length===1&&q16.days[0]==='2026-12-02',JSON.stringify(q16.days));
+ t('🔑 ล็อกอัพโหลดต้องบอกออกมาว่าล้างอะไรไป — ห้ามเงียบ',
+   /ล้างรายการซ้ำ 1 รายการ/.test(q16.log)&&/535 ลัง/.test(q16.log),q16.log.slice(0,200));
+ /* ⚠️ ล้างแบบเจาะจง: ใบกำกับที่ไฟล์ใหม่ไม่รู้จัก ห้ามแตะ (ไฟล์กรองมาบางช่วงได้) */
+ const r16b=await ev(async a=>{
+   PSI={rows:{},days:{},up:0};
+   await parsePSI('A.xlsx',Uint8Array.from(atob(a.old),c=>c.charCodeAt(0)).buffer);
+   /* บิลอื่นที่ไฟล์ใหม่ไม่มี — ต้องอยู่ครบ */
+   PSI.rows['2026-11-30|90000052']={cs:99,v:1000,inv:['3106000777'],cr:'2026-11-30',dt:1,iq:99};
+   PSI.days['2026-11-30']={n:1,cs:99,v:1000};
+   await parsePSI('B.xlsx',Uint8Array.from(atob(a.nw),c=>c.charCodeAt(0)).buffer);
+   psiBust();psiCrBust();
+   return {keys:Object.keys(PSI.rows).sort(),days:Object.keys(PSI.days).sort()};
+ },{old:fOld,nw:fNew});
+ t('🛟 ใบกำกับที่ไฟล์ใหม่ไม่มี ต้องไม่ถูกล้าง (ไฟล์กรองมาบางช่วงลบของเก่าไม่ได้)',
+   r16b.keys.indexOf('2026-11-30|90000052')>=0&&r16b.keys.length===2,JSON.stringify(r16b.keys));
+ t('...และวันนั้นยังอยู่ใน PSI.days',r16b.days.indexOf('2026-11-30')>=0,JSON.stringify(r16b.days));
+ /* ⚠️ เรคอร์ดที่มีใบกำกับหลายใบ แต่ย้ายแค่ใบเดียว → แยกคืนไม่ได้ ห้ามลบ ต้องรายงาน */
+ const r16c=await ev(async a=>{
+   PSI={rows:{},days:{},up:0};window.__log=[];
+   PSI.rows['2026-12-01|90000051']={cs:600,v:300000,inv:['3106099001','3106000888'],
+     cr:'2026-12-02',dt:1,iq:600};
+   PSI.days['2026-12-01']={n:2,cs:600,v:300000};
+   await parsePSI('B.xlsx',Uint8Array.from(atob(a.nw),c=>c.charCodeAt(0)).buffer);
+   psiBust();psiCrBust();
+   return {keys:Object.keys(PSI.rows).sort(),log:window.__log.join(' ')};
+ },{nw:fNew});
+ t('🛟 เรคอร์ดที่มีบิลที่ไฟล์ใหม่ไม่รู้จักปนอยู่ ห้ามลบทิ้ง — เดาแยกคืนไม่ได้',
+   r16c.keys.indexOf('2026-12-01|90000051')>=0,JSON.stringify(r16c.keys));
+ t('...และต้องรายงานว่ามีกรณีแบบนี้ ไม่ใช่กลืนเงียบ',
+   /ใบกำกับหลายใบปนกัน/.test(r16c.log),r16c.log.slice(0,200));
+
+ /* ---- 🧾 บิลคนละวัน แต่ของเข้าคลังวันเดียวกัน (คีย์เดียวกัน) ----
+    📏 วัดไฟล์จริงแล้ว **ยังไม่เกิดเลย 0 คีย์** (68 คีย์ที่มีหลายแถว = Sound/Free 57 ·
+       สองใบกำกับของวันเดียวกัน 11) ⇒ บั๊กที่ยังไม่ออกอาการ ไม่ใช่สาเหตุของจอ 8 ธ.ค. */
+ const q17=await ev(async a=>{
+   PSI={rows:{},days:{},up:0};window.__log=[];
+   await parsePSI('PSI_Detail_Report_15.xlsx',Uint8Array.from(atob(a.b64),c=>c.charCodeAt(0)).buffer);
+   psiBust();psiCrBust();psiOrdBust();psiChkBust();psiOdBust();
+   const C=psiCrIdx();
+   ORDERS.data={};ORDERS.dates=[];
+   ORDERS.data['2026-12-05']={rounds:{main:{'90000061':100}},dropped:{},hasResult:true,dropVal:0};
+   ORDERS.data['2026-12-06']={rounds:{main:{'90000061':40}},dropped:{},hasResult:true,dropVal:0};
+   ORDERS.dates=['2026-12-05','2026-12-06'];
+   psiOrdBust();psiChkBust();psiOdBust();
+   const g5=psiGotFor('90000061','2026-12-05'),g6=psiGotFor('90000061','2026-12-06');
+   return {rec:JSON.parse(JSON.stringify(PSI.rows)),
+     cr5:(C['2026-12-05']||{}).cs,cr6:(C['2026-12-06']||{}).cs,
+     v5:(C['2026-12-05']||{}).v,v6:(C['2026-12-06']||{}).v,
+     idx:psiIdx()['90000061'].map(x=>x.cr+'/'+x.cs),
+     got5:g5?g5.cs:null,got6:g6?g6.cs:null,log:window.__log.join(' ')};
+ },{b64:mkDet([
+   detRow({code:'90000061',cre:'2026-12-05',inv:'3106099501',rec:'2026-12-07',cs:100,v:50000}),
+   detRow({code:'90000061',cre:'2026-12-06',inv:'3106099601',rec:'2026-12-07',cs:40, v:20000})])});
+ t('🔑 บิลคนละวัน ของเข้าวันเดียวกัน → เก็บแยกตามวันออกบิล (cq)',
+   (q17.rec['2026-12-07|90000061']||{}).cq&&q17.rec['2026-12-07|90000061'].cq.length===2,
+   JSON.stringify(q17.rec));
+ t('🛟 จำนวนรวมยังถูก (100+40=140) และแยกเป็น 100 / 40 ตามวันออกบิล',
+   q17.rec['2026-12-07|90000061'].cs===140&&q17.cr5===100&&q17.cr6===40,
+   JSON.stringify([q17.rec['2026-12-07|90000061'].cs,q17.cr5,q17.cr6]));
+ t('🛟 เงินแยกตามวันออกบิลด้วย ไม่ใช่ไปกองวันเดียว',
+   Math.round(q17.v5)===50000&&Math.round(q17.v6)===20000,JSON.stringify([q17.v5,q17.v6]));
+ t('🔑 ...และของเข้าแต่ละก้อนไปอยู่รอบสั่งที่ถูก (รอบ 5 ธ.ค. ได้ 100 · รอบ 6 ธ.ค. ได้ 40)',
+   q17.got5===100&&q17.got6===40,JSON.stringify([q17.got5,q17.got6]));
+ t('🔑 ล็อกบอกว่าเจอกรณีนี้',/ศูนย์ออกบิลคนละวัน/.test(q17.log),q17.log.slice(0,200));
+ const r17b=await ev(async a=>{
+   PSI={rows:{},days:{},up:0};
+   await parsePSI('one.xlsx',Uint8Array.from(atob(a.b64),c=>c.charCodeAt(0)).buffer);
+   const k=Object.keys(PSI.rows)[0];
+   return {k:k,has:('cq' in (PSI.rows[k]||{})),rec:JSON.parse(JSON.stringify(PSI.rows[k]))};
+ },{b64:mkDet([detRow({code:'90000062',cre:'2026-12-05',inv:'3106099701',rec:'2026-12-05',cs:7,v:100})])});
+ t('🛟 คีย์ที่มีวันออกบิลเดียว ต้อง**ไม่มี** cq เลย — เรคอร์ดหน้าตาเดิมเป๊ะ',
+   !r17b.has,JSON.stringify(r17b.rec));
+
+ /* ---- ⏳ รอบที่ศูนย์ยังไม่มีเวลาออกบิล ห้ามนับเป็น "ยังค้าง" ----
+    📏 จอเจ้าของ 8 ธ.ค. 69: การ์ด 🔴 ยังค้าง 1,643 ลัง — ใน 1,643 มี 1,411 ลัง (86%) เป็น
+       ใบสั่งวันจันทร์ 7 ธ.ค. ที่ศูนย์ยังไม่ออกบิลเลย แต่ขึ้น 0% สีแดง
+    📏 ไฟล์จริง: ของเข้าวันเดียวกับบิล 304 แถว · ช้ากว่าบิล 1 วัน 206 แถว · ไม่เคยเกินนั้น */
+ const q18=await ev(()=>{
+   PSI={rows:{},days:{},up:0};ORDERS.data={};ORDERS.dates=[];
+   const put=(d,items)=>{ORDERS.data[d]={rounds:{r1:items},vals:{r1:0},dropped:{},
+     hasResult:true,dropVal:0};ORDERS.dates.push(d);};
+   put('2026-12-02',{'90000071':600,'90000072':200,'90000073':145});
+   put('2026-12-03',{'90000073':500,'90000074':219});
+   put('2026-12-04',{'90000071':714,'90000075':16});
+   put('2026-12-07',{'90000071':900,'90000072':300,'90000073':211});
+   const psi=(rec,code,cs,v,cr)=>{PSI.rows[rec+'|'+code]={cs:cs,pc:0,v:v,fr:0,iq:cs,
+     inv:['31'+rec.replace(/-/g,'')+code.slice(-2)],cr:cr,dt:1};PSI.days[rec]={n:1,cs:cs,v:v};};
+   psi('2026-12-02','90000071',535,279737,'2026-12-02');
+   psi('2026-12-03','90000073',1095,622597,'2026-12-03');
+   psi('2026-12-05','90000071',1429,891385,'2026-12-05');
+   psi('2026-12-07','90000071',712,478557,'2026-12-06');
+   psiBust();psiCrBust();psiOrdBust();psiChkBust();psiOdBust();
+   PSIV.ym='2026-12';PSIV.sec='cal';CURTAB='psib';
+   const before=JSON.stringify({P:PSI,O:ORDERS});
+   const R=psiRounds('2026-12');const by={};R.forEach(r=>by[r.d]=r);
+   renderPsi();
+   const tx=document.getElementById('psiBody').textContent.replace(/\s+/g,' ');
+   return {ripe:{a:psiRipe('2026-12-04'),b:psiRipe('2026-12-07')},
+     r7:by['2026-12-07'],r4:by['2026-12-04'],r6:by['2026-12-06'],r5:by['2026-12-05'],
+     drift:psiDrift('2026-12',R),
+     same:before===JSON.stringify({P:PSI,O:ORDERS}),tx:tx};
+ });
+ t('🔑 รอบ 4 ธ.ค. ครบกำหนด (ไฟล์ครอบถึง 5 ธ.ค.) · รอบ 7 ธ.ค. ยังไม่ครบกำหนด',
+   q18.ripe.a===true&&q18.ripe.b===false,JSON.stringify(q18.ripe));
+ t('🛟 รอบที่ยังไม่ครบกำหนด: "ยังค้าง" ต้องเป็น null และไปอยู่ถัง soon แทน',
+   q18.r7.left===null&&q18.r7.soon===1411,JSON.stringify({l:q18.r7.left,s:q18.r7.soon}));
+ t('🔑 การ์ด 🔴 ยังค้าง ต้องไม่รวม 1,411 ลังของรอบเมื่อวาน',
+   /ยังค้าง 645/.test(q18.tx.replace(/\s+/g,' '))||!/ยังค้าง 2,056/.test(q18.tx),
+   q18.tx.slice(0,320));
+ t('...และบอกแยกไว้ว่า "ยังไม่ครบกำหนด" อีกเท่าไหร่',
+   /ยังไม่ครบกำหนด/.test(q18.tx)&&/1,411/.test(q18.tx),q18.tx.slice(0,320));
+ t('🛟 % รวมของเดือน ใช้เกณฑ์เดียวกับการ์ดยังค้าง (ไม่รวมรอบที่ยังไม่ครบกำหนด)',
+   /ไม่รวม 1 รอบที่ยังไม่ครบกำหนด/.test(q18.tx),q18.tx.slice(0,400));
+ /* ⚠️ ต้องเช็ก **ตัวเลข** ไม่ใช่แค่ข้อความใต้การ์ด — ถ้าเอารอบที่ยังไม่ครบกำหนดมารวม
+    จะได้ 3,771÷3,805 = 99.1% (รอบเมื่อวานได้ 0% ลาก % ทั้งเดือนลง) แต่ที่ถูกคือ
+    3,771÷2,394 = 157.5% คิดจากรอบที่ครบกำหนดแล้วเท่านั้น */
+ t('🛟 ...และตัวเลข % ต้องคิดจากรอบที่ครบกำหนดจริง (157.5% ไม่ใช่ 99.1%)',
+   /157\.5%/.test(q18.tx)&&!/99\.1%/.test(q18.tx),q18.tx.slice(0,400));
+ /* รอบที่ครบกำหนดแล้วขาดจริง: 2 ธ.ค. 410 + 3 ธ.ค. 219 + 4 ธ.ค. 16 = 645 ลัง
+    ส่วนรอบ 7 ธ.ค. ขาด 1,411 ลัง = ยังไม่ครบกำหนด ⇒ ต้องอยู่ถัง nSoon ไม่ใช่ถัง "ขาด"
+    ถ้าเอามารวม จะได้ 645 + 1,411 = 2,056 และรอบจะถูกนับเป็น "ไม่ตรง" 4 รอบ */
+ t('🛟 รอบที่ยังไม่ครบกำหนด ห้ามถูกนับเป็นดริฟ — แยกเป็นถัง nSoon',
+   q18.drift.nSoon===1&&q18.drift.bad===3,JSON.stringify({
+     nSoon:q18.drift.nSoon,short:q18.drift.short,bad:q18.drift.bad,ok:q18.drift.ok}));
+ t('...และของ 1,411 ลังของรอบนั้นต้องไม่ไปโผล่ในยอด "ขาด" (645 ไม่ใช่ 2,056)',
+   q18.drift.short===645,JSON.stringify([q18.drift.short,q18.drift.shortN]));
+ /* ---- 📅 ทุกช่องของแถวต้องพูดเรื่องรอบเดียวกัน ----
+    จอเจ้าของ: แถว 4 ธ.ค. ขึ้น "ยังไม่มีของเข้า" อยู่ติดกับ "เข้าคลังแล้ว 1,547" */
+ t('🔑 แถวที่มีใบสั่ง: ช่องของเข้าคลังต้องเป็นวันของ**รอบนี้** (5 + 7 ธ.ค.) ไม่ใช่ว่าง',
+   (q18.r4.rec||[]).join(',')==='2026-12-05,2026-12-07',JSON.stringify(q18.r4.rec));
+ t('🛟 ...และต้องไม่มีคำว่า "ยังไม่มีของเข้า" บนแถวที่เข้าคลังแล้ว 2,141 ลัง',
+   /2,141/.test(q18.tx)&&!/ยังไม่มีของเข้า/.test(q18.tx),q18.tx.slice(0,400));
+ t('🔑 มูลค่าในแถวก็เป็นของรอบนี้ (891,385 + 478,557)',
+   q18.r4.niv===891385+478557,String(q18.r4.niv));
+ t('🔑 วันที่ศูนย์ออกบิลที่ไม่มีใบสั่ง = เสาร์/อาทิตย์ และบอกว่าของไปรวมกับรอบไหน',
+   /ไม่มีใบสั่ง · เสาร์/.test(q18.tx)&&/ไม่มีใบสั่ง · อาทิตย์/.test(q18.tx)&&
+   /ของไปรวมกับรอบ 4 ธ.ค./.test(q18.tx),q18.tx.slice(0,700));
+ t('🛟 ...ห้ามขึ้น "รอไฟล์ PSI" บนแถวที่โชว์เงินจากไฟล์ PSI นั้นเอง',
+   !/฿891K[^|]*รอไฟล์ PSI/.test(q18.tx),q18.tx.slice(0,700));
+ t('🛟 ตารางรับเข้าอ่านอย่างเดียว — วาดแล้วข้อมูลเหมือนเดิมเป๊ะ',q18.same,'');
+ /* ---- 🧮 กระทบยอด: ของในไฟล์เดือนนี้ vs ที่รอบของเดือนนี้นับได้ ---- */
+ const q19=await ev(()=>{
+   PSI.rows['2026-12-07|90000099']={cs:250,pc:0,v:90000,fr:0,iq:250,
+     inv:['3106099999'],cr:'2026-12-06',dt:1};
+   psiBust();psiCrBust();psiChkBust();
+   PSIV.ym='2026-12';PSIV.sec='cal';renderPsi();
+   const tx=document.getElementById('psiBody').textContent.replace(/\s+/g,' ');
+   delete PSI.rows['2026-12-07|90000099'];psiBust();psiCrBust();psiChkBust();
+   return tx;
+ });
+ t('🔑 รหัสที่ไม่มีในใบสั่งเลย ต้องถูกนับและบอก ไม่ใช่หายเงียบ',
+   /ไม่มีในใบสั่งของเราเลย/.test(q19)&&/250 ลัง/.test(q19),q19.slice(0,500));
+ t('🛟 ...และต้องบอกว่าไม่ใช่ของขาดหรือของเกิน',
+   /ไม่ใช่ของขาดหรือของเกิน/.test(q19),q19.slice(0,500));
 
  let bad2=0;A.forEach(([c,n,x])=>{if(!c)bad2++;console.log((c?'  ✓ ':'  ✗ FAIL: ')+n+(x&&!c?' → '+x:''));});
  const real=errs.filter(e=>!/localStorage/.test(e));
