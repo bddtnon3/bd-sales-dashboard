@@ -323,6 +323,9 @@ variable is set plus the masked address from the marker; it must never return th
 ⚠️ Until the owner sets those three variables the weekly email does nothing, and the 🛡 page says so
 with the three setup steps. **That is not an oversight to "fix" in code** — the credentials are his
 to create.
+📋 The owner's own step-by-step (Resend signup, the three variables, the redeploy, how to test, and
+what each failure message means) is **`tools/SETUP-BACKUP-EMAIL.md`** — written for him to hand to a
+Cowork session on his own machine, because those steps need his accounts, not a code change.
 
 ### 🔴 "อ่านข้อมูลไม่ได้" must never read as "ข้อมูลหาย"
 `newestReal` answers `{fail:true}` when the store holds blobs but none can be read (a CDN hiccup).

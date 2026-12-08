@@ -316,6 +316,7 @@ api/mailbk.js             📧 ส่งสำรองทั้งก้อน�
                             ไฟล์แนบ .json.gz วัดแล้ว 8.98 MB → 1.20 MB (เพดาน Resend 40 MB)
                             ⚠️ ต้องตั้ง env var 3 ตัวใน Vercel: RESEND_API_KEY · BACKUP_EMAIL ·
                               CRON_SECRET — **ห้ามเขียนอีเมล/key ลงโค้ด** repo เป็นสาธารณะ
+                              วิธีตั้งทีละขั้น → tools/SETUP-BACKUP-EMAIL.md
                             นี่คือสำเนาชุดเดียวที่ "ออกไปอยู่นอกบัญชี Vercel" จริง ๆ
 🛡 ความปลอดภัยข้อมูล      แท็บ safe — role manager เห็นสถานะ · ปุ่มดาวน์โหลด/นำเข้า/ส่งอีเมล
                             เป็นของเจ้าของ (bdOwner) · นำเข้าส่งทีละส่วนผ่าน /api/save จึงลบของไม่ได้
