@@ -1,7 +1,7 @@
 import { put, list, del } from "@vercel/blob";
 import { readFileSync } from "fs";
 import { verify, bearer } from "../lib/auth.js";
-import { newestReal, looksEmpty, jrnWrite, jrnPrune } from "../lib/snapshot.js";
+import { newestReal, looksEmpty, jrnWrite, snapPut } from "../lib/snapshot.js";
 
 let SEED = null;
 function seed() {
@@ -73,18 +73,10 @@ export default async function handler(req, res) {
     catch (e) { return res.status(500).json({ error: "ส่งคำขอไม่สำเร็จ ยังไม่ได้บันทึกอะไร — ลองกดใหม่อีกครั้ง" }); }
 
     const json = JSON.stringify(data);
-    const blob = await put("bd-data-" + Date.now() + ".json", json, {
-      access: "public", contentType: "application/json", addRandomSuffix: true,
-    });
-    // Prune only AFTER a write that was based on a real snapshot.
-    try {
-      const KEEP = 8;
-      const { blobs } = await list({ prefix: "bd-data-" });
-      blobs.sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));
-      for (const b of blobs.slice(KEEP)) await del(b.url);
-    } catch { /* best-effort cleanup */ }
-    /* ลบสมุดได้เฉพาะรายการที่ snapshot นี้ดูดเข้าไปแล้ว — ที่มาทีหลังต้องอยู่ต่อ */
-    try { await jrnPrune(list, del, cur.jrnAt || 0); } catch { /* ไว้คราวหน้า */ }
+    /* 💾 เขียน snapshot + เข้าตู้เซฟตามวัน + หมุนสำรอง + ลบสมุด — ทางเดียวใน lib/snapshot.js
+       (เคยคัดลอกไว้ 8 ที่ รวมถึง KEEP = 8 · ตู้เซฟจึงต้องอยู่ที่นี่ ไม่ใช่แค่ใน api/save.js) */
+    const io = { put, list, del };
+    const blob = await snapPut(io, json, cur);
 
     res.json({ ok: true, url: blob.url });
   } catch (e) {

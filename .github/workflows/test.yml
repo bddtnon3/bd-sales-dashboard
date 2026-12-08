@@ -1,0 +1,70 @@
+# ============================================================================
+# 🧪 ตรวจความปลอดภัยของข้อมูลทุกครั้งที่ push
+#
+# เจ้าของ 8 ธ.ค. 69: *"ที่เราต้องการคือความเสถียรในการทำงาน"*
+#
+# เทสต์ชุดข้อมูล (merge-safety 415 · journal 14 · heal 64 · auth-renew 74) มีอยู่แล้ว
+# แต่ **รันเฉพาะเมื่อมีคนนึกได้ว่าต้องรัน** ⇒ "ข้อมูลไม่ผิดเพี้ยน" ขึ้นอยู่กับวินัยของแต่ละรอบ
+# ไฟล์นี้ทำให้มันเป็นคุณสมบัติของตัว repo เอง: push ขึ้น main = ตรวจทุกครั้ง
+#
+# สี่ชุดนี้เป็น Node เปล่า ไม่ต้องใช้เบราว์เซอร์ จึงเร็วและไม่มีทางล้มแบบสุ่ม
+# (ชุดที่ต้องใช้เบราว์เซอร์ ~40 ชุด ยังรันด้วยมือ — ติดตั้ง Chromium ใน CI ทุกครั้งแพง
+#  และบางชุดต้องใช้ไฟล์จริงของเจ้าของซึ่งห้ามเข้า repo เพราะ repo นี้เป็นสาธารณะ)
+#
+# ⚠️ ขั้น "build ตรงกับที่ commit ไหม" คือการ์ดที่ขาดไปนานที่สุด: `public/index.html` เป็นไฟล์
+#    ที่ถูกสร้าง ถ้าใครแก้ `dashboard_template.html` แล้วลืมรัน `node build.cjs` เว็บจริงจะไม่ได้
+#    ของใหม่เลย ทั้งที่เทสต์ผ่านหมด
+# ============================================================================
+name: data-safety
+
+on:
+  push:
+    branches: ["main", "claude/**"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm ci --no-audit --no-fund
+
+      - name: ข้อมูลเก่าไม่หาย (mergeState / ordtrk / snapshot)
+        run: node test/merge-safety.test.mjs
+
+      - name: สมุดบันทึก — หลายคนบันทึกพร้อมกันไม่ลบงานกันเอง
+        run: node test/journal.test.mjs
+
+      - name: กู้ข้อมูลอัตโนมัติจากชุดสำรอง
+        run: node test/heal.test.mjs
+
+      - name: ตู้เซฟตามวัน + อ่านข้อมูลไม่ได้ต้องไม่ส่งของเดือน ก.ค.
+        run: node test/archive.test.mjs
+
+      - name: ล็อกอิน / ต่ออายุ token / ไม่มีรหัสผ่านหลุดไปหน้าเว็บ
+        run: node test/auth-renew.test.mjs
+
+      - name: build ตรงกับที่ commit ไว้ไหม
+        run: |
+          node build.cjs
+          if ! git diff --quiet -- public/; then
+            echo "::error::public/ ไม่ตรงกับไฟล์ต้นทาง — ต้องรัน 'node build.cjs' แล้ว commit ไฟล์ใน public/ ด้วย"
+            git --no-pager diff --stat -- public/
+            exit 1
+          fi
+          echo "public/ ตรงกับต้นทาง"
+
+      - name: ไม่มีคำพูด/บันทึกภายในหลุดไปไฟล์ที่เสิร์ฟ
+        run: |
+          bad=0
+          for f in public/index.html public/admin.html public/pricelist.html public/join.html; do
+            n=$(grep -c -E '(<!--|เจ้าของ (สั่ง|บอก|ถาม)|ผมเจอ|⚠️ ห้าม)' "$f" || true)
+            echo "$f -> $n"
+            [ "$n" = "0" ] || bad=1
+          done
+          [ "$bad" = "0" ] || { echo "::error::มีคอมเมนต์หรือบันทึกภายในหลุดไป public/"; exit 1; }

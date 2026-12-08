@@ -1,7 +1,7 @@
 import { put, list, del } from "@vercel/blob";
 import { gunzipSync } from "zlib";
 import { verify, bearer } from "../lib/auth.js";
-import { newestReal, looksEmpty, jrnPrune } from "../lib/snapshot.js";
+import { newestReal, looksEmpty, snapPut } from "../lib/snapshot.js";
 
 // Accept a gzipped raw body (sent when the state is large, to stay under the
 // serverless request-size limit). Read the raw stream and inflate.
@@ -607,23 +607,10 @@ export default async function handler(req, res) {
     const cur = await currentBlobData();
     if (cur.fail) return res.status(503).json({ error: "อ่านข้อมูลเดิมจากเซิร์ฟเวอร์ไม่ได้ ยังไม่ได้บันทึก — กรุณาลองใหม่อีกครั้ง" });
     const json = JSON.stringify(mergeState(cur.data || null, body));
-    const blob = await put("bd-data-" + Date.now() + ".json", json, {
-      access: "public",
-      contentType: "application/json",
-      addRandomSuffix: true,
-    });
-    // Keep the last several snapshots as rolling backups (instead of only the newest).
-    // A bad single save can no longer erase history — older good snapshots survive and
-    // are auto-restored by api/data.js (which returns the newest NON-empty snapshot).
-    try {
-      const KEEP = 8;
-      const { blobs } = await list({ prefix: "bd-data-" });
-      blobs.sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));
-      for (const b of blobs.slice(KEEP)) await del(b.url);
-    } catch { /* cleanup best-effort */ }
-    /* 📒 snapshot นี้ยุบสมุดถึงจุด cur.jrnAt เข้าไปแล้ว (newestReal เล่นสมุดให้ก่อน merge)
-       จึงลบได้เฉพาะรายการถึงจุดนั้น · ที่มาถึงระหว่างอ่านกับเขียนต้องอยู่ต่อ ไม่งั้นหาย */
-    try { await jrnPrune(list, del, cur.jrnAt || 0); } catch { /* ไว้คราวหน้า */ }
+    /* 💾 เขียน snapshot + เข้าตู้เซฟตามวัน + หมุนสำรอง + ลบสมุด — ทางเดียวใน lib/snapshot.js
+       (เคยคัดลอกไว้ 8 ที่ รวมถึง KEEP = 8 · ตู้เซฟจึงต้องอยู่ที่นี่ ไม่ใช่แค่ใน api/save.js) */
+    const io = { put, list, del };
+    const blob = await snapPut(io, json, cur);
 
     res.json({ ok: true, url: blob.url });
   } catch (e) {

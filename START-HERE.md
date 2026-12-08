@@ -158,16 +158,18 @@ npm i --no-save playwright-core        # ครั้งเดียวต่อ
 node test/merge-safety.test.mjs        # สำคัญสุด — ต้อง ALL PASS
 node test/journal.test.mjs             # สมุดบันทึก — คนหลายคนบันทึกพร้อมกันไม่ลบกันเอง
 node test/heal.test.mjs                # ระบบกู้ของที่หายกลับมาเอง
+node test/archive.test.mjs             # 🗄 ตู้เซฟตามวัน + อ่านไม่ได้ต้องไม่ส่งของเดือน ก.ค.
 node test/auth-renew.test.mjs
 node test/browser/<ชื่อ>.test.cjs
 node tools/distrib/selftest.cjs        # ต้องขึ้น ALL PASS
 ```
 
-วัดเมื่อ **2 ธ.ค. 2026** ที่ commit `0d4902c` (+ งานของเสีย 02-Damaged):
+วัดเมื่อ **8 ธ.ค. 2026** ที่ commit `1e108e6` (+ 🗄 ตู้เซฟตามวัน / 🛡 ความปลอดภัยข้อมูล):
 
 ```
-merge-safety 415 · journal 14 · heal 64 · auth-renew 74
-cstock 249 · dailydc 32 · datestep 78 · dcode 111 · dropback 45 · dtd 185 · kpi 21
+merge-safety 415 · journal 14 · heal 64 · **archive 51** · auth-renew 74
+  ↑ ห้าชุดนี้รันเองทุกครั้งที่ push แล้ว (`.github/workflows/test.yml`)
+cstock 249 · dailydc 32 · datestep 78 · dcode 112 · dropback 45 · dtd 185 · kpi 21
 layout 65 · nodrop 42 · ocr-promo 36 · ordercolor 46 · ordhist 35 · ordtrk 112
 pjp SKIP · pjpcal 58 · pjpdc 36 · plan 107 · price SKIP · pricelist SKIP
 promoend 56 · promolink 93 · promotrk 81 · psbill 25 · psi 174 · reauth 25
@@ -301,8 +303,20 @@ lib/heal.js + api/heal.js  🛟 ระบบกู้ของที่หาย
                             อ่านสำรอง 8 ชุด เติมเฉพาะช่องที่หายและไม่มีร่องรอยการลบ ผ่านสมุด
                             ⚠️ คำขอสินค้าของเซลล์กับส่วนที่มาจากไฟล์อัพโหลด ห้ามใส่ในรายการกู้
 api/restore.js            กล่องกู้แบบกดเอง — ถอดออกจากหน้าจอแล้ว แต่โค้ดยังอยู่ครบ
-test/merge-safety.test.mjs  409 เช็ค — ด่านสุดท้ายของ "ข้อมูลเก่าไม่หาย"
-test/browser/*.test.cjs     34 ชุด (Playwright)
+lib/archive.js            🗄 ตู้เซฟตามวัน (bd-arch-*) — คนละชุดกับสำรอง 8 ชุด และการบันทึก
+                            รายวันลบไม่ได้ · เก็บรายวัน 14 / รายสัปดาห์ 8 / รายเดือน 12
+                            ⚠️ สำรอง 8 ชุดเดิมคือ 8 "ครั้งที่เขียน" ไม่ใช่ 8 วัน — 7 ธ.ค. 69
+                              ซุปกด 💾 เก้าครั้งติดก็หมดทั้งชุด (ดู CLAUDE.md §🗄)
+                            snapPut ใน lib/snapshot.js = ทางเดียวที่เขียน bd-data-* ของทั้ง 8 จุด
+api/status.js             🩺 หน้าปัดวัด (ขนาด · สมุดค้าง · สำรอง · ตู้เซฟ · อัตราการโต)
+                            อ่านอย่างเดียว ตัวเลขมาจากรายการไฟล์ ไม่ดาวน์โหลด state
+                            ⚠️ ชื่อ status ไม่ใช่ health เพราะ /api/heal เป็นคำนำหน้าของ /api/health
+🛡 ความปลอดภัยข้อมูล      แท็บ safe — role manager เห็นสถานะ · ปุ่มดาวน์โหลด/นำเข้าไฟล์สำรอง
+                            เป็นของเจ้าของ (bdOwner) · นำเข้าส่งทีละส่วนผ่าน /api/save จึงลบของไม่ได้
+                            ⚠️ ยังไม่มีสำเนาอัตโนมัติ "นอก Vercel" — ไฟล์ที่เจ้าของกดดาวน์โหลดเอง
+                              คือสำเนานอกระบบชุดเดียวที่มี
+test/merge-safety.test.mjs  415 เช็ค — ด่านสุดท้ายของ "ข้อมูลเก่าไม่หาย"
+test/browser/*.test.cjs     34 ชุด (Playwright) — รันด้วยมือ ไม่อยู่ใน CI
 tools/distrib/              เครื่องมือวิเคราะห์ตัวกระจายที่เจ้าของสั่งเอง + LOG.md
 tools/dtdiscount/NOTES.md   ค่าที่วัดจาก macro DT Discount
 ```

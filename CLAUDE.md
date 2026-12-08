@@ -226,6 +226,91 @@ clobbering bug it exists to clean up. Prove all of it with **`node test/heal.tes
 9 lines / 52 cases saved the old way come back as **28**, the sweep restores 4 keys, and the state
 reads **9 lines / 52 cases** again. ⚠️ Backups are evicted after 8 writes, so tell the owner to
 stop saving before a recovery, not after.
+### 🗄 The 8 backups are 8 WRITES, not 8 days — `bd-arch-*` is the vault (8 Dec 26)
+The owner, now that the site is a daily tool for more than five people: *"เราทำเวปทำอะไรมาเนิ่นนาน
+จนตอนนี้มีผูกใช้งานมากกว่า 5 คนแล้ว ใช้งานทั่วไปรายวันจนเป็นสิ่งสำคัญ ช่วยวางระบบให้ข้อมูลไม่หาย /
+ข้อมูลไม่ผิดเพี้ยน เวปไม่ล่ม ข้อมูลไม่เต็ม หรือถ้าใกล้เต็มต้องแจ้งเตือนก่อน … และให้มั่นใจว่าถึงแม้จะ
+โดนแฮคระบบล่ม หรืออะไรก็ตามข้อมูลทั้งหมด จะสามารถกู้คืนเพื่อให้งานดำเนินการต่อไปได้"*.
+🔴 **Measured before anything was written, and it is the worst hole in the project**: the `KEEP = 8`
+rolling backups are evicted **after 8 writes**, and there are **8 write paths** (`save` · `plan` ·
+`spord` · `request` · `promo` · `dtd` · `pjpvisit` · `leadstatus`), each of which rotated to 8 with
+its own copy of the same code. On 7 Dec 26 the supervisor pressed 💾 **nine times in a row** — that
+alone emptied the entire backup history. ⇒ **the recovery depth of the system was about eight user
+actions.** `lib/heal.js` works only because it sweeps within minutes; a loss noticed *tomorrow* had
+no good copy left to restore from. Reproduced in `test/archive.test.mjs` §1: 21 saves in one morning
+and the morning's good state is gone from every `bd-data-*`.
+✅ **`lib/archive.js` is a second set of copies under its own prefix that the daily saves cannot
+reach, rotated by its own rule instead of by how often people press save**: newest per day for
+`ARCH_DAILY` (14) days, per week for `ARCH_WEEKLY` (8), per month for `ARCH_MONTHLY` (12) ⇒ **≈1 year
+of depth in ~29 files** (measured: 400 days of saves keep 29 files covering 308 days).
+⚠️ **`snapPut` in `lib/snapshot.js` is now the ONE place that writes `bd-data-*`** — the block was
+copied in all 8 endpoints, `KEEP = 8` included, and the archive has to run at **every** write site,
+not just `api/save.js`: on 7 Dec the writer was `api/spord.js`, so a vault wired only into the
+upload path would be empty on every day nobody uploads a file. Order inside it: **snapshot → vault →
+rotate the 8 → prune the journal**. Seven rules, each proved by reverting it (10 / 1 / 7 / 1 / 1 /
+1 / 3 checks fail), plus "the archive runs at all 8 write sites" (10) and "pruning the vault must
+never touch `bd-data-*`" (1):
+**① the day's copy is written BEFORE the rotation**, or a rotation that fails halfway thins the set
+with nothing new in its place; **② the newest file is never deleted, whatever the rule says** — with
+a skewed clock its date can sort below every other day and only this rule saves it; **③ retention
+counts back from the newest file in the vault, never from today's clock** — "keep the last 14 days"
+measured against the clock would empty the whole vault after an idle month, the exact opposite of
+the job; **④ a filename it cannot read is kept and counted**, never deleted (ไม่รู้ ≠ ทิ้งได้);
+**⑤ the day in the filename is the depot's calendar day (UTC+7)**, shifted then read as UTC — the
+`ymdOf` rule, or a save at 18:30 UTC lands in the previous day; **⑥ a failed vault write must never
+fail the save, but must be reported** (`snapPut` returns `arch.fail` + the reason); and **⑦ two
+people saving inside the CDN listing lag may both write today's copy, and the duplicate is swept by
+the same rule** — self-correcting, so no extra marker blob is needed.
+🚫 **Never list with `prefix: "bd-"`** anywhere: it matches the snapshots, the vault, the journal,
+the leads, the images and both price files at once.
+
+### 🩺 "ใกล้เต็มหรือยัง" needed a dial, not a log line — `api/status.js` + 🛡 ความปลอดภัยข้อมูล
+Before this, the only capacity warning was `SAVE_WARN` in the upload log: visible to **the one
+person uploading, for that one second**, with no trend at all. `api/status.js` is read-only and
+**every figure comes from the blob listing, which gives sizes for free — it downloads no state**, so
+opening the page costs nothing. **The growth rate is measured from two real vault files on different
+days** (`perMonthMb`), and with fewer than two it answers `null` and says so — ไม่รู้ ≠ ศูนย์. It
+deliberately does **not** convert raw bytes into a gzipped-payload figure: the real ceiling is
+Vercel's ~4.5 MB **request** cap, measurable only in the browser at save time (measured compression
+ratios differ 4.7–7.1×), so the page shows the raw size and trend and keeps the client's own measured
+gzip size (`bdsv:mb`, remembered per device by `_doSync`) as the authoritative near-the-cap signal.
+⚠️ **The endpoint is `status`, not `health`, on purpose**: `/api/heal` is a *prefix* of `/api/health`,
+so the guard "never call `/api/heal` through `bdPost`" matched the wrong endpoint and failed —
+the same class of bug as `LEADIMG_PREFIX` not being allowed to start with `bd-lead`.
+The page is tab group **`safe` (🛡 ความปลอดภัยข้อมูล)**, in the 📎 อื่น ๆ bucket and on the admin
+site, gated `role:"manager"` so the admins can see the system is sick, while the two buttons are
+**`bdOwner()`-gated inside their functions** (the whole company's database is the owner's, not
+routine admin work — the 🧑 rule). Four rules: ⬇️ **downloads a fresh `/api/data`, not the tab's
+memory**, so the file is what the server really holds and pressing it also proves the store is
+readable; ⬆️ **imports section by section through `/api/save`**, so no request can hit the cap, a
+failure names the section, and `mergeState` makes losing data **impossible by construction** —
+keyed maps union and snapshots keep the fresher side, so importing an *old* backup rolls nothing
+back and anything missing from the file is untouched; the filename is ASCII (`fnAscii`); and the
+page nags when the last download from this device is older than `BK_NAG` (7) days, because a copy
+outside the system is the only thing that survives losing the Vercel account.
+⚠️ **There is still no AUTOMATIC copy outside Vercel.** The vault, the 8 backups and the journal all
+live in one blob store in one account; the owner's downloaded file is the only off-site copy and it
+depends on him pressing the button. Say that plainly rather than implying the data is safe from a
+compromised account.
+
+### 🔴 "อ่านข้อมูลไม่ได้" must never read as "ข้อมูลหาย"
+`newestReal` answers `{fail:true}` when the store holds blobs but none can be read (a CDN hiccup).
+`api/data.js` then served **`seed-data.json` — the July data bundled with the program** — so the
+whole team would have seen July figures with no warning at all, and the page's own
+`if(d&&d.DATA)` test meant an error payload fell through to `render()` and drew a **completely blank
+dashboard**. Both read as "the system lost everything". Now: `cur.fail` and the `catch` both answer
+**503**, seed is served only for a genuinely empty store (`first`), and the page calls **`bdLoadFail`**
+— a full-screen notice saying *ข้อมูลไม่ได้หาย* with a 🔄 ลองใหม่ button — and **renders nothing**.
+It does not log out: the token is fine. Proved by reverting each guard (1 / 2 / 1 / 1 checks fail).
+
+### 🧪 The data-safety suites now run on every push
+`.github/workflows/test.yml` runs **merge-safety (415) · journal (14) · heal (64) · archive (51) ·
+auth-renew (74)** on every push to `main` and `claude/**` — pure Node, no browser, so nothing flakes.
+It also fails the build when **`public/` does not match a fresh `node build.cjs`** (the gap that
+could ship a template change the live site never receives) and when a comment or a quote of the owner
+survives into a served file. The ~40 browser suites stay manual: installing Chromium every run is
+expensive and several need the owner's real files, which must never enter this public repo.
+
 - Data persists in **Vercel Blob** as a single JSON snapshot (prefix `bd-data-`).
 - `api/save.js` does a **server-side `mergeState`**: it merges the incoming payload INTO the
   current server state key-by-key (keyed maps union; snapshots keep the fresher/bigger one);
@@ -4383,6 +4468,13 @@ code, never printed.
   them back **through the journal**. No button anywhere; the page calls it after it has drawn.
   Every rule and every exclusion is in the 🛟 section above — read it before touching `HEAL_MAPS`.
   `api/restore.js` is the same job done by hand, unhooked from the screen but still working.
+- `lib/archive.js` + the `snapPut` half of `lib/snapshot.js` — the 🗄 dated vault (`bd-arch-*`)
+  that the daily saves cannot evict, and the one function all 8 write paths go through. Read the
+  🗄 section above before touching the retention rule.
+- `api/status.js` — read-only dial for 🛡 ความปลอดภัยข้อมูล: snapshot size, journal count, backups,
+  the vault's dates and the measured growth per month. Manager only. It must **never write**, and
+  every number must keep coming from the blob listing (no state download), or opening the page
+  starts costing bandwidth.
 - `lib/auth.js` — token sign/verify. `lib/snapshot.js` — the one shared blob-read walk
   (`newestReal`) + `looksEmpty`, used by `data`, `save` and `request` so they cannot drift.
   `seed-data.json` — bundled starting data (used until the

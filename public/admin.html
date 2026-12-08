@@ -905,6 +905,42 @@ tr.sp-backl>td{background:#fff;font-size:13px}
 .sp-rst-h{font-size:13.5px;font-weight:800;color:#6b5210;line-height:1.5}
 .sp-rst-h small{display:block;font-weight:600;margin-top:2px}
  
+ 
+#safeBody{max-width:1000px}
+.sf-wrap{margin-bottom:12px}
+.sf-h{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:800;color:var(--ink);
+  margin-bottom:8px;flex-wrap:wrap}
+.sf-h .btn-ghost{margin-left:auto}
+.sf-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:9px}
+.sf-c{border:1.5px solid var(--line);border-radius:12px;padding:10px;background:#FBFCFE;min-width:0}
+.sf-c.sf-warn{border-color:#F0C27A;background:#FFF9EF}
+.sf-k{font-size:12px;color:var(--mut);font-weight:700}
+.sf-v{font-size:22px;font-weight:800;color:var(--ink);line-height:1.25;word-break:break-word}
+.sf-v.sf-sm{font-size:15px}
+.sf-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.sf-dot.ok{background:#1E9E5A}.sf-dot.bad{background:#D4443A}.sf-dot.na{background:#B9C2CE}
+.sf-good{margin-top:9px;padding:9px 11px;border:1.5px solid #9BD3AE;border-radius:11px;
+  background:#F1FAF4;font-size:13.5px;font-weight:700;color:#14683C;line-height:1.55}
+.sf-bad{margin-top:9px;padding:9px 11px;border:1.5px solid #F0A9A2;border-radius:11px;
+  background:#FFF4F3;font-size:13.5px;font-weight:700;color:#9B2C22;line-height:1.6}
+.sf-row{padding:7px 0;border-top:1px solid var(--line);font-size:13.5px;line-height:1.6}
+.sf-row:first-of-type{border-top:0}
+.sf-pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:800}
+.sf-pill.ok{background:#E6F6EC;color:#14683C}.sf-pill.bad{background:#FDECEA;color:#9B2C22}
+.sf-days{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.sf-day{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;
+  font-weight:700;color:var(--ink);background:#fff;white-space:nowrap}
+.sf-day small{color:var(--mut);font-weight:600}
+.sf-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.sf-btns .btn-go,.sf-btns .btn-ghost{min-height:40px}
+.sf-msg{margin-top:9px;padding:8px 11px;border:1.5px solid var(--line);border-radius:11px;
+  background:#F7F9FC;font-size:13px;font-weight:700;color:var(--ink);line-height:1.6;word-break:break-word}
+.sf-steps{margin-top:11px;padding:10px 11px;border:1.5px dashed var(--line);border-radius:11px;
+  background:#FBFCFE;font-size:13px;line-height:1.75;color:var(--ink)}
+.sf-steps b{display:block;margin-bottom:3px}
+ 
+@media(max-width:480px){.sf-v{font-size:19px}.sf-h{font-size:14px}.sf-h .btn-ghost{margin-left:0}
+  .sf-wrap .btn-mini{min-height:40px}}
 .sp-heal{margin-top:12px;padding:11px;border:1.5px solid #9BD3AE;border-radius:12px;background:#F1FAF4}
 .sp-heal-h{font-size:13.5px;font-weight:800;color:#14683C;line-height:1.5}
 .sp-dall{margin-top:10px;padding:10px;border:1.5px solid var(--line);border-radius:12px;
@@ -2796,6 +2832,10 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
       <div id="dcBody"></div>
     </div>
     
+    <div id="safeView" class="hidden">
+      <div id="safeBody"></div>
+    </div>
+    
     <div id="dtdView" class="hidden">
       <div class="tabs2" id="dtdTabs"></div>
       <div id="dtdBody"></div>
@@ -3332,6 +3372,191 @@ function bdHealNote(){
     HEAL.cut?` · ยังเหลืออีก ${HEAL.cut} รายการ ระบบจะตามเก็บให้เองในรอบถัดไป`:""}</div></div>`;
 }
  
+const BK_NAG=7;                        
+let SAFE={h:null,busy:0,msg:""};
+function bdLs(k,v){                    
+  try{ if(v===undefined)return localStorage.getItem(k); if(v===null)localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){}
+  return null;
+}
+function bkMb(n){return ((+n||0)/1048576).toFixed(2)+" MB";}
+function bkWhen(ms){
+  if(!(+ms>0))return "—";
+  const d=new Date(+ms);
+  return `${d.getDate()} ${["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."][d.getMonth()]} ${
+    String(d.getHours()).padStart(2,"0")}:${String(String(d.getMinutes())).padStart(2,"0")} น.`;
+}
+function bkAgo(ms){
+  if(!(+ms>0))return null;
+  return Math.floor((Date.now()-(+ms))/86400000);
+}
+ 
+function bkBig(){
+  const sec={DATA,STORE,KPI,ORDERS,STOCKD,REQUESTS,MASTER,ANALYTICS,STOREPROD,STOREDAILY,
+             PSTORE,EB2B,POSTATUS,LEADS,DCI,MINSTOCK,PLAN,PROMO,DTD,PJP,CSTOCK,PSI,ISL};
+  const a=[];let tot=0;
+  for(const k in sec){try{const n=JSON.stringify(sec[k]||null).length;a.push([k,n]);tot+=n;}catch(e){}}
+   
+  return {tot,top:a.filter(x=>x[1]>=10240).sort((x,y)=>y[1]-x[1]).slice(0,5)};
+}
+async function bkHealth(){
+  try{
+    const r=await bdPost("/api/status",null,"GET");
+    if(!r.ok)return {ok:false,why:"HTTP "+r.status};
+    return await r.json();
+  }catch(e){return {ok:false,why:String(e&&e.message||e)};}
+}
+ 
+async function bkDown(){
+  if(!bdOwner()){alert("บัญชีนี้ใช้ส่วนนี้ไม่ได้");return;}
+  if(SAFE.busy)return;
+  SAFE.busy=1;SAFE.msg="⏳ กำลังดึงข้อมูลทั้งหมดจากเซิร์ฟเวอร์...";bkPaint();
+  try{
+    const r=await bdPost("/api/data",null,"GET");           
+    if(!r.ok){SAFE.msg="⚠️ ดึงข้อมูลไม่สำเร็จ (HTTP "+r.status+") — ยังไม่ได้ไฟล์ ลองอีกครั้ง";return;}
+    const txt=await r.text();
+    if(txt.length<1000||txt.indexOf('"DATA"')<0){SAFE.msg="⚠️ ข้อมูลที่ได้ไม่สมบูรณ์ — ยกเลิกการสร้างไฟล์ ลองอีกครั้ง";return;}
+    const d=new Date(),p=n=>String(n).padStart(2,"0");
+    const nm=fnAscii("BD-backup-"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-"+p(d.getHours())+p(d.getMinutes())+".json","BD-backup.json");
+    const u=URL.createObjectURL(new Blob([txt],{type:"application/json"}));
+    const a=document.createElement("a");a.href=u;a.download=nm;document.body.appendChild(a);a.click();
+    setTimeout(()=>{try{URL.revokeObjectURL(u);a.remove();}catch(e){}},4000);
+    bdLs("bdbk:at",String(Date.now()));bdLs("bdbk:mb",String(txt.length));
+    SAFE.msg="✅ ได้ไฟล์แล้ว "+bkMb(txt.length)+" ("+nm+") — เก็บไว้ที่ Google Drive หรือเครื่องของคุณ";
+  }catch(e){SAFE.msg="⚠️ สร้างไฟล์ไม่สำเร็จ: "+(e&&e.message||e);}
+  finally{SAFE.busy=0;bkPaint();}
+}
+ 
+async function bkUpPick(){
+  if(!bdOwner()){alert("บัญชีนี้ใช้ส่วนนี้ไม่ได้");return;}
+  const el=document.getElementById("bkFile");if(el)el.click();
+}
+async function bkUpRun(ev){
+  const f=ev&&ev.target&&ev.target.files&&ev.target.files[0];
+  if(ev&&ev.target)ev.target.value="";
+  if(!f||!bdOwner()||SAFE.busy)return;
+  let obj=null;
+  try{ obj=JSON.parse(await f.text()); }catch(e){ alert("อ่านไฟล์นี้ไม่ได้ — ต้องเป็นไฟล์ .json ที่ได้จากปุ่มดาวน์โหลดสำรอง");return; }
+  if(!obj||!obj.DATA){alert("ไฟล์นี้ไม่ใช่ไฟล์สำรองของระบบ (ไม่พบส่วนข้อมูลหลัก)");return;}
+  const secs=Object.keys(obj).filter(k=>k!=="savedAt"&&obj[k]&&typeof obj[k]==="object");
+  if(!confirm("นำเข้าไฟล์สำรอง "+f.name+"\n\nมีข้อมูล "+secs.length+" ส่วน\n\n"+
+      "การนำเข้าจะ \"เติมและอัปเดต\" เท่านั้น — ของที่อยู่ในระบบตอนนี้และใหม่กว่า จะไม่ถูกย้อนกลับ "+
+      "และของที่ไม่มีในไฟล์นี้ก็ไม่หาย\n\nยืนยันนำเข้าไหม?"))return;
+  SAFE.busy=1;
+  let done=0;const fail=[];
+  for(const k of secs){
+    if(k==="DATA"&&secs.length>1)continue;                  
+    SAFE.msg="⏳ กำลังนำเข้า "+k+" ("+(done+1)+"/"+(secs.length-1||1)+")...";bkPaint();
+    const ok=await bkPost({DATA:obj.DATA,[k]:obj[k]});
+    if(ok)done++;else fail.push(k);
+  }
+  if(secs.length===1){const ok=await bkPost({DATA:obj.DATA});if(ok)done++;else fail.push("DATA");}
+  SAFE.busy=0;
+  SAFE.msg=(fail.length?"⚠️ ":"✅ ")+"นำเข้าแล้ว "+done+" ส่วน"+
+    (fail.length?" · ไม่สำเร็จ "+fail.length+" ส่วน: "+fail.join(", ")+" — ลองนำเข้าไฟล์เดิมซ้ำได้ ไม่ทำให้ข้อมูลซ้อน":"")+
+    " · รีเฟรชหน้าเพื่อดูผล";
+  bkPaint();
+}
+ 
+async function bkPost(obj){
+  try{
+    const payload=JSON.stringify(obj);
+    let body=payload,headers={"Content-Type":"application/json","Authorization":"Bearer "+(bdTok()||"")};
+    try{if(typeof CompressionStream!=="undefined"){
+      const cs=new Blob([payload]).stream().pipeThrough(new CompressionStream("gzip"));
+      body=await new Response(cs).arrayBuffer();
+      headers={"Content-Type":"application/octet-stream","x-body-gzip":"1","Authorization":"Bearer "+(bdTok()||"")};
+    }}catch(e){}
+    const r=await fetch("/api/save",{method:"POST",headers,body});
+    return r.ok;
+  }catch(e){return false;}
+}
+function bkPaint(){const el=document.getElementById("safeBody");if(el)el.innerHTML=bkHtml();}
+async function renderSafe(){
+  const el=document.getElementById("safeBody");if(!el)return;
+  if(tabRole()!=="manager"){el.innerHTML='<div class="panel">บัญชีนี้เปิดส่วนนี้ไม่ได้</div>';return;}
+  if(!SAFE.h){el.innerHTML='<div class="panel">⏳ กำลังตรวจสถานะ...</div>';SAFE.h=await bkHealth();}
+  bkPaint();
+}
+async function bkRefresh(){SAFE.h=null;SAFE.msg="";await renderSafe();}
+function bkHtml(){
+  const H=SAFE.h||{};
+  if(H.noblob)return '<div class="panel">โหมดทดสอบ (ยังไม่ได้ต่อที่เก็บข้อมูล)</div>';
+  if(!H.ok)return '<div class="panel"><b>⚠️ ตรวจสถานะไม่ได้</b><div class="psub">'+anaEsc(H.why||"")+
+    '</div><button class="btn-ghost" onclick="bkRefresh()" style="margin-top:8px">🔄 ลองใหม่</button></div>';
+  const S1=H.snap||{},A=H.arch||{},G=A.grow;
+  const big=bkBig();
+  const own=bdOwner();
+  const bkAt=+(bdLs("bdbk:at")||0),bkSz=+(bdLs("bdbk:mb")||0),bkD=bkAgo(bkAt);
+  const upSz=+(bdLs("bdsv:mb")||0),upAt=+(bdLs("bdsv:at")||0);
+  const dot=(c)=>'<span class="sf-dot '+c+'"></span>';
+  const read=S1.read===false?dot("bad")+"อ่านไม่ได้":(S1.read===true?dot("ok")+"อ่านได้":dot("na")+"—");
+   
+  let h='<div class="panel sf-wrap"><div class="sf-h">🩺 สถานะข้อมูล'+
+    '<button class="btn-ghost btn-mini" onclick="bkRefresh()">🔄 ตรวจใหม่</button></div>'+
+    '<div class="sf-cards">'+
+    '<div class="sf-c"><div class="sf-k">ข้อมูลในเซิร์ฟเวอร์</div><div class="sf-v">'+
+      (S1.newest?bkMb(S1.newest.mb*1048576):"—")+'</div><div class="psub">'+read+'</div></div>'+
+    '<div class="sf-c"><div class="sf-k">บันทึกล่าสุด</div><div class="sf-v sf-sm">'+
+      (S1.newest?anaEsc(bkWhen(S1.newest.at)):"—")+'</div><div class="psub">สำรองหมุนเวียน '+(S1.n||0)+' ชุด</div></div>'+
+    '<div class="sf-c '+(A.n?"":"sf-warn")+'"><div class="sf-k">🗄 ตู้เซฟตามวัน</div><div class="sf-v">'+
+      (A.n||0)+' <small>ใบ</small></div><div class="psub">'+
+      (A.n?("ย้อนได้ถึง "+anaEsc(A.first)):"ยังไม่มีของ — จะมีให้เองหลังบันทึกครั้งถัดไป")+'</div></div>'+
+    '<div class="sf-c"><div class="sf-k">รายการรอยุบ</div><div class="sf-v">'+
+      ((H.jrn&&H.jrn.n)||0)+' <small>ใบ</small></div><div class="psub">พื้นที่ใช้รวม '+(H.totalMb||0)+' MB</div></div>'+
+    '</div>';
+  if((H.warn||[]).length)h+='<div class="sf-bad">'+H.warn.map(w=>"⚠️ "+anaEsc(w)).join("<br>")+'</div>';
+  else h+='<div class="sf-good">✅ ทุกอย่างปกติ — ข้อมูลอ่านได้ และมีสำเนาย้อนหลังอยู่</div>';
+  h+='</div>';
+   
+  h+='<div class="panel sf-wrap"><div class="sf-h">📈 พื้นที่ — ใกล้เต็มหรือยัง</div>';
+  h+='<div class="sf-row"><b>โตเดือนละ</b> '+(G?('<b>'+G.perMonthMb+' MB</b> <span class="psub">(วัดจากตู้เซฟ '+
+      anaEsc(A.first)+' → '+anaEsc(A.last)+' ห่าง '+G.days+' วัน · '+(+G.fromMb).toFixed(2)+' → '+(+G.toMb).toFixed(2)+' MB)</span>')
+      :'<span class="psub">ยังวัดไม่ได้ — ต้องมีของในตู้เซฟอย่างน้อย 2 วันที่ต่างกัน</span>')+'</div>';
+  h+='<div class="sf-row"><b>ครั้งล่าสุดที่อัพไฟล์จากเครื่องนี้</b> '+
+     (upSz?('<b>'+bkMb(upSz)+'</b> จากเพดาน 4.50 MB <span class="psub">· '+anaEsc(bkWhen(upAt))+'</span>'+
+       (upSz>=3.0e6?' <span class="sf-pill bad">ใกล้เต็ม</span>':' <span class="sf-pill ok">ยังสบาย</span>'))
+      :'<span class="psub">ยังไม่มีการอัพไฟล์จากเครื่องนี้</span>')+'</div>';
+  h+='<div class="sf-row"><b>ส่วนที่ใหญ่สุดตอนนี้</b> <span class="psub">'+
+      (big.top.length?('รวม '+bkMb(big.tot)+' · '+big.top.map(x=>anaEsc(x[0])+" "+bkMb(x[1])).join(" · "))
+       :'ยังไม่ได้โหลดข้อมูลเข้าหน้านี้')+'</span></div>';
+  h+='<div class="psub" style="margin-top:6px">ถ้าอัพไฟล์แล้วขึ้นว่าใกล้เต็ม ให้บอกผมได้เลย '+
+      'มีวิธีแยกส่วนที่ใหญ่สุดออกไปเก็บคนละที่ ทำได้โดยไม่ต้องอัพไฟล์อะไรใหม่</div></div>';
+   
+  if(A.n){
+    h+='<div class="panel sf-wrap"><div class="sf-h">🗄 สำเนาย้อนหลังที่มีอยู่ ('+A.n+' ใบ)</div>'+
+      '<div class="psub">เก็บรายวัน '+((A.rule||{}).daily||0)+' วัน · รายสัปดาห์ '+((A.rule||{}).weekly||0)+
+      ' สัปดาห์ · รายเดือน '+((A.rule||{}).monthly||0)+' เดือน — การบันทึกงานรายวันลบชุดนี้ไม่ได้</div>'+
+      '<div class="sf-days">'+(A.days||[]).map(d=>'<span class="sf-day">'+anaEsc(d.day)+
+        ' <small>'+(+d.mb).toFixed(2)+' MB</small></span>').join("")+'</div></div>';
+  }
+   
+  if(own){
+    const nag=(bkD===null)||(bkD>=BK_NAG);
+    h+='<div class="panel sf-wrap"><div class="sf-h">💾 สำรองที่คุณเก็บไว้เอง</div>'+
+      '<div class="psub">ไฟล์เดียวจบ เก็บไว้ที่ Google Drive หรือเครื่องของคุณ — '+
+      'เป็นสำเนาที่อยู่นอกระบบ จึงใช้กู้ได้แม้ระบบจะเข้าไม่ได้เลย</div>'+
+      '<div class="'+(nag?"sf-bad":"sf-good")+'" style="margin-top:8px">'+
+        (bkD===null?"⚠️ ยังไม่เคยดาวน์โหลดสำรองจากเครื่องนี้":
+         (nag?("⚠️ ดาวน์โหลดสำรองครั้งล่าสุด "+bkD+" วันก่อน ("+bkMb(bkSz)+") — ควรดาวน์โหลดใหม่"):
+              ("✅ ดาวน์โหลดสำรองล่าสุด "+(bkD===0?"วันนี้":bkD+" วันก่อน")+" ("+bkMb(bkSz)+")")))+'</div>'+
+      '<div class="sf-btns">'+
+      '<button class="btn-go" onclick="bkDown()"'+(SAFE.busy?" disabled":"")+'>⬇️ ดาวน์โหลดข้อมูลทั้งหมด</button>'+
+      '<button class="btn-ghost" onclick="bkUpPick()"'+(SAFE.busy?" disabled":"")+'>⬆️ นำเข้าไฟล์สำรอง</button>'+
+      '<input type="file" id="bkFile" accept=".json,application/json" style="display:none" onchange="bkUpRun(event)">'+
+      '</div>'+
+      (SAFE.msg?'<div class="sf-msg">'+anaEsc(SAFE.msg)+'</div>':'')+
+      '<div class="sf-steps"><b>ถ้าข้อมูลหายหรือเพี้ยน ทำตามนี้</b>'+
+      '<div>1. <b>หยุดบันทึกงานทุกคนก่อน</b> แล้วบอกผม</div>'+
+      '<div>2. กด ⬇️ ดาวน์โหลดไว้ก่อน 1 ไฟล์ (เก็บหลักฐานว่าตอนนี้เป็นอย่างไร)</div>'+
+      '<div>3. เอาไฟล์สำรองที่เก็บไว้มากด ⬆️ นำเข้า — ของที่ใหม่กว่าในระบบจะไม่ถูกย้อน</div></div>'+
+      '</div>';
+  }else{
+    h+='<div class="panel sf-wrap"><div class="psub">ถ้าเห็น ⚠️ ด้านบน ให้แจ้งผู้จัดการ '+
+      'ส่วนการดาวน์โหลด/นำเข้าไฟล์สำรองทำได้จากบัญชีผู้จัดการ</div></div>';
+  }
+  return h;
+}
+ 
 function bdReflow(){
   if(typeof Chart!=="function"||typeof Chart.getChart!=="function")return;
   document.querySelectorAll("canvas").forEach(cv=>{
@@ -3382,7 +3607,10 @@ async function loadData(){
   try{
     const r=await fetch("/api/data",{headers:{"Authorization":"Bearer "+TOKEN}});
     if(r.status===401){logout();return;}
+     
+    if(!r.ok){const e=await r.json().catch(()=>({}));bdLoadFail(e.error||("โหลดข้อมูลไม่ได้ (HTTP "+r.status+")"));return;}
     const d=await r.json();
+    if(!d||!d.DATA){bdLoadFail("ข้อมูลที่ได้จากเซิร์ฟเวอร์ไม่สมบูรณ์ — ยังไม่ได้แสดงผล เพื่อไม่ให้เข้าใจผิดว่าข้อมูลหาย");return;}
     if(d&&d.DATA){DATA=d.DATA;STORE=d.STORE||{months:[],stores:[]};KPI=d.KPI||{months:[],lines:{},data:{},meta:{},del:{},workdays:26};ORDERS=d.ORDERS||{dates:[],data:{},names:{}};STOCKD=d.STOCKD||{date:null,rows:[],names:{}};REQUESTS=d.REQUESTS||{data:{}};MASTER=d.MASTER||{items:{}};ANALYTICS=d.ANALYTICS||{months:[],lines:{},data:{}};STOREPROD=d.STOREPROD||{months:[],cat:{},stores:{},data:{}};STOREDAILY=d.STOREDAILY||{data:{}};PSTORE=d.PSTORE||{rounds:{}};EB2B=d.EB2B||{asof:null,up:0,lines:{},data:{}};POSTATUS=d.POSTATUS||{dates:[],data:{}};LEADS=d.LEADS||{meta:{},sales:{},del:{}};DCI=d.DCI||{periods:[],data:{}};MINSTOCK=d.MINSTOCK||{man:{}};PLAN=d.PLAN||{items:{},done:{},del:{}};PROMO=d.PROMO||{items:{},res:{},del:{},sales:{}};DTD=d.DTD||{items:{},del:{},up:0};PJP=d.PJP||{out:{},plan:{},done:{},cfg:{}};CSTOCK=d.CSTOCK||{lots:{},del:{},slips:{},sdel:{},ex:{},up:0};PSI=d.PSI||{rows:{},days:{},up:0};ISL=d.ISL||{rows:{},up:0};}
     LEADSRAW=[];LEADSLOADED=false;    
     if(!DATA.focus_order||!DATA.focus_order.length)DATA.focus_order=["209611","209612","209613","209614","209615","209616","209617","209619","209622","2096_97","209698","209699"];
@@ -3391,7 +3619,29 @@ async function loadData(){
     _switchTab(tabHome());    
      
     try{bdHealGo();}catch(e){}
-  }catch(ex){alert("โหลดข้อมูลจากเซิร์ฟเวอร์ไม่ได้: "+ex.message);}
+  }catch(ex){bdLoadFail("ต่อเซิร์ฟเวอร์ไม่ได้: "+ex.message);}
+}
+ 
+function bdLoadFail(msg){
+  let b=document.getElementById("bdLoadErr");
+  if(!b){b=document.createElement("div");b.id="bdLoadErr";
+    b.style.cssText="position:fixed;inset:0;z-index:9000;background:rgba(246,248,251,.97);display:flex;"+
+      "align-items:center;justify-content:center;padding:20px";
+    document.body.appendChild(b);}
+  b.innerHTML='<div style="max-width:420px;width:100%;background:#fff;border:1.5px solid #F0A9A2;'+
+    'border-radius:14px;padding:18px;text-align:center;box-shadow:0 8px 28px rgba(16,24,40,.12)">'+
+    '<div style="font-size:30px;line-height:1">📡</div>'+
+    '<div style="font-size:16px;font-weight:800;color:#9B2C22;margin-top:6px">ยังโหลดข้อมูลไม่ได้</div>'+
+    '<div style="font-size:13.5px;color:#55616F;line-height:1.7;margin-top:8px">'+
+      String(msg||"").replace(/[<>&]/g,"")+'</div>'+
+    '<div style="font-size:13px;font-weight:800;color:#14683C;background:#F1FAF4;border:1.5px solid #9BD3AE;'+
+      'border-radius:11px;padding:9px;margin-top:11px;line-height:1.6">ข้อมูลไม่ได้หาย — ยังอยู่ที่เซิร์ฟเวอร์ครบ</div>'+
+    '<button onclick="bdLoadRetry()" style="margin-top:12px;width:100%;min-height:44px;border:0;'+
+      'border-radius:11px;background:#1D62D6;color:#fff;font-size:15px;font-weight:800;cursor:pointer">🔄 ลองใหม่</button></div>';
+}
+async function bdLoadRetry(){
+  const b=document.getElementById("bdLoadErr");if(b)b.remove();
+  await loadData();
 }
 function logout(){S.user=null;TOKEN=null;_switchTab("sales");localStorage.removeItem("bd_token");localStorage.removeItem("bd_user");
   document.getElementById("app").classList.add("hidden");document.getElementById("login").classList.remove("hidden");document.getElementById("p").value="";}
@@ -3422,6 +3672,8 @@ async function _doSync(try2){
       ulog("⚠️ ข้อมูลเริ่มใหญ่ "+_mb(n)+" จากที่รับได้ "+_mb(SAVE_CAP)+" — ส่วนที่ใหญ่สุด: "+_bigSecs(SEC));
     const r=await fetch("/api/save",{method:"POST",headers,body});
      
+     
+    try{localStorage.setItem("bdsv:mb",String(n));localStorage.setItem("bdsv:at",String(Date.now()));}catch(e){}
     if(r.ok){syncBigDone();ulog("✅ บันทึกขึ้นเซิร์ฟเวอร์กลางแล้ว ("+_mb(n)+") — ทุกคนจะเห็นเมื่อรีเฟรช");return;}
     const e=await r.json().catch(()=>({}));
     if(r.status===413||n>=SAVE_MAX){
@@ -4036,6 +4288,9 @@ const TAB_GROUPS=[
   {k:"dcode",nm:"🧾 DCODE",site:"admin",tabs:[
     {t:"dcode",nm:"สร้างออเดอร์ Bulk",role:"manager"}]},
    
+  {k:"safe",nm:"🛡 ความปลอดภัยข้อมูล",tabs:[
+    {t:"safe",nm:"สำรอง & กู้ข้อมูล",role:"manager"}]},
+   
 ];
 function tabRole(){return (S.user&&S.user.role)||"";}
  
@@ -4072,7 +4327,7 @@ function tabOk(x){
  
 function bumSiteOk(){return BD_SITE==="admin";}
  
-const ADMIN_SITE_GROUPS=["sales","order","otrk","spord","dtd","stock","price","plan","dcode"];
+const ADMIN_SITE_GROUPS=["sales","order","otrk","spord","dtd","stock","price","plan","dcode","safe"];
 function tabGrpOnSite(g){
   if(BD_SITE==="admin")return ADMIN_SITE_GROUPS.indexOf(g.k)>=0;
   return g.site!=="admin";
@@ -4114,7 +4369,7 @@ const TAB_SUPERS=[
   {k:"buy", nm:"🛒 ซื้อเข้า",  sub:"1st Sale", g:["order","psib","stock"]},
   {k:"sell",nm:"🚚 ขายออก",   sub:"2nd Sale", g:["sales","otrk","spord","dtd"]},
   {k:"field",nm:"🎯 งานเซลล์", sub:"หน้างาน",  g:["pjp","kpi","promo","shop","eb"]},
-  {k:"etc", nm:"📎 อื่น ๆ",    sub:"",         g:["price","plan","dcode"]}];
+  {k:"etc", nm:"📎 อื่น ๆ",    sub:"",         g:["price","plan","dcode","safe"]}];
 function tabSupOf(gk){
   for(const s of TAB_SUPERS)if(s.g.indexOf(gk)>=0)return s.k;
   return "etc";       
@@ -4197,6 +4452,7 @@ function _switchTab(t){
   document.getElementById("costView").classList.toggle("hidden",t!=="cost");
   document.getElementById("dcodeView").classList.toggle("hidden",t!=="dcode");
   document.getElementById("dtdView").classList.toggle("hidden",t!=="dtd");
+  document.getElementById("safeView").classList.toggle("hidden",t!=="safe");
    
   {const mn=document.querySelector("main");if(mn)mn.classList.toggle("wide",t==="dcode");}
   if(t==="kpi")renderKPI();
@@ -4222,6 +4478,7 @@ function _switchTab(t){
   if(t==="price")renderPrice();
   if(t==="cost")renderCost();
   if(t==="dcode")renderDcode();
+  if(t==="safe")renderSafe();
   if(t==="dtd")renderDtd();
 }
  

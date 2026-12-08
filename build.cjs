@@ -281,7 +281,13 @@ async function loadData(){
   try{
     const r=await fetch("/api/data",{headers:{"Authorization":"Bearer "+TOKEN}});
     if(r.status===401){logout();return;}
+    /* 🔴 อ่านข้อมูลไม่ได้ ต้อง "บอกแล้วหยุด" ไม่ใช่วาดหน้าเปล่า
+       ของเดิมเช็คแค่ \`if(d&&d.DATA)\` แล้ววาดต่อ ⇒ พอเซิร์ฟเวอร์ตอบ error ทุกส่วนยังเป็น
+       ค่าว่างตอนตั้งต้น หน้าเว็บจึงขึ้นแดชบอร์ดเปล่าทั้งหน้าโดยไม่มีคำเตือนอะไรเลย
+       ซึ่งอ่านได้เป็น "ข้อมูลหายทั้งระบบ" — ไม่รู้ ≠ ว่าง */
+    if(!r.ok){const e=await r.json().catch(()=>({}));bdLoadFail(e.error||("โหลดข้อมูลไม่ได้ (HTTP "+r.status+")"));return;}
     const d=await r.json();
+    if(!d||!d.DATA){bdLoadFail("ข้อมูลที่ได้จากเซิร์ฟเวอร์ไม่สมบูรณ์ — ยังไม่ได้แสดงผล เพื่อไม่ให้เข้าใจผิดว่าข้อมูลหาย");return;}
     if(d&&d.DATA){DATA=d.DATA;STORE=d.STORE||{months:[],stores:[]};KPI=d.KPI||{months:[],lines:{},data:{},meta:{},del:{},workdays:26};ORDERS=d.ORDERS||{dates:[],data:{},names:{}};STOCKD=d.STOCKD||{date:null,rows:[],names:{}};REQUESTS=d.REQUESTS||{data:{}};MASTER=d.MASTER||{items:{}};ANALYTICS=d.ANALYTICS||{months:[],lines:{},data:{}};STOREPROD=d.STOREPROD||{months:[],cat:{},stores:{},data:{}};STOREDAILY=d.STOREDAILY||{data:{}};PSTORE=d.PSTORE||{rounds:{}};EB2B=d.EB2B||{asof:null,up:0,lines:{},data:{}};POSTATUS=d.POSTATUS||{dates:[],data:{}};LEADS=d.LEADS||{meta:{},sales:{},del:{}};DCI=d.DCI||{periods:[],data:{}};MINSTOCK=d.MINSTOCK||{man:{}};PLAN=d.PLAN||{items:{},done:{},del:{}};PROMO=d.PROMO||{items:{},res:{},del:{},sales:{}};DTD=d.DTD||{items:{},del:{},up:0};PJP=d.PJP||{out:{},plan:{},done:{},cfg:{}};CSTOCK=d.CSTOCK||{lots:{},del:{},slips:{},sdel:{},ex:{},up:0};PSI=d.PSI||{rows:{},days:{},up:0};ISL=d.ISL||{rows:{},up:0};}
     LEADSRAW=[];LEADSLOADED=false;   /* shop applications are re-fetched per session */
     if(!DATA.focus_order||!DATA.focus_order.length)DATA.focus_order=["209611","209612","209613","209614","209615","209616","209617","209619","209622","2096_97","209698","209699"];
@@ -291,7 +297,30 @@ async function loadData(){
     /* 🛟 ให้ระบบตามเก็บของที่หายกลับมาเอง — ยิงแล้วไม่รอ **หลังวาดจอเสร็จ** จึงไม่ทำให้หน้าช้าลง
        ไม่มีปุ่ม ไม่มีใครต้องกด (เจ้าของสั่ง 4 ธ.ค. 69) · กฎทั้งหมด: lib/heal.js */
     try{bdHealGo();}catch(e){}
-  }catch(ex){alert("โหลดข้อมูลจากเซิร์ฟเวอร์ไม่ได้: "+ex.message);}
+  }catch(ex){bdLoadFail("ต่อเซิร์ฟเวอร์ไม่ได้: "+ex.message);}
+}
+/* หน้าทับที่บอกว่าอ่านข้อมูลไม่ได้ + ปุ่มลองใหม่ — ไม่ล็อกเอาท์ (token ยังดีอยู่)
+   และไม่วาดแดชบอร์ด เพราะหน้าเปล่าคือสิ่งที่อ่านได้เป็น "ข้อมูลหาย" */
+function bdLoadFail(msg){
+  let b=document.getElementById("bdLoadErr");
+  if(!b){b=document.createElement("div");b.id="bdLoadErr";
+    b.style.cssText="position:fixed;inset:0;z-index:9000;background:rgba(246,248,251,.97);display:flex;"+
+      "align-items:center;justify-content:center;padding:20px";
+    document.body.appendChild(b);}
+  b.innerHTML='<div style="max-width:420px;width:100%;background:#fff;border:1.5px solid #F0A9A2;'+
+    'border-radius:14px;padding:18px;text-align:center;box-shadow:0 8px 28px rgba(16,24,40,.12)">'+
+    '<div style="font-size:30px;line-height:1">📡</div>'+
+    '<div style="font-size:16px;font-weight:800;color:#9B2C22;margin-top:6px">ยังโหลดข้อมูลไม่ได้</div>'+
+    '<div style="font-size:13.5px;color:#55616F;line-height:1.7;margin-top:8px">'+
+      String(msg||"").replace(/[<>&]/g,"")+'</div>'+
+    '<div style="font-size:13px;font-weight:800;color:#14683C;background:#F1FAF4;border:1.5px solid #9BD3AE;'+
+      'border-radius:11px;padding:9px;margin-top:11px;line-height:1.6">ข้อมูลไม่ได้หาย — ยังอยู่ที่เซิร์ฟเวอร์ครบ</div>'+
+    '<button onclick="bdLoadRetry()" style="margin-top:12px;width:100%;min-height:44px;border:0;'+
+      'border-radius:11px;background:#1D62D6;color:#fff;font-size:15px;font-weight:800;cursor:pointer">🔄 ลองใหม่</button></div>';
+}
+async function bdLoadRetry(){
+  const b=document.getElementById("bdLoadErr");if(b)b.remove();
+  await loadData();
 }
 function logout(){S.user=null;TOKEN=null;_switchTab("sales");localStorage.removeItem("bd_token");localStorage.removeItem("bd_user");
   document.getElementById("app").classList.add("hidden");document.getElementById("login").classList.remove("hidden");document.getElementById("p").value="";}
@@ -324,6 +353,10 @@ async function _doSync(try2){
     const r=await fetch("/api/save",{method:"POST",headers,body});
     /* ⚠️ ล้างธงก้อนใหญ่เฉพาะเมื่อเซิร์ฟเวอร์รับแล้วเท่านั้น ถ้าส่งไม่ผ่านแล้วล้างธง
        = ไฟล์ที่เพิ่งอ่านไม่ได้ถูกบันทึกและไม่มีใครรู้ */
+    /* 📏 จำขนาดครั้งล่าสุดไว้ในเครื่อง เพื่อให้หน้า 🛡 ความปลอดภัยข้อมูล บอกได้ว่า
+       "ใกล้เพดานแค่ไหน" ตลอด ไม่ใช่เห็นแค่บรรทัดนี้ตอนอัพแล้วหายไป
+       ไม่ใช่ส่วนของข้อมูลที่ sync · ห่อ try/catch เพราะโหมดส่วนตัวเขียนไม่ได้ */
+    try{localStorage.setItem("bdsv:mb",String(n));localStorage.setItem("bdsv:at",String(Date.now()));}catch(e){}
     if(r.ok){syncBigDone();ulog("✅ บันทึกขึ้นเซิร์ฟเวอร์กลางแล้ว ("+_mb(n)+") — ทุกคนจะเห็นเมื่อรีเฟรช");return;}
     const e=await r.json().catch(()=>({}));
     if(r.status===413||n>=SAVE_MAX){

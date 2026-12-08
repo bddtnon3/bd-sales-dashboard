@@ -145,7 +145,7 @@ const STATE=`JSON.stringify({DATA,STORE,KPI,ORDERS,STOCKD,REQUESTS,MASTER,ANALYT
  /* 28 พ.ย. 69: ราคา & ทุน ขึ้นเว็บแอดมินด้วย เพราะ 📉 ต้นทุน (ไฟล์ BUM) ย้ายมาอยู่ที่นี่ที่เดียว
     (เจ้าของ: *"ในเวปของเซลล์ให้เอาข้อมูล bum ออกไปนะ ใส่แค่หัวเสือก็พอ"*) */
  t('🛠 เว็บแอดมินมี ยอดขาย · การสั่งของ · สต็อก · ราคา&ทุน · สถานะออเดอร์ · ออเดอร์พิเศษ · DT Discount · ปฏิทิน + DCODE',
-   tabsA.top.join(',')==='sales,order,stock,price,otrk,spord,dtd,plan,dcode',tabsA.top.join(','));
+   tabsA.top.join(',')==='sales,order,stock,price,otrk,spord,dtd,plan,dcode,safe',tabsA.top.join(','));
  t('🔑 เว็บแอดมินเห็นทั้งแคตาลอคหัวเสือและต้นทุน BUM',
    (tabsA.subs.price||[]).join(',')==='price,cost',JSON.stringify(tabsA.subs.price));
  t('🗂 เว็บแอดมินมีปุ่มใหญ่ครบทุกปุ่มที่มีหมวดเหลืออยู่',
@@ -195,9 +195,12 @@ const STATE=`JSON.stringify({DATA,STORE,KPI,ORDERS,STOCKD,REQUESTS,MASTER,ANALYT
     26 พ.ย. 69 เพิ่ม "otrk" (สถานะออเดอร์) และย้าย spord มาต่อท้าย price → 11 กลุ่มบนเว็บเดิม
     27 พ.ย. 69 เพิ่ม "psib" (สถานะออเดอร์ (ซื้อ) — ของที่ศูนย์ส่งมาให้เรา) ไว้ "ตรงกลางของ
     การสั่งของ และสต็อค" ตามที่เจ้าของสั่ง และหมวดเดิมเปลี่ยนชื่อเป็น (ขาย) → 13 กลุ่ม
+     8 ธ.ค. 69 เพิ่ม "safe" (🛡 ความปลอดภัยข้อมูล — สถานะ/พื้นที่/สำรอง) → 14 กลุ่ม
     ตัวเลขนี้ขยับตาม TAB_GROUPS ทุกครั้งที่เพิ่ม/ซ่อน/ย้ายกลุ่ม */
- t('เว็บเดิม: กลุ่มแท็บเหมือนเดิมทุกกลุ่ม (13 กลุ่ม) ไม่มี DCODE',
-   tabsM.m.join(',')==='sales,pjp,kpi,promo,order,psib,stock,price,otrk,spord,dtd,plan,shop',tabsM.m.join(','));
+ t('เว็บเดิม: กลุ่มแท็บเหมือนเดิมทุกกลุ่ม (14 กลุ่ม) ไม่มี DCODE',
+   tabsM.m.join(',')==='sales,pjp,kpi,promo,order,psib,stock,price,otrk,spord,dtd,plan,shop,safe',tabsM.m.join(','));
+ /* 🛡 ความปลอดภัยข้อมูล — role manager เท่านั้น (เซลล์/ซุป/ทีมคลัง ไม่เห็น) */
+ t('🛡 เซลล์ไม่เห็นหมวดความปลอดภัยข้อมูล',tabsM.s.indexOf('safe')<0,tabsM.s.join(','));
  t('เว็บเดิม: เซลล์ก็ไม่เห็น DCODE',tabsM.s.indexOf('dcode')<0&&tabsM.s.length>=8,tabsM.s.join(','));
  /* 🗂 28 พ.ย. 69: แถวบนเหลือ 4 ปุ่มใหญ่ (ซื้อเข้า / ขายออก / งานเซลล์ / อื่น ๆ)
     เจ้าของอนุมัติแบบนี้หลังบอกว่า "หมวดด้านบนสุดมันเยอะมาก" — 12 หมวดเดิมอยู่ครบ แค่จัดเป็นชั้น */
@@ -299,7 +302,7 @@ const STATE=`JSON.stringify({DATA,STORE,KPI,ORDERS,STOCKD,REQUESTS,MASTER,ANALYT
    who:document.getElementById('uName').textContent,tok:localStorage.getItem('bd_token'),
    tabs:tabVisible().map(x=>x.g.k).join(',')}));
  t('🔓 บัญชี admin1 (สิทธิ์ manager) เข้าเว็บแอดมินได้ แล้วเห็นครบทุกกลุ่มของเว็บแอดมิน',
-   g3.app&&g3.T==='MGR.TOKEN'&&g3.tabs==='sales,order,stock,price,otrk,spord,dtd,plan,dcode',JSON.stringify(g3)+' '+dialogs.join(' | '));
+   g3.app&&g3.T==='MGR.TOKEN'&&g3.tabs==='sales,order,stock,price,otrk,spord,dtd,plan,dcode,safe',JSON.stringify(g3)+' '+dialogs.join(' | '));
  t('...ล็อกอินชุดเดียวกับเว็บเดิม (/api/login + /api/data ตัวเดียวกัน)',
    API.calls.indexOf('/api/login')>=0&&API.calls.indexOf('/api/data')>=0,API.calls.join(' '));
  /* เจ้าของสั่ง: "ใช้รหัสแอดมินเข้าได้เท่านั้นนะ ที่ตั้งไว้ 4 คน รวมถึง manager ด้วย เข้าได้หมด" */
