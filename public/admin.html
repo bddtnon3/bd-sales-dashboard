@@ -3435,7 +3435,8 @@ async function bkUpRun(ev){
   if(ev&&ev.target)ev.target.value="";
   if(!f||!bdOwner()||SAFE.busy)return;
   let obj=null;
-  try{ obj=JSON.parse(await f.text()); }catch(e){ alert("อ่านไฟล์นี้ไม่ได้ — ต้องเป็นไฟล์ .json ที่ได้จากปุ่มดาวน์โหลดสำรอง");return; }
+  try{ obj=JSON.parse(await bkRead(f)); }
+  catch(e){ alert("อ่านไฟล์นี้ไม่ได้ — ต้องเป็นไฟล์สำรองของระบบ (.json จากปุ่มดาวน์โหลด หรือ .json.gz จากอีเมล)\n\n"+(e&&e.message||e));return; }
   if(!obj||!obj.DATA){alert("ไฟล์นี้ไม่ใช่ไฟล์สำรองของระบบ (ไม่พบส่วนข้อมูลหลัก)");return;}
   const secs=Object.keys(obj).filter(k=>k!=="savedAt"&&obj[k]&&typeof obj[k]==="object");
   if(!confirm("นำเข้าไฟล์สำรอง "+f.name+"\n\nมีข้อมูล "+secs.length+" ส่วน\n\n"+
@@ -3457,6 +3458,15 @@ async function bkUpRun(ev){
   bkPaint();
 }
  
+async function bkRead(f){
+  const gz=/\.gz$/i.test(f.name)||f.type==="application/gzip";
+  if(!gz)return await f.text();
+  if(typeof DecompressionStream==="undefined")
+    throw new Error("เบราว์เซอร์นี้คลายไฟล์ .gz ไม่ได้ — ให้ดับเบิลคลิกไฟล์ที่เครื่องก่อน จะได้ไฟล์ .json แล้วเลือกไฟล์นั้น");
+  const st=f.stream().pipeThrough(new DecompressionStream("gzip"));
+  return await new Response(st).text();
+}
+ 
 async function bkPost(obj){
   try{
     const payload=JSON.stringify(obj);
@@ -3469,6 +3479,55 @@ async function bkPost(obj){
     const r=await fetch("/api/save",{method:"POST",headers,body});
     return r.ok;
   }catch(e){return false;}
+}
+ 
+async function bkMailNow(){
+  if(!bdOwner()){alert("บัญชีนี้ใช้ส่วนนี้ไม่ได้");return;}
+  if(SAFE.busy)return;
+  SAFE.busy=1;SAFE.msg="⏳ กำลังส่งสำรองเข้าอีเมล...";bkPaint();
+  try{
+    const r=await bdPost("/api/mailbk",{},"POST");
+    const d=await r.json().catch(()=>({}));
+    if(d&&d.ok&&d.sent)SAFE.msg="✅ ส่งเข้าอีเมล "+(d.to||"")+" แล้ว ("+bkMb(d.bytes)+") — เช็กกล่องจดหมายได้เลย";
+    else if(d&&d.setup)SAFE.msg="⚠️ "+(d.why||"ยังไม่ได้ตั้งค่า")+" — ทำตาม 3 ขั้นด้านล่างก่อน";
+    else SAFE.msg="⚠️ ส่งไม่สำเร็จ: "+((d&&d.why)||("HTTP "+r.status));
+    SAFE.h=null;
+  }catch(e){SAFE.msg="⚠️ ส่งไม่สำเร็จ: "+(e&&e.message||e);}
+  SAFE.busy=0;
+  if(!SAFE.h){const m=SAFE.msg;SAFE.h=await bkHealth();SAFE.msg=m;}
+  bkPaint();
+}
+function bkMailHtml(){
+  const M=(SAFE.h||{}).mail||{};
+  if(!bdOwner())return "";
+  const d=bkAgo(M.at);
+  let h='<div class="panel sf-wrap"><div class="sf-h">📧 ส่งสำรองเข้าอีเมลอัตโนมัติ</div>';
+  if(M.on&&M.hasCron){
+    h+='<div class="'+((d===null||d>M.everyDays+2)?"sf-bad":"sf-good")+'">'+
+      (M.at?("✅ ส่งล่าสุด "+(d===0?"วันนี้":d+" วันก่อน")+" ไปที่ "+anaEsc(M.to||"")+" ("+M.mb+" MB)")
+           :"✅ ตั้งค่าครบแล้ว — จะส่งให้เองทุกเช้าวันจันทร์")+'</div>'+
+      '<div class="psub" style="margin-top:6px">ไฟล์ออกไปอยู่ในกล่องจดหมายของคุณ จึงกู้ได้แม้ระบบนี้จะเข้าไม่ได้เลย '+
+      '— เก็บอีเมลไว้ ไม่ต้องทำอะไร</div>';
+  }else{
+    h+='<div class="sf-bad">⚠️ ยังไม่ได้ตั้งค่า — ตอนนี้สำเนาที่อยู่นอกระบบมีแค่ไฟล์ที่คุณกดดาวน์โหลดเอง</div>'+
+      '<div class="sf-steps"><b>ทำ 3 ขั้น ครั้งเดียวจบ (ประมาณ 10 นาที)</b>'+
+      '<div>1. สมัคร <b>resend.com</b> ด้วยอีเมลที่จะใช้รับสำรอง (ฟรี 3,000 ฉบับ/เดือน) '+
+        'แล้วไปหน้า API Keys กด Create API Key คัดลอกค่าที่ได้ไว้</div>'+
+      '<div>2. เข้า Vercel → โปรเจกต์นี้ → Settings → Environment Variables ใส่ 3 ค่า:<br>'+
+        '<b>RESEND_API_KEY</b> = ค่าที่คัดลอกมา<br>'+
+        '<b>BACKUP_EMAIL</b> = อีเมลเดียวกับที่สมัคร Resend<br>'+
+        '<b>CRON_SECRET</b> = พิมพ์อะไรยาว ๆ ก็ได้ที่คนเดาไม่ถูก</div>'+
+      '<div>3. กด Redeploy หนึ่งครั้ง แล้วกลับมากดปุ่ม 📤 ด้านล่างเพื่อทดสอบ</div>'+
+      '<div class="psub" style="margin-top:5px">'+
+        '• RESEND_API_KEY '+(M.hasKey?"✅ ตั้งแล้ว":"⬜ ยังไม่ได้ตั้ง")+
+        ' · BACKUP_EMAIL '+(M.hasTo?"✅ ตั้งแล้ว":"⬜ ยังไม่ได้ตั้ง")+
+        ' · CRON_SECRET '+(M.hasCron?"✅ ตั้งแล้ว":"⬜ ยังไม่ได้ตั้ง")+'</div>'+
+      '<div class="psub" style="margin-top:5px">⚠️ ถ้ายังไม่ได้ยืนยันโดเมนใน Resend '+
+        'มันจะส่งได้เฉพาะไปที่อีเมลที่สมัครไว้ — ซึ่งพอดีกับที่เราต้องการ ไม่ต้องทำอะไรเพิ่ม</div></div>';
+  }
+  h+='<div class="sf-btns"><button class="btn-ghost" onclick="bkMailNow()"'+(SAFE.busy?" disabled":"")+
+     '>📤 ส่งเข้าอีเมลเดี๋ยวนี้</button></div></div>';
+  return h;
 }
 function bkPaint(){const el=document.getElementById("safeBody");if(el)el.innerHTML=bkHtml();}
 async function renderSafe(){
@@ -3530,6 +3589,8 @@ function bkHtml(){
         ' <small>'+(+d.mb).toFixed(2)+' MB</small></span>').join("")+'</div></div>';
   }
    
+  h+=bkMailHtml();
+   
   if(own){
     const nag=(bkD===null)||(bkD>=BK_NAG);
     h+='<div class="panel sf-wrap"><div class="sf-h">💾 สำรองที่คุณเก็บไว้เอง</div>'+
@@ -3542,13 +3603,14 @@ function bkHtml(){
       '<div class="sf-btns">'+
       '<button class="btn-go" onclick="bkDown()"'+(SAFE.busy?" disabled":"")+'>⬇️ ดาวน์โหลดข้อมูลทั้งหมด</button>'+
       '<button class="btn-ghost" onclick="bkUpPick()"'+(SAFE.busy?" disabled":"")+'>⬆️ นำเข้าไฟล์สำรอง</button>'+
-      '<input type="file" id="bkFile" accept=".json,application/json" style="display:none" onchange="bkUpRun(event)">'+
+      '<input type="file" id="bkFile" accept=".json,.gz,application/json,application/gzip" style="display:none" onchange="bkUpRun(event)">'+
       '</div>'+
       (SAFE.msg?'<div class="sf-msg">'+anaEsc(SAFE.msg)+'</div>':'')+
       '<div class="sf-steps"><b>ถ้าข้อมูลหายหรือเพี้ยน ทำตามนี้</b>'+
       '<div>1. <b>หยุดบันทึกงานทุกคนก่อน</b> แล้วบอกผม</div>'+
       '<div>2. กด ⬇️ ดาวน์โหลดไว้ก่อน 1 ไฟล์ (เก็บหลักฐานว่าตอนนี้เป็นอย่างไร)</div>'+
-      '<div>3. เอาไฟล์สำรองที่เก็บไว้มากด ⬆️ นำเข้า — ของที่ใหม่กว่าในระบบจะไม่ถูกย้อน</div></div>'+
+      '<div>3. เอาไฟล์สำรองมากด ⬆️ นำเข้า — จากไฟล์ที่ดาวน์โหลดไว้ หรือไฟล์แนบในอีเมลสำรอง (.json.gz ก็ได้) '+
+        'ของที่ใหม่กว่าในระบบจะไม่ถูกย้อน</div></div>'+
       '</div>';
   }else{
     h+='<div class="panel sf-wrap"><div class="psub">ถ้าเห็น ⚠️ ด้านบน ให้แจ้งผู้จัดการ '+

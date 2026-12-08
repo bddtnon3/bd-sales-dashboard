@@ -288,10 +288,41 @@ keyed maps union and snapshots keep the fresher side, so importing an *old* back
 back and anything missing from the file is untouched; the filename is ASCII (`fnAscii`); and the
 page nags when the last download from this device is older than `BK_NAG` (7) days, because a copy
 outside the system is the only thing that survives losing the Vercel account.
-⚠️ **There is still no AUTOMATIC copy outside Vercel.** The vault, the 8 backups and the journal all
-live in one blob store in one account; the owner's downloaded file is the only off-site copy and it
-depends on him pressing the button. Say that plainly rather than implying the data is safe from a
-compromised account.
+### 📧 The one copy that leaves the system — `api/mailbk.js` (weekly, by email)
+Told that the vault, the 8 backups and the journal all live in one blob store in one account, the
+owner chose this himself on 8 Dec 26: **"ส่งเข้าอีเมลคุณทุกสัปดาห์"**. It is the right answer to
+*"ถึงแม้จะโดนแฮค"* and the reason is worth keeping: the file **physically leaves the system**, so
+whoever takes the Vercel account cannot reach what is already in his mailbox, and the key stored here
+can only *send* mail — it cannot read or delete what was sent. A second blob store would not do that:
+both tokens would sit in the same place, so anyone who reaches one reaches both. Say that distinction
+plainly if it comes up again.
+Measured before writing it: `onboarding@resend.dev` sends to **the Resend account's own address with
+no domain to verify**, the attachment ceiling is **40 MB after base64**, and the free plan is
+3,000/month — against **one email a week of 1.20 MB** (measured: the 8.98 MB state gzips to 1.20 MB,
+asserted in the suite rather than quoted from a comment). Fired by `vercel.json` `crons`
+(`0 1 * * 1` = Monday 08:00 Bangkok); **keep `vercel.json` free of `builds`/`routes`**, which is what
+would break zero-config for `api/*` — `crons` does not.
+Seven rules, each proved by reverting it (1 / 1 / 1 / 1 / 1 / 1 / 1 checks fail, plus 4 on the page):
+**① read-only over business data** — the one thing it writes is its own marker; **② no `CRON_SECRET`
+set means refuse, never fall through**, or anyone could make the system mail the whole company's data
+out, and the manual 📤 button is `bdOwner` (role manager **and** id `manager`, read from the token's
+own `u` field), not admin1–4; **③ an unreadable store sends nothing and writes no marker**, so the
+next run retries — and the endpoint has no notion of `seed` at all, so it cannot mail July's data
+out; **④ `MAIL_EVERY` (6 days) stops a double cron fire**, and a human press bypasses it;
+**⑤ the marker stores the address masked** (`som***@example.com`) because every blob is
+`access:"public"`; **⑥ the attachment is `.json.gz`**, and the 🛡 page's import reads `.gz` with
+`DecompressionStream` and **tells the user what to do** when the browser has none; and **⑦ a failed
+send returns Resend's own reason**, never a silent nothing.
+🔒 **The owner's email address and the key live ONLY in Vercel env vars** (`BACKUP_EMAIL`,
+`RESEND_API_KEY`, `CRON_SECRET`) — this repo is public. The suite greps the source for `@gmail` and
+for a `re_…` key shape, which is how it caught his real address sitting in a code comment the first
+time round. Any example address in this repo must be fictional.
+⚠️ `api/status.js` imports `mailMark` from `api/mailbk.js` on purpose — one rulebook, so the dial and
+the sender can never disagree about when the last email went. It reports **only** whether each
+variable is set plus the masked address from the marker; it must never return the address or the key.
+⚠️ Until the owner sets those three variables the weekly email does nothing, and the 🛡 page says so
+with the three setup steps. **That is not an oversight to "fix" in code** — the credentials are his
+to create.
 
 ### 🔴 "อ่านข้อมูลไม่ได้" must never read as "ข้อมูลหาย"
 `newestReal` answers `{fail:true}` when the store holds blobs but none can be read (a CDN hiccup).

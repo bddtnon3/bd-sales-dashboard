@@ -167,7 +167,7 @@ node tools/distrib/selftest.cjs        # ต้องขึ้น ALL PASS
 วัดเมื่อ **8 ธ.ค. 2026** ที่ commit `1e108e6` (+ 🗄 ตู้เซฟตามวัน / 🛡 ความปลอดภัยข้อมูล):
 
 ```
-merge-safety 415 · journal 14 · heal 64 · **archive 51** · auth-renew 74
+merge-safety 415 · journal 14 · heal 64 · **archive 69** · auth-renew 74
   ↑ ห้าชุดนี้รันเองทุกครั้งที่ push แล้ว (`.github/workflows/test.yml`)
 cstock 249 · dailydc 32 · datestep 78 · dcode 112 · dropback 45 · dtd 185 · kpi 21
 layout 65 · nodrop 42 · ocr-promo 36 · ordercolor 46 · ordhist 35 · ordtrk 112
@@ -311,10 +311,15 @@ lib/archive.js            🗄 ตู้เซฟตามวัน (bd-arch-*) 
 api/status.js             🩺 หน้าปัดวัด (ขนาด · สมุดค้าง · สำรอง · ตู้เซฟ · อัตราการโต)
                             อ่านอย่างเดียว ตัวเลขมาจากรายการไฟล์ ไม่ดาวน์โหลด state
                             ⚠️ ชื่อ status ไม่ใช่ health เพราะ /api/heal เป็นคำนำหน้าของ /api/health
-🛡 ความปลอดภัยข้อมูล      แท็บ safe — role manager เห็นสถานะ · ปุ่มดาวน์โหลด/นำเข้าไฟล์สำรอง
+api/mailbk.js             📧 ส่งสำรองทั้งก้อนเข้าอีเมลเจ้าของทุกสัปดาห์ (เจ้าของเลือกเอง 8 ธ.ค. 69)
+                            cron ใน vercel.json "0 1 * * 1" = จันทร์ 08:00 เวลาไทย
+                            ไฟล์แนบ .json.gz วัดแล้ว 8.98 MB → 1.20 MB (เพดาน Resend 40 MB)
+                            ⚠️ ต้องตั้ง env var 3 ตัวใน Vercel: RESEND_API_KEY · BACKUP_EMAIL ·
+                              CRON_SECRET — **ห้ามเขียนอีเมล/key ลงโค้ด** repo เป็นสาธารณะ
+                            นี่คือสำเนาชุดเดียวที่ "ออกไปอยู่นอกบัญชี Vercel" จริง ๆ
+🛡 ความปลอดภัยข้อมูล      แท็บ safe — role manager เห็นสถานะ · ปุ่มดาวน์โหลด/นำเข้า/ส่งอีเมล
                             เป็นของเจ้าของ (bdOwner) · นำเข้าส่งทีละส่วนผ่าน /api/save จึงลบของไม่ได้
-                            ⚠️ ยังไม่มีสำเนาอัตโนมัติ "นอก Vercel" — ไฟล์ที่เจ้าของกดดาวน์โหลดเอง
-                              คือสำเนานอกระบบชุดเดียวที่มี
+                            และรับไฟล์ .json.gz จากอีเมลได้เลย
 test/merge-safety.test.mjs  415 เช็ค — ด่านสุดท้ายของ "ข้อมูลเก่าไม่หาย"
 test/browser/*.test.cjs     34 ชุด (Playwright) — รันด้วยมือ ไม่อยู่ใน CI
 tools/distrib/              เครื่องมือวิเคราะห์ตัวกระจายที่เจ้าของสั่งเอง + LOG.md

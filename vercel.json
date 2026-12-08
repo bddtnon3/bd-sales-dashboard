@@ -4,5 +4,8 @@
     { "source": "/pricelist", "destination": "/pricelist.html" },
     { "source": "/join", "destination": "/join.html" },
     { "source": "/admin", "destination": "/admin.html" }
+  ],
+  "crons": [
+    { "path": "/api/mailbk", "schedule": "0 1 * * 1" }
   ]
 }

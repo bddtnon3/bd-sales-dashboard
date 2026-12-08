@@ -1,9 +1,10 @@
 import { list } from "@vercel/blob";
 import { verify, bearer } from "../lib/auth.js";
-import { PREFIX, JRN_PREFIX, KEEP, LEAD_PREFIX, LEADIMG_PREFIX, PROMOIMG_PREFIX,
+import { PREFIX, JRN_PREFIX, KEEP, MAIL_PREFIX, LEAD_PREFIX, LEADIMG_PREFIX, PROMOIMG_PREFIX,
          PRICEHS_PREFIX, PRICEBUM_PREFIX, ORDTRK_PREFIX, ALLOC_PREFIX } from "../lib/snapshot.js";
 import { ARCH_PREFIX, archList, archKeep, ARCH_DAILY, ARCH_WEEKLY, ARCH_MONTHLY } from "../lib/archive.js";
 import { HEAL_PREFIX } from "../lib/heal.js";
+import { mailMark, MAIL_EVERY } from "./mailbk.js";
 
 /* ============================================================================
  * 🩺 สุขภาพของที่เก็บข้อมูล — อ่านอย่างเดียว ไม่เขียนอะไรเลย
@@ -64,7 +65,7 @@ export default async function handler(req, res) {
   try {
     const names = {
       snap: PREFIX, arch: ARCH_PREFIX, jrn: JRN_PREFIX, heal: HEAL_PREFIX,
-      lead: LEAD_PREFIX, leadimg: LEADIMG_PREFIX, promoimg: PROMOIMG_PREFIX,
+      lead: LEAD_PREFIX, leadimg: LEADIMG_PREFIX, promoimg: PROMOIMG_PREFIX, mail: MAIL_PREFIX,
       pricehs: PRICEHS_PREFIX, pricebum: PRICEBUM_PREFIX, ordtrk: ORDTRK_PREFIX, alloc: ALLOC_PREFIX,
     };
     const keys = Object.keys(names);
@@ -100,6 +101,17 @@ export default async function handler(req, res) {
                    rule: { daily: ARCH_DAILY, weekly: ARCH_WEEKLY, monthly: ARCH_MONTHLY },
                    first: al.length ? al[al.length - 1].day : "", last: al.length ? al[0].day : "" };
 
+    /* ---- 📧 สำเนาที่ออกไปอยู่นอกระบบ: ตั้งค่าครบไหม · ส่งล่าสุดเมื่อไร ----
+       **ไม่คืนอีเมลเต็มและไม่คืน key** — คืนแค่ว่า "ตั้งแล้วหรือยัง" กับอีเมลที่ปิดบางส่วน
+       ซึ่งมาจากใบบันทึกของ api/mailbk.js เท่านั้น ไม่ได้อ่าน env var ออกไปให้ใคร */
+    const mk = await mailMark(list, fetch);
+    const mail = {
+      on: !!(process.env.RESEND_API_KEY && process.env.BACKUP_EMAIL),
+      hasKey: !!process.env.RESEND_API_KEY, hasTo: !!process.env.BACKUP_EMAIL,
+      hasCron: !!process.env.CRON_SECRET, everyDays: Math.round(MAIL_EVERY / 86400000),
+      at: (mk && +mk.at) || 0, mb: mb((mk && mk.bytes) || 0), to: (mk && mk.to) || "",
+    };
+
     /* ---- คำเตือนที่ต้องลงมือทำ (ไม่ใช่คำอธิบายว่าระบบทำงานยังไง) ---- */
     const warn = [];
     if (!snap.n) warn.push("ยังไม่มีข้อมูลในเซิร์ฟเวอร์เลย");
@@ -109,8 +121,13 @@ export default async function handler(req, res) {
     if (by.jrn.n > 500) warn.push("สมุดบันทึกค้างอยู่ " + by.jrn.n + " ใบ มากกว่าปกติ");
     if (arch.bad) warn.push("ในตู้เซฟมีไฟล์ชื่อแปลก " + arch.bad + " ใบ (เก็บไว้ ไม่ได้ลบ)");
 
+    if (!mail.on) warn.push("ยังไม่ได้ตั้งค่าส่งสำรองเข้าอีเมล — สำเนาที่อยู่นอกระบบจึงมีแค่ไฟล์ที่กดดาวน์โหลดเอง");
+    else if (mail.on && !mail.hasCron) warn.push("ตั้งอีเมลไว้แล้ว แต่ยังไม่ได้ตั้ง CRON_SECRET จึงยังไม่ส่งเองอัตโนมัติ");
+    else if (mail.at && (Date.now() - mail.at) > (MAIL_EVERY + 2 * 86400000))
+      warn.push("ส่งสำรองเข้าอีเมลครั้งล่าสุด " + Math.floor((Date.now() - mail.at) / 86400000) + " วันก่อน นานกว่าปกติ");
+
     return res.status(200).json({
-      ok: true, now: Date.now(), snap, arch, jrn: by.jrn, by,
+      ok: true, now: Date.now(), snap, arch, mail, jrn: by.jrn, by,
       totalMb: mb(keys.reduce((s, k, i) => s + (+got[i].bytes || 0), 0)), warn,
     });
   } catch (e) {

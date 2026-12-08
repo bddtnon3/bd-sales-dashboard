@@ -287,6 +287,74 @@ console.log("\n§4 อ่านข้อมูลไม่ได้ ต้อง
     /localStorage\.setItem\("bdsv:mb",String\(n\)\)/.test(p) && /bdLs\("bdsv:mb"\)/.test(p));
 }
 
+/* ===========================================================================
+ * §5 📧 สำเนาที่ออกไปอยู่นอกระบบ — อีเมลอัตโนมัติ
+ *   เจ้าของเลือกวิธีนี้เอง 8 ธ.ค. 69 หลังผมบอกว่าสำเนาทุกชุดอยู่ในบัญชีเดียวกันหมด
+ * ======================================================================== */
+console.log("\n§5 ส่งสำรองเข้าอีเมล — สำเนาเดียวที่อยู่นอกบัญชี Vercel");
+{
+  const M = await import("../api/mailbk.js");
+  t("ปิดอีเมลบางส่วน ไม่เก็บตัวเต็มลงใบบันทึก (บล็อบเป็น public)",
+    M.maskMail("somebody.name@example.com") === "som***@example.com" &&
+    M.maskMail("") === "" && M.maskMail("ab@c.d") === "ab***@c.d",
+    M.maskMail("somebody.name@example.com"));
+  t("กันส่งซ้ำ 6 วัน (cron ตั้งไว้ 7 วัน)", M.MAIL_EVERY === 6 * 86400000,
+    M.MAIL_EVERY / 86400000 + " วัน");
+
+  const src = readFileSync(new URL("../api/mailbk.js", import.meta.url), "utf8");
+  t("② ไม่มี CRON_SECRET = ปฏิเสธ ไม่ใช่ปล่อยผ่าน",
+    /const byCron = !!\(secret && tok === secret\)/.test(src) &&
+    /if \(!byCron && !byOwner\) return res\.status\(401\)/.test(src));
+  t("② กดเองได้เฉพาะเจ้าของ (role manager + id manager) ไม่ใช่ admin1-4",
+    /claims\.role === "manager" && uid === "manager"/.test(src));
+  t("③ อ่านข้อมูลไม่ได้ = ไม่ส่ง และไม่ประทับใบบันทึก",
+    /if \(!cur \|\| !cur\.data\) \{[\s\S]{0,260}?return res/.test(src) &&
+    src.indexOf("mailMarkPut(put, rec)") > src.indexOf("if (!cur || !cur.data)"));
+  /* ⚠️ ต้องเทียบบนโค้ดที่ตัดคอมเมนต์ออกแล้ว ไม่งั้นคำว่า seed ในคำอธิบายทำให้ผ่าน/ไม่ผ่านมั่ว */
+  const srcNC = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  t("③ ไม่มีทางส่งข้อมูลตั้งต้นของโปรแกรมออกไป (โค้ดไม่รู้จัก seed เลย)",
+    srcNC.indexOf("seed") < 0);
+  t("⑦ ส่งไม่สำเร็จคืนเหตุผลจริง ไม่เงียบ",
+    /if \(!r\.ok\) \{[\s\S]{0,320}?out\.message/.test(src));
+  t("🔒 ไม่มีอีเมลหรือ key อยู่ในโค้ด (repo เป็นสาธารณะ)",
+    !/@gmail|@hotmail|@outlook|re_[A-Za-z0-9]{8}/.test(srcNC) &&
+    /process\.env\.RESEND_API_KEY/.test(src) && /process\.env\.BACKUP_EMAIL/.test(src));
+  /* ⑥ วัดจริง ไม่ใช่เชื่อตัวเลขในคอมเมนต์ — บีบอัดข้อมูลตั้งต้นของโปรแกรม (9 MB) ดูว่าเหลือเท่าไร */
+  const sd = readFileSync(new URL("../api/seed-data.json", import.meta.url));
+  const sz = (await import("zlib")).gzipSync(sd, { level: 9 }).length;
+  t("⑥ ไฟล์แนบบีบอัด .json.gz — วัดแล้วเหลือ " + (sz / 1048576).toFixed(2) + " MB จาก " +
+    (sd.length / 1048576).toFixed(2) + " MB",
+    /gzipSync\(Buffer\.from\(raw/.test(src) && /\.json\.gz/.test(src) && sz < 3 * 1048576,
+    "เพดานไฟล์แนบของ Resend คือ 40 MB หลัง base64");
+  t("① อ่านอย่างเดียว — เขียนแค่ใบบันทึกของตัวเอง",
+    (src.match(/await put\(/g) || []).length === 0 && /mailMarkPut\(put, rec\)/.test(src));
+
+  const v = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+  t("ตั้งเวลายิงไว้ทุกเช้าวันจันทร์ (เวลาไทย 08:00)",
+    (v.crons || []).some((c) => c.path === "/api/mailbk" && c.schedule === "0 1 * * 1"),
+    JSON.stringify(v.crons));
+  t("vercel.json ยังไม่มี builds/routes (ไม่งั้น zero-config ของ api/* พัง)",
+    !v.builds && !v.routes, Object.keys(v).join(","));
+
+  const st = readFileSync(new URL("../api/status.js", import.meta.url), "utf8");
+  t("หน้าปัดบอกได้ว่าตั้งค่าอีเมลครบไหม แต่ไม่คืนอีเมลเต็ม/ไม่คืน key",
+    /hasKey: !!process\.env\.RESEND_API_KEY/.test(st) &&
+    /to: \(mk && mk\.to\) \|\| ""/.test(st) &&
+    !/BACKUP_EMAIL \|\|/.test(st));
+  t("ยังไม่ตั้งค่า = ขึ้นคำเตือน ไม่ใช่เงียบ",
+    /ยังไม่ได้ตั้งค่าส่งสำรองเข้าอีเมล/.test(st));
+
+  const pg = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+  t("🛡 ปุ่มส่งเดี๋ยวนี้ ตรวจ bdOwner ในฟังก์ชัน",
+    /function bkMailNow\(\)\{\s*if\(!bdOwner\(\)\)/.test(pg));
+  t("🛡 หน้าเว็บบอก 3 ขั้นตอนตั้งค่า ตอนที่ยังไม่ได้ตั้ง",
+    pg.indexOf("resend.com") > 0 && pg.indexOf("RESEND_API_KEY") > 0 && pg.indexOf("CRON_SECRET") > 0);
+  t("🛡 ปุ่มนำเข้ารับไฟล์ .gz จากอีเมลได้",
+    /accept="\.json,\.gz/.test(pg) && /DecompressionStream\("gzip"\)/.test(pg));
+  t("🛡 เบราว์เซอร์ที่คลาย .gz ไม่ได้ ต้องบอกว่าทำอะไรต่อ",
+    /typeof DecompressionStream==="undefined"/.test(pg) && pg.indexOf("ดับเบิลคลิกไฟล์ที่เครื่องก่อน") > 0);
+}
+
 console.log("\n" + (bad ? "✗ " + bad + " FAILED of " + (ok + bad) : "ALL PASS (" + ok + " checks)") +
   " — กู้ข้อมูลย้อนหลังได้จริง\n");
 process.exit(bad ? 1 : 0);
