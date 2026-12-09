@@ -525,6 +525,19 @@ payload (`CompressionStream`, header `x-body-gzip:1`, content-type `application/
 and `api/save.js` inflates it (`gunzipSync`). Do NOT set `Content-Encoding: gzip` (the edge would
 auto-decompress and the server would double-read). Keep this scheme intact.
 
+**🛟 …and the mirror of that rule: a DRAW error must never cancel the save** (`upDone`, 9 Dec 26).
+Every file reader ended with `initKeys(); render(); syncToServer();` — so when `render()` threw, the
+line that saves never ran and **a file that had been read in full was silently not saved**, with an
+error message that said nothing about it. Found by putting the owner's own December sales file
+through a machine that had no monthly file yet: `initKeys()` had no month to select, `S.key` went
+null, `aggregate()` called `fmtMonth(null)` and the whole upload was lost. Two fixes: **`upDone()`
+wraps `initKeys` and `render` in their own try/catch and always reaches `syncToServer()`**, saying on
+screen *"อ่านไฟล์สำเร็จแล้ว แต่วาดหน้าจอไม่สำเร็จ … ระบบยังบันทึกข้อมูลให้"* — reported, never silent;
+and **`fmtMonth`/`fmtMonthS` return `—` for a missing month instead of throwing**, because they are
+called 63 times and on every render. ⚠️ All four readers that had that tail now call `upDone()`;
+a new reader must too. Prove it with §⑬ of **`node test/browser/butgt.test.cjs`** (58 checks), which
+stubs `render` to throw and asserts the data is stored, the save still fires and the log says so.
+
 **A failed save must never be silent** (`_doSync` in `build.cjs`, owner 27 Nov 26: *"ช่วงนี้ผมใช้
 เวปกดันเข้มข้นมาก จนถึงสิ้นเดือน ฝากดูเรื่องความต่อเนื่องของข้อมูลหน่อย อย่าให้ข้อมูลเต็มแล้วส่งไม่ได้
 อีก"*). It used to print a bare `⚠️ บันทึกไม่สำเร็จ: HTTP 413` — no size, no cause, no next step,
@@ -4640,21 +4653,39 @@ lives in the main snapshot — `savesize` counts the synced sections (23 → **2
 dcode while our daily data covers only what has been uploaded, so the two agree only when they
 cover the same days. A month with **no daily file reads "เทียบไม่ได้ · ไม่ได้หมายความว่ายอดเป็น 0"**
 and the per-line cell says *รอไฟล์ยอดขาย* (ไม่รู้ ≠ ศูนย์). The tab is in the 📊 ยอดขาย group,
-**everyone opens it** (a rep must see their own category targets, and their line sorts first), it is
-**read-only** — the suite asserts the state is byte-identical and nothing is posted after every chip,
-toggle and month step — and tapping a line expands its 4 categories by **flipping a class, never
-redrawing** (the `<details>`/`spAdmTog` rule). ⚠️ `.sm-band>div` needs `overflow-wrap:anywhere`:
+**everyone opens it** (a rep must see their own category targets, and their line sorts first) and it
+is **read-only** — the suite asserts the state is byte-identical and nothing is posted after every
+month step.
+**🚫 There is nothing to press on it, and that is an instruction** (owner 9 Dec 26, an hour after it
+shipped: *"เอาปุ่มออก ผมไม่ต้องการปุ่มอะไรยุ่งยากในเวปแล้ว แค่ใส่ไฟล์ทุกเดือนก็พอ"*). The first
+version hid each line's 4 categories behind a tap-to-expand; they are now **banded rows right under
+their own line** (`.bt-lh` + `.bt-bu`, one flat table, 11 lines × 4 categories always visible), and
+the only controls left are the ◀ ▶ month steppers. Same lesson as the 🛟 restore box and the
+📊 drift table: **hidden behind a press is the thing he objects to, long is not** — the suite asserts
+`tr[onclick]` is 0, that the buttons on the page are exactly `◀ ▶`, and that the rows come out
+line → its categories → next line.
+**📅 …and the cross-check must name the days it is missing, not leave him to work out a 22% gap**
+(`smSys`'s `miss`, `.sm-miss`). Measured on his own two files the same day: the target file says
+฿6,266,010 for December to date while the app added up ฿4,860,785 — and **the whole difference is
+1–2 ธ.ค.**, which his daily file does not contain because dcode's own filter line reads
+`Ref_InvoiceDate is on or after 03/12/2026`. The band therefore lists the month's working days with
+no file (**skipping Sundays — measured: 6 ธ.ค. 26 is a Sunday with no invoicing at all**) and says
+the difference above is those days' sales. 🔑 **The same measurement settled which money column the
+file's `ทำได้` is: NIV, not GSV** — GSV for just 5 days (฿7,457,682) already exceeds the target
+file's whole-month-to-date figure, which is impossible, so the page compares the right column.
+⚠️ `.sm-band>div` needs `overflow-wrap:anywhere`:
 dcode's filename is one unbroken token and pushed the band **20px past the card edge at 390px**
-(the test caught it, not a reading). Prove it with **`node test/browser/butgt.test.cjs`** (49 checks,
+(the test caught it, not a reading). Prove it with **`node test/browser/butgt.test.cjs`** (58 checks,
 self-contained with made-up codes and figures; 53 with the owner's real file via
 `SMTGT_FILE=/path/Salesman_BU_Brand_Target_Achievement_1.xlsx`, which carries the depot's real
 revenue and never enters the repo — the real-file block sums the file itself in node and compares,
 so no figure of his is committed) plus TEST 38 of **`merge-safety`** (422).
-⚠️ Verified by reverting each of the 16 guards: the dispatch fails 35 checks, `dsLineKey` 2, writing
-per key 2, filename-first 10, the `Applied filters` month 1, `ymOf` 1, the missing-header throw 3,
+⚠️ Verified by reverting each of the 20 guards: the dispatch fails 41 checks, `dsLineKey` 2, writing
+per key 2, filename-first 13, the `Applied filters` month 1, `ymOf` 1, the missing-header throw 3,
 skipping the filter row 1, the no-category rule 1, keeping the other lines' targets 1, the
-month-source note 1, "no daily file = cannot compare" 1, the class-flip expand 2, the 390px filename
-wrap 1, the `upSniff` entry 1 and `keyMerge` in `api/save.js` 3. ⚠️ Two sibling suites count things
+month-source note 1, "no daily file = cannot compare" 1, categories shown without a press 4,
+`upDone` 2, `fmtMonth` tolerating a blank 1, the missing-days band 2, skipping Sundays 3, the 390px
+filename wrap 1, the `upSniff` entry 1 and `keyMerge` in `api/save.js` 3. ⚠️ Two sibling suites count things
 and moved with this: `savesize` (24 synced sections) and `dcode` (the ยอดขาย group's sub-tabs).
 ⚠️ A suite that dies mid-way hides every later check — the fragile dereferences here were made
 defensive so a reverted guard **reports** instead of crashing, which is what turned "0 — no test

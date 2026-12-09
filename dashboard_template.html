@@ -1288,18 +1288,17 @@ tr.sp-backl>td{background:#fff;font-size:13px}
 .sm-chk small{color:var(--muted);font-weight:600}
 .sm-chkr{display:flex;flex-wrap:wrap;gap:6px 20px;margin:0 0 6px}
 .sm-chkr>span{min-width:0}
-.bt-l{cursor:pointer}
-.bt-l>td{font-size:14px}
-.bt-l .bt-c{display:inline-block;width:13px;color:var(--muted);font-size:11px}
-.bt-d{display:none}
-.bt-d.on{display:table-row}
-.bt-l.on>td{border-bottom:0;background:#F7FAFF}
-.bt-d>td{padding:0 0 10px;background:#fff}
-.bt-sub{margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.sm-miss{margin-top:7px;padding:9px 11px;border-radius:9px;background:#FFF4DC;
+  border:1.5px solid var(--warn);font-size:13px;line-height:1.7}
+/* แถวสาย = แถบหัว · แถวหมวดของสายนั้นต่อท้ายเลย ไม่ต้องกดกาง (เจ้าของ "เอาปุ่มออก" 9 ธ.ค. 69) */
+.bt-lh>td{font-size:14px;background:#F2F6FC;border-top:2px solid var(--line)}
+.bt-lh>td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
+.bt-bu>td{font-size:13px;color:var(--ink)}
+.bt-bu>td:first-child{padding-left:26px;color:var(--muted);font-weight:600}
 @media(max-width:720px){
-  /* .sp-fold พับเป็นการ์ดอยู่แล้ว — แถวรายละเอียดต้องพับตามด้วย ไม่งั้นกว้างเท่าตารางเดิม */
-  .bt-d.on{display:block}
-  .bt-d>td{display:block;width:auto}
+  /* .sp-fold พับเป็นการ์ด — แถวหมวดต้องดูเป็นลูกของสาย ไม่ใช่การ์ดใหม่ */
+  .bt-bu{border-left:3px solid var(--line)}
+  .bt-bu>td:first-child{padding-left:10px}
   .sm-chkr{flex-direction:column;gap:3px}
 }
 .sp-lp.p-diff{background:#FDE7E4;color:var(--bad)}
@@ -4286,7 +4285,12 @@ function weekId(dstr){ // ISO-ish: monday-based
   return ymdOf(mon)+"__"+ymdOf(sun);
 }
 const MONTH_TH=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
-function fmtMonth(m){const[y,mo]=m.split("-");return MONTH_TH[+mo-1]+" "+(+y+543);}
+/* ⚠️ เคยระเบิดเมื่อ m เป็น null: 9 ธ.ค. 69 อัพไฟล์ยอดขายรายวันเข้าเครื่องที่ยังไม่มีไฟล์
+   รายเดือนเลย → initKeys() ไม่มีเดือนให้เลือก → S.key=null → aggregate() เรียก fmtMonth(null)
+   → render() โยน exception → **syncToServer() ที่อยู่บรรทัดถัดไปไม่ได้ทำงาน ไฟล์ที่อ่านสำเร็จ
+   แล้วจึงไม่ถูกบันทึก** ตัวนี้ถูกเรียก 63 ที่และเรียกทุกครั้งที่วาดหน้า จึงต้องทนค่าว่างได้ */
+function fmtMonth(m){const t=String(m==null?"":m);if(!/^\d{4}-\d{1,2}/.test(t))return "—";
+  const[y,mo]=t.split("-");return MONTH_TH[+mo-1]+" "+(+y+543);}
 function fmtDate(d){const dt=new Date(d+"T00:00:00");return dt.getDate()+" "+MONTH_TH[dt.getMonth()]+" "+(dt.getFullYear()+543);}
 function fmtDateTime(ms){if(!ms)return "";const d=new Date(ms);const ds=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");return fmtDate(ds)+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")+" น.";}
 /* ---- calendar picker (highlights days that have data) ---- */
@@ -6736,7 +6740,7 @@ function pjSalesNow(code){
     pct:p>0?((c-p)/p*100):(c>0?100:0),
     pacePct:pace>0?((c-pace)/pace*100):(c>0?100:0)};
 }
-function fmtMonthS(m){return MONTH_TH[+m.split("-")[1]-1]||m;}
+function fmtMonthS(m){const t=String(m==null?"":m);return MONTH_TH[+t.split("-")[1]-1]||t||"—";}
 function pjPctTag(p){const r=Math.round(p);
   if(r>=1)return `<span class="pj-pct up">▲ ${r}%</span>`;
   if(r<=-1)return `<span class="pj-pct dn">▼ ${Math.abs(r)}%</span>`;
@@ -13267,7 +13271,7 @@ function strSetWh(w){STK.rwh=w;setSeg("strWh","w",w);renderStockRep();}
  *    (กฎ ไม่รู้ ≠ ศูนย์ เดียวกับ psiCovers)
  * ⚠️ อ่านอย่างเดียวทั้งหน้า — ไม่เขียน ไม่ยิง bdPost เลย สถานะอยู่บน `BT` ซึ่งไม่ได้ซิงค์
  * ==========================================================================*/
-let BT={ym:"",open:{}};
+let BT={ym:""};
 function smOk(){if(!SMTGT||typeof SMTGT!=="object")SMTGT={rows:{},meta:{},up:0};
   if(!SMTGT.rows)SMTGT.rows={};if(!SMTGT.meta)SMTGT.meta={};return SMTGT;}
 function smMonths(){
@@ -13277,7 +13281,7 @@ function smMonths(){
   return Object.keys(h).sort().reverse();
 }
 function smYm(){const ms=smMonths();if(BT.ym&&ms.indexOf(BT.ym)>=0)return BT.ym;return ms[0]||"";}
-function smSetYm(m){BT.ym=m;BT.open={};renderButgt();}
+function smSetYm(m){BT.ym=m;renderButgt();}
 /* เก็บผลรวมของเดือน: รายสาย · รายหมวด · ทั้งเดือน — คำนวณสด ไม่เก็บลงข้อมูล */
 function smAgg(m){
   const S=smOk(),pre=m+"|",ln={},bu={},all={t:0,a:0},bl=[];
@@ -13301,7 +13305,23 @@ function smSys(m){
     Object.keys(day).forEach(c=>{per[c]=(per[c]||0)+(+day[c]||0);});
   });
   let tot=0;Object.keys(per).forEach(c=>{tot+=per[c];});
-  return {per:per,tot:Math.round(tot*100)/100,days:days.sort(),n:days.length};
+  days.sort();
+  /* 📅 วันทำการของเดือนที่ "ยังไม่มีไฟล์" ตั้งแต่วันที่ 1 ถึงวันสุดท้ายที่เรามี
+     — วัดจากไฟล์จริง 9 ธ.ค. 69: ไฟล์ยอดขายที่เจ้าของดึงมาติดตัวกรองของ dcode เอง
+       (`Ref_InvoiceDate is on or after 03/12/2026`) จึงขาด 1-2 ธ.ค. ไป และนั่นคือทั้งหมด
+       ของส่วนต่าง 28.9% ที่เห็นบนจอ ⇒ ต้องบอกว่า "ขาดวันไหน" ไม่ใช่ปล่อยให้เดา
+     ⚠️ วันอาทิตย์ไม่มีการออกบิล (วัดแล้ว: 6 ธ.ค. 69 เป็นอาทิตย์ ไม่มีบิลเลย) จึงไม่นับว่าขาด */
+  const miss=[];
+  if(days.length){
+    const last=+days[days.length-1].slice(8,10),y=+m.slice(0,4),mo=+m.slice(5,7);
+    const have={};days.forEach(d=>{have[+d.slice(8,10)]=1;});
+    for(let d=1;d<=last;d++){
+      if(have[d])continue;
+      if(new Date(Date.UTC(y,mo-1,d)).getUTCDay()===0)continue;   /* อาทิตย์ */
+      miss.push(d);
+    }
+  }
+  return {per:per,tot:Math.round(tot*100)/100,days:days,n:days.length,miss:miss};
 }
 function smPct(a,t){if(!t)return null;return a/t;}
 function smPctTxt(p){return p===null?"—":(Math.round(p*1000)/10).toFixed(1)+"%";}
@@ -13341,9 +13361,14 @@ function smChkHtml(m,A){
     '</div>'+
     '<div><small>ยอดของระบบบวกจากไฟล์ยอดขายรายวันที่อัพแล้ว <b>'+sys.n+' วัน</b> ('+
       fmtDate(sys.days[0])+' – '+fmtDate(sys.days[sys.n-1])+') '+
-      'ส่วนไฟล์เป้าเป็นยอดถึงวันที่ดึงไฟล์ออกจาก dcode — '+
-      (close?'สองฝั่งตรงกัน':'ถ้าสองฝั่งครอบวันไม่เท่ากัน ตัวเลขจะต่างกันเป็นเรื่องปกติ')+
-      '</small></div></div>';
+      'ส่วนไฟล์เป้าเป็นยอดทั้งเดือนถึงวันที่ดึงไฟล์ออกจาก dcode'+
+      (close?' — สองฝั่งตรงกัน':'')+'</small></div>'+
+    (sys.miss.length?'<div class="sm-miss">📅 <b>ยังไม่มีไฟล์ยอดขายของวันที่ '+
+      sys.miss.join(", ")+' '+MONTH_TH[+m.slice(5,7)-1]+'</b> — ส่วนต่างข้างบนคือยอดของวันพวกนี้ '+
+      'อัพไฟล์ยอดขายที่คลุมวันเหล่านี้แล้วสองฝั่งจะตรงกันเอง</div>':
+      (close?'':'<div><small>ไฟล์ยอดขายคลุมครบทุกวันทำการถึง '+fmtDate(sys.days[sys.n-1])+
+       ' แล้ว — ส่วนต่างที่เหลือมาจากวันหลังจากนั้นที่ dcode นับไปแล้วแต่เรายังไม่ได้อัพ</small></div>'))+
+    '</div>';
 }
 function smBuHtml(m,A){
   if(!A.bus.length)return "";
@@ -13358,13 +13383,6 @@ function smBuHtml(m,A){
     '<th class="num">ทำได้</th><th class="num">%</th><th class="num">ยังขาด</th></tr></thead>'+
     '<tbody>'+rows+'</tbody></table></div></div>';
 }
-function smLnOpen(c){
-  BT.open[c]=!BT.open[c];
-  const tr=document.getElementById("bt-l"+c);
-  if(tr)tr.classList.toggle("on",!!BT.open[c]);
-  const d=document.getElementById("bt-d"+c);
-  if(d)d.classList.toggle("on",!!BT.open[c]);
-}
 function smLinesHtml(m,A){
   const sys=smSys(m),mine=smMine();
   const codes=Object.keys(A.ln).sort((a,b)=>{
@@ -13375,26 +13393,23 @@ function smLinesHtml(m,A){
   const body=codes.map(c=>{
     const v=A.ln[c],p=smPct(v.a,v.t),sv=sys.n?(sys.per[c]||0):null;
     const d=sv===null?null:Math.round((v.a-sv)*100)/100;
+    /* หมวดของสายนั้นโชว์ต่อท้ายเลย ไม่ต้องกด (เจ้าของ 9 ธ.ค. 69: "เอาปุ่มออก") */
     const bus=A.bus.filter(b=>v.bu[b]).map(b=>{const x=v.bu[b],q=smPct(x.a,x.t);
-      return '<tr><td data-l="หมวด">'+anaEsc(b)+'</td>'+
+      return '<tr class="bt-bu"><td data-l="หมวด">'+anaEsc(b)+'</td>'+
         '<td data-l="เป้า" class="num">'+THB(x.t)+'</td>'+
         '<td data-l="ทำได้" class="num">'+THB(x.a)+'</td>'+
         '<td data-l="%" class="num '+smPctCls(q)+'">'+smPctTxt(q)+'</td>'+
-        '<td data-l="ยังขาด" class="num">'+(x.t>x.a?THB(x.t-x.a):"—")+'</td></tr>';}).join("");
-    return '<tr class="bt-l'+(BT.open[c]?" on":"")+'" id="bt-l'+c+'" onclick="smLnOpen(\''+c+'\')">'+
-        '<td data-l="สาย"><b>'+anaEsc(smLnNm(c))+'</b>'+(c===mine?' <small>· สายคุณ</small>':"")+
-          ' <small class="bt-c">'+(BT.open[c]?"▾":"▸")+'</small></td>'+
+        '<td data-l="ยังขาด" class="num" colspan="2">'+(x.t>x.a?THB(x.t-x.a):"—")+'</td></tr>';}).join("");
+    return '<tr class="bt-lh">'+
+        '<td data-l="สาย"><b>'+anaEsc(smLnNm(c))+'</b>'+(c===mine?' <small>· สายคุณ</small>':"")+'</td>'+
         '<td data-l="เป้า" class="num">'+(v.t?THB(v.t):"—")+'</td>'+
         '<td data-l="ทำได้" class="num">'+THB(v.a)+'</td>'+
         '<td data-l="%" class="num '+smPctCls(p)+'"><b>'+smPctTxt(p)+'</b></td>'+
         '<td data-l="ยอดในระบบ" class="num">'+(sv===null?'<small>รอไฟล์ยอดขาย</small>':THB(sv))+'</td>'+
         '<td data-l="ต่างกัน" class="num">'+(d===null?"—":
           ((Math.abs(d)<1?'<span class="sp-ok">ตรง</span>':(d>0?"+":"−")+THB(Math.abs(d))))) +'</td></tr>'+
-      '<tr class="bt-d'+(BT.open[c]?" on":"")+'" id="bt-d'+c+'"><td colspan="6">'+
-        '<table class="sp-fold bt-sub"><thead><tr><th>หมวด</th><th class="num">เป้า</th>'+
-        '<th class="num">ทำได้</th><th class="num">%</th><th class="num">ยังขาด</th></tr></thead>'+
-        '<tbody>'+bus+'</tbody></table></td></tr>';}).join("");
-  return '<div class="panel sp-sub"><h3>📋 แยกตามสาย <small>(กดที่สายเพื่อดูรายหมวด)</small></h3>'+
+      bus;}).join("");
+  return '<div class="panel sp-sub"><h3>📋 แยกตามสาย และหมวดของสายนั้น</h3>'+
     '<div class="tblwrap"><table class="sp-fold"><thead><tr><th>สาย</th><th class="num">เป้า</th>'+
     '<th class="num">ทำได้</th><th class="num">%</th><th class="num">ยอดในระบบ</th>'+
     '<th class="num">ต่างกัน</th></tr></thead><tbody>'+body+'</tbody></table></div>'+
@@ -31055,7 +31070,7 @@ function parseDailyDcode(name,rows,hdr,H){
   if(skip)ulog("&nbsp;&nbsp;↳ ⚠️ ข้ามไป "+skip+" บรรทัดที่ไม่มีรหัสสายหรือวันที่ — เช็กไฟล์ด้วย");
   if(foot)ulog("&nbsp;&nbsp;↳ ℹ️ เงื่อนไขที่ dcode กรองไฟล์นี้มา: "+foot.replace(/^Applied filters:\s*/i,""));
   syncBig("sd");   /* อ่านไฟล์ยอดขายรายวัน (dcode) → STOREDAILY.data/ord — ต้องส่งทั้งก้อน (ดู SYNCBIG) */
-  initKeys();render();syncToServer();
+  upDone();
 }
 function parseDaily(name,buf){
   const wb=XLSX.read(buf,{type:"array"});
@@ -31080,7 +31095,7 @@ function parseDaily(name,buf){
   Object.keys(agg).forEach(d=>{Object.keys(agg[d]).forEach(c=>agg[d][c]=Math.round(agg[d][c]*100)/100);DATA.daily[d]=agg[d];});
   const perDay=[...dset].sort().map(d=>fmtDate(d)+" = "+THB(Object.values(DATA.daily[d]).reduce((a,b)=>a+b,0))).join(" · ");
   syncBig("sd");   /* อ่านไฟล์ยอดขายรายวัน (แบบเก่า) → STOREDAILY.data — ต้องส่งทั้งก้อน (ดู SYNCBIG) */
-  ulog("✅ "+name+" (รายวัน · ทับข้อมูลวันเดิมให้เป็นล่าสุด) → "+perDay);initKeys();render();syncToServer();
+  ulog("✅ "+name+" (รายวัน · ทับข้อมูลวันเดิมให้เป็นล่าสุด) → "+perDay);upDone();
 }
 /* ============================================================================
  * 🎯 เป้า + ยอดขายรายเดือน "รายหมวดสินค้า รายสาย" — ไฟล์ dcode
@@ -31191,7 +31206,7 @@ function parseSmTarget(name,rows,H){
     " — ถ้าต้องมี ให้เช็คตัวกรองตอนดึงไฟล์จาก dcode");
   if(keep.length)ulog("ℹ️ คงเป้าเดิมของ "+keep.join(" ")+" ไว้ (ไฟล์นี้ไม่มีสายนั้น)");
   const sk=Object.keys(sts);if(sk.length)ulog("ℹ️ สถานะในไฟล์: "+sk.map(k=>k+" "+sts[k]).join(" · "));
-  initKeys();render();syncToServer();
+  upDone();
 }
 function parseMonthly(name,buf){
   const wb=XLSX.read(buf,{type:"array",cellDates:true});
@@ -31208,7 +31223,24 @@ function parseMonthly(name,buf){
     if(!DATA.lines[code])addLine(code,r[4],r[3]);
   }
   if(!Object.keys(mm).length)throw new Error("ไม่พบข้อมูลรายเดือน (ตรวจรูปแบบไฟล์สรุปเป้า/ยอด)");
-  DATA.monthly[m]=mm;ulog("✅ "+name+" (รายเดือน+เป้า) → "+fmtMonth(m));initKeys();render();syncToServer();
+  DATA.monthly[m]=mm;ulog("✅ "+name+" (รายเดือน+เป้า) → "+fmtMonth(m));upDone();
+}
+/* ============================================================================
+ * 🛟 อ่านไฟล์เสร็จแล้ว = ต้องบันทึกให้ได้ แม้วาดหน้าจอพลาด
+ *
+ * ทุกตัวอ่านไฟล์ปิดท้ายด้วย `initKeys(); render(); syncToServer();` ซึ่งถ้า `render()` โยน
+ * exception ออกมา **บรรทัด syncToServer() ไม่ได้ทำงานเลย** — ไฟล์ที่อ่านสำเร็จทั้งไฟล์จึงหาย
+ * ไปเฉย ๆ พร้อมข้อความ error ที่ไม่ได้บอกว่า "ยังไม่ได้บันทึก" (เจอ 9 ธ.ค. 69 ตอนทดลองอัพไฟล์
+ * ยอดขายรายวันของเจ้าของเข้าเครื่องที่ยังไม่มีไฟล์รายเดือน: fmtMonth(null) ระเบิดใน aggregate)
+ * กฎที่ได้: **การวาดหน้าจอพลาด ห้ามยกเลิกการบันทึก** และต้องบอกบนจอ ไม่ใช่เงียบ
+ *   (คู่กับกฎเดิม "บันทึกไม่สำเร็จต้องไม่เงียบ")
+ * ==========================================================================*/
+function upDone(){
+  try{initKeys();}catch(e){ulog("⚠️ จัดช่วงเวลาใหม่ไม่สำเร็จ: "+(e.message||e));}
+  try{render();}catch(e){
+    ulog("⚠️ อ่านไฟล์สำเร็จแล้ว แต่วาดหน้าจอไม่สำเร็จ: "+(e.message||e)+
+      " — ระบบยังบันทึกข้อมูลให้ ลองรีเฟรชหน้าเว็บอีกครั้ง");}
+  syncToServer();
 }
 function parseStore(name,buf){
   const bytes=new Uint8Array(buf);

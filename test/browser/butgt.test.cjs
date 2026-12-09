@@ -14,7 +14,9 @@
      • หัวตารางหาย = ฟ้องแล้วไม่เก็บอะไรเลย
      • DATA.monthly ได้ target/niv รายสาย = ผลรวม 4 หมวด · สายที่ไฟล์ไม่มีต้องคงไว้
      • SMTGT **ไม่ใช่ฟิลด์บน DATA.monthly** (แท็บเก่าจะลบส่วนแยกหมวดทิ้ง)
-     • หน้า 🎯 เป้ารายหมวด: แยกรายหมวด · กดสายกางรายหมวดโดยไม่วาดหน้าใหม่ ·
+     • หน้า 🎯 เป้ารายหมวด: **ไม่มีปุ่มกดกาง** — หมวดของแต่ละสายโชว์ต่อท้ายเลย
+       (เจ้าของ 9 ธ.ค. 69: *"เอาปุ่มออก ผมไม่ต้องการปุ่มอะไรยุ่งยากในเวปแล้ว แค่ใส่ไฟล์ทุกเดือนก็พอ"*) ·
+       แถบเทียบยอดต้องบอก **วันที่ยังไม่มีไฟล์ยอดขาย** ไม่ใช่ปล่อยให้เดาว่าส่วนต่างมาจากไหน ·
        แถบเทียบยอด "ทำได้ vs ยอดที่ระบบบวกได้เอง" · ไม่มีไฟล์ยอดขาย = บอกว่าเทียบไม่ได้ ไม่ใช่ 0
      • อ่านอย่างเดียว — กดทุกปุ่มแล้วข้อมูลต้องเหมือนเดิมเป๊ะ และไม่ยิงอะไรออก
      • 390px: ไม่มีอะไรเลยขอบการ์ด
@@ -222,16 +224,20 @@ function mkOld(rows){
    _switchTab('butgt');});
  let V=await ev(()=>{
    const el=document.getElementById('butgtBody');
-   const heads=[...el.querySelectorAll('.bt-l')].map(x=>x.innerText.replace(/\s+/g,' ').trim());
+   const heads=[...el.querySelectorAll('.bt-lh')].map(x=>x.innerText.replace(/\s+/g,' ').trim());
    return {html:el.innerHTML,txt:el.innerText.replace(/\s+/g,' '),
-     nLine:el.querySelectorAll('.bt-l').length,
-     nOpen:[...el.querySelectorAll('.bt-d')].filter(x=>x.classList.contains('on')).length,
+     nLine:el.querySelectorAll('.bt-lh').length,
+     nBu:el.querySelectorAll('.bt-bu').length,
+     clicky:el.querySelectorAll('tr[onclick],td[onclick],.bt-lh[onclick]').length,
+     btns:[...el.querySelectorAll('button')].map(x=>x.innerText.trim()),
      heads:heads,
-     bu:[...el.querySelectorAll('.sm-chk')].length,
      chk:(el.querySelector('.sm-chk')||{}).innerText||''};
  });
  t('⑦ หน้าเป้ารายหมวดวาดได้ มี 3 แถวสาย',V.nLine===3,V.nLine);
- t('⑦ เปิดมาแถวรายหมวดพับไว้ทุกสาย',V.nOpen===0,V.nOpen);
+ t('⑦ หมวดของแต่ละสายโชว์เลย ไม่ต้องกด (3 สาย × 2 หมวด = 6 แถว)',V.nBu===6,V.nBu);
+ t('⑦ ไม่มีแถวไหนในตารางที่ต้องกด (เอาปุ่มกางออกตามที่สั่ง)',V.clicky===0,V.clicky);
+ t('⑦ ปุ่มที่เหลือมีแค่ ◀ ▶ เลือกเดือน',V.btns.length===2&&V.btns.join('')==='◀▶',
+   JSON.stringify(V.btns));
  t('⑦ การ์ดรวมถูก: เป้า 750,000 · ทำได้ 526,000 · 70.1%',
    V.txt.indexOf('฿750,000')>=0&&V.txt.indexOf('฿526,000')>=0&&V.txt.indexOf('70.1%')>=0,
    V.txt.slice(0,200));
@@ -245,23 +251,48 @@ function mkOld(rows){
  t('⑦ …และบอกว่ายอดของระบบบวกจากไฟล์ยอดขายกี่วัน',/3 วัน/.test(V.chk),V.chk.slice(0,260));
  t('⑦ สายที่ยอดสองฝั่งตรงกันเป๊ะ ต้องขึ้นว่า "ตรง"',/ตรง/.test(V.heads[0]||''),(V.heads[0]||''));
 
- /* กางสายแล้วต้องไม่วาดหน้าใหม่ — ทำเครื่องหมายที่โหนดไว้ก่อน */
+ /* หมวดของสายต้องอยู่ "ติดกับ" แถวสายนั้น ไม่ใช่กองรวมท้ายตาราง */
  V=await ev(()=>{
+   const rows=[...document.querySelectorAll('#butgtBody .bt-lh,#butgtBody .bt-bu')]
+     .map(x=>(x.className.indexOf('bt-lh')>=0?'L:':'  B:')+
+       x.innerText.replace(/\s+/g,' ').trim().slice(0,40));
+   return {rows:rows};});
+ t('⑦ เรียงเป็น สาย → หมวดของสายนั้น → สายถัดไป',
+   V.rows.length===9&&V.rows[0].slice(0,2)==='L:'&&V.rows[1].slice(0,4)==='  B:'&&
+   V.rows[2].slice(0,4)==='  B:'&&V.rows[3].slice(0,2)==='L:',V.rows.join(' | ').slice(0,200));
+ t('⑦ หมวดใต้สายแรกคือ FOODS กับ HOME CARE',
+   /FOODS/.test(V.rows[1]+V.rows[2])&&/HOME CARE/.test(V.rows[1]+V.rows[2]),
+   V.rows[1]+' / '+V.rows[2]);
+
+ /* ════════════ ⑦.5 บอกวันที่ยังไม่มีไฟล์ยอดขาย — เคสจริงของเจ้าของ 9 ธ.ค. 69 ════════════
+    ไฟล์ยอดขายที่เขาดึงมาติดตัวกรองของ dcode เอง (`on or after 03/12/2026`) จึงขาด 1-2 ธ.ค.
+    และนั่นคือทั้งหมดของส่วนต่างที่เห็นบนจอ ⇒ หน้าต้องบอกว่าขาดวันไหน ไม่ใช่ปล่อยให้เดา
+    ⚠️ 6 ธ.ค. 69 เป็นวันอาทิตย์ — ไม่มีการออกบิล จึงต้องไม่นับว่า "ขาด" */
+ V=await ev(()=>{
+   DATA.daily={'2026-11-03':{'209611':30000},'2026-11-04':{'209611':30000},
+     '2026-11-05':{'209611':10000},'2026-11-07':{'209612':50000},'2026-11-08':{'209612':20000}};
+   renderButgt();
    const el=document.getElementById('butgtBody');
-   const mark=el.querySelector('.bt-l');if(mark)mark.dataset.mark='1';
-   const sel=document.getElementById('btMon');if(sel)sel.focus();
-   smLnOpen('209611');
-   const el2=document.getElementById('butgtBody');
-   return {keep:!!(el2.querySelector('.bt-l')&&el2.querySelector('.bt-l').dataset.mark==='1'),
-     focus:document.activeElement&&document.activeElement.id==='btMon',
-     nOpen:[...el2.querySelectorAll('.bt-d')].filter(x=>x.classList.contains('on')).length,
-     sub:(document.getElementById('bt-d209611')||{}).innerText||''};
- });
- t('⑦ กดสายแล้วกางเฉพาะสายนั้น',V.nOpen===1,V.nOpen);
- t('⑦ …กางด้วยการสลับคลาส ไม่วาดหน้าใหม่ (โหนดเดิมยังอยู่)',V.keep===true);
- t('⑦ …และโฟกัสไม่หลุด',V.focus===true);
- t('⑦ ข้างในสายมีรายหมวดของสายนั้น',/HOME CARE/.test(V.sub)&&/FOODS/.test(V.sub),
-   V.sub.replace(/\s+/g,' ').slice(0,120));
+   const d=new Date(Date.UTC(2026,10,1)).getUTCDay(),d6=new Date(Date.UTC(2026,10,6)).getUTCDay();
+   return {miss:(el.querySelector('.sm-miss')||{}).innerText||'',
+     dow1:d,dow6:d6,chk:(el.querySelector('.sm-chk')||{}).innerText||''};});
+ t('⑦.5 1 พ.ย. 69 เป็นวันอาทิตย์ · 6 พ.ย. ไม่ใช่ (ยืนยันปฏิทินก่อนเช็คกฎ)',
+   V.dow1===0&&V.dow6!==0,'1 พ.ย.='+V.dow1+' · 6 พ.ย.='+V.dow6);
+ t('⑦.5 บอกวันที่ยังไม่มีไฟล์ยอดขาย และข้ามวันอาทิตย์ (ขาดแค่วันที่ 2 และ 6)',
+   /ยังไม่มีไฟล์ยอดขายของวันที่/.test(V.miss)&&/\b2, 6\b/.test(V.miss)&&!/\b1,/.test(V.miss),
+   V.miss.replace(/\s+/g,' ').slice(0,160));
+ t('⑦.5 …และบอกว่าส่วนต่างข้างบนคือยอดของวันพวกนั้น',
+   /ส่วนต่างข้างบนคือยอดของวันพวกนี้/.test(V.miss),V.miss.replace(/\s+/g,' ').slice(0,200));
+ V=await ev(()=>{
+   DATA.daily={'2026-11-02':{'209611':10},'2026-11-03':{'209611':10},
+     '2026-11-04':{'209611':10},'2026-11-05':{'209611':10},'2026-11-06':{'209611':10}};
+   renderButgt();
+   const el=document.getElementById('butgtBody');
+   return {miss:(el.querySelector('.sm-miss')||{}).innerText||'',
+     chk:(el.querySelector('.sm-chk')||{}).innerText||''};});
+ t('⑦.5 ไฟล์ครบทุกวันทำการ → ไม่ขึ้นแถบวันที่ขาด',V.miss==='',V.miss.slice(0,80));
+ t('⑦.5 …แต่ยังบอกว่าส่วนต่างที่เหลือมาจากวันหลังจากนั้น',
+   /วันหลังจากนั้น/.test(V.chk),V.chk.replace(/\s+/g,' ').slice(0,200));
 
  /* ════════════ ⑧ ไม่มีไฟล์ยอดขายของเดือนนั้น = เทียบไม่ได้ ไม่ใช่ 0 ════════════ */
  V=await ev(()=>{DATA.daily={};renderButgt();
@@ -278,7 +309,7 @@ function mkOld(rows){
    DATA.daily={'2026-11-03':{'209611':70000}};
    const before=JSON.stringify({s:SMTGT,m:DATA.monthly,d:DATA.daily});
    window.__posts=[];window.__sync=0;
-   renderButgt();smLnOpen('209611');smLnOpen('209611');smLnOpen('209612');
+   renderButgt();
    const ms=smMonths();if(ms.length)smSetYm(ms[0]);
    renderButgt();
    return {same:JSON.stringify({s:SMTGT,m:DATA.monthly,d:DATA.daily})===before,
@@ -315,7 +346,7 @@ function mkOld(rows){
    try{await UP_KIND.month.f('Salesman_BU_Brand_Target_Achievement_112026.xlsx',u.buffer);}
    catch(e){window.__upErr=String(e.message||e);}
    DATA.daily={'2026-11-03':{'209611':70000,'209612':40000}};
-   _switchTab('butgt');smLnOpen('209611');
+   _switchTab('butgt');
  },mkTgt(R6));
  const M=await pg2.evaluate(()=>{
    const el=document.getElementById('butgtBody');window.__ov=[];
@@ -327,11 +358,11 @@ function mkOld(rows){
      if(n.offsetParent!==null&&r.height&&r.height<30)small++;});
    return {over:over,small:small,ov:window.__ov,upErr:window.__upErr||'',
      doc:document.documentElement.scrollWidth,win:innerWidth,
-     open:[...el.querySelectorAll('.bt-d')].filter(x=>x.classList.contains('on')).length};});
+     nBu:el.querySelectorAll('.bt-bu').length};});
  t('⑪ 390px: ไม่มีอะไรเลยขอบการ์ด และหน้าไม่เลื่อนแนวนอน',
    M.over===0&&M.doc<=M.win,M.over+' · '+M.doc+'/'+M.win+' · '+(M.ov||[]).join(' ; '));
  t('⑪ 390px: ปุ่มไม่เล็กกว่า 30px',M.small===0,M.small);
- t('⑪ 390px: แถวที่กางไว้ยังกางอยู่',M.open===1,M.open);
+ t('⑪ 390px: หมวดของทุกสายโชว์อยู่ ไม่ต้องกด',M.nBu===6,M.nBu);
  t('⑪ 390px: อ่านไฟล์ที่ฝั่งมือถือได้ (ไม่มี error ตอนอัพ)',!M.upErr,M.upErr||'');
 
  /* ════════════ ⑫ ไฟล์จริง (ถ้าส่ง path มา) ════════════ */
@@ -357,6 +388,33 @@ function mkOld(rows){
      'ต่าง '+(S2.t-eT).toFixed(4)+' / '+(S2.a-eA).toFixed(4));
    t('⑫ ไฟล์จริง: ไม่มีสาย KA98 — ต้องรายงาน ไม่เติมให้เอง',/KA98/.test(rr.log),rr.log.slice(0,200));
  }
+
+ /* ════════════ ⑬ 🛟 อ่านไฟล์เสร็จแล้ว ต้องบันทึกให้ได้ แม้วาดหน้าจอพลาด ════════════
+    เจอจริง 9 ธ.ค. 69 ตอนเอาไฟล์ยอดขายรายวันของเจ้าของมาทดลองอัพเข้าเครื่องที่ยังไม่มีไฟล์
+    รายเดือน: initKeys() ไม่มีเดือนให้เลือก → S.key=null → aggregate() เรียก fmtMonth(null)
+    → render() โยน exception → **syncToServer() บรรทัดถัดไปไม่ได้ทำงาน** ไฟล์ที่อ่านครบทั้งไฟล์
+    จึงไม่ถูกบันทึก โดยข้อความบนจอไม่ได้บอกเลยว่ายังไม่ได้บันทึก */
+ await pg.evaluate(reset);
+ t('⑬ fmtMonth ไม่ระเบิดเมื่อไม่มีเดือน (ถูกเรียกทุกครั้งที่วาดหน้า)',
+   await ev(()=>{try{return fmtMonth(null)==='—'&&fmtMonth('')==='—'&&
+     fmtMonth('2026-11')==='พ.ย. 2569';}catch(e){return false;}}));
+ const dz=await ev(async s=>{
+   const bin=atob(s),u=new Uint8Array(bin.length);
+   for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+   const realRender=window.render;
+   window.render=()=>{throw new Error('วาดหน้าจอพลาดตามที่จัดฉาก');};
+   window.__log=[];window.__sync=0;
+   let ok=1,err='';
+   try{await UP_KIND.month.f('Salesman_BU_Brand_Target_Achievement_112026.xlsx',u.buffer);}
+   catch(e){ok=0;err=String(e.message||e);}
+   window.render=realRender;
+   return {ok:ok,err:err,sync:window.__sync,rows:Object.keys(SMTGT.rows).length,
+     log:window.__log.join(' | ')};
+ },mkTgt(R6));
+ t('⑬ วาดหน้าจอพลาด → ยังเรียกบันทึกขึ้นเซิร์ฟเวอร์',dz.sync===1,'sync '+dz.sync+' · ok '+dz.ok);
+ t('⑬ …และข้อมูลที่อ่านมาอยู่ครบ',dz.rows===6,dz.rows);
+ t('⑬ …และบอกบนจอว่าอ่านสำเร็จแต่วาดพลาด ไม่เงียบ',
+   /วาดหน้าจอไม่สำเร็จ/.test(dz.log)&&/ยังบันทึกข้อมูลให้/.test(dz.log),dz.log.slice(-180));
 
  t('ไม่มี error ในหน้าเว็บตลอดการเทส',errs.length===0,errs.slice(0,2).join(' | '));
  await b.close();
