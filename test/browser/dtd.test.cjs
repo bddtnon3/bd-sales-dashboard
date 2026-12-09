@@ -958,6 +958,136 @@ const ORIGIN='https://bd-dtd.test/';
  t('แถวไม่สูงเกินไป (เดิม 147px → ต้องต่ำกว่า 120px)',prow.row.h<120,prow.row.h+'px');
  await pg.setViewportSize({width:1280,height:900});
 
+ /* ==========================================================================
+  * ㉑ 📒 โปรที่บันทึกไว้ — จัดกลุ่มรายแบรนด์ / รายเดือน / รายวัน
+  * เจ้าของ 9 ธ.ค. 69 ตอนใบสะสมถึง 18 ใบในเดือนเดียว: *"โปรที่บันทึก ปรับเป็นรายเดือน
+  *   รายวัน รายแบรนด์ ให้กดเข้าไปเลือกดูง่ายๆหน่อย เป็นดูตามเวลาสร้างโปร หรือตามแบรนด์
+  *   ในโปรก็ได้"*
+  * ⛔ รหัส/ชื่อร้านสมมติทั้งหมด — รีโปเป็นสาธารณะ
+  * ======================================================================== */
+ const SV=await ev(()=>{
+   /* ชื่อสินค้าทรงเดียวกับหน้าจอจริง (แบรนด์เดียวหลายสูตร + ใบที่ตั้งชื่อเอง) */
+   const P={"90000001":"โอโม ซันชายน์ FO69 6X1700G","90000002":"โอโม ซันชายน์ ฟลอรัล FO69 6X1700G",
+     "90000003":"โอโม ซันชายน์ ลดอับ FO69 6X1700ก",
+     "90000011":"บรีสเอกเซล แป้งเด็ก ฟ้า 6X1150ก","90000012":"บรีสเอกเซล ลิลลี่แดง 6X1150ก",
+     "90000013":"บรีสเอกเซล แอคทีฟเฟรช 6X1250 กรัม","90000016":"บรีสเอกเซล 6X1250 กรัม",
+     "90000021":"คอมฟอร์ท เพียวแฮปปี้ 3X2000ML"};
+   MASTER={items:Object.assign({},P)};
+   const D1=Date.UTC(2026,11,8,3),D2=Date.UTC(2026,11,9,4),D3=Date.UTC(2026,10,28,5);
+   const mk=(c,at,m)=>({nm:P[c]+" · แถม "+P[c],m:m,buy:c,bt:"Q",min:11,minU:"pc",gt:"F",gv:3,
+     gvU:"pc",gc:c,steps:1,fe:"N",d1:"2026-12-10",d2:"2026-12-31",ver:"V2",
+     sel:{ty:[],sub:[],ln:[],man:["7001"],ex:[]},by:"manager",byName:"ผู้จัดการฝ่ายขาย",at:at,up:at+9});
+   const it={};
+   Object.keys(P).forEach((c,i)=>{it["s"+i]=mk(c,i<3?D1:(i<7?D2:D3),i<7?"2026-12":"2026-11");});
+   /* ใบที่ "คนตั้งชื่อเอง" — แบรนด์ต้องมาจากสินค้า ไม่ใช่ชื่อใบ (กฎ ①) */
+   it.sx=Object.assign(mk("90000016",D2,"2026-12"),{nm:"บรีส 1250 11FREE3"});
+   /* ใบที่ "สร้างวันหนึ่ง แล้วมาแก้อีกวันหนึ่ง" — วันที่ต้องยึด at ไม่ใช่ up (กฎ ②) */
+   it.sold=Object.assign(mk("90000021",D3,"2026-11"),{nm:"ใบเก่าที่เพิ่งมาแก้",up:D2+5000});
+   /* ชื่อแบรนด์ยาวมาก — หัวกลุ่มต้องไม่ดันเลยขอบการ์ดที่ 390px */
+   P["90000099"]="คอมฟอร์ทอัลตร้าเพียวแฮปปี้สดชื่นนานพิเศษ 3X2000ML";
+   MASTER.items["90000099"]=P["90000099"];
+   it.slong=mk("90000099",D2,"2026-12");
+   /* ใบที่อ่านแบรนด์/เดือนไม่ออก — ต้องมีกลุ่มของตัวเองและถูกนับ (กฎ ⑥) */
+   it.sz={nm:"โปรไม่ระบุสินค้า",m:"",buy:"",bt:"A",min:150,minU:"pc",gt:"P",gv:5,gvU:"pc",gc:"",
+     steps:1,fe:"N",d1:"",d2:"",ver:"V2",sel:{ty:[],sub:[],ln:[],man:[],ex:[]},
+     by:"manager",byName:"ผู้จัดการฝ่ายขาย",at:0,up:D1};
+   DTD={items:it,del:{},up:Date.now()};
+   try{localStorage.removeItem('bddtgv');}catch(e){}
+   DT.gv="";DT.go={};DT.sq="";
+   const before=JSON.stringify(DTD);
+   dtSec('saved');
+   const el=document.getElementById('dtdBody');
+   const heads=()=>[...el.querySelectorAll('.dt-gh')].map(h=>h.innerText.replace(/\s+/g,' ').trim());
+   const openN=()=>[...el.querySelectorAll('.dt-grp.on .dt-saved>div')].length;
+   const R={def:heads(),cards:el.querySelectorAll('.dt-saved>div').length,open0:openN()};
+   dtGoTog(0);R.open1=openN();R.head0=el.querySelector('.dt-gh').innerText.replace(/\s+/g,' ').trim();
+   /* ใบ "บรีส 1250 11FREE3" ต้องอยู่ในกลุ่มบรีสเอกเซล */
+   R.inBreeze=[...el.querySelectorAll('.dt-grp.on .dt-saved>div b')].map(b=>b.textContent)
+     .indexOf('บรีส 1250 11FREE3')>=0;
+   dtSetGv('m');R.byM=heads();
+   dtSetGv('day');R.byD=heads();
+   dtSetGv('brand');
+   /* ⑤ กางกลุ่มต้องไม่วาดกล่องรายการใหม่ — ทำเครื่องหมายไว้ที่โหนดแล้วดูว่ายังอยู่ไหม */
+   const mark=el.querySelector('.dt-grp');if(mark)mark.dataset.mark='1';
+   const qi=document.getElementById('dtSavedQ');
+   if(qi){qi.focus();qi.setSelectionRange(0,0);}
+   dtGoTog(1);
+   R.keepNode=!!(el.querySelector('.dt-grp')&&el.querySelector('.dt-grp').dataset.mark==='1');
+   R.keepFocus=(document.activeElement&&document.activeElement.id==='dtSavedQ');
+   /* ④ พิมพ์แล้วช่องค้นหาต้องไม่ถูกสร้างใหม่ (เคอร์เซอร์ไม่กระโดด) */
+   qi.value='บ';qi.dispatchEvent(new Event('input',{bubbles:true}));
+   R.typeFocus=(document.activeElement&&document.activeElement.id==='dtSavedQ');
+   R.sameInput=(document.getElementById('dtSavedQ')===qi);
+   R.typeSq=String(DT.sq||'');
+   DT.go={};                                   /* กลุ่มพับหมด — ให้ "ค้นแล้วกาง" พิสูจน์ตัวเอง */
+   DT.sq='บรีส';dtSavedPaint();R.q1=heads();R.q1n=openN();
+   DT.sq='โอโม 1700';dtSavedPaint();R.q2=heads();      /* สองคำ ต้องเจอทั้งคู่ (bdHit) */
+   DT.sq='1700 โอโม';dtSavedPaint();R.q3=heads();      /* สลับลำดับคำต้องได้เท่ากัน */
+   DT.go={};DT.sq='900000';dtSavedPaint();           /* ตรงหลายกลุ่ม — one=false */
+   R.mg=heads();R.mgOpen=[...el.querySelectorAll('.dt-grp')].every(g=>g.classList.contains('on'));
+   DT.sq='zzzz';dtSavedPaint();
+   const none=el.querySelector('.dt-gnone');R.miss=none?none.innerText:'';
+   DT.sq='';dtSavedPaint();
+   R.same=(JSON.stringify(DTD)===before);                /* อ่านอย่างเดียว */
+   R.pref='';try{R.pref=localStorage.getItem('bddtgv')||'';}catch(e){}
+   return R;});
+ t('㉑ จัดกลุ่มรายแบรนด์ — แบรนด์เดียวรวมเป็นกลุ่มเดียว เรียงใบเยอะก่อน',
+   SV.def[0]==='▸ 🏷 บรีสเอกเซล 5 โปร'&&SV.def[1]==='▸ 🏷 โอโม 3 โปร',SV.def.join(' | '));
+ t('㉑ กลุ่ม "ไม่ระบุแบรนด์" มีจริงและจมท้ายเสมอ',
+   SV.def[SV.def.length-1]==='▸ 🏷 ไม่ระบุแบรนด์ 1 โปร',SV.def[SV.def.length-1]);
+ t('㉑ ทุกใบยังอยู่ครบ ไม่มีใบไหนหายไปจากการจัดกลุ่ม',SV.cards===12,SV.cards+' ใบ');
+ t('㉑ เปิดมาแล้วพับไว้ทุกกลุ่ม (กดเข้าไปดูทีละกลุ่ม)',SV.open0===0,SV.open0);
+ t('㉑ กดหัวกลุ่มแล้วกางเฉพาะกลุ่มนั้น',SV.open1===5&&SV.head0.indexOf('▾')===0,
+   SV.open1+' ใบ · '+SV.head0);
+ t('㉑ แบรนด์อ่านจากสินค้า ไม่ใช่ชื่อใบ (ใบที่ตั้งชื่อเอง "บรีส 1250 11FREE3" อยู่กลุ่มบรีสเอกเซล)',
+   SV.inBreeze===true);
+ t('㉑ จัดกลุ่มรายเดือนของโปร — เดือนใหม่ก่อน · ไม่ระบุเดือนอยู่ท้าย',
+   SV.byM[0]==='▸ 📅 ธ.ค. 2569 9 โปร'&&SV.byM[1]==='▸ 📅 พ.ย. 2569 2 โปร'&&
+   SV.byM[2]==='▸ 📅 ไม่ระบุเดือน 1 โปร',SV.byM.join(' | '));
+ t('㉑ จัดกลุ่มรายวันที่สร้าง (at) — วันใหม่ก่อน',
+   SV.byD[0].indexOf('🗓 9 ธ.ค. 2569')>0&&SV.byD[1].indexOf('🗓 8 ธ.ค. 2569')>0,SV.byD.join(' | '));
+ t('㉑ …ใบที่สร้างไว้นานแล้วแต่เพิ่งมาแก้ ต้องอยู่วันที่สร้าง ไม่ใช่วันที่แก้ (at ไม่ใช่ up)',
+   SV.byD[SV.byD.length-1]==='▸ 🗓 28 พ.ย. 2569 2 โปร',SV.byD.join(' | '));
+ t('㉑ กางกลุ่มแล้วไม่วาดกล่องรายการใหม่ (โหนดเดิมยังอยู่)',SV.keepNode===true);
+ t('㉑ …และช่องค้นหาไม่หลุดโฟกัส',SV.keepFocus===true);
+ t('㉑ พิมพ์ค้นหาแล้วช่องค้นหาต้องเป็นตัวเดิม เคอร์เซอร์ไม่กระโดด',
+   SV.sameInput===true&&SV.typeFocus===true&&SV.typeSq==='บ',
+   SV.sameInput+'/'+SV.typeFocus+'/'+SV.typeSq);
+ t('㉑ ค้นหาแล้วเหลือเฉพาะกลุ่มที่ตรง และกางให้เลย',
+   SV.q1.length===1&&SV.q1[0].indexOf('บรีสเอกเซล')>0&&SV.q1n===5,SV.q1.join(' | ')+' · '+SV.q1n);
+ t('㉑ ค้นสองคำ "โอโม 1700" ต้องเจอ (คำอยู่คนละที่ในชื่อ — กฎ bdHit)',
+   SV.q2.length===1&&SV.q2[0].indexOf('โอโม')>0,SV.q2.join(' | '));
+ t('㉑ …สลับลำดับคำแล้วได้เท่ากัน',JSON.stringify(SV.q2)===JSON.stringify(SV.q3),SV.q3.join(' | '));
+ t('㉑ ค้นเจอหลายกลุ่ม ต้องกางให้ทุกกลุ่มที่ตรง ไม่ต้องให้กดเปิดเอง',
+   SV.mg.length>=3&&SV.mgOpen===true,SV.mg.length+' กลุ่ม · กางหมด '+SV.mgOpen);
+ t('㉑ ค้นไม่เจอต้องบอกเป็นคำพูด ไม่ใช่หน้าว่าง',
+   SV.miss.indexOf('ไม่เจอ')>=0&&SV.miss.indexOf('12')>0,SV.miss.slice(0,60));
+ t('㉑ หน้านี้อ่านอย่างเดียว — ข้อมูลโปรเหมือนเดิมเป๊ะหลังกดทุกปุ่ม',SV.same===true);
+ t('㉑ จำว่าเลือกจัดกลุ่มแบบไหนไว้ในเครื่อง (ไม่ sync)',SV.pref==='brand',SV.pref);
+ /* 📱 390px — หัวกลุ่มต้องกดโดน และไม่มีอะไรเลยขอบ */
+ await pg.setViewportSize({width:390,height:844});
+ const SVm=await ev(()=>{
+   dtSetGv('brand');dtGoTog(0);
+   const el=document.getElementById('dtdBody'),r=el.getBoundingClientRect();
+   const vis=e=>e.offsetParent!==null;
+   const over=[...el.querySelectorAll('*')].filter(e=>e.getBoundingClientRect().right>r.right+1).length;
+   const small=[...el.querySelectorAll('.dt-gh,.dt-opt,.dt-saved button')].filter(vis)
+     .filter(e=>e.getBoundingClientRect().height<40).length;
+   /* หัวกลุ่มที่ชื่อยาวสุด — ตัวเลขจำนวนต้องยังอยู่ในกรอบ */
+   let worst=0;
+   [...el.querySelectorAll('.dt-gh')].forEach(h=>{
+     const n=h.querySelector('.dt-gn');if(!n)return;
+     worst=Math.max(worst,Math.round(n.getBoundingClientRect().right-h.getBoundingClientRect().right));});
+   return {doc:document.documentElement.scrollWidth,win:innerWidth,over,small,worst,
+     gh:Math.round(el.querySelector('.dt-gh').getBoundingClientRect().height)};});
+ t('㉑ 390px: ไม่มีอะไรเลยขอบการ์ด และหน้าไม่เลื่อนแนวนอน',
+   SVm.over===0&&SVm.doc<=SVm.win,SVm.over+' · '+SVm.doc+'/'+SVm.win);
+ t('㉑ 390px: หัวกลุ่มและปุ่มทุกปุ่มสูงอย่างน้อย 40px',SVm.small===0&&SVm.gh>=44,
+   SVm.small+' · หัวกลุ่ม '+SVm.gh+'px');
+ t('㉑ 390px: ชื่อแบรนด์ยาว ๆ ต้องไม่ดันจำนวนโปรเลยขอบหัวกลุ่ม',SVm.worst<=0,
+   'เลยขอบ '+SVm.worst+'px');
+ await pg.setViewportSize({width:1280,height:900});
+
  t('ไม่มี error ในหน้าเว็บตลอดการเทส',errs.length===0,errs.join(' | '));
 
  await b.close();

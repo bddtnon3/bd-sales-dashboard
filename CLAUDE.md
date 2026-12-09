@@ -660,6 +660,37 @@ that macro and its 29-page manual before anything was written, and the measureme
 - **It is tab `dtd`, in the 🚚 ขายออก (2nd Sale) bucket**, role `["manager","sup"]` (`sup` is a team
   role so it must be named explicitly, the `tabOk` rule), and it is on the admin site too
   (`ADMIN_SITE_GROUPS`). Two sub-tabs: 🎁 ตั้งโปร and 📒 โปรที่บันทึกไว้.
+- **📒 โปรที่บันทึกไว้ is grouped and searchable — 18 flat cards were not a list, they were a wall**
+  (`DT_GROUPS`/`dtGv`/`dtSetGv`/`dtGrpOf`/`dtBrandOf`/`dtSavedList`/`dtSavedPaint`/`dtGoTog`, owner
+  9 Dec 26 with a screenshot of the page: *"โปรที่บันทึก ปรับเป็นรายเดือน รายวัน รายแบรนด์ ให้กดเข้าไป
+  เลือกดูง่ายๆหน่อย เป็นดูตามเวลาสร้างโปร หรือตามแบรนด์ในโปรก็ได้"*). Three ways to group —
+  **🏷 แบรนด์ · 📅 เดือนของโปร · 🗓 วันที่สร้าง** — collapsible groups, and the site's own search box.
+  Nine rules, each one this file states elsewhere: **the brand is read from the PRODUCT, never from
+  the slip's name** (`dtBrandOf` → `dtNameOf(buy)` then `dtNameOf(gc)`, through `psBrandKey`, the one
+  owner of "first Thai word = brand family"), because a supervisor who types `บรีส 1250 11FREE3`
+  himself must still land in บรีสเอกเซล; **the day is `it.at` (created), never `it.up` (last saved)**
+  — he asked for *เวลาสร้างโปร*, and a setup edited today would otherwise jump out of the day it was
+  made; the search is **`bdHit`**, so "โอโม 1700" narrows (the 3 Dec one-search-rule — never a new
+  `indexOf`); **a miss says so in words** with the total, never an empty box; the **"ไม่ระบุ" group
+  is real and sinks to the bottom** (ไม่รู้ ≠ ไม่มี — a setup whose product or month cannot be read
+  must not vanish from the page); brands sort **most setups first**, months and days **newest
+  first**; **typing and expanding never redraw the page** — `dtSavedPaint` rewrites only
+  `#dtSavedList` and `dtGoTog` flips a class (the `dtFreeLive`/`<details>` rule), so the caret stays
+  and the list box does not jump to the top; **groups open collapsed** (a single group, or any search
+  with a hit, opens itself — a wall of cards is what is being fixed); and the choice is a **device
+  preference** (`localStorage bddtgv`, try/catch, never synced — the `bdspzone`/`bdcst:` pattern).
+  ⚠️ **Thai group keys never enter a DOM id**: `DT._gk` maps an index → key and `dtGoTog(i)` takes
+  the index, so a brand name with a space or a quote cannot break the markup.
+  ⚠️ It is **read-only** — the suite asserts `DTD` is byte-identical after every chip, every toggle
+  and every search. Prove it with §㉑ of **`node test/browser/dtd.test.cjs`** (207 checks).
+  ⚠️ Verified by reverting each of the 14 guards: reading the brand off the slip name fails 5 checks,
+  `at`-not-`up` 1, `bdHit` 1, repainting only the list 1, toggling by class 1, the "ไม่ระบุ" sort 1,
+  keeping a brand-less setup 3, the miss message 1, the stored preference 1, opening collapsed 6,
+  opening a searched group 6→1, the sort order 6, the 44px group header 1, and the long-name
+  ellipsis 2. ⚠️ Two of those were green until the test stopped calling `dtSavedPaint()` itself and
+  **fired the real `input` event**, and until the search query matched **more than one group** — a
+  single group opens anyway, so it proved nothing (the same lesson as the 🚫 `dx` guards that were
+  green until the test measured the rendered DOM).
 - **No new file to upload — that is the whole point.** The macro makes the user paste in
   Outlet & PJP Master and Stock Inquiry II every time, and it has **no pack size at all** while the
   file it produces is in **pieces only** (`UOM = PCS`) and the supervisor thinks in cases. The page

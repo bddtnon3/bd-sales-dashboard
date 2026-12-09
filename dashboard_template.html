@@ -274,6 +274,25 @@ tbody tr:hover{background:var(--bg)}
 .dt-cnt .k{font-size:11.5px;font-weight:700;color:var(--muted)}
 .dt-cnt .v{font-size:20px;font-weight:800;margin-top:2px}
 .dt-cnt .s{font-size:11.5px;font-weight:600;color:var(--muted)}
+/* 📒 โปรที่บันทึกไว้ — แถบเลือกการจัดกลุ่ม + หัวกลุ่มที่กดกางได้
+   ⚠️ หัวกลุ่มสูง 44px (เป้านิ้ว) และ .dt-gn ต้อง min-width:0 ไม่งั้นชื่อแบรนด์ยาว ๆ
+      ดันตัวเลขจำนวนเลยขอบการ์ดที่ 390px */
+.dt-gvbar{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:0 0 10px;
+  font-size:13px;font-weight:700;color:var(--muted)}
+.dt-gvbar>span{display:flex;flex-wrap:wrap;gap:7px;min-width:0}
+.dt-gwrap{display:flex;flex-direction:column;gap:9px}
+.dt-grp{border:1.5px solid var(--line);border-radius:12px;background:#FBFCFE;overflow:hidden}
+.dt-grp.on{background:#fff;border-color:var(--blue)}
+.dt-gh{display:flex;align-items:center;gap:9px;width:100%;min-height:44px;padding:10px 13px;
+  border:0;background:transparent;font:inherit;font-size:14px;font-weight:800;color:var(--ink);
+  cursor:pointer;text-align:left}
+.dt-gh>span:nth-child(2){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dt-gc{flex:0 0 auto;color:var(--muted);font-size:13px}
+.dt-gn{flex:0 0 auto;margin-left:auto;font-size:12.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+.dt-gb{display:none;padding:0 11px 11px}
+.dt-grp.on .dt-gb{display:block}
+.dt-gnone{padding:13px;border:1.5px dashed var(--line);border-radius:12px;background:#FBFCFE;
+  font-size:13.5px;font-weight:700;color:var(--ink);line-height:1.7}
 .dt-saved{display:flex;flex-wrap:wrap;gap:9px}
 .dt-saved>div{flex:1 1 260px;border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;
   background:#fff}
@@ -31541,6 +31560,9 @@ let DT={sec:"new",pick:"",pq:"",fq:"",id:"",
   f:{nm:"",m:"",buy:"",bn:"",bt:"A",min:0,minU:"pc",gt:"F",gv:0,gvU:"pc",gc:"",gn:"",
      steps:1,fe:"N",d1:"",d2:"",dc:""},
   list:[],                     /* 📋 รายการที่จะลงไฟล์เดียวกัน — ดู dtList */
+  /* 📒 หน้าโปรที่บันทึกไว้: gv=จัดกลุ่มแบบไหน · go=กลุ่มไหนกางอยู่ · sq=คำค้น
+     ทั้งสามอยู่บน DT ซึ่งไม่ถูก sync — เป็นสภาพหน้าจอ ไม่ใช่ข้อมูล */
+  gv:"",go:{},sq:"",
   ty:{},sub:{},ln:{},man:"",ex:"",ver:"V2"};
 function dtOk(){
   if(typeof DTD!=="object"||!DTD)DTD={items:{},del:{},up:0};
@@ -32846,34 +32868,164 @@ function dtOutHtml(){
     </div></div>`;
   return h;
 }
-/* 📒 โปรที่บันทึกไว้ */
-function dtSavedHtml(){
+/* ==========================================================================
+ * 📒 โปรที่บันทึกไว้ — จัดกลุ่มให้กดเข้าไปดูทีละกลุ่ม
+ *
+ * เจ้าของ 9 ธ.ค. 69 ตอนที่ใบสะสมถึง 18 ใบในเดือนเดียว: *"โปรที่บันทึก ปรับเป็นรายเดือน
+ *   รายวัน รายแบรนด์ ให้กดเข้าไปเลือกดูง่ายๆหน่อย เป็นดูตามเวลาสร้างโปร หรือตามแบรนด์
+ *   ในโปรก็ได้"*
+ *
+ * กฎของส่วนนี้ (แต่ละข้อย้อนออกแล้วเทสต์ล้มจริง — ดู §㉑ ของ dtd.test.cjs):
+ *  ① **แบรนด์อ่านจาก "สินค้า" ไม่ใช่ชื่อใบ** — ชื่อใบคนพิมพ์เองได้ (ใบจริงใบหนึ่งชื่อ
+ *     "บรีส 1250 11FREE3" ส่วนที่เหลือชื่ออัตโนมัติ "บรีสเอกเซล …") ⇒ ถ้าอ่านจากชื่อใบ
+ *     แบรนด์เดียวจะแตกเป็นสองกลุ่ม · ใช้ `psBrandKey` ตัวเดียวกับหน้าวิเคราะห์การสั่งของ
+ *     (คำไทยคำแรก) — หนังสือเล่มเดียว ไม่ใช่สองเล่ม
+ *  ② **"เดือนของโปร" กับ "วันที่สร้าง" เป็นคนละคำถาม และห้ามสลับกัน** — `it.m` คือเดือนที่
+ *     โปรมีผล (คนเลือกเอง) ส่วน `it.at` คือเวลาที่กดบันทึกครั้งแรก (`up` คือแก้ล่าสุด)
+ *     เจ้าของขอ "ตามเวลาสร้างโปร" จึงต้องเป็น `at` ไม่ใช่ `up` และไม่ใช่ `m`
+ *  ③ **ค้นหาใช้ `bdHit` ตัวเดียวของทั้งเว็บ** — ห้ามเขียน `indexOf(q)` ชุดใหม่ (กฎ bdHit)
+ *     และแต่ละช่องส่งเป็นสมาชิกของอาเรย์ เพื่อให้คำหนึ่งคร่อมสองช่องแล้วนับว่าเจอไม่ได้
+ *  ④ **พิมพ์แล้วห้ามวาดหน้าใหม่ทั้งหน้า** — ช่องค้นหาอยู่นอก `#dtSavedList` และ
+ *     `dtSavedPaint` เขียนทับเฉพาะกล่องรายการ เคอร์เซอร์จึงไม่กระโดด (กฎ dtFreeLive)
+ *  ⑤ **กางกลุ่มก็ห้ามวาดใหม่** — `dtGoTog` สลับคลาสอย่างเดียว (กฎ spNeedTog)
+ *  ⑥ **ของที่อ่านไม่ออกต้องมีกลุ่มของตัวเองและถูกนับ** ไม่ใช่หายไปเงียบ ๆ (ไม่รู้ ≠ ไม่มี)
+ *     และกลุ่ม "ไม่ระบุ" จมท้ายเสมอ (กฎ `อื่นๆ` ของ poSeqCats)
+ *  ⑦ **ค้นแล้วไม่เจอต้องพูดออกมา** ไม่ใช่ปล่อยหน้าว่าง
+ *  ⑧ อ่านอย่างเดียวทั้งหมด — เขียนแค่ "เลือกจัดกลุ่มแบบไหน" ลงเครื่องตัวเอง (ไม่ sync)
+ * ========================================================================== */
+const DT_GROUPS=[{k:"brand",t:"🏷 แบรนด์"},{k:"m",t:"📅 เดือนของโปร"},{k:"day",t:"🗓 วันที่สร้าง"}];
+function dtGv(){
+  if(!DT.gv){
+    let v="";try{v=localStorage.getItem("bddtgv")||"";}catch(e){}
+    DT.gv=DT_GROUPS.some(g=>g.k===v)?v:"brand";
+  }
+  return DT.gv;
+}
+function dtSetGv(k){
+  if(!DT_GROUPS.some(g=>g.k===k))return;
+  DT.gv=k;DT.go={};
+  try{localStorage.setItem("bddtgv",k);}catch(e){}
+  const bar=document.getElementById("dtGvBar");
+  if(bar)bar.innerHTML=dtGvChips();
+  dtSavedPaint();
+}
+/* กฎ ① — แบรนด์มาจากสินค้า (ของขายก่อน ไม่มีค่อยใช้ของแถม) ไม่ใช่ชื่อใบ */
+function dtBrandOf(it){
+  const n=dtNameOf((it||{}).buy)||dtNameOf((it||{}).gc)||"";
+  return n?psBrandKey(n):"";
+}
+/* กลุ่มของใบหนึ่ง: k=คีย์ · t=ป้ายบนหัวกลุ่ม · s=ค่าที่ใช้เรียง */
+function dtGrpOf(it,gv){
+  if(gv==="m"){
+    const m=String((it||{}).m||"");
+    return m?{k:m,t:"📅 "+fmtMonth(m),s:m}:{k:"",t:"📅 ไม่ระบุเดือน",s:""};
+  }
+  if(gv==="day"){
+    /* กฎ ② — `at` = เวลาที่สร้าง (ใบที่แก้ทีหลังต้องไม่ย้ายวัน) */
+    const d=ymdOf(new Date(+((it||{}).at)||+((it||{}).up)||0));
+    return d?{k:d,t:"🗓 "+fmtDayMon(d)+" "+(+d.slice(0,4)+543),s:d}:{k:"",t:"🗓 ไม่รู้วันที่สร้าง",s:""};
+  }
+  const b=dtBrandOf(it);
+  return b?{k:b,t:"🏷 "+b,s:b}:{k:"",t:"🏷 ไม่ระบุแบรนด์",s:""};
+}
+/* ช่องที่ค้นหาได้ — แยกเป็นสมาชิกอาเรย์ตามกฎ ③ */
+function dtSrchFields(it,id){
+  return [it.nm||id, it.buy||"", dtNameOf(it.buy)||"", it.gc||"", dtNameOf(it.gc)||"",
+          dtBrandOf(it), it.m?fmtMonth(it.m):"", it.byName||""];
+}
+function dtSavedIds(){
   const D=dtOk(),ids=Object.keys(D.items||{}).filter(id=>!(D.del||{})[id]);
   ids.sort((a,b)=>((D.items[b].up||0)-(D.items[a].up||0)));
+  return ids;
+}
+function dtGvChips(){
+  const gv=dtGv();
+  return DT_GROUPS.map(g=>`<button type="button" class="dt-opt${gv===g.k?" on":""}"
+    onclick="dtSetGv('${g.k}')">${g.t}</button>`).join("");
+}
+function dtGoTog(i){
+  const k=(DT._gk||[])[i];if(k===undefined)return;
+  if(!DT.go)DT.go={};
+  DT.go[k]=!DT.go[k];
+  const g=document.getElementById("dt-g"+i);
+  if(g){
+    g.classList.toggle("on",!!DT.go[k]);
+    const c=g.querySelector(".dt-gc");if(c)c.textContent=DT.go[k]?"▾":"▸";
+  }
+}
+/* หนึ่งใบ = หนึ่งการ์ด (เนื้อการ์ดเหมือนเดิมทุกบรรทัด ย้ายมาอยู่ในกลุ่มเท่านั้น) */
+function dtSavedCard(id,it){
+  const what=it.buy?("ซื้อ "+anaEsc(dtNameOf(it.buy)||it.buy)):"รวมยอดทั้งบิล";
+  const unit=(it.bt==="A")?"บาท":((it.minU==="cs")?"ลัง":"ชิ้น");
+  const get=(it.gt==="F")
+    ?("แถม "+(+it.gv||0)+" "+((it.gvU==="cs")?"ลัง":"ชิ้น")+" ("+anaEsc(dtNameOf(it.gc)||it.gc||"-")+")")
+    :("ลด "+(+it.gv||0)+"%");
+  return `<div><b>${anaEsc(it.nm||id)}</b>
+    <div class="m">${anaEsc(fmtMonth(it.m))} · ${what} ครบ ${(+it.min||0).toLocaleString()} ${unit} → ${get}${
+      (it.steps>1)?(" · "+it.steps+" ขั้น"):""}<br>
+      ร้าน: ${((it.sel&&it.sel.man)||[]).length?(((it.sel.man)||[]).length+" รหัสที่ระบุเอง"):
+        ((((it.sel&&it.sel.ty)||[]).length?(((it.sel.ty)||[]).length+" ประเภท"):"")+
+         (((it.sel&&it.sel.ln)||[]).length?((((it.sel&&it.sel.ty)||[]).length?" · ":"")+((it.sel.ln)||[]).length+" สาย"):"")||"ยังไม่ได้เลือก")}
+      ${it.byName?("<br>บันทึกโดย "+anaEsc(it.byName)):""}</div>
+    <div class="a">
+      <button type="button" class="btn-go btn-mini" onclick="dtLoad('${id}',1)">คัดลอกมาใช้</button>
+      <button type="button" class="btn-mini" onclick="dtLoad('${id}',0)">เปิดมาแก้</button>
+      ${dtCanEdit()?`<button type="button" class="btn-mini sp-cancel" onclick="dtDel('${id}')">🗑 ลบ</button>`:""}
+    </div></div>`;
+}
+/* กล่องรายการ — ตัวเดียวที่ถูกเขียนทับตอนพิมพ์/สลับการจัดกลุ่ม (กฎ ④) */
+function dtSavedList(){
+  const D=dtOk(),gv=dtGv(),q=String(DT.sq||"").trim();
+  const all=dtSavedIds();
+  const ids=q?all.filter(id=>bdHit(q,dtSrchFields(D.items[id],id))):all;
+  if(!ids.length)return `<div class="dt-gnone">ไม่เจอโปรที่ตรงกับ “${anaEsc(q)}”
+    — ลองพิมพ์สั้นลง เช่นชื่อแบรนด์หรือรหัสสินค้า (มีทั้งหมด ${all.length} โปร)</div>`;
+  const map={},ord=[];
+  ids.forEach(id=>{
+    const g=dtGrpOf(D.items[id],gv);
+    if(!map[g.k]){map[g.k]={g,ids:[]};ord.push(g.k);}
+    map[g.k].ids.push(id);
+  });
+  /* เรียงกลุ่ม: วัน/เดือน = ใหม่ก่อน · แบรนด์ = ใบเยอะก่อน · "ไม่ระบุ" จมท้ายเสมอ (กฎ ⑥) */
+  ord.sort((a,b)=>{
+    if(!a!==!b)return a?-1:1;
+    if(gv==="brand"){
+      const d=map[b].ids.length-map[a].ids.length;if(d)return d;
+      return a<b?-1:1;
+    }
+    return a<b?1:-1;
+  });
+  DT._gk=ord;
+  const one=ord.length<2;
+  return `<div class="dt-gwrap">${ord.map((k,i)=>{
+    const G=map[k];
+    /* ค้นอยู่ หรือมีกลุ่มเดียว = กางให้เลย ไม่งั้นจำที่กดไว้ */
+    const open=q?true:(one?true:!!((DT.go||{})[k]));
+    return `<div class="dt-grp${open?" on":""}" id="dt-g${i}">
+      <button type="button" class="dt-gh" onclick="dtGoTog(${i})">
+        <span class="dt-gc">${open?"▾":"▸"}</span>
+        <span>${anaEsc(G.g.t)}</span>
+        <span class="dt-gn">${G.ids.length} โปร</span></button>
+      <div class="dt-gb"><div class="dt-saved">${G.ids.map(id=>dtSavedCard(id,D.items[id])).join("")}</div></div>
+    </div>`;}).join("")}</div>`;
+}
+function dtSavedPaint(){
+  const el=document.getElementById("dtSavedList");
+  if(el)el.innerHTML=dtSavedList();
+}
+function dtSavedHtml(){
+  const ids=dtSavedIds();
   if(!ids.length)return `<div class="panel"><h3>📒 โปรที่บันทึกไว้</h3>
     <div class="psub">ยังไม่มีโปรที่บันทึกไว้ — ตั้งโปรที่หน้า 🎁 ตั้งโปร แล้วกด <b>💾 บันทึกโปรนี้ไว้</b>
     เดือนหน้าจะกดคัดลอกมาแก้ตัวเลขได้ ไม่ต้องกรอกใหม่หมด</div></div>`;
   return `<div class="panel"><h3>📒 โปรที่บันทึกไว้ (${ids.length})</h3>
     <div class="psub">กด <b>คัดลอก</b> เพื่อเอาโปรเดิมมาตั้งใหม่ในเดือนนี้ · ไฟล์ไม่ได้เก็บไว้ ระบบสร้างใหม่ทุกครั้งจากสต็อกและรายชื่อร้านล่าสุด</div>
-    <div class="dt-saved">${ids.map(id=>{
-      const it=D.items[id];
-      const what=it.buy?("ซื้อ "+anaEsc(dtNameOf(it.buy)||it.buy)):"รวมยอดทั้งบิล";
-      const unit=(it.bt==="A")?"บาท":((it.minU==="cs")?"ลัง":"ชิ้น");
-      const get=(it.gt==="F")
-        ?("แถม "+(+it.gv||0)+" "+((it.gvU==="cs")?"ลัง":"ชิ้น")+" ("+anaEsc(dtNameOf(it.gc)||it.gc||"-")+")")
-        :("ลด "+(+it.gv||0)+"%");
-      return `<div><b>${anaEsc(it.nm||id)}</b>
-        <div class="m">${anaEsc(fmtMonth(it.m))} · ${what} ครบ ${(+it.min||0).toLocaleString()} ${unit} → ${get}${
-          (it.steps>1)?(" · "+it.steps+" ขั้น"):""}<br>
-          ร้าน: ${((it.sel&&it.sel.man)||[]).length?(((it.sel.man)||[]).length+" รหัสที่ระบุเอง"):
-            ((((it.sel&&it.sel.ty)||[]).length?(((it.sel.ty)||[]).length+" ประเภท"):"")+
-             (((it.sel&&it.sel.ln)||[]).length?((((it.sel&&it.sel.ty)||[]).length?" · ":"")+((it.sel.ln)||[]).length+" สาย"):"")||"ยังไม่ได้เลือก")}
-          ${it.byName?("<br>บันทึกโดย "+anaEsc(it.byName)):""}</div>
-        <div class="a">
-          <button type="button" class="btn-go btn-mini" onclick="dtLoad('${id}',1)">คัดลอกมาใช้</button>
-          <button type="button" class="btn-mini" onclick="dtLoad('${id}',0)">เปิดมาแก้</button>
-          ${dtCanEdit()?`<button type="button" class="btn-mini sp-cancel" onclick="dtDel('${id}')">🗑 ลบ</button>`:""}
-        </div></div>`;}).join("")}</div></div>`;
+    <div class="dt-srch">
+      <input id="dtSavedQ" type="search" placeholder="🔎 ค้นชื่อโปร · แบรนด์ · รหัสสินค้า"
+        value="${anaEsc(DT.sq||"")}" oninput="DT.sq=this.value;dtSavedPaint()" autocomplete="off">
+    </div>
+    <div class="dt-gvbar">จัดกลุ่มตาม <span id="dtGvBar">${dtGvChips()}</span></div>
+    <div id="dtSavedList">${dtSavedList()}</div></div>`;
 }
 function renderDtd(){
   const body=document.getElementById("dtdBody"),tabs=document.getElementById("dtdTabs");

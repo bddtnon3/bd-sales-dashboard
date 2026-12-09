@@ -263,9 +263,11 @@ const STATE=`JSON.stringify({DATA,STORE,KPI,ORDERS,STOCKD,REQUESTS,MASTER,ANALYT
  t('เว็บเดิม: กดไปกลุ่ม DCODE ไม่ได้ (อยู่บนเว็บแอดมินเท่านั้น)',tabsM.cur!=='dcode',tabsM.cur);
  t('เว็บเดิม: ธงยังเป็น "main" และชื่อเว็บเดิม',tabsM.site==='main'&&tabsM.title==='BD Sales Dashboard',tabsM.site+' | '+tabsM.title);
  t('เว็บเดิม: ผู้จัดการมีลิงก์ไปเว็บแอดมิน',tabsM.link==='/admin',tabsM.link);
- t('vercel.json ส่ง /admin ไปที่ admin.html (และยังมีแต่ rewrites)',(()=>{
+ /* กฎคือ "ห้ามมี builds/routes" (จะทำให้ Vercel เลิกดูแล api/* ให้เอง) — crons ไม่กระทบ */
+ t('vercel.json ส่ง /admin ไปที่ admin.html (และไม่มี builds/routes)',(()=>{
    const v=JSON.parse(fs.readFileSync(path.join(ROOT,'vercel.json'),'utf8'));
-   return Object.keys(v).join(',')==='rewrites'&&v.rewrites.some(r=>r.source==='/admin'&&r.destination==='/admin.html');})());
+   const bad=Object.keys(v).filter(k=>k==='builds'||k==='routes');
+   return !bad.length&&v.rewrites&&v.rewrites.some(r=>r.source==='/admin'&&r.destination==='/admin.html');})());
  const same=(()=>{const a=page('admin.html'),m=page('index.html');
    return a.replace('const BD_SITE="admin";','const BD_SITE="main";').replace('<title>BD Admin</title>','<title>BD Sales Dashboard</title>')===m;})();
  t('🛠 สองเว็บเป็นไฟล์เดียวกันทุกบรรทัด ต่างกันแค่ธง BD_SITE + ชื่อแท็บ (ข้อมูล/โค้ดไม่แยกกัน)',same);
