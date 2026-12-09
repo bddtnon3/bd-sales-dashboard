@@ -151,7 +151,8 @@ const STATE=`JSON.stringify({DATA,STORE,KPI,ORDERS,STOCKD,REQUESTS,MASTER,ANALYT
  t('🗂 เว็บแอดมินมีปุ่มใหญ่ครบทุกปุ่มที่มีหมวดเหลืออยู่',
    tabsA.sup.join(',')==='buy,sell,etc',tabsA.sup.join(','));
  t('...แท็บย่อยในกลุ่มยังอยู่ครบเหมือนเว็บเดิม ("เอาให้ข้อมูลเหมือนเดิมให้หมด")',
-   tabsA.subs.sales.join(',')==='sales,ana'&&tabsA.subs.order.join(',')==='order,pos,ordhist'&&
+   /* 9 ธ.ค. 69: กลุ่มยอดขายมี 🎯 เป้ารายหมวด (butgt) เพิ่ม — แอดมินต้องเห็นเป้ารายหมวดด้วย */
+   tabsA.subs.sales.join(',')==='sales,butgt,ana'&&tabsA.subs.order.join(',')==='order,pos,ordhist'&&
    tabsA.subs.stock.join(',')==='stock,strep,cstock'&&tabsA.subs.spord.join(',')==='spord'&&
    tabsA.subs.plan.join(',')==='plan'&&tabsA.subs.dcode.join(',')==='dcode',
    JSON.stringify(tabsA.subs));

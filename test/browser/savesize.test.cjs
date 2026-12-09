@@ -188,7 +188,8 @@ const ORIGIN='https://bd-save.test/';
  t('🔒 แต่ฟิลด์เล็กยังส่งทุกครั้ง: STOREPROD.stores (ชื่อร้านที่หน้าอื่นอ่าน)',cut.spStores===true);
  t('🔒 ...PSTORE.del (tombstone ลบรอบ) ยังส่ง',cut.psDel===true);
  t('🔒 ...PJP.cfg (ตั้งค่า) ยังส่ง',cut.pjCfg===true);
- t('🔒 ...ส่วนอื่นครบทุกส่วน ไม่ได้ตัดอะไรเกิน',cut.secs===23&&cut.hasOrders&&cut.hasCstock,
+ /* 24 ส่วน: เพิ่ม SMTGT (เป้า+ยอดรายเดือนรายหมวด) เมื่อ 9 ธ.ค. 69 — เล็ก ~3 KB/เดือน จึงส่งทุกครั้ง */
+ t('🔒 ...ส่วนอื่นครบทุกส่วน ไม่ได้ตัดอะไรเกิน',cut.secs===24&&cut.hasOrders&&cut.hasCstock,
    cut.secs+' ส่วน');
 
  /* ธงแต่ละตัวต้องเปิดเฉพาะก้อนของตัวเอง */

@@ -1269,6 +1269,39 @@ tr.sp-backl>td{background:#fff;font-size:13px}
 .sp-lndw table{margin:0}
 .sp-lp{display:inline-block;margin:1px 3px 1px 0;padding:1px 7px;border-radius:999px;
   font-size:11.5px;font-weight:800;white-space:nowrap}
+/* 🎯 เป้ารายหมวด (butgt) — แถวสายกดได้ รายหมวดซ่อนไว้จนกว่าจะกาง
+   ใช้คลาสของตัวเองไม่ใช่ .sp-lnt/.sp-lnd เพราะคู่นั้นเป็นโครง "ตาราง + tbody" คนละแบบ
+   ⚠️ กางด้วยการสลับคลาสเท่านั้น ห้ามวาดหน้าใหม่ (กฎ <details> / spAdmTog) */
+.sm-band{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;margin:0 0 14px;
+  padding:10px 13px;border:1.5px solid var(--line);border-radius:11px;background:#FBFCFE;
+  font-size:13px;line-height:1.7}
+/* ⚠️ ชื่อไฟล์ที่ dcode ตั้งให้เป็นคำเดียวยาว ๆ ไม่มีช่องว่าง (Salesman_BU_Brand_Target_…)
+   ถ้าไม่ให้ตัดกลางคำ มันดันแถบนี้เลยขอบการ์ดไป 20px ที่ 390px — วัดแล้ว เทสต์ ⑪ จับได้
+   เลือก overflow-wrap:anywhere ไม่ใช่ตัดทิ้ง เพราะชื่อไฟล์คือสิ่งที่คนต้องอ่านให้ครบ */
+.sm-band>div{min-width:0;overflow-wrap:anywhere}
+.sm-band small{color:var(--muted);font-weight:600}
+.sm-chk{margin:4px 0 0;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);
+  background:#FBFCFE;font-size:13.5px;line-height:1.75}
+.sm-chk.ok{border-color:var(--good);background:#F1FAF3}
+.sm-chk.warn{border-color:var(--warn);background:#FFFBF0}
+.sm-chk>b{display:block;margin-bottom:6px;font-size:14px}
+.sm-chk small{color:var(--muted);font-weight:600}
+.sm-chkr{display:flex;flex-wrap:wrap;gap:6px 20px;margin:0 0 6px}
+.sm-chkr>span{min-width:0}
+.bt-l{cursor:pointer}
+.bt-l>td{font-size:14px}
+.bt-l .bt-c{display:inline-block;width:13px;color:var(--muted);font-size:11px}
+.bt-d{display:none}
+.bt-d.on{display:table-row}
+.bt-l.on>td{border-bottom:0;background:#F7FAFF}
+.bt-d>td{padding:0 0 10px;background:#fff}
+.bt-sub{margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+@media(max-width:720px){
+  /* .sp-fold พับเป็นการ์ดอยู่แล้ว — แถวรายละเอียดต้องพับตามด้วย ไม่งั้นกว้างเท่าตารางเดิม */
+  .bt-d.on{display:block}
+  .bt-d>td{display:block;width:auto}
+  .sm-chkr{flex-direction:column;gap:3px}
+}
 .sp-lp.p-diff{background:#FDE7E4;color:var(--bad)}
 .sp-lp.p-nokey{background:#FDF2D8;color:#8a6500}
 .sp-lp.p-noalloc{background:#E7EFFC;color:var(--blue)}
@@ -2798,6 +2831,11 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
       <div class="panel" id="stockTable"></div>
     </div>
 
+    <!-- 🎯 เป้ารายหมวด — เป้า + ยอดขายรายเดือนแยกตามหมวดสินค้า รายสาย (ไฟล์ dcode
+         Salesman_BU_Brand_Target_Achievement เจ้าของส่งมา 9 ธ.ค. 69)
+         อ่านอย่างเดียวทั้งหน้า ไม่เขียนอะไรลงข้อมูลเลย · ตัวเลือกอยู่บน BT ซึ่งไม่ได้ซิงค์ -->
+    <div id="butgtView" class="hidden"><div id="butgtBody"></div></div>
+
     <!-- 📊 รายงานสต็อค — มูลค่าสต็อกรายหมวด/รายแบรนด์ (เจ้าของสั่ง 27 พ.ย. 69 ให้แยกออกมาอีกหน้า)
          อ่านอย่างเดียวทั้งหน้า ไม่เขียนอะไรลงข้อมูลเลย · ตัวเลือกอยู่บน STK ซึ่งไม่ได้ซิงค์ -->
     <div id="strepView" class="hidden">
@@ -3546,6 +3584,18 @@ let PSI = __PSIDATA__;
  * ⚠️ เก็บแต่ "คุณสมบัติ" ไม่เก็บจำนวนหรือมูลค่าเลย — ตัวเลขทุกช่องยังมาจากไฟล์สต็อกซึ่งสดกว่า
  *    เหตุผลและตัวเลขที่วัดได้ทั้งหมดอยู่ในบันทึกเหนือ `parseISL` */
 let ISL = __ISLDATA__;
+
+/* SMTGT (เป้า + ยอดขายรายเดือน "รายหมวดสินค้า รายสาย" จาก dcode — ไฟล์
+ *   Salesman_BU_Brand_Target_Achievement) อ่านด้วย `parseSmTarget`
+ * {up, rows:{"<YYYY-MM>|<สาย>|<หมวด>":{t:เป้า,a:ทำได้,pc:%จากไฟล์,st:สถานะ,oc,ic,pd}},
+ *      meta:{"<YYYY-MM>":{up,file,n,src,lines,bus,by,byName}}}
+ * ⚠️ เป็น "หมวดของตัวเอง" ไม่ใช่ฟิลด์บน DATA.monthly — api/save.js รวม DATA.monthly ด้วย
+ *    keyMerge **ระดับเดือน** คือทับเรคอร์ดของเดือนนั้นทั้งก้อน แท็บที่เปิดค้างไว้ก่อนอัพไฟล์นี้
+ *    จึงลบส่วนแยกหมวดทิ้งได้ด้วยการเซฟอะไรก็ได้ (บทเรียน mergeOrderDay 3 ธ.ค. 69)
+ *    ส่วน target/niv รายสายยังเขียนลง DATA.monthly ตามเดิม เพราะหน้าเก่าทุกหน้าอ่านจากที่นั่น
+ * 📏 วัดจากไฟล์จริง 9 ธ.ค. 69: 11 สาย × 4 หมวด = 44 แถว ≈ 3 KB/เดือน (ไฟล์ทั้งไฟล์ 5 KB)
+ *    เล็กระดับเดียวกับ PSI จึงอยู่ในสแนปช็อตหลักได้ ไม่ต้องมี blob ของตัวเอง */
+let SMTGT = __SMTGTDATA__;
 
 /* EB2B (eB2B store-opening contest, Aug-Sep 2026): {asof,up,lines:{code:disp},data:{code:{n,stores:[[code,name,ymd]]}}} */
 let EB2B = __EB2BDATA__;
@@ -4823,6 +4873,8 @@ function switchTab(t){if(t!==CURTAB)navPush();_switchTab(t);}
 const TAB_GROUPS=[
   {k:"sales",nm:"📊 ยอดขาย",tabs:[
     {t:"sales",nm:"ภาพรวมยอดขาย"},
+    /* 🎯 เป้ารายหมวด — ทุกคนเปิดได้ (เซลล์ต้องเห็นเป้าหมวดของสายตัวเอง) อ่านอย่างเดียว */
+    {t:"butgt",nm:"🎯 เป้ารายหมวด"},
     {t:"ana",nm:"🔬 วิเคราะห์เชิงลึก"}]},
   {k:"pjp",nm:"🗺 PJP",tabs:[
     {t:"pjp",nm:"แผนเยี่ยมร้าน"}]},
@@ -5135,6 +5187,7 @@ function _switchTab(t){
   document.getElementById("psView").classList.toggle("hidden",t!=="ps");
   document.getElementById("orderView").classList.toggle("hidden",t!=="order");
   document.getElementById("stockView").classList.toggle("hidden",t!=="stock");
+  document.getElementById("butgtView").classList.toggle("hidden",t!=="butgt");
   document.getElementById("strepView").classList.toggle("hidden",t!=="strep");
   document.getElementById("ordhistView").classList.toggle("hidden",t!=="ordhist");
   document.getElementById("cstockView").classList.toggle("hidden",t!=="cstock");
@@ -5162,6 +5215,7 @@ function _switchTab(t){
   if(t==="ps")renderPS();
   if(t==="order")renderOrder();
   if(t==="stock")renderStock();
+  if(t==="butgt")renderButgt();
   if(t==="strep")renderStockRep();
   if(t==="ordhist")renderOrdHist();
   if(t==="cstock")renderCStock();
@@ -13198,6 +13252,182 @@ function stkValHtml(list,rowsAll,wh){
    คลังที่เลือกแยกจากหน้าสต็อค (STK.rwh) เพื่อไม่ให้สลับหน้าหนึ่งแล้วอีกหน้าเปลี่ยนตาม
    ⚠️ อ่านอย่างเดียวล้วน ๆ — ไม่เขียน ไม่ซิงค์อะไรทั้งนั้น (กฎเดียวกับหน้าคำนวณ PO) */
 function strSetWh(w){STK.rwh=w;setSeg("strWh","w",w);renderStockRep();}
+/* ============================================================================
+ * 🎯 เป้ารายหมวด — เป้า + ยอดขายรายเดือนแยกตามหมวดสินค้า รายสาย
+ *    อ่านจาก SMTGT (ไฟล์ dcode Salesman_BU_Brand_Target_Achievement)
+ *
+ * เจ้าของสั่งสองอย่างในประโยคเดียว 9 ธ.ค. 69: ให้อัพไฟล์นี้ได้ **และ** *"ตรวจสอบยอดขาย
+ * ในเดือนนี้ว่าตรงกันกับยอดขายในรายเดือนไหม"* ⇒ หน้านี้จึงมีแถบเทียบยอดในตัว:
+ * "ทำได้" ที่ไฟล์ dcode บอก เทียบกับยอดที่ระบบเราเองบวกได้จาก **ไฟล์ยอดขายรายวัน**
+ * (`DATA.daily[วัน][สาย]` = NIV) ของเดือนเดียวกัน
+ *
+ * ⚠️ สองฝั่งนี้ "ตรงกันได้" เฉพาะเมื่อไฟล์ยอดขายรายวันครอบวันเดียวกันกับที่ dcode นับ —
+ *    ไฟล์เป้าเป็นยอด "ถึงวันที่ส่งออกไฟล์" ส่วนของเราครอบแค่วันที่อัพแล้ว จึงต้องบอกจำนวนวัน
+ *    ที่เรามีทุกครั้ง และถ้าเดือนนั้นไม่มีไฟล์ยอดขายเลยต้องบอกว่า **เทียบไม่ได้** ไม่ใช่ 0
+ *    (กฎ ไม่รู้ ≠ ศูนย์ เดียวกับ psiCovers)
+ * ⚠️ อ่านอย่างเดียวทั้งหน้า — ไม่เขียน ไม่ยิง bdPost เลย สถานะอยู่บน `BT` ซึ่งไม่ได้ซิงค์
+ * ==========================================================================*/
+let BT={ym:"",open:{}};
+function smOk(){if(!SMTGT||typeof SMTGT!=="object")SMTGT={rows:{},meta:{},up:0};
+  if(!SMTGT.rows)SMTGT.rows={};if(!SMTGT.meta)SMTGT.meta={};return SMTGT;}
+function smMonths(){
+  const S=smOk(),h={};
+  Object.keys(S.rows).forEach(k=>{const m=k.split("|")[0];if(/^\d{4}-\d{2}$/.test(m))h[m]=1;});
+  Object.keys(S.meta).forEach(m=>{if(/^\d{4}-\d{2}$/.test(m))h[m]=1;});
+  return Object.keys(h).sort().reverse();
+}
+function smYm(){const ms=smMonths();if(BT.ym&&ms.indexOf(BT.ym)>=0)return BT.ym;return ms[0]||"";}
+function smSetYm(m){BT.ym=m;BT.open={};renderButgt();}
+/* เก็บผลรวมของเดือน: รายสาย · รายหมวด · ทั้งเดือน — คำนวณสด ไม่เก็บลงข้อมูล */
+function smAgg(m){
+  const S=smOk(),pre=m+"|",ln={},bu={},all={t:0,a:0},bl=[];
+  Object.keys(S.rows).forEach(k=>{
+    if(k.slice(0,pre.length)!==pre)return;
+    const p=k.split("|"),c=p[1],b=p.slice(2).join("|"),v=S.rows[k]||{};
+    const t=+v.t||0,a=+v.a||0;
+    const L=ln[c]||(ln[c]={t:0,a:0,bu:{}});L.t+=t;L.a+=a;L.bu[b]={t:t,a:a,pc:v.pc,st:v.st,oc:v.oc,ic:v.ic,pd:v.pd};
+    const B=bu[b]||(bu[b]={t:0,a:0,n:0});B.t+=t;B.a+=a;B.n++;
+    all.t+=t;all.a+=a;bl.push(b);
+  });
+  return {ln:ln,bu:bu,all:all,bus:[...new Set(bl)].sort(),meta:S.meta[m]||null};
+}
+/* ยอดที่ "ระบบเราเอง" บวกได้จากไฟล์ยอดขายรายวันของเดือนนั้น (NIV) + จำนวนวันที่มีไฟล์ */
+function smSys(m){
+  const per={},days=[];
+  Object.keys(DATA.daily||{}).forEach(d=>{
+    if(String(d).slice(0,7)!==m)return;
+    days.push(d);
+    const day=DATA.daily[d]||{};
+    Object.keys(day).forEach(c=>{per[c]=(per[c]||0)+(+day[c]||0);});
+  });
+  let tot=0;Object.keys(per).forEach(c=>{tot+=per[c];});
+  return {per:per,tot:Math.round(tot*100)/100,days:days.sort(),n:days.length};
+}
+function smPct(a,t){if(!t)return null;return a/t;}
+function smPctTxt(p){return p===null?"—":(Math.round(p*1000)/10).toFixed(1)+"%";}
+function smPctCls(p){return p===null?"":(p>=1?"sp-ok":"");}
+function smLnNm(c){return (DATA.lines[c]&&DATA.lines[c].display)||FOCUS_MAP[c]||c;}
+/* ชื่อสายที่ "บัญชีนี้" เป็นเจ้าของ — เซลล์เห็นสายตัวเองขึ้นก่อน (จัดหน้าเท่านั้น ไม่ใช่สิทธิ์) */
+function smMine(){const c=(S.user&&S.user.code)||"";return c&&DATA.lines[c]?c:"";}
+function smSrcTxt(src){
+  if(src==="name")return "เดือนอ่านจากชื่อไฟล์";
+  if(src==="filter")return "เดือนอ่านจากแถวท้ายไฟล์ (Applied filters)";
+  return "ไฟล์ไม่ได้บอกเดือน — ระบบลงให้เป็นเดือนที่อัพ";
+}
+function smBandHtml(m,A){
+  const mt=A.meta;
+  if(!mt)return '<div class="psub">ยังไม่มีข้อมูลเดือนนี้</div>';
+  return '<div class="sm-band">'+
+    '<div><b>📄 '+anaEsc(mt.file||"-")+'</b>'+
+      (mt.up?' <small>· อัพ '+fmtDateTime(mt.up)+(mt.byName?" โดย "+anaEsc(mt.byName):"")+'</small>':"")+'</div>'+
+    '<div><small>'+mt.n+' แถว · '+mt.lines+' สาย × '+(mt.bus||[]).length+' หมวด · '+
+      anaEsc(smSrcTxt(mt.src))+'</small></div></div>';
+}
+/* 🔎 แถบตอบคำถามเจ้าของ: ยอดที่ไฟล์บอก เทียบยอดที่ระบบบวกได้เอง */
+function smChkHtml(m,A){
+  const sys=smSys(m);
+  if(!sys.n)return '<div class="sm-chk warn"><b>🔎 เทียบกับยอดขายในระบบ</b>'+
+    '<div>ยังไม่มีไฟล์ยอดขายรายวันของ '+fmtMonth(m)+' ในระบบ — <b>เทียบไม่ได้</b> '+
+    'ไม่ได้หมายความว่ายอดเป็น 0<br><small>อัพไฟล์ยอดขายรายวันของเดือนนี้แล้วหน้านี้จะเทียบให้เอง</small></div></div>';
+  const d=Math.round((A.all.a-sys.tot)*100)/100;
+  const pct=A.all.a?Math.abs(d)/A.all.a:0;
+  const close=pct<=0.005;
+  return '<div class="sm-chk '+(close?"ok":"warn")+'"><b>🔎 เทียบกับยอดขายในระบบ</b>'+
+    '<div class="sm-chkr">'+
+      '<span>ไฟล์เป้าบอกว่าทำได้ <b>'+THB(A.all.a)+'</b></span>'+
+      '<span>ยอดที่ระบบบวกได้ <b>'+THB(sys.tot)+'</b></span>'+
+      '<span>ต่างกัน <b class="'+(close?"sp-ok":"sp-bad")+'">'+(d>=0?"+":"−")+THB(Math.abs(d))+'</b>'+
+        ' <small>('+(Math.round(pct*1000)/10).toFixed(1)+'%)</small></span>'+
+    '</div>'+
+    '<div><small>ยอดของระบบบวกจากไฟล์ยอดขายรายวันที่อัพแล้ว <b>'+sys.n+' วัน</b> ('+
+      fmtDate(sys.days[0])+' – '+fmtDate(sys.days[sys.n-1])+') '+
+      'ส่วนไฟล์เป้าเป็นยอดถึงวันที่ดึงไฟล์ออกจาก dcode — '+
+      (close?'สองฝั่งตรงกัน':'ถ้าสองฝั่งครอบวันไม่เท่ากัน ตัวเลขจะต่างกันเป็นเรื่องปกติ')+
+      '</small></div></div>';
+}
+function smBuHtml(m,A){
+  if(!A.bus.length)return "";
+  const rows=A.bus.map(b=>{const v=A.bu[b],p=smPct(v.a,v.t);
+    return '<tr><td data-l="หมวด">'+anaEsc(b)+'</td>'+
+      '<td data-l="เป้า" class="num">'+THB(v.t)+'</td>'+
+      '<td data-l="ทำได้" class="num">'+THB(v.a)+'</td>'+
+      '<td data-l="%" class="num '+smPctCls(p)+'"><b>'+smPctTxt(p)+'</b></td>'+
+      '<td data-l="ยังขาด" class="num">'+(v.t>v.a?THB(v.t-v.a):"—")+'</td></tr>';}).join("");
+  return '<div class="panel sp-sub"><h3>📦 แยกตามหมวดสินค้า</h3>'+
+    '<div class="tblwrap"><table class="sp-fold"><thead><tr><th>หมวด</th><th class="num">เป้า</th>'+
+    '<th class="num">ทำได้</th><th class="num">%</th><th class="num">ยังขาด</th></tr></thead>'+
+    '<tbody>'+rows+'</tbody></table></div></div>';
+}
+function smLnOpen(c){
+  BT.open[c]=!BT.open[c];
+  const tr=document.getElementById("bt-l"+c);
+  if(tr)tr.classList.toggle("on",!!BT.open[c]);
+  const d=document.getElementById("bt-d"+c);
+  if(d)d.classList.toggle("on",!!BT.open[c]);
+}
+function smLinesHtml(m,A){
+  const sys=smSys(m),mine=smMine();
+  const codes=Object.keys(A.ln).sort((a,b)=>{
+    if((a===mine)!==(b===mine))return a===mine?-1:1;
+    const ia=FOCUS_ORDER.indexOf(a),ib=FOCUS_ORDER.indexOf(b);
+    return (ia<0?99:ia)-(ib<0?99:ib);});
+  if(!codes.length)return "";
+  const body=codes.map(c=>{
+    const v=A.ln[c],p=smPct(v.a,v.t),sv=sys.n?(sys.per[c]||0):null;
+    const d=sv===null?null:Math.round((v.a-sv)*100)/100;
+    const bus=A.bus.filter(b=>v.bu[b]).map(b=>{const x=v.bu[b],q=smPct(x.a,x.t);
+      return '<tr><td data-l="หมวด">'+anaEsc(b)+'</td>'+
+        '<td data-l="เป้า" class="num">'+THB(x.t)+'</td>'+
+        '<td data-l="ทำได้" class="num">'+THB(x.a)+'</td>'+
+        '<td data-l="%" class="num '+smPctCls(q)+'">'+smPctTxt(q)+'</td>'+
+        '<td data-l="ยังขาด" class="num">'+(x.t>x.a?THB(x.t-x.a):"—")+'</td></tr>';}).join("");
+    return '<tr class="bt-l'+(BT.open[c]?" on":"")+'" id="bt-l'+c+'" onclick="smLnOpen(\''+c+'\')">'+
+        '<td data-l="สาย"><b>'+anaEsc(smLnNm(c))+'</b>'+(c===mine?' <small>· สายคุณ</small>':"")+
+          ' <small class="bt-c">'+(BT.open[c]?"▾":"▸")+'</small></td>'+
+        '<td data-l="เป้า" class="num">'+(v.t?THB(v.t):"—")+'</td>'+
+        '<td data-l="ทำได้" class="num">'+THB(v.a)+'</td>'+
+        '<td data-l="%" class="num '+smPctCls(p)+'"><b>'+smPctTxt(p)+'</b></td>'+
+        '<td data-l="ยอดในระบบ" class="num">'+(sv===null?'<small>รอไฟล์ยอดขาย</small>':THB(sv))+'</td>'+
+        '<td data-l="ต่างกัน" class="num">'+(d===null?"—":
+          ((Math.abs(d)<1?'<span class="sp-ok">ตรง</span>':(d>0?"+":"−")+THB(Math.abs(d))))) +'</td></tr>'+
+      '<tr class="bt-d'+(BT.open[c]?" on":"")+'" id="bt-d'+c+'"><td colspan="6">'+
+        '<table class="sp-fold bt-sub"><thead><tr><th>หมวด</th><th class="num">เป้า</th>'+
+        '<th class="num">ทำได้</th><th class="num">%</th><th class="num">ยังขาด</th></tr></thead>'+
+        '<tbody>'+bus+'</tbody></table></td></tr>';}).join("");
+  return '<div class="panel sp-sub"><h3>📋 แยกตามสาย <small>(กดที่สายเพื่อดูรายหมวด)</small></h3>'+
+    '<div class="tblwrap"><table class="sp-fold"><thead><tr><th>สาย</th><th class="num">เป้า</th>'+
+    '<th class="num">ทำได้</th><th class="num">%</th><th class="num">ยอดในระบบ</th>'+
+    '<th class="num">ต่างกัน</th></tr></thead><tbody>'+body+'</tbody></table></div>'+
+    '<div class="psub"><small>“ยอดในระบบ” = ยอดขาย (NIV) ที่บวกจากไฟล์ยอดขายรายวันของเดือนนี้ '+
+    'คนละไฟล์กับไฟล์เป้า จึงใช้ไว้ตรวจกันเท่านั้น</small></div></div>';
+}
+function renderButgt(){
+  const el=document.getElementById("butgtBody");if(!el)return;
+  const ms=smMonths();
+  if(!ms.length){
+    el.innerHTML='<div class="panel"><h3>🎯 เป้ารายหมวด</h3>'+
+      '<div class="psub">ยังไม่ได้อัพไฟล์เป้ารายเดือนของ dcode<br>'+
+      '<small>ไฟล์ชื่อ <b>Salesman_BU_Brand_Target_Achievement</b> — อัพที่ปุ่ม 📤 อัพโหลดไฟล์ '+
+      'หมวด 📊 ยอดขาย ช่อง 🎯 ยอดรายเดือน + เป้าหมาย</small></div></div>';
+    return;}
+  const m=smYm(),A=smAgg(m),p=smPct(A.all.a,A.all.t);
+  const opts=ms.map(x=>'<option value="'+x+'"'+(x===m?" selected":"")+'>'+fmtMonth(x)+'</option>').join("");
+  el.innerHTML='<div class="panel"><h3>🎯 เป้ารายหมวด <small>— เป้า + ยอดขายรายเดือน แยกตามหมวดสินค้า รายสาย</small></h3>'+
+    '<div class="controls"><div class="ctl"><label>เดือน</label>'+
+      '<div class="dstep"><button class="dstep-b" onclick="selStep(\'btMon\',-1)">◀</button>'+
+      '<select id="btMon" data-rev="1" onchange="smSetYm(this.value)">'+opts+'</select>'+
+      '<button class="dstep-b" onclick="selStep(\'btMon\',1)">▶</button></div></div></div>'+
+    smBandHtml(m,A)+
+    '<div class="cards">'+
+      '<div class="card"><div class="k">🎯 เป้าทั้งเดือน</div><div class="v">'+THB(A.all.t)+'</div></div>'+
+      '<div class="card"><div class="k">✅ ทำได้</div><div class="v">'+THB(A.all.a)+'</div></div>'+
+      '<div class="card"><div class="k">คิดเป็น</div><div class="v '+(p!==null&&p>=1?"up":"")+'">'+smPctTxt(p)+'</div></div>'+
+      '<div class="card"><div class="k">ยังขาด</div><div class="v">'+
+        (A.all.t>A.all.a?THB(A.all.t-A.all.a):"—")+'</div></div>'+
+    '</div>'+
+    smChkHtml(m,A)+
+    '</div>'+smBuHtml(m,A)+smLinesHtml(m,A);
+}
 function renderStockRep(){
   const bar=document.getElementById("strBar");if(!bar)return;
   const body=document.getElementById("strBody");
@@ -30249,7 +30479,7 @@ const UP_CATS={sales:"📊 ยอดขาย",kpi:"🎯 eB2B & Self Ordering",e
   dcode:"🧾 DCODE",price:"💰 ราคา & ทุน",psib:"📥 สถานะออเดอร์ (ซื้อ)",
   otrk:"📋 สถานะออเดอร์ (ขาย)",dtd:"💸 DT Discount"};
 const UP_TAB={sales:"sales",kpi:"kpi",eb:"eb",ps:"ps",order:"order",pos:"order",ordhist:"order",
-  stock:"stock",strep:"stock",psib:"psib",
+  butgt:"sales",stock:"stock",strep:"stock",psib:"psib",
   cstock:"cstock",spord:"spord",otrk:"otrk",ana:"ana",dci:"dci",pjp:"pjp",price:"price",cost:"price",dcode:"dcode",
   /* 💸 แท็บ dtd เคยไม่มีในตารางนี้ จึงตกไปเปิดที่ "ทุกหมวด" — ตั้งแต่ 4 ธ.ค. 69 มีช่องอัพของตัวเองแล้ว */
   dtd:"dtd"};
@@ -30448,6 +30678,10 @@ const UP_SNIFF=[
  ["cstockex",P=>P.heads.some(h=>{const s=h.map(x=>cstExNorm(x));
                return (s.indexOf("ผู้สั่งซื้อ(ID)")>=0&&s.indexOf("วันที่วางบิล")>=0)||
                  (s.indexOf("รหัสร้านค้า")>=0&&s.indexOf("เลขที่INV.")>=0&&s.indexOf("จำนวนเงิน")>=0);})],
+ /* 🎯 ไฟล์เป้ารายหมวดของ dcode — วัดแล้วหัวตารางสองช่องนี้ไม่มีในไฟล์อื่นเลย
+    ⚠️ ไม่ชนกับ "daily": dsColOf ต้องเจอหัวที่ลงท้ายด้วย "(PJP Code)" พร้อมวงเล็บ ไฟล์นี้ไม่มีวงเล็บ
+    ⚠️ ไม่ชนกับ "month" แบบเดิม: upIsMonthOld ต้องมีเดือนอยู่ในชื่อไฟล์ก่อน */
+ ["month",   P=>P.heads.some(h=>smIsFile(h))],
  ["daily",   P=>P.heads.some(h=>dsIsDcode(h))||upIsDailyOld(P)],
  ["month",   (P,n)=>upIsMonthOld(P,n)],
  /* ฟอร์มใบสั่งของยูนิลีเวอร์ — แถวหัวมีช่อง "รหัส" หลายช่อง (บล็อกละช่อง) */
@@ -30469,6 +30703,7 @@ const UP_FN=[
  [/^bd[_\s]?\d/i,"order"],
  [/dataextract/i,"stockd"],
  [/inventory[_\s]*summary[_\s]*listing/i,"isl"],
+ [/salesman[\s\S]*target[_\s]*achievement|target[_\s]*achievement/i,"month"],
  [/customer[_\s]*discount[\s\S]*error/i,"dterr"],
  [/หัวเสือ|huasuer/i,"pricehs"]
 ];
@@ -30847,9 +31082,123 @@ function parseDaily(name,buf){
   syncBig("sd");   /* อ่านไฟล์ยอดขายรายวัน (แบบเก่า) → STOREDAILY.data — ต้องส่งทั้งก้อน (ดู SYNCBIG) */
   ulog("✅ "+name+" (รายวัน · ทับข้อมูลวันเดิมให้เป็นล่าสุด) → "+perDay);initKeys();render();syncToServer();
 }
+/* ============================================================================
+ * 🎯 เป้า + ยอดขายรายเดือน "รายหมวดสินค้า รายสาย" — ไฟล์ dcode
+ *    `Salesman_BU_Brand_Target_Achievement_N.xlsx`
+ *
+ * เจ้าของส่งมา 9 ธ.ค. 69: *"อีกหนึ่งไฟล์ที่ไม่ได้อัพเลยในระบบ dcode คือ target และยอดขายรายเดือน
+ * ตอนนี้จะถูกแบ่งเป็นตามหมวดสินค้าในแต่ละเซลล์รายสาย ช่วยปรับไฟล์ที่อัพโหลดใหม่เป็นไฟล์นี้ แล้ว
+ * ตรวจสอบยอดขายในเดือนนี้ว่าตรงกันกับยอดขายในรายเดือนไหม"*
+ *
+ * 📏 วัดจากไฟล์จริงก่อนเขียนอะไรเลย (1 ชีต `Export` · 23 คอลัมน์ · 44 แถว + 1 แถวท้าย):
+ *   · **11 สาย × 4 หมวด = 44 แถว ไม่ซ้ำกันเลย** — (PJP Code|Business Group) ยูนีค 44/44
+ *   · 4 หมวด: BEAUTY & WELLBEING · FOODS · HOME CARE · PERSONAL CARE
+ *   · เป้ารวม 15,848,000.00 (เลขกลม) · ทำได้รวม 6,266,009.78
+ *   · **`Achieved %` = ทำได้ ÷ เป้า เป๊ะทั้ง 44 แถว** (ต่าง 0) — แต่ยังอ่านจากไฟล์ ไม่คำนวณใหม่
+ *     (กฎ NTT: ไฟล์เป็นเจ้าของตัวเลข)
+ *   · `Achieved Status` มี 2 ค่า `r`/`g` — เก็บดิบ ค่าที่ไม่รู้จักก็เก็บแล้วรายงาน (กฎ poClosedKind)
+ *   · `Salesman Team Type` / `…Description` / `Sales Group` **ว่างทุกแถว**
+ *
+ * ⛔ สองเรื่องที่ต้องพูดตรง ๆ ไม่ใช่เดา:
+ *   ① **ไฟล์ไม่มีเดือนจริงเลย** — ช่อง `Month` เขียนว่า `Current Month`, `Quarter` ว่า
+ *      `Current Quarter` และแถวท้ายไฟล์ว่า `month is Current Month` ⇒ เป็น "ตัวกรองแบบสัมพัทธ์"
+ *      ไม่ใช่วันที่ ⇒ `smMonth` หาเดือนตามลำดับ ชื่อไฟล์ → แถว Applied filters ถ้าบอกเดือนจริง →
+ *      เดือนนี้ (ผ่าน `ymOf` ไม่ใช่ `toISOString` — คลังอยู่ UTC+7) แล้ว **บอกบนจอทุกครั้ง**
+ *      ว่าเอามาจากไหน พร้อมวิธีแก้ถ้าเป็นไฟล์ย้อนหลัง (ไม่รู้ ≠ เดา)
+ *   ② **ชื่อไฟล์เขียนว่า BU_Brand แต่ในไฟล์ไม่มีคอลัมน์แบรนด์** — มีแค่ `Business Group`
+ *      จึงแยกได้ถึงระดับหมวดเท่านั้น ห้ามแต่งระดับแบรนด์ขึ้นมาเอง
+ *   · และไฟล์มี **11 สาย ไม่ใช่ 12** — ไม่มี 209698 (KA98) ⇒ รายงาน ไม่เติมให้เอง
+ * ==========================================================================*/
+const SMT_H={pjp:"PJP Code",pjpd:"PJP Description",sm:"Salesman Code",smn:"Salesman Name",
+  bu:"Business Group",t:"Salesman Sales Target",a:"Salesman Sales Target Achieved",
+  pc:"Achieved %",st:"Achieved Status",oc:"Outlet Count",ic:"Invoice Count",pd:"Product Count"};
+/* จับไฟล์จากหัวตารางที่ไฟล์เป้าแบบเดิมไม่มี — วัดแล้วไม่ชนกับตัวอ่านอื่นเลย:
+   ไฟล์ยอดขายรายวันต้องมีหัวที่ **ลงท้าย** ด้วย "(PJP Code)" มีวงเล็บ (dsColOf) ไฟล์นี้ไม่มีวงเล็บ */
+function smIsFile(H){const ix=hdrFind(H);return ix(SMT_H.t)>=0&&ix(SMT_H.bu)>=0;}
+function smMonth(name,rows){
+  const g=guessMonth(String(name||""));
+  if(g)return {m:g,src:"name"};
+  let txt="";
+  (rows||[]).forEach(r=>{(r||[]).forEach(v=>{const s=String(v==null?"":v);
+    if(/applied\s*filters/i.test(s))txt+=" "+s;});});
+  const a=/month\s+is\s*(\d{1,2})[.\/-](\d{4})/i.exec(txt);
+  if(a&&+a[1]>=1&&+a[1]<=12)return {m:a[2]+"-"+String(+a[1]).padStart(2,"0"),src:"filter"};
+  const b=/month\s+is\s*(\d{4})[.\/-](\d{1,2})/i.exec(txt);
+  if(b&&+b[2]>=1&&+b[2]<=12)return {m:b[1]+"-"+String(+b[2]).padStart(2,"0"),src:"filter"};
+  return {m:ymOf(new Date()),src:"today"};
+}
+function parseSmTarget(name,rows,H){
+  const ix=hdrFind(H);
+  const need=k=>{const i=ix(SMT_H[k]);
+    if(i<0)throw new Error('ไฟล์เป้า dcode ไม่มีคอลัมน์ "'+SMT_H[k]+'" — ถ้า dcode เปลี่ยนหัวตาราง ต้องแก้ตัวอ่านก่อน ยังไม่ได้เก็บอะไรลงระบบ');
+    return i;};
+  const cP=need("pjp"),cB=need("bu"),cT=need("t"),cA=need("a");
+  const cSm=ix(SMT_H.sm),cSn=ix(SMT_H.smn),cPc=ix(SMT_H.pc),cSt=ix(SMT_H.st),
+        cOc=ix(SMT_H.oc),cIc=ix(SMT_H.ic),cPr=ix(SMT_H.pd);
+  const MO=smMonth(name,rows);
+  const T=(r,i)=>i>=0?String(r[i]==null?"":r[i]).trim():"";
+  const N=(r,i)=>{if(i<0)return null;const v=r[i];if(v===""||v==null)return null;
+    const n=parseFloat(String(v).replace(/,/g,""));return isFinite(n)?n:null;};
+  const r2=x=>Math.round((+x||0)*100)/100;
+  const got={},bus={},lns={},sts={};
+  let nRow=0,nFilt=0,noBu=0,noLn=0;
+  for(let i=0;i<rows.length;i++){
+    const r=rows[i];if(!r)continue;
+    if(/^applied\s*filters/i.test(T(r,0))){nFilt++;continue;}
+    const pjp=T(r,cP);if(!pjp)continue;
+    const bu=T(r,cB);if(!bu){noBu++;continue;}      /* ไม่รู้หมวด = ไม่เก็บ แล้วรายงาน */
+    const ln=dsLineKey(pjp);                        /* 209697 → 2096_97 ไม่งั้น KA97 กลายเป็นสายใหม่ */
+    if(!FOCUS_MAP[ln])noLn++;
+    const rec={t:r2(N(r,cT)),a:r2(N(r,cA))};
+    const pc=N(r,cPc);if(pc!==null)rec.pc=pc;
+    const st=T(r,cSt);if(st){rec.st=st;sts[st]=(sts[st]||0)+1;}
+    const oc=N(r,cOc);if(oc!==null)rec.oc=oc;
+    const ic=N(r,cIc);if(ic!==null)rec.ic=ic;
+    const pd=N(r,cPr);if(pd!==null)rec.pd=pd;
+    got[MO.m+"|"+ln+"|"+bu]=rec;
+    bus[bu]=1;lns[ln]=1;nRow++;
+    if(!DATA.lines[ln])addLine(ln,T(r,cSn)||ln,T(r,cSm));
+  }
+  if(!nRow)throw new Error("ไฟล์เป้า dcode นี้ไม่มีแถวที่อ่านได้เลย — ตรวจว่าคอลัมน์ PJP Code และ Business Group มีข้อมูล");
+  /* เขียนเฉพาะคีย์ที่ไฟล์มี — ไฟล์ dcode กรองได้ (ท้ายไฟล์บอกไว้) ถ้าดึงมาแค่สายเดียวแล้วล้างทั้งเดือน
+     เป้าของอีก 10 สายจะหายเงียบ ๆ (กฎเดียวกับ parseDailyDcode / parsePSI) */
+  if(!SMTGT.rows)SMTGT.rows={};
+  if(!SMTGT.meta)SMTGT.meta={};
+  Object.keys(got).forEach(k=>{SMTGT.rows[k]=got[k];});
+  SMTGT.meta[MO.m]={up:Date.now(),file:String(name||""),n:nRow,src:MO.src,
+    lines:Object.keys(lns).length,bus:Object.keys(bus).sort(),
+    by:(S.user&&S.user.id)||"",byName:(S.user&&S.user.name)||""};
+  SMTGT.up=Date.now();
+  /* …และเติม DATA.monthly ให้ทุกหน้าเดิมใช้ได้ทันที: เป้า/ยอดรายสาย = ผลรวม 4 หมวดของสายนั้น
+     ทับเฉพาะสายที่ไฟล์มี สายอื่นของเดือนนั้นคงไว้ แล้วรายงานว่าคงอะไรไว้ */
+  const agg={};
+  Object.keys(got).forEach(k=>{const ln=k.split("|")[1],v=got[k];
+    const g=agg[ln]||(agg[ln]={t:0,a:0});g.t+=v.t;g.a+=v.a;});
+  const mm=Object.assign({},DATA.monthly[MO.m]||{}),keep=[];
+  Object.keys(mm).forEach(ln=>{if(!agg[ln])keep.push((DATA.lines[ln]&&DATA.lines[ln].display)||ln);});
+  Object.keys(agg).forEach(ln=>{mm[ln]={target:r2(agg[ln].t),niv:r2(agg[ln].a)};});
+  DATA.monthly[MO.m]=mm;
+  ulog("✅ "+name+" (เป้า+ยอดรายเดือน รายหมวด) → "+fmtMonth(MO.m)+" · "+nRow+" แถว · "+
+    Object.keys(lns).length+" สาย × "+Object.keys(bus).length+" หมวด");
+  if(MO.src==="today")ulog("ℹ️ ไฟล์นี้ไม่ได้บอกเดือน (ช่อง Month เขียนว่า Current Month) — ลงให้เป็น "+
+    fmtMonth(MO.m)+" ถ้าเป็นไฟล์ย้อนหลัง ให้ใส่เดือนในชื่อไฟล์ เช่น …_112026.xlsx แล้วอัพใหม่");
+  else if(MO.src==="filter")ulog("ℹ️ เดือนอ่านจากแถวท้ายไฟล์ (Applied filters) → "+fmtMonth(MO.m));
+  if(nFilt)ulog("ℹ️ ข้ามแถวท้ายไฟล์ \"Applied filters:\" "+nFilt+" แถว (ไม่ใช่ข้อมูล)");
+  if(noBu)ulog("⚠️ "+noBu+" แถวไม่มีหมวดสินค้า (Business Group) — ไม่ได้เก็บแถวนั้น");
+  if(noLn)ulog("⚠️ "+noLn+" แถวเป็นสายที่ระบบยังไม่รู้จัก — เก็บไว้ตามรหัสที่ไฟล์ให้มา");
+  const miss=FOCUS_ORDER.filter(c=>!lns[c]);
+  if(miss.length)ulog("ℹ️ ไฟล์นี้ไม่มีสาย "+miss.map(c=>FOCUS_MAP[c]||c).join(" ")+
+    " — ถ้าต้องมี ให้เช็คตัวกรองตอนดึงไฟล์จาก dcode");
+  if(keep.length)ulog("ℹ️ คงเป้าเดิมของ "+keep.join(" ")+" ไว้ (ไฟล์นี้ไม่มีสายนั้น)");
+  const sk=Object.keys(sts);if(sk.length)ulog("ℹ️ สถานะในไฟล์: "+sk.map(k=>k+" "+sts[k]).join(" · "));
+  initKeys();render();syncToServer();
+}
 function parseMonthly(name,buf){
   const wb=XLSX.read(buf,{type:"array",cellDates:true});
   const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1});
+  /* 🎯 ไฟล์ dcode แบบใหม่ (แยกรายหมวด) — จับจากหัวตารางที่ไฟล์เดิมไม่มี แล้วแยกทางไปอีกตัวอ่าน
+     ไฟล์เดิมต้องอ่านได้เหมือนเดิมทุกอย่าง (กฎ "สองรูปแบบ ต้องได้ทั้งคู่") */
+  if(smIsFile(rows[0]||[]))return parseSmTarget(name,rows.slice(1),rows[0]||[]);
   const m=guessMonth(name);if(!m)throw new Error("ระบุเดือนจากชื่อไฟล์ไม่ได้ (ตั้งชื่อแบบ Sales 072026.xlsx)");
   const mm={};
   for(let i=1;i<rows.length;i++){const r=rows[i];if(!r||!r[1])continue;

@@ -2485,5 +2485,92 @@ console.log("TEST 37 — 📋 ไฟล์ที่สองของสต็�
   }
 }
 
+console.log("TEST 38 — 🎯 เป้า + ยอดรายเดือน รายหมวด (ไฟล์ Salesman BU Target Achievement)");
+/* เจ้าของส่งไฟล์มา 9 ธ.ค. 69 — เป้า/ยอดแยก "รายหมวดสินค้า รายสาย"
+   ⚠️ ต้องเป็น section ของตัวเอง ไม่ใช่ช่องบน DATA.monthly: ก้อนนั้น keyMerge "ระดับเดือน"
+      คือทับเรคอร์ดของเดือนทั้งก้อน แท็บที่เปิดค้างไว้ก่อนอัพไฟล์นี้จะลบส่วนแยกหมวดทิ้งได้
+      ด้วยการเซฟอะไรก็ได้ (บทเรียน mergeOrderDay เดียวกัน)
+   ⚠️ ไฟล์ dcode กรองได้ ⇒ ต้อง keyMerge ระดับ "เดือน|สาย|หมวด" ไม่ใช่ทับทั้งเดือน */
+{
+  const K = (m, ln, bu) => m + "|" + ln + "|" + bu;
+  const base = () => {
+    const x = JSON.parse(JSON.stringify(server));
+    x.SMTGT = { up: 1000, meta: { "2026-12": { up: 1000, file: "t.xlsx", n: 4, src: "today", lines: 2, bus: ["FOODS", "HOME CARE"] } },
+      rows: {
+        [K("2026-12", "209611", "HOME CARE")]: { t: 100, a: 40 },
+        [K("2026-12", "209611", "FOODS")]: { t: 50, a: 30 },
+        [K("2026-12", "209612", "HOME CARE")]: { t: 200, a: 80 },
+        [K("2026-12", "209612", "FOODS")]: { t: 40, a: 10 },
+      } };
+    x.DATA = x.DATA || {}; x.DATA.monthly = Object.assign({}, x.DATA.monthly, {
+      "2026-12": { "209611": { target: 150, niv: 70 }, "209612": { target: 240, niv: 90 } } });
+    return x;
+  };
+
+  /* ① ไฟล์ที่กรองมาแค่สายเดียว ต้องทับได้แค่คีย์ของตัวเอง */
+  {
+    const srv = base(), c = JSON.parse(JSON.stringify(srv));
+    c.SMTGT.rows = { [K("2026-12", "209611", "HOME CARE")]: { t: 111, a: 41 } };
+    c.SMTGT.up = 2000;
+    const o = mergeState(srv, c).SMTGT;
+    check("🔑 ไฟล์สายเดียวทับได้แค่คีย์ของตัวเอง — เป้าสายอื่นไม่หาย",
+      Object.keys(o.rows).length === 4 && o.rows[K("2026-12", "209611", "HOME CARE")].t === 111 &&
+      o.rows[K("2026-12", "209612", "HOME CARE")].t === 200,
+      Object.keys(o.rows).length + " · " + JSON.stringify(o.rows[K("2026-12", "209612", "HOME CARE")]));
+  }
+  /* ② แท็บที่ไม่เคยรู้จักหมวดนี้ ส่ง undefined มา ⇒ ของเดิมอยู่ครบ */
+  {
+    const srv = base(), c = JSON.parse(JSON.stringify(srv)); delete c.SMTGT;
+    const o = mergeState(srv, c).SMTGT;
+    check("🛟 แท็บเก่าที่ไม่รู้จักหมวดนี้ → เป้ารายหมวดอยู่ครบ",
+      Object.keys((o || {}).rows || {}).length === 4 && !!(o.meta || {})["2026-12"],
+      JSON.stringify(Object.keys((o || {}).rows || {})));
+  }
+  /* ③ แท็บที่ส่งของว่างมา ล้างทิ้งไม่ได้ */
+  {
+    const srv = base(), c = JSON.parse(JSON.stringify(srv)); c.SMTGT = { rows: {}, meta: {}, up: 0 };
+    const o = mergeState(srv, c).SMTGT;
+    check("🛟 แท็บที่ส่งของว่างมา ล้างเป้ารายหมวดทิ้งไม่ได้", Object.keys(o.rows).length === 4,
+      Object.keys(o.rows).length);
+  }
+  /* ④ อัพเดือนใหม่ ต้องไม่ลบเดือนเก่า */
+  {
+    const srv = base(), c = JSON.parse(JSON.stringify(srv));
+    c.SMTGT.rows = { [K("2027-01", "209611", "HOME CARE")]: { t: 1, a: 1 } };
+    c.SMTGT.meta = { "2027-01": { up: 3000, file: "jan.xlsx", n: 1, src: "name", lines: 1, bus: ["HOME CARE"] } };
+    const o = mergeState(srv, c).SMTGT;
+    check("🔑 อัพเดือนใหม่ → เดือนเก่ายังอยู่ทั้งแถวและ meta",
+      Object.keys(o.rows).length === 5 && !!o.meta["2026-12"] && !!o.meta["2027-01"],
+      Object.keys(o.rows).length + " · " + Object.keys(o.meta).join(","));
+  }
+  /* ⑤ 🔑 เซิร์ฟเวอร์เก่าที่ยังไม่มีหมวดนี้ — อัพครั้งแรกเข้าได้ */
+  {
+    const srv = base(); delete srv.SMTGT;
+    const c = JSON.parse(JSON.stringify(srv));
+    c.SMTGT = { up: 1, meta: {}, rows: { [K("2026-12", "209611", "FOODS")]: { t: 9, a: 8 } } };
+    const o = mergeState(srv, c).SMTGT;
+    check("🔑 เซิร์ฟเวอร์เก่าที่ยังไม่มีหมวดนี้ → อัพครั้งแรกเข้าได้",
+      !!o && !!o.rows[K("2026-12", "209611", "FOODS")]);
+  }
+  /* ⑥ ไม่มีทั้งสองฝั่ง = โครงว่าง ไม่ใช่ undefined */
+  {
+    const srv = base(); delete srv.SMTGT;
+    const c = JSON.parse(JSON.stringify(srv)); delete c.SMTGT;
+    const o = mergeState(srv, c).SMTGT;
+    check("🛟 ไม่มีทั้งสองฝั่ง → ได้โครงว่าง ไม่ใช่ undefined",
+      !!o && typeof o.rows === "object" && typeof o.meta === "object", JSON.stringify(o));
+  }
+  /* ⑦ 🔑 แท็บเก่าที่ถือ DATA.monthly แบบไม่มีหมวด ต้องลบส่วนแยกหมวดทิ้งไม่ได้
+        — นี่คือเหตุผลทั้งหมดที่ไม่เอาไปแปะบน DATA.monthly */
+  {
+    const srv = base(), c = JSON.parse(JSON.stringify(srv));
+    c.DATA.monthly["2026-12"] = { "209611": { target: 150, niv: 70 } };   /* แท็บเก่า: สายเดียว */
+    delete c.SMTGT;
+    const out = mergeState(srv, c);
+    check("🔑 แท็บเก่าเขียน DATA.monthly ทับ → เป้ารายหมวดต้องยังอยู่ครบ",
+      Object.keys(out.SMTGT.rows).length === 4, Object.keys(out.SMTGT.rows).length);
+  }
+}
+
 console.log("\n" + (fail === 0 ? "ALL PASS (" + pass + " checks) — ข้อมูลเก่าไม่หาย" : fail + " FAILED of " + (pass + fail)));
 process.exit(fail === 0 ? 0 : 1);

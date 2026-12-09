@@ -545,6 +545,22 @@ function mergeState(server, c) {
   //     (บทเรียนเดียวกับ `mergeOrderDay` ของเรคอร์ดวันใน ORDERS)
   const ISL = pickNewerISL(s.ISL, c.ISL);
 
+  // SMTGT — เป้า + ยอดขายรายเดือน "รายหมวด รายสาย" จากไฟล์ dcode
+  //   Salesman_BU_Brand_Target_Achievement (เจ้าของส่งมา 9 ธ.ค. 69)
+  //   rows["<YYYY-MM>|<สาย>|<หมวด>"] = {t,a,pc,st,oc,ic,pd}  ·  meta["<YYYY-MM>"] = {up,file,…}
+  // เป็น **แมปที่มีคีย์** จึง keyMerge ทั้งสองก้อน:
+  //   - ไฟล์ dcode กรองได้ (ท้ายไฟล์บอกไว้) ไฟล์ที่ดึงมาแค่สายเดียวจึงทับได้แค่สายนั้น
+  //     เป้าของอีก 10 สายในเดือนเดียวกันต้องไม่หาย (กฎเดียวกับ PSI.rows / DATA.daily)
+  //   - แท็บที่เปิดค้างไว้ก่อนจะมีหมวดนี้ส่ง undefined มา ⇒ ของเดิมบนเซิร์ฟเวอร์อยู่ครบ
+  //   - ⚠️ **ห้ามย้ายไปเป็นฟิลด์บน DATA.monthly** — ก้อนนั้น keyMerge "ระดับเดือน" คือทับ
+  //     เรคอร์ดของเดือนทั้งก้อน แท็บเก่าจึงลบส่วนแยกหมวดทิ้งได้ (บทเรียน mergeOrderDay)
+  const sSm = s.SMTGT || {}, cSm = c.SMTGT || {};
+  const SMTGT = {
+    rows: keyMerge(sSm.rows, cSm.rows),
+    meta: keyMerge(sSm.meta, cSm.meta),
+    up: Math.max(sSm.up || 0, cSm.up || 0),
+  };
+
   return {
     DATA,
     STORE: pickBiggerStore(s.STORE, c.STORE),
@@ -569,6 +585,7 @@ function mergeState(server, c) {
     CSTOCK,
     PSI,
     ISL,
+    SMTGT,
     savedAt: Date.now(),
   };
 }

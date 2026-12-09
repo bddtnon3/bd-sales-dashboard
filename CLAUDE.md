@@ -4481,6 +4481,13 @@ code, never printed.
   Stock Inquiry II file lacks — pack size, Mapp/Un-mapp, Product Type, BU — and **never a quantity
   or a price**, because file ① is near-real-time while this one refreshes 4× a day. See the 📋
   section above for every measured rule.
+- **`SMTGT`** (in the main snapshot, no endpoint of its own) — the monthly target + sales split by
+  product category per sales line, read by `parseSmTarget` from dcode's
+  `Salesman_BU_Brand_Target_Achievement_N.xlsx`, uploaded from the one upload button under
+  **📊 ยอดขาย** (the slot 🎯 ยอดรายเดือน + เป้าหมาย, which still takes the old file too).
+  Keyed `"YYYY-MM|line|BU"` so a filtered export cannot delete other lines, and deliberately **not**
+  a field on `DATA.monthly` — see the 🎯 section above for every measured rule, above all that the
+  file states no month at all.
 - **`PSI`** (in the main snapshot, no endpoint of its own) — goods received from the centre, read by
   `parsePSI` from **either** `PSI_ddmmyyyy.xlsx` (31 columns) **or** dcode's
   `PSI_Detail_Report_N.xlsx` (24 columns, splits bought from free). Uploaded from the one upload
@@ -4595,6 +4602,64 @@ and a last day equal to today (the export may be mid-day, so re-upload after the
 **`node test/browser/dailydc.test.cjs`** (32 checks, self-contained with made-up figures; 35 with
 the real file via `DCODE_DAILY=/path/Sales_....xlsx`, which never enters the repo — the repo is
 public, so never commit the depot's real revenue).
+**🎯 The monthly TARGET file is now dcode's too, and it is split by product category**
+(`parseSmTarget`/`SMT_H`/`smIsFile`/`smMonth`, section **`SMTGT`**, tab **`butgt` 🎯 เป้ารายหมวด**).
+The owner sent `Salesman_BU_Brand_Target_Achievement_N.xlsx` on 9 Dec 26: *"อีกหนึ่งไฟล์ที่ไม่ได้อัพ
+เลยในระบบ dcode คือ target และยอดขายรายเดือน ตอนนี้จะถูกแบ่งเป็นตามหมวดสินค้าในแต่ละเซลล์รายสาย
+ช่วยปรับไฟล์ที่อัพโหลดใหม่เป็นไฟล์นี้ แล้วตรวจสอบยอดขายในเดือนนี้ว่าตรงกันกับยอดขายในรายเดือนไหม"*.
+`parseMonthly` dispatches on the headers **`Salesman Sales Target` + `Business Group`**, which the
+old file has neither of, so **the old monthly file still reads exactly as before** (the two-format
+rule). 📏 Measured on his real file before anything was written (1 sheet `Export` · 23 columns ·
+44 rows + 1 `Applied filters:` row): **11 lines × 4 Business Groups = 44 rows, `(PJP Code|Business
+Group)` unique 44/44**; the 4 groups are BEAUTY & WELLBEING · FOODS · HOME CARE · PERSONAL CARE;
+**`Achieved %` equals achieved ÷ target on all 44 rows** (0 differences) — but it is still read from
+the file, never recomputed (the NTT rule); `Achieved Status` is `r`/`g`, stored verbatim so an
+unknown value is reported rather than mapped (the `poClosedKind` rule); and `Salesman Team Type`,
+`…Description` and `Sales Group` are **empty on every row**.
+⛔ **Three things to say plainly rather than guess at.** ① **The file carries no month at all** —
+`Month` reads `Current Month`, `Quarter` reads `Current Quarter` and the last row says `month is
+Current Month`, i.e. a relative filter, not a date. `smMonth` therefore takes the **filename** →
+the `Applied filters:` row when it names a real month → **this month through `ymOf`** (never
+`toISOString`: the depot is UTC+7, and at 03:00 Bangkok on the 1st a UTC read is a whole month out),
+and the upload log **always says which rule it used** plus how to override by naming the file
+(ไม่รู้ ≠ เดา). ② **The filename says `BU_Brand` but there is no brand column** — only
+`Business Group`, so the split stops at the category; never invent a brand level. ③ **It holds
+11 lines, not 12** — `209698` (KA98) is absent, which is reported, never filled in.
+**Storage is its own section, and that is the whole point**: `SMTGT.rows["YYYY-MM|line|BU"]` +
+`SMTGT.meta["YYYY-MM"]`, both `keyMerge`d in `api/save.js`. 🚫 **Never move the category split onto
+`DATA.monthly`** — that map is `keyMerge`d **per month**, so it replaces a month's whole record and
+a tab open since before the upload would blank the split with its next ordinary save (the
+`mergeOrderDay` lesson of 3 Dec). What **does** go into `DATA.monthly[m][line]` is `target`/`niv`
+summed over the 4 categories, so every existing page works at once; lines the file does not carry
+are **kept and reported** (the `parseDailyDcode` rule), and a filtered export writes only the keys
+it holds. Measured: 44 rows ≈ 3 KB a month (the whole file is 5 KB), the same order as `PSI`, so it
+lives in the main snapshot — `savesize` counts the synced sections (23 → **24**).
+**The page answers the owner's second question live** (`smAgg`/`smSys`/`smChkHtml`): the file's own
+*ทำได้* against the month's NIV the app itself adds up from `DATA.daily`, with the difference and
+**how many days of daily sales are actually uploaded** — because the file is month-to-date from
+dcode while our daily data covers only what has been uploaded, so the two agree only when they
+cover the same days. A month with **no daily file reads "เทียบไม่ได้ · ไม่ได้หมายความว่ายอดเป็น 0"**
+and the per-line cell says *รอไฟล์ยอดขาย* (ไม่รู้ ≠ ศูนย์). The tab is in the 📊 ยอดขาย group,
+**everyone opens it** (a rep must see their own category targets, and their line sorts first), it is
+**read-only** — the suite asserts the state is byte-identical and nothing is posted after every chip,
+toggle and month step — and tapping a line expands its 4 categories by **flipping a class, never
+redrawing** (the `<details>`/`spAdmTog` rule). ⚠️ `.sm-band>div` needs `overflow-wrap:anywhere`:
+dcode's filename is one unbroken token and pushed the band **20px past the card edge at 390px**
+(the test caught it, not a reading). Prove it with **`node test/browser/butgt.test.cjs`** (49 checks,
+self-contained with made-up codes and figures; 53 with the owner's real file via
+`SMTGT_FILE=/path/Salesman_BU_Brand_Target_Achievement_1.xlsx`, which carries the depot's real
+revenue and never enters the repo — the real-file block sums the file itself in node and compares,
+so no figure of his is committed) plus TEST 38 of **`merge-safety`** (422).
+⚠️ Verified by reverting each of the 16 guards: the dispatch fails 35 checks, `dsLineKey` 2, writing
+per key 2, filename-first 10, the `Applied filters` month 1, `ymOf` 1, the missing-header throw 3,
+skipping the filter row 1, the no-category rule 1, keeping the other lines' targets 1, the
+month-source note 1, "no daily file = cannot compare" 1, the class-flip expand 2, the 390px filename
+wrap 1, the `upSniff` entry 1 and `keyMerge` in `api/save.js` 3. ⚠️ Two sibling suites count things
+and moved with this: `savesize` (24 synced sections) and `dcode` (the ยอดขาย group's sub-tabs).
+⚠️ A suite that dies mid-way hides every later check — the fragile dereferences here were made
+defensive so a reverted guard **reports** instead of crashing, which is what turned "0 — no test
+covers this" into "35 checks fail".
+
 `parseOutlet` **and** `parsePJP` both dispatch to **`parsePjpDcode`** when the header row carries
 `Section Code`, because dcode merges Master Outlet and the PJP plan into **one file**
 (`Outlet_Master__PJP_Report.xlsx`) — either upload button takes it, and both old files still work.
