@@ -2262,19 +2262,37 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
 .pr-t .l{text-align:left}
 .pr-t .pr-sum td{font-weight:700;background:#F6F6F6}
  
-@page bwland{size:A4 landscape;margin:10mm}
-.bw-doc{color:#000;font-size:12px;page:bwland}
-.bw-doc .bw-title{display:flex;align-items:baseline;gap:34px;margin-bottom:8px}
-.bw-doc .bw-title b{font-size:22px;white-space:nowrap}
-.bw-doc .bw-title span{font-size:12px}
+@page bwport{size:A4 portrait;margin:12mm}
+.bw-doc{color:#000;font-size:12px;page:bwport}
+.bw-doc .bw-h1{font-size:22px;font-weight:700;text-align:center;margin:0 0 8px;letter-spacing:.5px}
+.bw-meta{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:12px}
+.bw-meta th,.bw-meta td{border:1px solid #000;padding:4px 6px;font-size:12px;text-align:left;
+  white-space:normal;word-break:break-word;overflow-wrap:anywhere}
+.bw-meta th{background:#EEE;font-weight:700;white-space:nowrap}
+.bw-meta col.k{width:15%}
+.bw-meta col.v{width:35%}
+.bw-doc .bw-sec{margin-bottom:12px}
+.bw-doc .bw-sec-h{font-weight:700;font-size:13px;margin:0 0 4px}
 .bw-t{width:100%;border-collapse:collapse;table-layout:fixed}
-.bw-t th,.bw-t td{border:1px solid #000;padding:3px 4px;text-align:center;font-size:11px;height:20px;word-break:break-word}
+ 
+.bw-t th,.bw-t td{border:1px solid #000;padding:3px 5px;text-align:center;font-size:11px;height:19px;
+  white-space:normal;word-break:break-word;overflow-wrap:anywhere}
 .bw-t th{background:#EEE;font-weight:700}
 .bw-t .l{text-align:left}
-.bw-t col.nm{width:21%}
+.bw-t .n{text-align:right}
+.bw-t tfoot td{font-weight:700;background:#F6F6F6}
+.bw-t col.no{width:6%}
+.bw-t col.cd{width:14%}
+.bw-t col.nm{width:34%}
+.bw-t col.q{width:9%}
+.bw-t col.ps{width:13%}
+.bw-t col.pr{width:7.5%}
+.bw-doc .bw-fn{font-size:10.5px;margin-top:3px}
 .bw-doc .bw-note{display:flex;gap:10px;margin-top:10px;font-size:12px}
 .bw-doc .bw-note b{white-space:nowrap}
-.bw-doc .bw-sign{margin-top:26px;font-size:12px}
+.bw-doc .bw-sign{display:flex;gap:40px;margin-top:28px;font-size:12px}
+.bw-doc .bw-sign>div{flex:1}
+.bw-doc .bw-sign .ln{border-bottom:1px dotted #000;height:24px;margin:2px 0 5px}
  
  
 .ord-ask{display:inline-block;background:#EDF2FF;color:#2b4a8b;border-radius:7px;
@@ -12018,35 +12036,74 @@ function bwIsSkip(d,c){
 }
  
 const BW_MINROWS=4;     
+const BW_MINOUT=3;      
+ 
+function bwTot(rows){
+  const o={n:0,pcs:{},pk:{},raw:{cs:0,pc:0},rawN:0};
+  (rows||[]).forEach(r=>{
+    const cs=+r.cs||0,pc=+r.pc||0;
+    if(!r.c&&!cs&&!pc)return;
+    o.n++;
+    const ps=bwPs(r);
+    if(!ps){o.raw.cs+=cs;o.raw.pc+=pc;if(cs||pc)o.rawN++;return;}
+    o.pcs[r.c]=(o.pcs[r.c]||0)+cs*ps+pc;o.pk[r.c]=ps;
+  });
+  return o;
+}
+function bwPlainQty(cs,pc){
+  const a=[];
+  if(cs)a.push(cs.toLocaleString()+" ลัง");
+  if(pc)a.push(pc.toLocaleString()+" ชิ้น");
+  return a.length?a.join(" "):"0 ลัง";
+}
+function bwTotTxt(o){
+  const parts=[];
+  const sp=(typeof spMapSplit==="function")?spMapSplit(o.pcs,o.pk):{cs:0,pc:0};
+  if(sp.cs||sp.pc)parts.push(bwPlainQty(sp.cs,sp.pc));
+  if(o.raw.cs||o.raw.pc)parts.push(bwPlainQty(o.raw.cs,o.raw.pc)+" *");
+  return parts.length?parts.join(" + "):"-";
+}
+function bwSlipSec(title,rows,min){
+  const o=bwTot(rows),n=Math.max(rows.length,min||0);
+  let body="";
+  for(let i=0;i<n;i++){
+    const r=rows[i];
+    if(!r){body+=`<tr><td>${i+1}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;continue;}
+    const ps=bwPs(r);
+    body+=`<tr><td>${i+1}</td><td>${anaEsc(r.c||"")}</td><td class="l">${anaEsc(r.n||"")}</td>`+
+      `<td class="n">${(+r.cs||0)||""}</td><td class="n">${(+r.pc||0)||""}</td>`+
+      `<td>${ps?("ลังละ "+ps+" ชิ้น"):"-"}</td><td></td><td></td></tr>`;
+  }
+  return `<div class="bw-sec"><div class="bw-sec-h">${anaEsc(title)}</div>
+    <table class="bw-t">
+      <colgroup><col class="no"><col class="cd"><col class="nm"><col class="q"><col class="q"><col class="ps"><col class="pr"><col class="pr"></colgroup>
+      <thead><tr><th>#</th><th>รหัส</th><th>ชื่อสินค้า</th><th>ลัง</th><th>ชิ้น</th><th>ขนาดบรรจุ</th><th>ราคา/ลัง</th><th>รวมราคา</th></tr></thead>
+      <tbody>${body}</tbody>
+      ${o.n?`<tfoot><tr><td colspan="3" class="l">รวม ${o.n} รายการ</td><td colspan="2" class="n">${bwTotTxt(o)}</td><td colspan="3"></td></tr></tfoot>`:""}
+    </table>${o.rawN?`<div class="bw-fn">* ${o.rawN} รายการยังไม่รู้ขนาดลัง จึงรวมแยกไว้ ไม่นำไปหารกับรายการอื่น</div>`:""}</div>`;
+}
 function bwSlipHtml(id){
   const B=bwOk(),it=B.items[id];
   if(!it)return '<div class="bw-doc">ไม่พบใบนี้</div>';
   const rs=bwRowsOf(id);
   const ins=rs.filter(r=>r.side!=="out"),outs=rs.filter(r=>r.side==="out");
-  const n=Math.max(ins.length,outs.length,BW_MINROWS);
-  const cell=(r,sideOut)=>{
-    if(!r)return "<td></td><td></td><td></td><td></td><td></td><td></td><td></td>";
-    return `<td>${anaEsc(r.c||"")}</td><td class="l">${anaEsc(r.n||"")}</td>`+
-      `<td>${(+r.cs||0)||""}</td><td>${(+r.pc||0)||""}</td><td></td><td></td><td></td>`;
-  };
-  let body="";
-  for(let i=0;i<n;i++)body+=`<tr>${cell(ins[i],0)}${cell(outs[i],1)}</tr>`;
   const nt=String(it.nt||"").trim();
   return `<div class="bw-doc">
-    <div class="bw-title"><b>ใบยืมสินค้า</b>
-      <span>ร้านค้า....... ${anaEsc(it.co||BW_CO)} ..............วันที่....... ${bwDMY(it.d)} ................</span></div>
-    <table class="bw-t">
-      <thead>
-        <tr><th colspan="7">สินค้าเข้าคลัง</th><th colspan="7">สินค้าออกจากคลัง</th></tr>
-        <tr><th rowspan="2">รหัส</th><th rowspan="2">ชื่อสินค้า</th><th colspan="2">จำนวน</th><th colspan="2">ราคา</th><th rowspan="2">รวมราคา</th>
-            <th rowspan="2">รหัส</th><th rowspan="2">ชื่อสินค้า</th><th colspan="2">จำนวน</th><th colspan="2">ราคา</th><th rowspan="2">รวมราคา</th></tr>
-        <tr><th>ลัง</th><th>คู่</th><th>ลัง</th><th>แพ็ค</th><th>ลัง</th><th>คู่</th><th>ลัง</th><th>ชิ้น</th></tr>
-      </thead>
-      <tbody>${body}</tbody>
+    <div class="bw-h1">ใบยืมสินค้า</div>
+    <table class="bw-meta">
+      <colgroup><col class="k"><col class="v"><col class="k"><col class="v"></colgroup>
+      <tbody>
+        <tr><th>ร้านค้า</th><td>${anaEsc(it.co||BW_CO)}</td><th>เลขที่ใบ</th><td>${anaEsc(id)}</td></tr>
+        <tr><th>วันที่ยืม</th><td>${bwDMY(it.d)}</td><th>ออกใบโดย</th><td>${anaEsc(it.byName||"-")}</td></tr>
+      </tbody>
     </table>
+    ${bwSlipSec("สินค้าเข้าคลัง — ของที่ยืมเข้ามา",ins,BW_MINROWS)}
+    ${bwSlipSec("สินค้าออกจากคลัง — ของที่ส่งคืน / สลับเป็นตัวอื่น",outs,BW_MINOUT)}
     <div class="bw-note"><b>หมายเหตุ</b><div>${anaEsc(BW_NOTE1)}${nt?"<br>"+anaEsc(nt):""}</div></div>
-    <div class="bw-sign">(ลงชื่อ) ผู้ยืม/ผู้รับสินค้า........................................................วันที่...............................................</div>
-    <div class="bw-sign">(ลงชื่อ) ผู้ให้ยืมสินค้า........................................................วันที่...............................................</div>
+    <div class="bw-sign">
+      <div>(ลงชื่อ) ผู้ยืม/ผู้รับสินค้า<div class="ln"></div>วันที่ ..............................................</div>
+      <div>(ลงชื่อ) ผู้ให้ยืมสินค้า<div class="ln"></div>วันที่ ..............................................</div>
+    </div>
   </div>`;
 }
 function bwPrint(id){

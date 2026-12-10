@@ -156,23 +156,52 @@ const ORIGIN='https://bd-borrow.test/';
  t('③ บันทึกแล้วเรียก syncToServer',v.sync>=1,v.sync);
  t('③ ฟอร์มปิดหลังบันทึก',!v.form,v.form);
 
- /* ════════════ ④ หน้าตาใบยืม — ลอกจากไฟล์จริง ════════════ */
+ /* ════════════ ④ หน้าตาใบยืม — A4 แนวตั้ง ข้อมูลครบ อ่านง่าย ════════════
+    เจ้าของ 10 ธ.ค. 69 หลังลองเซฟ PDF จริง: *"จำนวนมันไม่ขึ้น และจัดเรียงหน้ากระดาษไม่ดี
+    ฝากจัดหน้ากระดาษใหม่ได้เลย ไม่ต้องเหมือนตัวอย่างเดิมเป๊ะ แต่ข้อมูลครบ และจัดให้เป็นแนวตั้ง
+    ดูเรียบร้อยอ่านง่าย ไม่ลายตา"* ⇒ ปลดกฎ "ลอกไฟล์จริงเป๊ะ" ที่เคยบังคับหัว 14 คอลัมน์ */
  const slip=await ev(id=>{const h=bwSlipHtml(id);
    const d=document.createElement('div');d.innerHTML=h;
-   const ths=[].map.call(d.querySelectorAll('th'),x=>x.textContent.trim());
-   const rows=[].map.call(d.querySelectorAll('tbody tr'),r=>[].map.call(r.children,c=>c.textContent.trim()));
-   return {html:h,ths:ths,rows:rows,txt:d.textContent.replace(/\s+/g,' '),
-     cols:(d.querySelector('tbody tr')||{children:[]}).children.length};},SID);
- t('④ ตารางกว้าง 14 คอลัมน์ (สองฝั่ง ฝั่งละ 7)',slip.cols===14,slip.cols);
- t('④ มีหัวฝั่ง "สินค้าเข้าคลัง" และ "สินค้าออกจากคลัง"',
-   slip.ths.indexOf('สินค้าเข้าคลัง')>=0&&slip.ths.indexOf('สินค้าออกจากคลัง')>=0,JSON.stringify(slip.ths.slice(0,2)));
- t('④ หัวตารางสองชั้น: รหัส · ชื่อสินค้า · จำนวน · ราคา · รวมราคา',
-   ['รหัส','ชื่อสินค้า','จำนวน','ราคา','รวมราคา'].every(x=>slip.ths.indexOf(x)>=0),JSON.stringify(slip.ths));
- t('④ ราคาฝั่งซ้ายเป็น ลัง|แพ็ค (ตามไฟล์จริง ห้ามทำให้สมมาตร)',
-   slip.ths.indexOf('แพ็ค')>=0,JSON.stringify(slip.ths));
- t('④ ราคาฝั่งขวาเป็น ลัง|ชิ้น',slip.ths.indexOf('ชิ้น')>=0,JSON.stringify(slip.ths));
- t('④ ช่อง "คู่" มีสองช่อง (ฝั่งละหนึ่ง)',
-   slip.ths.filter(x=>x==='คู่').length===2,slip.ths.filter(x=>x==='คู่').length);
+   const tb=d.querySelectorAll('table.bw-t');
+   const grab=t=>({ths:[].map.call(t.querySelectorAll('thead th'),x=>x.textContent.trim()),
+     cols:t.querySelectorAll('colgroup col').length,
+     rows:[].map.call(t.querySelectorAll('tbody tr'),r=>[].map.call(r.children,c=>c.textContent.trim())),
+     foot:[].map.call(t.querySelectorAll('tfoot td'),c=>c.textContent.trim())});
+   return {html:h,nTbl:tb.length,a:tb[0]?grab(tb[0]):null,b:tb[1]?grab(tb[1]):null,
+     secs:[].map.call(d.querySelectorAll('.bw-sec-h'),x=>x.textContent.trim()),
+     meta:(d.querySelector('table.bw-meta')||{textContent:''}).textContent.replace(/\s+/g,' '),
+     metaCols:d.querySelectorAll('table.bw-meta colgroup col').length,
+     txt:d.textContent.replace(/\s+/g,' ')};},SID);
+ const EMPTY8=new Array(8).fill('');
+ const srow=i=>((slip.a&&slip.a.rows[i])||EMPTY8);
+ t('④ แยกเป็นสองตารางเรียงลงมา (เข้าคลัง / ออกจากคลัง) ไม่ใช่ซ้าย-ขวา',
+   slip.nTbl===2&&slip.secs.length===2,slip.nTbl+' / '+JSON.stringify(slip.secs));
+ t('④ หัวข้อบอกชัดว่าส่วนไหนคืออะไร',
+   (slip.secs[0]||'').indexOf('เข้าคลัง')>=0&&(slip.secs[1]||'').indexOf('ออกจากคลัง')>=0,
+   JSON.stringify(slip.secs));
+ t('④ 🔑 ตารางมี <colgroup> จริง (ไม่งั้นชื่อยาวจะล้นไปทับช่องจำนวน)',
+   slip.a&&slip.a.cols===8&&slip.b&&slip.b.cols===8&&slip.metaCols===4,
+   JSON.stringify([slip.a&&slip.a.cols,slip.b&&slip.b.cols,slip.metaCols]));
+ t('④ คอลัมน์ครบ 8: # · รหัส · ชื่อสินค้า · ลัง · ชิ้น · ขนาดบรรจุ · ราคา/ลัง · รวมราคา',
+   slip.a&&JSON.stringify(slip.a.ths)===JSON.stringify(['#','รหัส','ชื่อสินค้า','ลัง','ชิ้น','ขนาดบรรจุ','ราคา/ลัง','รวมราคา']),
+   JSON.stringify(slip.a&&slip.a.ths));
+ t('④ ทั้งสองส่วนใช้คอลัมน์ชุดเดียวกัน (เลิกใช้หัวไม่สมมาตรของใบเดิม)',
+   slip.b&&JSON.stringify(slip.a.ths)===JSON.stringify(slip.b.ths),JSON.stringify(slip.b&&slip.b.ths));
+ t('④ 🔑 จำนวนที่กรอกไว้ต้องพิมพ์ออกมาจริง (ช่อง "ลัง" ของแถวแรก = 5)',
+   srow(0)[3]==='5',JSON.stringify(srow(0)));
+ t('④ พิมพ์ขนาดบรรจุที่ใช้ ให้คนตรวจเองได้',
+   srow(0)[5].indexOf('ลังละ')>=0,srow(0)[5]);
+ t('④ รหัสที่ไม่รู้ขนาดลัง ขึ้น "-" ไม่ใช่เดาเป็น 1',
+   slip.a.rows.some(r=>r[5]==='-'),JSON.stringify(slip.a.rows.map(r=>r[5])));
+ t('④ รหัสที่ไม่รู้ขนาดลัง รวมแยกพร้อมบอกเหตุผล ไม่เอาไปหารรวมกับตัวอื่น',
+   slip.html.indexOf('ยังไม่รู้ขนาดลัง')>=0&&(slip.a.foot[1]||'').indexOf('*')>=0,
+   JSON.stringify(slip.a.foot));
+ t('④ มีแถวรวม บอกจำนวนรายการและยอดรวมเป็น ลัง/ชิ้น',
+   (slip.a.foot[0]||'').indexOf('รวม')>=0&&/ลัง/.test(slip.a.foot[1]||''),JSON.stringify(slip.a.foot));
+ t('④ ส่วนที่ไม่มีของ ไม่ต้องขึ้นแถวรวมให้รกตา',
+   slip.b&&slip.b.foot.length===0,JSON.stringify(slip.b&&slip.b.foot));
+ t('④ หัวใบเป็นตารางข้อมูล: ร้านค้า · เลขที่ใบ · วันที่ยืม · ออกใบโดย',
+   ['ร้านค้า','เลขที่ใบ','วันที่ยืม','ออกใบโดย'].every(x=>slip.meta.indexOf(x)>=0),slip.meta.slice(0,160));
  t('④ หัวใบมีชื่อร้านและวันที่แบบ พ.ศ. (10/12/2569)',
    slip.txt.indexOf('ใบยืมสินค้า')>=0&&slip.txt.indexOf('เอชแอนด์ซี')>=0&&slip.txt.indexOf('10/12/2569')>=0,
    slip.txt.slice(0,140));
@@ -182,11 +211,50 @@ const ORIGIN='https://bd-borrow.test/';
  t('④ มีลายเซ็นสองช่อง (ผู้ยืม/ผู้รับ + ผู้ให้ยืม)',
    slip.txt.indexOf('ผู้ยืม/ผู้รับสินค้า')>=0&&slip.txt.indexOf('ผู้ให้ยืมสินค้า')>=0,slip.txt.slice(-200));
  t('④ ราคาต้องว่าง (ไฟล์จริงไม่เคยกรอก — ไม่รู้ ≠ ศูนย์)',
-   slip.rows[0]&&slip.rows[0][4]===''&&slip.rows[0][5]===''&&slip.rows[0][6]==='',JSON.stringify(slip.rows[0]));
- t('④ ครึ่งขวาว่างเปล่า (ใบยืมขาเข้าอย่างเดียว)',
-   slip.rows[0]&&slip.rows[0].slice(7).every(x=>x===''),JSON.stringify(slip.rows[0]));
- t('④ เว้นบรรทัดว่างไว้เขียนมืออย่างน้อย 4 บรรทัด',slip.rows.length>=4,slip.rows.length);
- t('④ จำนวนลงฝั่งซ้าย ช่อง "ลัง"',slip.rows[0]&&slip.rows[0][2]==='5',JSON.stringify(slip.rows[0]));
+   srow(0)[6]===''&&srow(0)[7]==='',JSON.stringify(srow(0)));
+ t('④ เว้นบรรทัดว่างไว้เขียนมืออย่างน้อย 4 บรรทัด',
+   slip.a&&slip.a.rows.length>=4,slip.a&&slip.a.rows.length);
+ /* ⚠️ ต้องวัดของที่เรนเดอร์จริง ไม่ใช่ค้นสตริงในโค้ด — สองเช็คนี้เคยผ่านทั้งที่ถอดกฎออกแล้ว
+    (ชื่อยาวที่ไม่ตัดบรรทัดจะล้น "ข้อความ" ออกนอกเซลล์ แต่ตัว <td> ยังอยู่ในกรอบ จึงจับด้วย
+     scrollWidth · และคำว่า bwland อยู่แต่ใน CSS ไม่เคยโผล่ใน HTML ที่ bwSlipHtml คืนมา) */
+ v=await ev(id=>{const el=document.getElementById('prArea');
+   /* #prArea ถูกซ่อนไว้บนจอ (โชว์เฉพาะตอนพิมพ์) ⇒ ถ้าไม่เปิดให้เห็นก่อน ทุกกล่องจะกว้าง 0
+      แล้วเช็คทั้งหมดจะผ่านแบบไม่ได้วัดอะไรเลย · 703px = ความกว้างพิมพ์จริงของ A4 แนวตั้ง
+      ขอบ 12mm (186mm @96dpi) */
+   const keep=el.getAttribute('style')||"";
+   el.style.cssText='display:block;position:absolute;left:0;top:0;width:703px';
+   /* ⚠️ ชื่อในฟิกซ์เจอร์สั้นเกินกว่าจะล้นช่อง ⇒ ใส่ชื่อยาวแบบของจริงชั่วคราว ไม่งั้นเช็ค
+      "ต้องตัดบรรทัด" ผ่านโดยไม่ได้ทดสอบอะไรเลย (ของจริงคือ บรีสน้ำฟลอรัล ชมพู คู่ 6X(2X560)มล) */
+   const k0=Object.keys(BORROW.rows).filter(k=>k.indexOf(id+"|")===0)[0];
+   const keepN=k0?BORROW.rows[k0].n:null;
+   if(k0)BORROW.rows[k0].n="บรีสทดสอบน้ำฟลอรัล ชมพู คู่ 6X(2X560)มล สูตรเข้มข้นพิเศษ";
+   el.innerHTML=bwSlipHtml(id);
+   const box=el.getBoundingClientRect(),over=[],spill=[];
+   el.querySelectorAll('.bw-doc *').forEach(x=>{const r=x.getBoundingClientRect();
+     if(r.width>0&&(r.right>box.right+1||r.left<box.left-1))over.push((x.className||x.tagName)+' '+Math.round(r.right-box.right));});
+   /* ⚠️ scrollWidth ใช้ไม่ได้: ช่องตารางเป็น overflow:visible ข้อความล้นออกไปเฉย ๆ โดยที่
+      scrollWidth ยังเท่า clientWidth ⇒ ต้องวัดความกว้างของ "ตัวอักษร" ด้วย Range */
+   const rg=document.createRange();
+   el.querySelectorAll('.bw-t td,.bw-t th,.bw-meta td,.bw-meta th').forEach(x=>{
+     if(!x.textContent.trim())return;
+     rg.selectNodeContents(x);
+     const tw=rg.getBoundingClientRect().width,cw=x.getBoundingClientRect().width;
+     if(tw>cw+1)spill.push(x.textContent.trim().slice(0,24)+' '+Math.round(tw)+'>'+Math.round(cw));});
+   const doc=el.querySelector('.bw-doc');
+   const W=t=>Math.round((el.querySelector(t)||{getBoundingClientRect:()=>({width:0})}).getBoundingClientRect().width);
+   const out={over:over.slice(0,4),spill:spill.slice(0,4),h:Math.round(el.scrollHeight),
+     page:doc?(getComputedStyle(doc).page||""):"",
+     nmW:W('.bw-t tbody td:nth-child(3)'),qW:W('.bw-t tbody td:nth-child(4)')};
+   el.innerHTML="";el.setAttribute('style',keep);
+   if(k0&&keepN!==null)BORROW.rows[k0].n=keepN;
+   return out;},SID);
+ t('④ กระดาษเป็นแนวตั้ง — .bw-doc ใช้ @page bwport',v.page==='bwport',v.page||'(ว่าง)');
+ t('④ 🔑 ไม่มีอะไรล้นขอบกระดาษ',v.over.length===0,JSON.stringify(v.over));
+ t('④ 🔑 ชื่อสินค้ายาวต้องตัดบรรทัดในช่องตัวเอง ไม่ล้นไปทับช่องจำนวน',
+   v.spill.length===0,JSON.stringify(v.spill));
+ t('④ ช่องชื่อสินค้ากว้างกว่าช่องจำนวนชัดเจน (colgroup ทำงานจริง)',
+   v.nmW>v.qW*2.5,v.nmW+' vs '+v.qW);
+ t('④ ความสูงอยู่ในหน้าเดียว (ไม่เกินความสูง A4 ที่พิมพ์ได้ ~1050px)',v.h<=1050,v.h);
 
  /* ════════════ ⑤ คงเหลือ / สถานะ 3 ระดับ ════════════ */
  const K1=await ev(id=>Object.keys(BORROW.rows).filter(k=>BORROW.rows[k].c==='90000001')[0],SID);

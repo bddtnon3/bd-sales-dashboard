@@ -1303,11 +1303,39 @@ code, never printed.
   big top-level button (*"ในเวปแอดมินให้ขึ้นเป็นหมวดใหญ่ให้เห็นชัดๆกดง่ายๆ"*). ⚠️ The per-tab
   `site` check is what stops the page appearing twice on the admin site; admin1–4 are already role
   `manager`, so **no permission changed and no endpoint was added** — it writes through the ordinary
-  `/api/save`. The slip prints through `#prArea` + `window.print()` like `cstSlipPrint`, on a named
-  `@page bwland` because 14 columns do not fit portrait. Prove it with
-  **`node test/browser/borrow.test.cjs`** (84 checks, self-contained with made-up codes — the repo
+  `/api/save`. **🖨 The printed slip is A4 PORTRAIT, and the first version's "จำนวนไม่ขึ้น" was a layout
+  bug, not a missing figure** (`bwSlipSec`/`bwTot`/`bwTotTxt`, `@page bwport`, owner 10 Dec 26 with
+  the real PDF: *"ใบยืมขอจะเซฟ PDF จำนวนมันไม่ขึ้น และจัดเรียงหน้ากระดาษไม่ดี ฝากจัดหน้ากระดาษใหม่
+  ได้เลย ไม่ต้องเหมือนตัวอย่างเดิมเป๊ะ แต่ข้อมูลครบ และจัดให้เป็นแนวตั้ง ดูเรียบร้อยอ่านง่าย ไม่ลายตา"*).
+  **The quantity was printed all along** — two CSS faults let the product name cover it:
+  the stylesheet declared `col.nm{width:21%}` but `bwSlipHtml` **never emitted a `<colgroup>`**, so
+  `table-layout:fixed` spread the widths from the first row (a `colspan=7` header) and the name
+  column came out tiny; and the site-wide **`th,td{white-space:nowrap}`** won, because the slip's
+  own rule declared `word-break` and `overflow-wrap` but **not `white-space`**. ⇒ the name ran
+  straight over the ลัง cell. Four rules: **a `table-layout:fixed` table must carry a real
+  `<colgroup>`**, never rely on a `col.*` rule with no `<col>` to match; **a print table must set
+  `white-space:normal` itself**, or the global rule keeps it on one line; the two halves are now
+  **two stacked tables with the same 8 columns** (`#` · รหัส · ชื่อสินค้า · ลัง · ชิ้น · ขนาดบรรจุ ·
+  ราคา/ลัง · รวมราคา) instead of 14 columns side by side, which is what emptied half the sheet; and
+  the total row **accumulates pieces per code and splits back once**, with a code whose case size is
+  unknown kept in its own pile behind a `*` and a footnote (ไม่รู้ ≠ หนึ่ง). Price cells stay blank
+  for hand-writing (ไม่รู้ ≠ ศูนย์) and the slip still prints through `#prArea` + `window.print()`
+  like `cstSlipPrint`.
+  ⚠️ **The owner released the "copy the real file exactly" rule himself** — the asymmetric
+  ราคา header (ลัง|แพ็ค left, ลัง|ชิ้น right) that this file used to forbid changing is gone because
+  he asked for it, not because a session decided to tidy it. Do not restore it.
+  ⚠️ **A print test must make `#prArea` visible at the real print width** (703px = A4 portrait
+  minus 12mm margins) — it is `display:none` on screen, so every box measures 0 and the whole block
+  passes without testing anything. And **text spill is measured with a `Range`**, not `scrollWidth`:
+  a table cell is `overflow:visible`, so the text runs outside while `scrollWidth === clientWidth`.
+  Both traps made three guards read as green while the bug was still there, and the fixture needed a
+  genuinely long Thai name before the wrap guard could fail at all.
+  Proved by reverting each of the seven: the `<colgroup>` fails 2 checks, `white-space:normal` 1,
+  portrait 1, the total row 1, the unknown-case-size `-` 1, the second section 5, and the header
+  table's second line 2. Prove it with
+  **`node test/browser/borrow.test.cjs`** (93 checks, self-contained with made-up codes — the repo
   is public, so the owner's real slips never enter it) plus TEST 39 of `merge-safety` (434).
-  ⚠️ Verified by reverting each of the 29 guards: the slip-delete sweep fails 1 check, the
+  ⚠️ Verified by reverting each of the 36 guards (the seven print-layout ones are listed in the 🖨 bullet above): the slip-delete sweep fails 1 check, the
   re-save-after-delete rule 2, the row tombstone 1, per-row `newestByUp` 3, the `raw` flag 1, the
   three statuses 1, tombstone-not-delete 2, the form's row tombstone 2, keeping `clr` across an
   edit 1, append-not-overwrite 4, the two halves 1, the asymmetric ราคา header 2, the หมายเหตุ +
