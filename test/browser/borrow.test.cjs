@@ -395,6 +395,40 @@ const ORIGIN='https://bd-borrow.test/';
   await pg2.close();
  }
 
+ /* ════════════ ⑬ 📅 ติ๊กวันนึง สลับไปอีกวัน แล้วค่อยกดสร้างใบ — จำนวนต้องไม่หาย ════════════
+    เจ้าของ 10 ธ.ค. 69: *"พอกดเลือกสินค้าที่จะสร้างใบยืม พอเป็นสินค้าวันนั้น ๆ จำนวนมันจะติดมาด้วย
+    แต่พอสลับไปอีกวันนึง แล้วกดสร้างใบยืม จำนวนของรายการนั้น ๆ จะหายไป"* */
+ await ev(()=>{
+   REQUESTS={data:{
+     "2026-12-08":{"209611":{by:"เซลล์หนึ่ง",items:{"90000001":{cs:20,pc:0}}},
+                   "209612":{by:"เซลล์สอง",items:{"90000001":{cs:5,pc:3}}}},
+     "2026-12-10":{"209611":{by:"เซลล์หนึ่ง",items:{"90000002":{cs:7,pc:0}}}}}};
+   BW.f=null;ORD.bwSel={};ORD.bwOpen=true;
+   ORD.date="2026-12-08";renderSalesRequests();
+   bwSelTog('90000001');                 /* ติ๊กตอนอยู่วันที่ 8 — รวมสองสาย = 25 ลัง 3 ชิ้น */
+   ORD.date="2026-12-10";renderSalesRequests();   /* แล้วสลับไปวันที่ 10 ก่อนกดสร้าง */
+   bwSelTog('90000002');                 /* ติ๊กของวันที่ 10 ด้วย = 7 ลัง */
+   bwNewFromSel();});
+ v=await ev(()=>({rows:(BW.f&&BW.f.rows||[]).map(r=>[r.c,r.cs,r.pc]),tab:CURTAB}));
+ const bwq=c=>(v.rows.filter(r=>r[0]===c)[0]||['',null,null]);
+ t('⑬ 🔑 รหัสที่ติ๊กไว้ตั้งแต่วันที่ 8 ยังได้จำนวนของวันนั้นมาเต็ม (25 ลัง 3 ชิ้น)',
+   bwq('90000001')[1]===25&&bwq('90000001')[2]===3,JSON.stringify(v.rows));
+ t('⑬ รหัสที่ติ๊กในวันที่ 10 ก็ได้จำนวนของวันที่ 10 (7 ลัง)',
+   bwq('90000002')[1]===7,JSON.stringify(v.rows));
+ t('⑬ ไปหน้าใบยืมพร้อมแบบร่างสองบรรทัด',v.tab==='borrow'&&v.rows.length===2,v.tab+' / '+v.rows.length);
+ /* ติ๊กเก่าที่เก็บเป็น 1 (ก่อนมีกฎนี้) ต้องยังอ่านได้ ไม่ใช่กลายเป็น 0 เงียบ ๆ */
+ await ev(()=>{BW.f=null;ORD.bwSel={"90000001":1};ORD.date="2026-12-08";bwNewFromSel();});
+ v=await ev(()=>({rows:(BW.f&&BW.f.rows||[]).map(r=>[r.c,r.cs,r.pc])}));
+ t('⑬ ติ๊กรูปแบบเก่า (เก็บเป็น 1) ยังถอยไปหาจำนวนของวันที่เลือกอยู่ได้',
+   (v.rows[0]||[])[1]===25,JSON.stringify(v.rows));
+ /* ติ๊กแล้วยังไม่เคยแตะข้อมูลจริง */
+ v=await ev(()=>({req:JSON.stringify(REQUESTS),posts:window.__posts.length}));
+ const reqSnap=v.req;
+ await ev(()=>{ORD.bwSel={};ORD.date="2026-12-08";renderSalesRequests();bwSelTog('90000001');});
+ v=await ev(()=>({req:JSON.stringify(REQUESTS),sel:JSON.stringify(ORD.bwSel)}));
+ t('⑬ ติ๊กแล้วคำขอของเซลล์ไม่ถูกแตะเลย และเก็บวันที่ติ๊กไว้ด้วย',
+   v.req===reqSnap&&v.sel.indexOf('2026-12-08')>=0,v.sel.slice(0,90));
+
  t('⑫ ไม่มี JS error ตลอดการทดสอบ',errs.length===0,errs.slice(0,3).join(' | '));
 
  }catch(E){t('⚠️ ชุดทดสอบหยุดกลางทาง — ต้องรายงาน ไม่ใช่เงียบ',false,String((E&&E.message)||E).slice(0,160));}

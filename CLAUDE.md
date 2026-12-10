@@ -1282,9 +1282,9 @@ code, never printed.
   `manager`, so **no permission changed and no endpoint was added** — it writes through the ordinary
   `/api/save`. The slip prints through `#prArea` + `window.print()` like `cstSlipPrint`, on a named
   `@page bwland` because 14 columns do not fit portrait. Prove it with
-  **`node test/browser/borrow.test.cjs`** (79 checks, self-contained with made-up codes — the repo
+  **`node test/browser/borrow.test.cjs`** (84 checks, self-contained with made-up codes — the repo
   is public, so the owner's real slips never enter it) plus TEST 39 of `merge-safety` (434).
-  ⚠️ Verified by reverting each of the 26 guards: the slip-delete sweep fails 1 check, the
+  ⚠️ Verified by reverting each of the 29 guards: the slip-delete sweep fails 1 check, the
   re-save-after-delete rule 2, the row tombstone 1, per-row `newestByUp` 3, the `raw` flag 1, the
   three statuses 1, tombstone-not-delete 2, the form's row tombstone 2, keeping `clr` across an
   edit 1, append-not-overwrite 4, the two halves 1, the asymmetric ราคา header 2, the หมายเหตุ +
@@ -1316,6 +1316,22 @@ code, never printed.
   reach `bd-data-*`. Proved by reverting each: not collapsing the bar fails 3 checks, leaving the
   tick column always on 2, and clearing the ticks on close **25** — that last one cascades, which
   is only visible at all because of the `try` wrapper above.
+  **📅 …and a tick must carry the day it was made** (`bwSelPick`/`bwReqOf`/`bwSelQty`, owner
+  10 Dec 26: *"พอกดเลือกสินค้าที่จะสร้างใบยืม พอเป็นสินค้าวันนั้น ๆ จำนวนมันจะติดมาด้วย แต่พอสลับไป
+  อีกวันนึง แล้วกดสร้างใบยืม จำนวนของรายการนั้น ๆ จะหายไป … ให้ไม่ว่าจะกดไปวันไหน จำนวนที่เซลล์กดมา
+  ต้องติดเข้าไปในใบยืม ให้คนออกใบได้รู้ว่าขั้นต่ำต้องยืมกี่ลัง"*). `ORD.bwSel[code]` stored a bare
+  `1` and ➕ looked the quantity up **against whatever day was selected at that moment** — tick on
+  the 8th, switch to the 10th, press ➕, and the 10th has no request for that code, so the row
+  arrived as **0**. The quantity is now **taken at tick time**, which is exactly the figure on the
+  row he is looking at: `ORD.bwSel[code] = {d, cs, pc}`. Three rules: the lookup falls back in
+  three layers and **never prints a silent 0** (the stored figure → that day's own requests →
+  `ordAsk(day)`, the same function the ใบสั่งของ page uses, so the two cannot disagree); a tick
+  stored in the **old shape (`1`) still works**, because `bwSelQty` treats it as "quantity not
+  known" and goes to the fallbacks (ไม่รู้ ≠ ศูนย์); and the tick is still **read-only** — the
+  suite asserts `REQUESTS` is byte-identical after ticking and that nothing is posted. The
+  checkbox's tooltip names the day and quantity it is holding, so a tick made days ago says so.
+  Proved by reverting each: storing a bare `1` fails 1 check, reading the quantity at ➕ time
+  instead of at tick time 1, and dropping both fallback layers 1.
   **📋 …and the ใบสั่งของ page became a round-by-round record** (`ordAsk`/`ordAskCell`, same
   message: *"หน้าใบสั่งของ (แอดมินอัพ) อยากให้หน้าตาคล้ายกับคำขอสินค้าจากเซลล์ โดยมีรหัสเซลล์ที่ขอ
   ของออเดอร์นั้นๆขึ้นโชว์ด้วย ว่าขอมาจำนวนเท่าไหร่ ถ้าหากไม่มีเซลล์ขอก็ไม่ต้องขึ้น นั่นหมายความว่า

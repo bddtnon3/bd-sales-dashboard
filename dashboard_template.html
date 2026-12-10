@@ -13301,7 +13301,7 @@ function renderSalesRequests(){
       return {title:`${g.icon} ${g.cat}`,sub:`· ${list.length} รายการ · ${tot} ลัง`,
         rows:list.map(c=>{const R=reqStatusCell(d,c);
           return `<tr${R.style}>`+
-            (bwOn?`<td><input type="checkbox" class="bw-ck"${bwS[c]?" checked":""} onchange="bwSelTog('${c}')" title="ติ๊กเพื่อเอาไปออกใบยืม H&amp;C"></td>`:"")+
+            (bwOn?`<td><input type="checkbox" class="bw-ck"${bwS[c]?" checked":""} onchange="bwSelTog('${c}')" title="${bwS[c]&&bwS[c].d?("ติ๊กไว้จากวันที่ "+anaEsc(fmtDayMon(bwS[c].d))+" · จะใส่ใบยืม "+(+bwS[c].cs||0)+" ลัง "+(+bwS[c].pc||0)+" ชิ้น"):"ติ๊กเพื่อเอาไปออกใบยืม H&amp;C"}"></td>`:"")+
             `<td>${c}</td><td style="text-align:left">${oname(c)||"-"}</td>`+
             `<td><b>${combined[c].cs} / ${combined[c].pc}</b></td>`+
             `<td>${stkCell(c,combined[c].cs||0)}</td><td>${R.ord}</td><td>${R.got}</td>`+
@@ -13435,15 +13435,39 @@ function bwSave(){bwOk().up=Date.now();syncToServer();}
  * ไม่ได้บังคับว่าต้องเป็นแถว "ศูนย์ไม่ได้สั่ง" และไม่ได้บังคับว่าต้องอัพใบสั่งก่อน
  * ⚠️ เก็บบน ORD ซึ่งไม่ได้ sync — ติ๊กแล้วไม่เคยแตะ REQUESTS/ORDERS/POSTATUS
  * ------------------------------------------------------------------------- */
+/* ---------------------------------------------------------------------------
+ * 📅 ติ๊กหนึ่งครั้ง = จำ "วันที่ติ๊ก + จำนวนที่เซลล์ขอของวันนั้น" ไปด้วย
+ * เจ้าของ 10 ธ.ค. 69: *"พอกดเลือกสินค้าที่จะสร้างใบยืม พอเป็นสินค้าวันนั้น ๆ จำนวนมันจะติดมาด้วย
+ * แต่พอสลับไปอีกวันนึง แล้วกดสร้างใบยืม จำนวนของรายการนั้น ๆ จะหายไป … ให้ไม่ว่าจะกดไปวันไหน
+ * จำนวนที่เซลล์กดมาต้องติดเข้าไปในใบยืม ให้คนออกใบได้รู้ว่าขั้นต่ำต้องยืมกี่ลัง"*
+ * 🐞 เดิมเก็บแค่ `m[code]=1` แล้วตอนกดสร้างใบค่อยไปหาจำนวนจาก **วันที่เลือกอยู่ตอนนั้น**
+ *    — ติ๊กวันที่ 8 แล้วสลับไปวันที่ 10 ก่อนกด ระบบจึงไปถามวันที่ 10 ซึ่งไม่มีคำขอรหัสนั้น ⇒ 0
+ * ✅ จำนวนต้องถูก "หยิบไว้ตั้งแต่ตอนติ๊ก" เพราะนั่นคือเลขที่เขาเห็นอยู่บนแถวนั้นพอดี
+ * ⚠️ ของเดิมที่เก็บเป็น `1` ยังอ่านได้ (ถือว่าไม่รู้จำนวน แล้วค่อยถอยไปหาเอง) — ไม่รู้ ≠ ศูนย์
+ * ⚠️ ยังอยู่บน ORD ซึ่งไม่ได้ sync เหมือนเดิม ติ๊กแล้วไม่เคยแตะ REQUESTS/ORDERS/POSTATUS
+ * ------------------------------------------------------------------------- */
 function bwSelMap(){ORD.bwSel=ORD.bwSel||{};return ORD.bwSel;}
 function bwSelN(){return Object.keys(bwSelMap()).length;}
-function bwSelTog(code){const m=bwSelMap();if(m[code])delete m[code];else m[code]=1;
+/* ยอดที่เซลล์ขอของวันนั้นรวมทุกสาย = เลขเดียวกับที่โชว์ในแถวที่ติ๊ก (ตารางรวมของวันนั้น) */
+function bwReqOf(ymd,code){
+  const day=((typeof REQUESTS!=="undefined"&&REQUESTS&&REQUESTS.data)||{})[ymd]||{};
+  let cs=0,pc=0;
+  Object.keys(day).forEach(ln=>{const it=((day[ln]||{}).items||{})[code];
+    if(it){cs+=+it.cs||0;pc+=+it.pc||0;}});
+  return {cs:cs,pc:pc};
+}
+function bwSelPick(code,ymd){
+  const q=bwReqOf(ymd,code);
+  return {d:ymd||"",cs:q.cs,pc:q.pc};
+}
+function bwSelTog(code){const m=bwSelMap();
+  if(m[code])delete m[code];else m[code]=bwSelPick(code,ORD.date);
   renderSalesRequests();}
 function bwSelClear(){ORD.bwSel={};renderSalesRequests();}
 /* ติ๊กทุกแถวที่ "ศูนย์ไม่ได้สั่ง" ของวันที่เลือกอยู่ — ทางลัดของงานที่เขาทำจริงทุกวัน */
 function bwSelSkip(codes){
   const m=bwSelMap(),d=ORD.date;let n=0;
-  (codes||[]).forEach(c=>{if(bwIsSkip(d,c)){m[c]=1;n++;}});
+  (codes||[]).forEach(c=>{if(bwIsSkip(d,c)){m[c]=bwSelPick(c,d);n++;}});
   if(!n)alert("รอบนี้ยังไม่มีรายการที่ระบบอ่านว่า \"ศูนย์ไม่ได้สั่ง\"\n(ต้องอัพใบสั่งของรอบนี้ก่อน ระบบถึงจะรู้ว่าตัวไหนศูนย์ไม่ได้สั่ง)\nระหว่างนี้ติ๊กเองทีละรายการได้เลย");
   renderSalesRequests();
 }
@@ -13483,18 +13507,24 @@ function bwNewRow(code,cs,pc){
   return {rid:bwSeqId("r"),c:String(code||"").trim(),n:oname(code)||"",
     cs:+cs||0,pc:+pc||0,ps:(typeof spPsOf==="function")?(spPsOf(code)||0):0};
 }
+/* จำนวนตั้งต้นของแต่ละแถว (แก้ได้ในฟอร์มเสมอ) — ไล่สามชั้น ไม่รู้ ≠ ศูนย์:
+   ① เลขที่จำไว้ตอนติ๊ก  ② คำขอของ "วันที่ติ๊ก" (เผื่อติ๊กเก่าที่เก็บเป็น 1)
+   ③ คำขอของรอบนั้น (`ordAsk` ตัวเดียวกับหน้าใบสั่งของ — กฎเล่มเดียว) */
+function bwSelQty(code,v,fallbackDay){
+  const d=(v&&v.d)||fallbackDay||"";
+  if(v&&((+v.cs||0)||(+v.pc||0)))return {cs:+v.cs||0,pc:+v.pc||0,d:d};
+  const q=bwReqOf(d,code);
+  if(q.cs||q.pc)return {cs:q.cs,pc:q.pc,d:d};
+  const a=(typeof ordAsk==="function"&&d)?(ordAsk(d)[code]||null):null;
+  return {cs:a?(+a.cs||0):0,pc:a?(+a.pc||0):0,d:d};
+}
 function bwNewFromSel(){
   if(!bwCanEdit())return alert("บัญชีนี้แก้ส่วนนี้ไม่ได้");
   const m=bwSelMap(),codes=Object.keys(m);
   if(!codes.length)return alert("ยังไม่ได้ติ๊กรายการไหนเลย");
-  const d=ORD.date,dayReq=((REQUESTS&&REQUESTS.data)||{})[d]||{};
-  /* จำนวนตั้งต้น = ที่เซลล์ขอมารวมทุกสายในวันนั้น (แก้ได้ในฟอร์ม) */
-  const want={};
-  Object.keys(dayReq).forEach(sc=>{const it=(dayReq[sc]||{}).items||{};
-    Object.keys(it).forEach(c=>{want[c]=want[c]||{cs:0,pc:0};
-      want[c].cs+=+it[c].cs||0;want[c].pc+=+it[c].pc||0;});});
   BW.f={id:"",d:todayISO(),co:BW_CO,nt:"",
-    rows:poSeqSort(codes,null,null).map(c=>bwNewRow(c,(want[c]||{}).cs||0,(want[c]||{}).pc||0))};
+    rows:poSeqSort(codes,null,null).map(c=>{const q=bwSelQty(c,m[c],ORD.date);
+      return bwNewRow(c,q.cs,q.pc);})};
   ORD.bwSel={};
   _switchTab("borrow");
 }
