@@ -417,6 +417,38 @@ function mergeState(server, c) {
   }
   const DTD = { items: dtItems, del: dtDel, up: Math.max(sDt.up || 0, cDt.up || 0) };
 
+  // 🤝 BORROW — ใบยืมสินค้าจาก H&C + การเคลียร์ (CN / คืนของ / สลับของ)
+  // รูปเดียวกับ CSTOCK.slips/lots: หัวใบหนึ่งคีย์ บรรทัดสินค้าอีกคีย์หนึ่ง
+  // ⚠️ **บรรทัดสินค้าต้องเป็นคีย์ของตัวเอง** — แอดมินเคลียร์ทีละบรรทัดคนละเวลา ถ้ารวมไว้ใน
+  //    เรคอร์ดหัวใบ สองคนเคลียร์คนละบรรทัดของใบเดียวกันจะทับกันทันที (บทเรียน mergeExOne)
+  // ⚠️ ยกเลิก = tombstone ไม่ใช่ลบคีย์ · ใบที่ถูกลบต้องกวาดบรรทัดของมันออกด้วย
+  //    (กฎเดียวกับ CSTOCK.sdel ที่กวาด key/gin/rep/whq/ask)
+  // ⚠️ แท็บเก่าที่ยังไม่รู้จัก BORROW ส่ง undefined มา ⇒ ของเดิมบนเซิร์ฟเวอร์อยู่ครบ
+  const sBw = s.BORROW || {}, cBw = c.BORROW || {};
+  const bwItems = newestByUp(sBw.items, cBw.items);
+  const bwRows = newestByUp(sBw.rows, cBw.rows);
+  const bwDel = keyMerge(sBw.del, cBw.del);
+  const bwRdel = keyMerge(sBw.rdel, cBw.rdel);
+  for (const k of Object.keys(bwDel)) {
+    const it = bwItems[k];
+    if (it && (it.up || it.at || 0) > bwDel[k]) delete bwDel[k];       // re-saved after the delete
+    else delete bwItems[k];
+  }
+  for (const k of Object.keys(bwRdel)) {
+    const r = bwRows[k];
+    if (r && (r.up || r.at || 0) > bwRdel[k]) delete bwRdel[k];
+    else delete bwRows[k];
+  }
+  // ใบถูกลบ ⇒ บรรทัดของใบนั้นไปด้วย (คีย์คือ "<id>|<rid>")
+  for (const k of Object.keys(bwRows)) {
+    const sl = String(k).split("|")[0];
+    if (bwDel[sl] && !bwItems[sl]) delete bwRows[k];
+  }
+  const BORROW = {
+    items: bwItems, rows: bwRows, del: bwDel, rdel: bwRdel,
+    up: Math.max(sBw.up || 0, cBw.up || 0),
+  };
+
   // PJP — the monthly visit plan.
   //   out  : one record per outlet, newest upload of THAT outlet wins. A Master file that no
   //          longer lists a shop must not delete it (the shop may still be on an older plan).
@@ -586,6 +618,7 @@ function mergeState(server, c) {
     PSI,
     ISL,
     SMTGT,
+    BORROW,
     savedAt: Date.now(),
   };
 }

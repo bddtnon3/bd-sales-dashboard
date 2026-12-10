@@ -68,7 +68,11 @@ function setup(a){
 const read=()=>{
   const el=document.getElementById('salesRequests');
   const rows=[...el.querySelectorAll('.req-combined table tbody tr')].filter(tr=>!tr.classList.contains('grp-row'))
-    .map(tr=>{const td=[...tr.children].map(x=>x.innerText.replace(/\s+/g,' ').trim());
+    /* ⚠️ ตั้งแต่ 10 ธ.ค. 69 ตารางรวมมีช่องติ๊ก "จะไปยืมจาก H&C" นำหน้าสำหรับบัญชีที่แก้ได้
+       — ข้ามช่องนั้นก่อนอ่าน ไม่ใช่ไปนับ index ตายตัว */
+    .map(tr=>{const all=[...tr.children];
+      const off=(all[0]&&all[0].querySelector('input[type=checkbox]'))?1:0;
+      const td=all.slice(off).map(x=>x.innerText.replace(/\s+/g,' ').trim());
       return {code:td[0],qty:td[2],lines:td[7]};});
   return {
     chips:[...el.querySelectorAll('.rq-chip')].map(c=>({

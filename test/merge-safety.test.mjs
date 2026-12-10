@@ -2572,5 +2572,119 @@ console.log("TEST 38 — 🎯 เป้า + ยอดรายเดือน �
   }
 }
 
+/* ============================================================================
+ * TEST 39 — 🤝 ใบยืมสินค้า H&C (BORROW)
+ *   หัวใบหนึ่งคีย์ · บรรทัดสินค้าอีกคีย์หนึ่ง · tombstone ของทั้งสอง
+ *   สิ่งที่ต้องพิสูจน์: แอดมินสองคนเคลียร์คนละบรรทัดของใบเดียวกันต้องไม่ทับกัน
+ *   และแท็บที่เปิดค้างไว้ก่อนมีหมวดนี้ต้องลบของที่บันทึกไว้แล้วไม่ได้
+ * ==========================================================================*/
+console.log("TEST 39 — 🤝 ใบยืมสินค้า H&C (BORROW)");
+{
+  const base = () => ({
+    DATA: { lines: {}, daily: {}, monthly: {} },
+    BORROW: {
+      items: { B1: { d: "2026-12-10", co: "H&C", nt: "รอ PO", at: 100, up: 100 } },
+      rows: {
+        "B1|r1": { sl: "B1", side: "in", c: "90000001", n: "สินค้าทดสอบ ก", cs: 5, pc: 0, clr: [], at: 100, up: 100 },
+        "B1|r2": { sl: "B1", side: "in", c: "90000002", n: "สินค้าทดสอบ ข", cs: 4, pc: 0, clr: [], at: 100, up: 100 },
+      },
+      del: {}, rdel: {}, up: 100,
+    },
+  });
+
+  /* ① สองคนเคลียร์คนละบรรทัดของใบเดียวกัน — ต้องอยู่ครบทั้งคู่ */
+  {
+    const srv = base();
+    srv.BORROW.rows["B1|r1"] = Object.assign({}, srv.BORROW.rows["B1|r1"],
+      { clr: [{ id: "c1", d: "2026-12-12", cs: 5, pc: 0, how: "cn" }], up: 200 });
+    const c = base();
+    c.BORROW.rows["B1|r2"] = Object.assign({}, c.BORROW.rows["B1|r2"],
+      { clr: [{ id: "c2", d: "2026-12-13", cs: 4, pc: 0, how: "ret" }], up: 300 });
+    const out = mergeState(srv, c);
+    check("① แอดมิน A เคลียร์บรรทัด 1 · B เคลียร์บรรทัด 2 → อยู่ครบทั้งคู่",
+      ((out.BORROW.rows["B1|r1"] || {}).clr || []).length === 1 && ((out.BORROW.rows["B1|r2"] || {}).clr || []).length === 1,
+      JSON.stringify([(out.BORROW.rows["B1|r1"] || {}).clr, (out.BORROW.rows["B1|r2"] || {}).clr]));
+    check("① การเคลียร์ของ A (up เก่ากว่า) ต้องไม่หาย",
+      (((out.BORROW.rows["B1|r1"] || {}).clr || [])[0] || {}).how === "cn",
+      JSON.stringify((out.BORROW.rows["B1|r1"] || {}).clr));
+  }
+
+  /* ② แท็บเก่าไม่รู้จัก BORROW เลย — ห้ามลบอะไรทิ้ง */
+  {
+    const srv = base(), c = base();
+    delete c.BORROW;
+    const out = mergeState(srv, c);
+    check("② แท็บที่ไม่รู้จัก BORROW → ใบและบรรทัดยังอยู่ครบ",
+      Object.keys(out.BORROW.items).length === 1 && Object.keys(out.BORROW.rows).length === 2,
+      JSON.stringify([Object.keys(out.BORROW.items), Object.keys(out.BORROW.rows)]));
+  }
+
+  /* ③ แท็บเก่าที่ยังถือ clr ว่าง ห้ามลบการเคลียร์ที่เซิร์ฟเวอร์มีแล้ว */
+  {
+    const srv = base();
+    srv.BORROW.rows["B1|r1"] = Object.assign({}, srv.BORROW.rows["B1|r1"],
+      { clr: [{ id: "c1", cs: 5, pc: 0, how: "cn" }], up: 500 });
+    const out = mergeState(srv, base());        /* client ยัง up:100 */
+    check("③ แท็บเก่า (up เก่ากว่า) ต้องไม่ล้างการเคลียร์ทิ้ง",
+      ((out.BORROW.rows["B1|r1"] || {}).clr || []).length === 1, JSON.stringify((out.BORROW.rows["B1|r1"] || {}).clr));
+  }
+
+  /* ④ ยกเลิกใบ = tombstone แล้วบรรทัดของใบนั้นต้องหายตามไปด้วย */
+  {
+    const srv = base(), c = base();
+    c.BORROW.del.B1 = 900;
+    const out = mergeState(srv, c);
+    check("④ ยกเลิกใบ → หัวใบหาย", !out.BORROW.items.B1, JSON.stringify(out.BORROW.items));
+    check("④ ยกเลิกใบ → บรรทัดของใบนั้นหายตามไปด้วย",
+      Object.keys(out.BORROW.rows).length === 0, JSON.stringify(Object.keys(out.BORROW.rows)));
+  }
+
+  /* ⑤ แท็บเก่าที่ยังถือใบที่ถูกลบไปแล้ว ห้ามปลุกใบกลับมา */
+  {
+    const srv = base();
+    srv.BORROW.del.B1 = 900; delete srv.BORROW.items.B1;
+    const out = mergeState(srv, base());        /* client ยังมี items.B1 (up:100 < 900) */
+    check("⑤ แท็บเก่ารวมใบที่ถูกลบกลับมาไม่ได้", !out.BORROW.items.B1, JSON.stringify(out.BORROW.items));
+  }
+
+  /* ⑥ บันทึกใบซ้ำหลังลบ (up ใหม่กว่า tombstone) = ใบกลับมา และ tombstone ถูกถอน */
+  {
+    const srv = base();
+    srv.BORROW.del.B1 = 900; delete srv.BORROW.items.B1;
+    const c = base();
+    c.BORROW.items.B1 = Object.assign({}, c.BORROW.items.B1, { up: 1000 });
+    const out = mergeState(srv, c);
+    check("⑥ สร้างใบเดิมซ้ำหลังลบ → ใบกลับมา", !!out.BORROW.items.B1, JSON.stringify(out.BORROW.items));
+    check("⑥ tombstone ถูกถอนออก", !out.BORROW.del.B1, JSON.stringify(out.BORROW.del));
+  }
+
+  /* ⑦ ลบบรรทัดเดียว ไม่กระทบบรรทัดอื่นและไม่กระทบหัวใบ */
+  {
+    const srv = base(), c = base();
+    c.BORROW.rdel["B1|r2"] = 900;
+    const out = mergeState(srv, c);
+    check("⑦ ลบบรรทัดเดียว → อีกบรรทัดกับหัวใบยังอยู่",
+      !!out.BORROW.items.B1 && !!out.BORROW.rows["B1|r1"] && !out.BORROW.rows["B1|r2"],
+      JSON.stringify(Object.keys(out.BORROW.rows)));
+  }
+
+  /* ⑧ เซิร์ฟเวอร์ยังไม่มีหมวดนี้เลย — ใบใบแรกต้องเข้าได้ */
+  {
+    const srv = { DATA: { lines: {}, daily: {}, monthly: {} } };
+    const out = mergeState(srv, base());
+    check("⑧ เซิร์ฟเวอร์ยังไม่มี BORROW → ใบแรกบันทึกได้",
+      Object.keys(out.BORROW.items).length === 1 && Object.keys(out.BORROW.rows).length === 2,
+      JSON.stringify(out.BORROW));
+  }
+
+  /* ⑨ ไม่มีทั้งสองฝั่ง — ต้องได้รูปว่าง ไม่ใช่ undefined */
+  {
+    const out = mergeState({ DATA: { lines: {}, daily: {}, monthly: {} } },
+      { DATA: { lines: {}, daily: {}, monthly: {} } });
+    check("⑨ ไม่มีทั้งสองฝั่ง → ได้รูปว่าง ไม่ใช่ undefined",
+      !!out.BORROW && !!out.BORROW.items && !!out.BORROW.rows, JSON.stringify(out.BORROW));
+  }
+}
+
 console.log("\n" + (fail === 0 ? "ALL PASS (" + pass + " checks) — ข้อมูลเก่าไม่หาย" : fail + " FAILED of " + (pass + fail)));
 process.exit(fail === 0 ? 0 : 1);

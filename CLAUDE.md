@@ -1237,6 +1237,84 @@ code, never printed.
   ORDERS/DATA with the month on the non-synced `ORD.hm`. Prove it with
   **`node test/browser/ordhist.test.cjs`** (35 checks, self-contained, made-up figures — the repo
   is public, so never commit the depot's real revenue).
+  **🤝 ยืม/คืนสินค้า H&C — ใบยืมชั่วคราว + ประวัติการเคลียร์** (`BORROW`/`bwSlipHtml`/`renderBorrow`,
+  owner 10 Dec 26: *"หลังจากผมอัพโหลดสถานะสั่งของแล้ว ตัวที่ศูนย์ไม่ได้สั่งบางตัว ผมจะให้ไปยืมลูกค้า
+  บริษัท เอชแอนด์ซี เอ็กพีเรียนซ์ … ผมสามารถกดคลิ๊กรายการที่ศูนย์ไม่ได้สั่ง แล้วรวมออกมาเป็นไฟล์ pdf
+  เป็นใบยืมสินค้าชั่วคราว … และเพิ่ม tab ประวัติการยืม/คืน ไปในหมวดการสั่งของ เพื่อให้แอดมินเข้ามา
+  อัพเดตจำนวนในเวปได้ ว่าของพวกนี้บีดียืมเอชแอนด์ซี เป็นการ cn ส่วนลดให้ หรือคืนของ หรือสลับเป็นของ
+  ตัวอื่นอย่างไร เพราะเรามีการยืมกันบ่อยทุกเดือน ออกแบบระบบนี้มาเพื่อไม่ให้มันตกหล่น และย้อนดูสถานะ
+  ประวัติการยืมได้ตลอด"*). The depot borrows stock from a customer company to cover what the centre
+  did not order, then settles it later — and until now that lived on hand-typed Excel slips.
+  📏 **Measured from the owner's own three real slips before anything was written** (`H&C 4.12` ·
+  `5.12` · `10.12` in one workbook, 14 columns A–N): two halves, **สินค้าเข้าคลัง (A–G)** and
+  **สินค้าออกจากคลัง (H–N)**; a two-level header `รหัส · ชื่อสินค้า · จำนวน(ลัง|คู่) · ราคา · รวมราคา`
+  where the left **ราคา** is `ลัง|แพ็ค` and the right is `ลัง|ชิ้น` — **the real file is not
+  symmetric, so copy it rather than tidying it**; the title line is one merged cell holding
+  `ใบยืมสินค้า` + `ร้านค้า……<ชื่อร้าน>……วันที่…… 10/12/2569`; **every price cell is empty in all three
+  slips**, so the generated slip prints them empty (ไม่รู้ ≠ ศูนย์); product codes are text and
+  quantities numbers (the DCODE columns A–D lesson); and the `หมายเหตุ` block is two lines — a fixed
+  `บีดียืมสินค้าจาก H&C` plus the reason, which in his own three slips reads *ทำ CN ไม่คืนของ* /
+  *เพื่อส่งไทวัสดุ 8/12/2569* / *เพื่อส่งไทวัสดุ (รอ PO เข้า)* — **exactly the three outcomes he named**.
+  **Storage is `CSTOCK.slips`/`lots` in shape** — `BORROW.items[id]` is the slip header and
+  **`BORROW.rows["<id>|<rid>"]` is one borrowed line with its own `clr[]` settlements**, with
+  `del`/`rdel` tombstones. ⚠️ **A line must be its own key, never an array inside the header**:
+  admins settle one line at a time on different days, so two of them settling two lines of one slip
+  would clobber each other (the `mergeExOne` lesson). It merges `newestByUp` per key in
+  `api/save.js`, and a deleted slip sweeps its rows (the `CSTOCK.sdel` rule).
+  Eight rules, each one this file states elsewhere: **คงเหลือ is always computed, never stored**
+  (`bwLeft` — the `cstLeft` rule, born of the owner's own "85 … 50 … 5 … คงเหลือ 12" note);
+  **three statuses never collapse into two** (ยังไม่เคลียร์ / เคลียร์บางส่วน / เคลียร์ครบ);
+  a code whose **case size is unknown is flagged `raw`, never guessed at 1** (`bwPs` → `spPsOf`),
+  and the maths is done in pieces per code and split back once; **cancelling writes a tombstone,
+  never a key delete** (a stale tab unions a deleted key back); **a settlement appends to `clr[]`
+  and never overwrites** — the whole point is *"ย้อนดูสถานะประวัติการยืมได้ตลอด"*; the stored
+  `how` values (`cn`/`ret`/`swap`/`other`) **must never change meaning**, or every saved slip reads
+  differently; ticking on the request page is **read-only** (`ORD.bwSel`, not synced) and works
+  **with or without the order file uploaded** — his own *"หรือยังไม่ต้องอัพก็ได้ บางทีเห็นแล้วก็ติ๊ก
+  ได้เลย"* — while the 💰 shortcut that ticks every "ศูนย์ไม่ได้สั่ง" row asks `bwIsSkip`, which
+  mirrors `reqStatusCell`'s own rule rather than reading the badge's words; and when no order file
+  has been uploaded that shortcut **says so in words** instead of silently ticking nothing.
+  **Placement is deliberately different per site**, because he asked for it: `{t:"borrow",
+  site:"main"}` inside the 🛒 การสั่งของ group on the main site (*"ส่วนเวป manager ก็เอาไว้ใต้การ
+  สั่งของเหมือนเดิม"*), and a separate **admin-only group `brw`** so all four admin accounts get a
+  big top-level button (*"ในเวปแอดมินให้ขึ้นเป็นหมวดใหญ่ให้เห็นชัดๆกดง่ายๆ"*). ⚠️ The per-tab
+  `site` check is what stops the page appearing twice on the admin site; admin1–4 are already role
+  `manager`, so **no permission changed and no endpoint was added** — it writes through the ordinary
+  `/api/save`. The slip prints through `#prArea` + `window.print()` like `cstSlipPrint`, on a named
+  `@page bwland` because 14 columns do not fit portrait. Prove it with
+  **`node test/browser/borrow.test.cjs`** (71 checks, self-contained with made-up codes — the repo
+  is public, so the owner's real slips never enter it) plus TEST 39 of `merge-safety` (434).
+  ⚠️ Verified by reverting each of the 23 guards: the slip-delete sweep fails 1 check, the
+  re-save-after-delete rule 2, the row tombstone 1, per-row `newestByUp` 3, the `raw` flag 1, the
+  three statuses 1, tombstone-not-delete 2, the form's row tombstone 2, keeping `clr` across an
+  edit 1, append-not-overwrite 4, the two halves 1, the asymmetric ราคา header 2, the หมายเหตุ +
+  signatures 2, the Buddhist-year date 1, the empty price cells 1, the blank rows 1, `bwIsSkip` 2,
+  the "upload the order file first" message 1, the tick column 2, the default quantity 1,
+  `site:"main"` 2, the admin group 2 and the phone fold 2.
+  ⚠️ Three of those were **green at first only because the suite died mid-way** — a reverted guard
+  must *report*, not crash, so the fragile dereferences were made defensive (the `butgt` lesson).
+  ⚠️ Two sibling suites moved with it: `savesize` counts the synced sections (24 → **25**) and
+  `dcode` counts the admin site's groups.
+  **📋 …and the ใบสั่งของ page became a round-by-round record** (`ordAsk`/`ordAskCell`, same
+  message: *"หน้าใบสั่งของ (แอดมินอัพ) อยากให้หน้าตาคล้ายกับคำขอสินค้าจากเซลล์ โดยมีรหัสเซลล์ที่ขอ
+  ของออเดอร์นั้นๆขึ้นโชว์ด้วย ว่าขอมาจำนวนเท่าไหร่ ถ้าหากไม่มีเซลล์ขอก็ไม่ต้องขึ้น นั่นหมายความว่า
+  ศูนย์สั่งมาสต็อคเอง ให้ระบุจำนวนที่ได้ / drop และระบุวันที่ของเข้า และเอาสต้อคคงเหลือออกไป ในส่วน
+  ทั้งหมดนี้ไว้สำหรับดูย้อนหลังการสั่งของได้"*). The ✅ ได้ของ table is now **📋 รายการที่สั่งรอบนี้** —
+  every code the centre ordered that round, not only the ones that arrived — with
+  รหัส · สินค้า · **🙋 เซลล์ที่ขอ** · ศูนย์สั่ง · ได้ · Drop · **📥 ของเข้าคลัง** · สถานะ.
+  Five rules: **which requests this round serves is bounded by the PREVIOUS round**
+  (`ordAsk` — requests dated after the last order round and up to this one + `REQ_BACK_DAYS`,
+  capped at `ORD_ASK_BACK` 7 days for the very first round), or last round's requests read as this
+  round's; **an empty cell says "— ศูนย์สั่งเข้าสต็อกเอง" in words**, which is the fact he wants,
+  never a blank to be guessed at; **no Drop file yet is "รอผล", never 0**; the receive date goes
+  through **`psiPill`, the same function the request table uses** — one rulebook — and when no PSI
+  file covers the round it reads **"รอไฟล์ PSI"**, never "ยังไม่เข้าคลัง" (not-read ≠ not-arrived);
+  and there is **no stock column**, exactly as he asked, because stock moves every day and this is
+  a page for looking back. On a phone the 8-column table folds to one card per code (`.sp-fold`).
+  Prove it with **`node test/browser/ordtable.test.cjs`** (26 checks, self-contained).
+  ⚠️ Verified by reverting each of the 7 guards: covering every ordered code fails 7 checks, the
+  asker cell 4, the "ศูนย์สั่งเข้าสต็อกเอง" wording 2, the previous-round boundary 2, the
+  "รอผล" rule 1, the PSI wording 2 and the phone fold 2.
   The manager's combined request table (`renderSalesRequests`) carries a **line filter** of chips
   (`rqTog`/`rqOnly`/`rqAll`). It stores the lines **switched off** (`ORD.rqOff`), not the ones
   selected, so a line that starts sending requests tomorrow appears by itself; it lives on the
@@ -4494,6 +4572,14 @@ code, never printed.
   Stock Inquiry II file lacks — pack size, Mapp/Un-mapp, Product Type, BU — and **never a quantity
   or a price**, because file ① is near-real-time while this one refreshes 4× a day. See the 📋
   section above for every measured rule.
+- **`BORROW`** (in the main snapshot, no endpoint of its own) — the ใบยืมสินค้า slips the depot
+  raises when it borrows stock from a customer company, and how each line was settled
+  (ทำ CN / คืนของ / สลับเป็นตัวอื่น). `items[id]` is the slip header and `rows["<id>|<rid>"]` is one
+  borrowed line with its own `clr[]`, with `del`/`rdel` tombstones — the `CSTOCK.slips`/`lots`
+  shape, so two admins settling two lines of one slip cannot clobber each other. Written through
+  the ordinary `/api/save` (role `manager` = the owner + admin1–4), never a new endpoint. The page
+  is tab `borrow`: under 🛒 การสั่งของ on the main site, its own big group `brw` on `/admin`.
+  See the 🤝 section above for every measured rule.
 - **`SMTGT`** (in the main snapshot, no endpoint of its own) — the monthly target + sales split by
   product category per sales line, read by `parseSmTarget` from dcode's
   `Salesman_BU_Brand_Target_Achievement_N.xlsx`, uploaded from the one upload button under

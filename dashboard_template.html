@@ -2506,6 +2506,63 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
 .pr-t th{background:#EEE}
 .pr-t .l{text-align:left}
 .pr-t .pr-sum td{font-weight:700;background:#F6F6F6}
+/* ---- 🤝 ใบยืมสินค้า (พิมพ์) — ลอกหน้าตาจากไฟล์จริงของเจ้าของ ----
+   14 คอลัมน์ ⇒ ต้องเป็นกระดาษแนวนอน ไม่งั้นครึ่งขวาหลุดขอบ
+   ⚠️ ใช้ @page แบบตั้งชื่อ เพราะหน้าอื่น (ใบตัดบิล/ผลตรวจ) ยังเป็นแนวตั้งอยู่ */
+@page bwland{size:A4 landscape;margin:10mm}
+.bw-doc{color:#000;font-size:12px;page:bwland}
+.bw-doc .bw-title{display:flex;align-items:baseline;gap:34px;margin-bottom:8px}
+.bw-doc .bw-title b{font-size:22px;white-space:nowrap}
+.bw-doc .bw-title span{font-size:12px}
+.bw-t{width:100%;border-collapse:collapse;table-layout:fixed}
+.bw-t th,.bw-t td{border:1px solid #000;padding:3px 4px;text-align:center;font-size:11px;height:20px;word-break:break-word}
+.bw-t th{background:#EEE;font-weight:700}
+.bw-t .l{text-align:left}
+.bw-t col.nm{width:21%}
+.bw-doc .bw-note{display:flex;gap:10px;margin-top:10px;font-size:12px}
+.bw-doc .bw-note b{white-space:nowrap}
+.bw-doc .bw-sign{margin-top:26px;font-size:12px}
+/* ---- 🤝 หน้าประวัติการยืม/คืน ---- */
+/* ชิปสายที่ขอของ บนตารางรายการที่สั่งรอบนี้ */
+.ord-ask{display:inline-block;background:#EDF2FF;color:#2b4a8b;border-radius:7px;
+  padding:1px 7px;margin:1px 3px 1px 0;font-size:12px;white-space:nowrap}
+.ord-ask b{font-weight:700}
+.bw-ck{width:19px;height:19px;cursor:pointer}
+.bw-bar{flex-wrap:wrap;gap:8px;align-items:center}
+.bw-bar .psub{flex:1;min-width:160px}
+.bw-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.bw-q{flex:1;min-width:200px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+.bw-cards{margin-bottom:4px}
+.bw-slip{border:1px solid var(--line);border-left:4px solid var(--muted);border-radius:10px;margin-bottom:10px;background:#fff;overflow:hidden}
+.bw-slip.open{border-left-color:var(--bad)}
+.bw-slip.part{border-left-color:var(--mid)}
+.bw-slip.done{border-left-color:var(--good)}
+.bw-head{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:10px 12px;cursor:pointer;min-height:44px}
+.bw-head:hover{background:#F7F9FD}
+.bw-hl{min-width:0;flex:1}
+.bw-hl b{font-size:15px}
+.bw-hl .psub{display:inline;margin-left:6px}
+.bw-nt{display:block !important;margin-top:3px}
+.bw-hr{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.bw-caret{color:var(--muted);font-size:12px}
+.bw-body{display:none;padding:0 12px 12px}
+.bw-slip.on .bw-body{display:block}
+.bw-acts{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:8px}
+.bw-tbl td,.bw-ftbl td{vertical-align:top}
+.bw-clrs{margin-top:5px;display:flex;flex-direction:column;gap:4px}
+.bw-clr{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#F4F8F4;border-radius:7px;padding:4px 7px}
+.bw-form,.bw-clrbox{border:2px solid var(--blue);margin-bottom:12px}
+.bw-fh{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.bw-fh label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);min-width:0}
+.bw-fh input{padding:7px 9px;border:1px solid var(--line);border-radius:8px;font-size:14px;color:var(--ink);min-height:38px}
+.bw-how{flex-wrap:wrap}
+@media(max-width:720px){
+  .bw-head{flex-direction:column;align-items:stretch;gap:6px}
+  .bw-hr{justify-content:space-between}
+  .bw-hl .psub{display:block;margin-left:0}
+  .bw-ctl .bw-q{min-width:100%}
+  .bw-fh label{flex:1 1 100%}
+}
 .pr-n{margin-top:8px;border:1px solid #999;padding:6px 8px;min-height:30px;white-space:pre-wrap}
 .pr-sg{display:flex;justify-content:space-between;margin-top:34px;text-align:center}
 .pr-sg>div{width:30%}
@@ -2834,6 +2891,10 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
          Salesman_BU_Brand_Target_Achievement เจ้าของส่งมา 9 ธ.ค. 69)
          อ่านอย่างเดียวทั้งหน้า ไม่เขียนอะไรลงข้อมูลเลย · ตัวเลือกอยู่บน BT ซึ่งไม่ได้ซิงค์ -->
     <div id="butgtView" class="hidden"><div id="butgtBody"></div></div>
+
+    <!-- 🤝 ยืม/คืนสินค้า — ใบยืมสินค้าจาก H&C + ประวัติการเคลียร์ (CN / คืนของ / สลับของ)
+         เจ้าของสั่ง 10 ธ.ค. 69 · เว็บหลักอยู่ใต้หมวดการสั่งของ · เว็บแอดมินเป็นหมวดใหญ่ของตัวเอง -->
+    <div id="borrowView" class="hidden"><div id="borrowBody"></div></div>
 
     <!-- 📊 รายงานสต็อค — มูลค่าสต็อกรายหมวด/รายแบรนด์ (เจ้าของสั่ง 27 พ.ย. 69 ให้แยกออกมาอีกหน้า)
          อ่านอย่างเดียวทั้งหน้า ไม่เขียนอะไรลงข้อมูลเลย · ตัวเลือกอยู่บน STK ซึ่งไม่ได้ซิงค์ -->
@@ -3595,6 +3656,35 @@ let ISL = __ISLDATA__;
  * 📏 วัดจากไฟล์จริง 9 ธ.ค. 69: 11 สาย × 4 หมวด = 44 แถว ≈ 3 KB/เดือน (ไฟล์ทั้งไฟล์ 5 KB)
  *    เล็กระดับเดียวกับ PSI จึงอยู่ในสแนปช็อตหลักได้ ไม่ต้องมี blob ของตัวเอง */
 let SMTGT = __SMTGTDATA__;
+
+/* ============================================================================
+ * 🤝 BORROW — ใบยืมสินค้า + ประวัติการยืม/คืน (เจ้าของสั่ง 10 ธ.ค. 69)
+ *
+ * *"ตัวที่ศูนย์ไม่ได้สั่งบางตัว ผมจะให้ไปยืมลูกค้าบริษัท เอชแอนด์ซี เอ็กพีเรียนซ์ … ผมสามารถกด
+ *   คลิ๊กรายการที่ศูนย์ไม่ได้สั่ง แล้วรวมออกมาเป็นไฟล์ pdf เป็นใบยืมสินค้าชั่วคราว … และเพิ่ม tab
+ *   ประวัติการยืม/คืน … ว่าของพวกนี้บีดียืมเอชแอนด์ซี เป็นการ cn ส่วนลดให้ หรือคืนของ หรือสลับเป็น
+ *   ของตัวอื่นอย่างไร เพราะเรามีการยืมกันบ่อยทุกเดือน ออกแบบระบบนี้มาเพื่อไม่ให้มันตกหล่น"*
+ *
+ * 📏 แกะจากใบจริงของเจ้าของ 3 ใบในไฟล์เดียว (H&C 4.12 · 5.12 · 10.12) ก่อนเขียนโค้ด:
+ *    14 คอลัมน์ แบ่งซ้าย/ขวาเป็น **สินค้าเข้าคลัง (A–G)** กับ **สินค้าออกจากคลัง (H–N)**,
+ *    หัวตารางสองชั้น รหัส·ชื่อสินค้า·จำนวน(ลัง|คู่)·ราคา·รวมราคา — โดยช่อง "ราคา" ฝั่งซ้ายเป็น
+ *    **ลัง|แพ็ค** ส่วนฝั่งขวาเป็น **ลัง|ชิ้น** (ไม่สมมาตร แต่ไฟล์จริงเป็นแบบนั้น ต้องลอกตามตรง ๆ),
+ *    บรรทัดหัวใบรวมชื่อร้านกับวันที่ (พ.ศ.) ไว้ในเซลล์เดียว, ท้ายใบเป็น "หมายเหตุ" สองบรรทัด
+ *    แล้วลายเซ็น ผู้ยืม/ผู้รับสินค้า กับ ผู้ให้ยืมสินค้า · ราคาทั้งสามใบว่างหมด ⇒ พิมพ์ว่างตามไฟล์
+ *    หมายเหตุบรรทัดที่สองของจริงคือ "ผลของการยืม": ทำ CN ไม่คืนของ / เพื่อส่งไทวัสดุ 8/12/2569 /
+ *    เพื่อส่งไทวัสดุ (รอ PO เข้า) — ตรงกับสามทางที่เจ้าของบอกไว้พอดี
+ *
+ * รูปร่าง (ลอกแบบ CSTOCK.slips/lots มาตรง ๆ เพราะเจอปัญหาเดียวกันมาแล้ว):
+ *   items["<id>"]        = หัวใบ {d, co, nt, by, byName, at, up}
+ *   rows["<id>|<rid>"]   = หนึ่งบรรทัดสินค้า {sl, side, c, n, cs, pc, ps, clr:[...], by, byName, at, up}
+ *   del["<id>"] / rdel["<id>|<rid>"] = tombstone
+ * ⚠️ **บรรทัดสินค้าต้องเป็นคีย์ของตัวเอง ไม่ใช่อาเรย์ในหัวใบ** — แอดมินเคลียร์ทีละบรรทัดคนละเวลา
+ *    ถ้าเก็บรวมในเรคอร์ดเดียว สองคนเคลียร์คนละบรรทัดของใบเดียวกันจะทับกัน (บทเรียน mergeExOne)
+ * ⚠️ **คงเหลือคำนวณเสมอ ห้ามเก็บเป็นฟิลด์** (กฎ cstLeft) — ของเดิมที่เจ้าของเคยจดมือไว้
+ *    "85 … 50 … 5 … คงเหลือ 12" ทั้งที่ 85−50−5 = 30 คือเหตุผลที่กฎนี้มีอยู่
+ * ⚠️ ยกเลิกใบ/บรรทัด = เขียน tombstone ไม่ใช่ลบคีย์ (แท็บเก่ารวมคีย์ที่ลบไปแล้วกลับมาได้)
+ * ⚠️ สถานะ (ยังไม่เคลียร์ / บางส่วน / ครบ) คำนวณจาก clr[] ทุกครั้งที่วาด ไม่เก็บเป็นฟิลด์ */
+let BORROW = __BORROWDATA__;
 
 /* EB2B (eB2B store-opening contest, Aug-Sep 2026): {asof,up,lines:{code:disp},data:{code:{n,stores:[[code,name,ymd]]}}} */
 let EB2B = __EB2BDATA__;
@@ -4903,7 +4993,17 @@ const TAB_GROUPS=[
   {k:"order",nm:"🛒 การสั่งของ",tabs:[
     {t:"order",nm:"ภาพรวมสั่งของ"},
     {t:"pos",nm:"📊 วิเคราะห์การสั่งของ",role:"manager"},
-    {t:"ordhist",nm:"📊 ประวัติการสั่งของ"}]},
+    {t:"ordhist",nm:"📊 ประวัติการสั่งของ"},
+    /* 🤝 ยืม/คืนสินค้า — เจ้าของสั่ง 10 ธ.ค. 69: *"ส่วนเวป manager ก็เอาไว้ใต้การสั่งของเหมือนเดิม"*
+       site:"main" จึงขึ้นเฉพาะเว็บหลัก ส่วนเว็บแอดมินได้เป็น "หมวดใหญ่" ของตัวเอง (กลุ่ม brw ข้างล่าง)
+       ⚠️ คีย์หน้าเดียวกันทั้งสองเว็บ ("borrow") — คนละเว็บจึงเห็นทางเข้าคนละแบบ แต่เป็นหน้าเดียวกัน
+          ถ้าไม่ติด site จะขึ้นสองที่พร้อมกันบนเว็บแอดมิน */
+    {t:"borrow",nm:"🤝 ยืม/คืนสินค้า",site:"main",role:"manager"}]},
+  /* 🤝 ยืม/คืนสินค้า (เว็บแอดมินเท่านั้น) — *"เอาส่วนนี้ขึ้นเวปแอดมินให้ครบ 4 แอคเค้าเลยนะ
+     โดยในเวปแอดมินให้ขึ้นเป็นหมวดใหญ่ให้เห้นชัดๆกดง่ายๆได้เลย"* (10 ธ.ค. 69)
+     แอดมิน 1-4 ทุกคนเป็น role manager อยู่แล้ว จึงไม่ต้องเพิ่มสิทธิ์อะไรใหม่ */
+  {k:"brw",nm:"🤝 ยืม/คืนสินค้า",site:"admin",tabs:[
+    {t:"borrow",nm:"ใบยืม & ประวัติการเคลียร์",role:"manager"}]},
   /* 📦 สต็อก — สองแท็บ
      stock  = สต็อคปัจจุบัน (ไฟล์สต็อกที่อัพทุกวัน)
      cstock = สต็อคกลาง (ของที่ตัดบิลไว้ก่อนแล้วยังค้าง)
@@ -5029,7 +5129,7 @@ function bumSiteOk(){return BD_SITE==="admin";}
    สต็อค ปฏิทิน แค่ 4 ตัวนี้ก็พอ เอาให้ข้อมูลเหมือนเดิมให้หมดนะ และเพิ่มหัวข้อนึงเข้าไปหน่อย
    นั่นคือ DCODE"*) — แท็บย่อยในกลุ่มยังอยู่ครบเหมือนเว็บเดิม ไม่ได้ตัดอะไรออก
    เว็บเดิม = ทุกกลุ่มเหมือนเดิมทุกอย่าง ยกเว้นกลุ่มที่ติด site:"admin" (DCODE) */
-const ADMIN_SITE_GROUPS=["sales","order","otrk","spord","dtd","stock","price","plan","dcode","safe"];
+const ADMIN_SITE_GROUPS=["sales","order","brw","otrk","spord","dtd","stock","price","plan","dcode","safe"];
 function tabGrpOnSite(g){
   if(BD_SITE==="admin")return ADMIN_SITE_GROUPS.indexOf(g.k)>=0;
   return g.site!=="admin";
@@ -5090,7 +5190,7 @@ function tabVisible(){
  *    (`plBadge` เขียนลง `#planBadge` ทั้งสองจุด) ไม่งั้นงานค้างจะถูกซ่อนอยู่ชั้นใน
  * ==========================================================================*/
 const TAB_SUPERS=[
-  {k:"buy", nm:"🛒 ซื้อเข้า",  sub:"1st Sale", g:["order","psib","stock"]},
+  {k:"buy", nm:"🛒 ซื้อเข้า",  sub:"1st Sale", g:["order","brw","psib","stock"]},
   {k:"sell",nm:"🚚 ขายออก",   sub:"2nd Sale", g:["sales","otrk","spord","dtd"]},
   {k:"field",nm:"🎯 งานเซลล์", sub:"หน้างาน",  g:["pjp","kpi","promo","shop","eb"]},
   {k:"etc", nm:"📎 อื่น ๆ",    sub:"",         g:["price","plan","dcode","safe"]}];
@@ -5209,6 +5309,7 @@ function _switchTab(t){
   document.getElementById("dcodeView").classList.toggle("hidden",t!=="dcode");
   document.getElementById("dtdView").classList.toggle("hidden",t!=="dtd");
   document.getElementById("safeView").classList.toggle("hidden",t!=="safe");
+  document.getElementById("borrowView").classList.toggle("hidden",t!=="borrow");
   /* ตารางกรอกออเดอร์ DCODE มี 10 คอลัมน์ — ขยายหน้าจอเฉพาะแท็บนี้ ไม่แตะหน้าอื่น */
   {const mn=document.querySelector("main");if(mn)mn.classList.toggle("wide",t==="dcode");}
   if(t==="kpi")renderKPI();
@@ -5220,6 +5321,7 @@ function _switchTab(t){
   if(t==="order")renderOrder();
   if(t==="stock")renderStock();
   if(t==="butgt")renderButgt();
+  if(t==="borrow")renderBorrow();
   if(t==="strep")renderStockRep();
   if(t==="ordhist")renderOrdHist();
   if(t==="cstock")renderCStock();
@@ -9614,22 +9716,50 @@ function renderOrder(){
     </div>`;
     dropEl.innerHTML=`<h3 style="color:var(--bad)">❌ รายการที่ถูก Drop — สั่งไม่ได้ (${dCodes.length})</h3>${seg}${dv2==='excel'?excelTable():sumTable()}`;
   }
+  /* ------------------------------------------------------------------------
+   * 📋 รายการที่สั่งรอบนี้ — หน้าตาเดียวกับ 📥 คำขอสินค้าจากเซลล์ (เจ้าของสั่ง 10 ธ.ค. 69)
+   *   *"หน้าใบสั่งของ (แอดมินอัพ) อยากให้หน้าตาคล้ายกับคำขอสินค้าจากเซลล์ โดยมีรหัสเซลล์ที่ขอ
+   *     ของออเดอร์นั้นๆขึ้นโชว์ด้วย ว่าขอมาจำนวนเท่าไหร่ ถ้าหากไม่มีเซลล์ขอก็ไม่ต้องขึ้น
+   *     นั่นหมายความว่าศูนย์สั่งมาสต็อคเอง ให้ระบุจำนวนที่ได้ / drop และระบุวันที่ของเข้า
+   *     และเอาสต้อคคงเหลือออกไป ในส่วนทั้งหมดนี้ไว้สำหรับดูย้อนหลังการสั่งของได้"*
+   * ⚠️ เป็นตารางของ **ทุกรหัสที่ศูนย์สั่งรอบนี้** ไม่ใช่เฉพาะตัวที่ได้ของ — เพราะหน้านี้คือ
+   *    หน้าไว้ย้อนดูรอบการสั่ง ไม่ใช่หน้า "ของพร้อมขาย"
+   * ⚠️ ไม่มีช่องสต็อกคงเหลือ ตามที่สั่งไว้ตรง ๆ (สต็อกเปลี่ยนทุกวัน ย้อนดูรอบเก่าแล้วอ่านผิด)
+   * ⚠️ วันที่ของเข้าอ่านผ่าน `psiPill` ตัวเดียวกับที่หน้าคำขอสินค้าใช้ — กฎเล่มเดียว
+   *    "ยังไม่มีไฟล์ PSI ครอบวันนี้" กับ "ยังไม่เข้าคลัง" คนละเรื่องกัน ห้ามรวมเป็นช่องเดียว
+   * ---------------------------------------------------------------------- */
   const recvEl=document.getElementById("orderRecv");
-  /* fully received + partially received (from drop file P>0) */
-  const recvRaw=(st?recvCodes:oCodes).map(c=>({c,qty:ordered[c]||0,partial:false}))
-    .concat(st?partialCodes.map(c=>({c,qty:dropD(dropped[c]),partial:true})):[])
-    .filter(o=>match(o.c));
-  const recvRows=poSeqSort(recvRaw,o=>o.c,(a,b)=>b.qty-a.qty);
-  /* แบ่งตามหมวดในใบสั่งซื้อ เรียงลำดับเดียวกับใบสั่ง — เจ้าของแจ้ง 1 ต.ค. 69 ว่ารายการ
-     ที่สั่งไปกระจัดกระจายอ่านยาก ขอให้ทำเหมือนหน้าคำขอสินค้าจากเซลล์ */
-  const recvLine=o=>`<tr><td>${o.c}</td><td style="text-align:left">${oname(o.c)||"<span style='color:var(--muted)'>(รหัสใหม่)</span>"}${o.partial?' <span class="ana-idx" style="background:#FDF3DB;color:#9a7100">บางส่วน</span>':''}</td><td><b>${o.qty||0}</b></td></tr>`;
-  recvEl.innerHTML=`<h3 style="color:var(--good)">✅ ${st?"ได้ของ (ครบ + บางส่วน)":"รายการที่สั่ง (รอผล)"} (${st?recvCount:oCodes.length})</h3>
-    <div class="psub">${st?"รายการที่ Unilever ยืนยัน — พร้อมขาย (บางส่วน = ได้ไม่ครบตามสั่ง)":"ยังไม่ทราบผล จนกว่าจะอัพไฟล์ Confirm"} · แบ่งตามหมวดในใบสั่งซื้อ ไล่เทียบทีละหน้าได้</div>`+
-    grpTable([{h:"รหัส"},{h:"สินค้า",a:"l"},{h:"ได้ (ลัง)"}],
-      grpByCat(recvRows,o=>o.c).map(g=>({title:`${g.icon} ${g.cat}`,
-        sub:`· ${g.list.length} รายการ · ${g.list.reduce((s,o)=>s+(o.qty||0),0)} ลัง`,
-        rows:g.list.map(recvLine)})),
-      {alwaysBand:true,empty:'<div class="insight">ไม่พบรายการ</div>'});
+  const ask=ordAsk(ORD.date);
+  const recvRows=poSeqSort(oCodes.filter(match),null,(a,b)=>(ordered[b]||0)-(ordered[a]||0));
+  const ordLine=c=>{
+    const o=ordered[c]||0,e=dropped[c],inDrop=(c in dropped);
+    const got=!st?null:(inDrop?dropD(e):o);
+    const dq =!st?null:(inDrop?(dropQ(e)||0):0);
+    let pill,style="";
+    if(!st)pill='<span class="pill w">⏳ รอผล Unilever</span>';
+    else if(dq>0&&got>0)pill='<span class="pill w">🟡 ได้บางส่วน</span>';
+    else if(dq>0){pill='<span class="pill b">❌ Drop ทั้งหมด</span>';style=' style="background:#FDECEA"';}
+    else pill='<span class="pill g">✅ ได้ของ</span>';
+    const psi=st?(psiPill(ORD.date,c)||'<span class="psub">รอไฟล์ PSI</span>'):'<span class="psub">—</span>';
+    return `<tr${style}><td data-l="รหัส">${c}</td><td style="text-align:left" data-l="สินค้า">${oname(c)||"<span style='color:var(--muted)'>(รหัสใหม่)</span>"}</td>`+
+      `<td style="text-align:left" data-l="🙋 เซลล์ที่ขอ">${ordAskCell(ask[c])}</td>`+
+      `<td data-l="ศูนย์สั่ง"><b>${o||"-"}</b></td>`+
+      `<td data-l="ได้">${got==null?'<span class="psub">รอผล</span>':(got?"<b class=\"up\">"+got+"</b>":'<span class="psub">0</span>')}</td>`+
+      `<td data-l="Drop">${dq==null?'<span class="psub">รอผล</span>':(dq?"<b class=\"down\">"+dq+"</b>":'<span class="psub">-</span>')}</td>`+
+      `<td style="text-align:left" data-l="📥 ของเข้าคลัง">${psi}</td>`+
+      `<td style="text-align:left" data-l="สถานะ">${pill}</td></tr>`;
+  };
+  const askN=recvRows.filter(c=>ask[c]).length;
+  recvEl.innerHTML=`<h3>📋 รายการที่สั่งรอบนี้ (${oCodes.length})</h3>
+    <div class="psub">ไว้ย้อนดูว่ารอบนี้สั่งอะไรไปบ้าง ใครขอมา ได้เท่าไหร่ ของเข้าคลังวันไหน · แบ่งตามหมวดในใบสั่งซื้อ ไล่เทียบทีละหน้าได้
+      <br><b>🙋 เซลล์ที่ขอ</b> = คำขอของเซลล์ที่รอบนี้รับไปสั่ง (${askN} จาก ${oCodes.length} รายการ) · <b>ว่าง = ไม่มีเซลล์ขอ ศูนย์สั่งเข้าสต็อกเอง</b>
+      · <b>ได้ / Drop</b> = ผลจากใบ Drop ของรอบนี้ · <b>📥 ของเข้าคลัง</b> = วันที่คลังรับเข้าจากไฟล์ PSI</div>`+
+    grpTable([{h:"รหัส"},{h:"สินค้า",a:"l"},{h:"🙋 เซลล์ที่ขอ",a:"l",t:"สายไหนขอมาบ้าง และขอกี่ลัง/ชิ้น"},
+      {h:"ศูนย์สั่ง"},{h:"ได้"},{h:"Drop"},{h:"📥 ของเข้าคลัง",a:"l"},{h:"สถานะ",a:"l"}],
+      grpByCat(recvRows).map(g=>({title:`${g.icon} ${g.cat}`,
+        sub:`· ${g.list.length} รายการ · สั่ง ${g.list.reduce((s,c)=>s+(ordered[c]||0),0)} ลัง`,
+        rows:g.list.map(ordLine)})),
+      {alwaysBand:true,cls:"ord-rtbl sp-fold",empty:'<div class="insight">ไม่พบรายการ</div>'});
   renderOrderSearch();
 }
 /* ============================================================================
@@ -12955,6 +13085,54 @@ function psiPill(ymd,code){
   if(!psiCovers(ymd))return "";
   return ' <span class="pill w" title="ไฟล์ PSI ครอบวันนี้แล้ว แต่ยังไม่มีรหัสนี้เข้าคลัง">📥 ยังไม่เข้าคลัง</span>';
 }
+/* ============================================================================
+ * 🙋 คำขอของเซลล์ที่ "รอบนี้" รับไปสั่ง — ใช้ที่หน้าใบสั่งของ (แอดมินอัพ)
+ *
+ * เจ้าของสั่ง 10 ธ.ค. 69: *"มีรหัสเซลล์ที่ขอของออเดอร์นั้นๆขึ้นโชว์ด้วย ว่าขอมาจำนวนเท่าไหร่
+ * ถ้าหากไม่มีเซลล์ขอก็ไม่ต้องขึ้น นั่นหมายความว่าศูนย์สั่งมาสต็อคเอง"*
+ *
+ * ช่วงที่นับ = **หลังรอบสั่งก่อนหน้า จนถึงรอบนี้ (+1 วัน)** — คำขอที่เกิดก่อนรอบที่แล้ว
+ * เป็นของรอบที่แล้ว ไม่ใช่ของรอบนี้ · +1 วันท้ายช่วงมาจากกฎเดิม `REQ_BACK_DAYS` ที่ยอมให้
+ * คำขอของวันพรุ่งนี้ถูกรับด้วยรอบของวันนี้ได้ (ใบสั่งอัพช้ากว่าที่เซลล์ขอ)
+ * ⚠️ รอบแรกสุดไม่มี "รอบก่อนหน้า" จึงต้องมีเพดาน `ORD_ASK_BACK` ไม่งั้นจะกวาดคำขอทั้งระบบ
+ * ⚠️ อ่านอย่างเดียวล้วน ๆ ไม่เคยเขียนอะไรลง REQUESTS/ORDERS
+ * ==========================================================================*/
+const ORD_ASK_BACK=7;
+function ordAsk(ymd){
+  const out={};
+  if(!ymd)return out;
+  const ds=((ORDERS&&ORDERS.dates)||[]).slice().sort();
+  const i=ds.indexOf(ymd);
+  const cap=dayShift(ymd,-ORD_ASK_BACK);
+  let from=(i>0&&ds[i-1]>cap)?ds[i-1]:cap;      /* ไม่รวมวันนี้ของรอบก่อน */
+  const to=dayShift(ymd,REQ_BACK_DAYS);          /* คำขอวันถัดไปที่รอบนี้รับได้ */
+  const R=((REQUESTS&&REQUESTS.data)||{});
+  Object.keys(R).forEach(rd=>{
+    if(!(rd>from&&rd<=to))return;
+    const day=R[rd]||{};
+    Object.keys(day).forEach(ln=>{
+      const req=day[ln]||{},it=req.items||{};
+      Object.keys(it).forEach(c=>{
+        const o=out[c]||(out[c]={cs:0,pc:0,lines:{}});
+        const cs=+it[c].cs||0,pc=+it[c].pc||0;
+        o.cs+=cs;o.pc+=pc;
+        const L=o.lines[ln]||(o.lines[ln]={cs:0,pc:0,by:req.by||"",d:rd});
+        L.cs+=cs;L.pc+=pc;
+      });
+    });
+  });
+  return out;
+}
+/* ว่าง = ไม่มีเซลล์ขอ ⇒ ศูนย์สั่งเข้าสต็อกเอง (บอกเป็นคำ ไม่ใช่ปล่อยช่องว่างให้เดา) */
+function ordAskCell(a){
+  if(!a)return '<span class="psub">— ศูนย์สั่งเข้าสต็อกเอง</span>';
+  const ord=DATA.focus_order||[];
+  const lns=Object.keys(a.lines).sort((x,y)=>{const ix=ord.indexOf(x),iy=ord.indexOf(y);
+    return (ix<0?999:ix)-(iy<0?999:iy);});
+  return lns.map(ln=>{const L=a.lines[ln];
+    return `<span class="ord-ask" title="${anaEsc(L.by||"")} · ขอเมื่อ ${anaEsc(fmtDayMon(L.d))}">`+
+      `<b>${anaEsc(((DATA.lines||{})[ln]||{}).display||ln)}</b> ${L.cs||0}/${L.pc||0}</span>`;}).join(" ");
+}
 function reqStatusCell(reqDate,code){
   const oc=reqFulfillment(reqDate,code)||{status:"notordered"};
   const dtxt=(oc.date&&oc.date!==reqDate)?(" <small>· "+fmtDayMon(oc.date)+"</small>"):"";
@@ -13082,15 +13260,22 @@ function renderSalesRequests(){
   /* combined list grouped by order-form category (Home_Care ฯลฯ) so manager ไล่เทียบแต่ละหน้าได้ */
   const haveCat=Object.keys((ORDERS&&ORDERS.cat)||{}).length>0;
   /* ตารางเดียวไล่ลงมา คั่นหมวดด้วยแถบ — คอลัมน์จึงตรงกันทุกหมวด (ดู grpTable) */
+  /* 🤝 ช่องติ๊ก "จะไปยืมตัวนี้จาก H&C" — ขึ้นเฉพาะบัญชีที่แก้ข้อมูลได้ (เจ้าของ + แอดมิน 1-4)
+     ติ๊กได้ทุกแถว ไม่ต้องรออัพใบสั่ง ตามที่เจ้าของสั่ง 10 ธ.ค. 69
+     ⚠️ เก็บบน ORD.bwSel ซึ่งไม่ได้ sync — ติ๊กแล้วไม่เคยแตะ REQUESTS/ORDERS/POSTATUS */
+  const bwOn=bwCanEdit(),bwS=bwSelMap();
   const combHtml=grpTable(
+    (bwOn?[{h:"🤝",t:"ติ๊กรายการที่จะไปยืมจาก H&C"}]:[]).concat(
     [{h:"รหัส"},{h:"สินค้า",a:"l"},{h:"รวม ลัง/ชิ้น"},{h:"สต็อกคงเหลือ"},{h:"ศูนย์สั่ง"},
-     {h:"ได้ (ลัง)"},{h:"สถานะการสั่ง",a:"l"},{h:"สาย"}],
+     {h:"ได้ (ลัง)"},{h:"สถานะการสั่ง",a:"l"},{h:"สาย"}]),
     grpByCat(Object.keys(combined)).map(g=>{
       const list=poSeqSort(g.list,null,(a,b)=>combined[b].cs-combined[a].cs);
       const tot=list.reduce((s,c)=>s+(combined[c].cs||0),0);
       return {title:`${g.icon} ${g.cat}`,sub:`· ${list.length} รายการ · ${tot} ลัง`,
         rows:list.map(c=>{const R=reqStatusCell(d,c);
-          return `<tr${R.style}><td>${c}</td><td style="text-align:left">${oname(c)||"-"}</td>`+
+          return `<tr${R.style}>`+
+            (bwOn?`<td><input type="checkbox" class="bw-ck"${bwS[c]?" checked":""} onchange="bwSelTog('${c}')" title="ติ๊กเพื่อเอาไปออกใบยืม H&amp;C"></td>`:"")+
+            `<td>${c}</td><td style="text-align:left">${oname(c)||"-"}</td>`+
             `<td><b>${combined[c].cs} / ${combined[c].pc}</b></td>`+
             `<td>${stkCell(c,combined[c].cs||0)}</td><td>${R.ord}</td><td>${R.got}</td>`+
             `<td style="text-align:left">${R.badge}</td><td>${reqLineTags(combined[c].lines)}</td></tr>`;})};
@@ -13107,8 +13292,553 @@ function renderSalesRequests(){
       ${chips}
       ${filtered?`<div class="rq-note">🔎 <b>กำลังกรองอยู่</b> — ตารางนี้รวมเฉพาะ ${codes.map(c=>anaEsc(nameOf(c))).join(" · ")}
         (${Object.keys(combined).length} รายการ · ${totCs} ลัง) <b>ไม่ใช่ยอดรวมทุกสาย</b> · กด <b>👥 ทุกสาย</b> เพื่อดูครบก่อนเปิดใบสั่งจริง</div>`:""}
+      ${bwBarHtml(Object.keys(combined))}
       <div class="psub" style="margin-bottom:8px">↕️ ${poSeqNote()}</div>${haveCat?"":'<div class="note">ℹ️ ยังไม่มีข้อมูลหมวด — อัพไฟล์ใบสั่ง (BD_...xlsx) สักครั้งเพื่อให้ระบบจับหมวดจากชีต Home_Care/PC_Hair/... ให้อัตโนมัติ</div>'}${combHtml}</div>
     <div class="req-perwrap">${perSales}</div>`;
+}
+
+/* ============================================================================
+ * 🤝 ใบยืมสินค้า H&C + ประวัติการยืม/คืน  (เจ้าของสั่ง 10 ธ.ค. 69)
+ *
+ * ทำไมต้องมี — คำพูดของเจ้าของเอง: *"หลังจากผมอัพโหลดสถานะสั่งของแล้ว ตัวที่ศูนย์ไม่ได้สั่ง
+ * บางตัว ผมจะให้ไปยืมลูกค้าบริษัท เอชแอนด์ซี เอ็กพีเรียนซ์ … ผมสามารถกดคลิ๊กรายการที่ศูนย์
+ * ไม่ได้สั่ง แล้วรวมออกมาเป็นไฟล์ pdf เป็นใบยืมสินค้าชั่วคราว … เพราะเรามีการยืมกันบ่อยทุกเดือน
+ * ออกแบบระบบนี้มาเพื่อไม่ให้มันตกหล่น และย้อนดูสถานะประวัติการยืมได้ตลอด"*
+ *
+ * 📏 แกะจากใบจริง 3 ใบของเจ้าของ (H&C 4.12 / 5.12 / 10.12) ก่อนเขียนโค้ด — ดูคอมเมนต์ที่
+ *    ประกาศ BORROW · สรุปสิ่งที่ต้องลอกให้ตรง:
+ *    ① 14 คอลัมน์ ซ้าย **สินค้าเข้าคลัง** ขวา **สินค้าออกจากคลัง**
+ *    ② หัวตารางสองชั้น และ "ราคา" ฝั่งซ้ายเป็น ลัง|**แพ็ค** ฝั่งขวาเป็น ลัง|**ชิ้น** (ไฟล์จริง
+ *       ไม่สมมาตร — ลอกตามไฟล์ ห้ามทำให้เท่ากันเอง)
+ *    ③ ราคาว่างทั้งสามใบ ⇒ พิมพ์ว่าง ไม่ต้องคำนวณให้ (ไม่รู้ ≠ ศูนย์)
+ *    ④ หมายเหตุบรรทัดแรกคงที่ "บีดียืมสินค้าจาก H&C" บรรทัดที่สองคือเหตุผล/ผลของการยืม
+ *
+ * ⚠️ หน้านี้เขียนผ่าน `/api/save` ตามปกติ (BORROW อยู่ในสแนปช็อตหลัก) — ไม่มี endpoint ใหม่
+ *    และไม่มีสิทธิ์ใหม่: api/save.js รับแต่ role manager ซึ่งคือเจ้าของ + แอดมิน 1-4 พอดี
+ * ⚠️ ทุกปุ่มที่เขียนข้อมูลเช็ค `bwCanEdit()` ในตัวฟังก์ชันเอง ไม่ได้พึ่งการซ่อนปุ่ม
+ * ==========================================================================*/
+const BW_CO="บริษัท เอชแอนด์ซี เอ็กซ์พีเรียนซ์ จำกัด";   /* ร้านที่ยืมประจำ — แก้ในฟอร์มได้ */
+const BW_NOTE1="บีดียืมสินค้าจาก H&C";                   /* บรรทัดแรกของหมายเหตุ คงที่ตามใบจริง */
+/* สามทางที่เจ้าของบอกไว้ตรง ๆ: *"เป็นการ cn ส่วนลดให้ หรือคืนของ หรือสลับเป็นของตัวอื่น"*
+   ⚠️ ค่าที่เก็บ (cn/ret/swap/other) ห้ามเปลี่ยนความหมาย — ใบที่บันทึกไว้แล้วจะอ่านผิดทั้งหมด */
+const BW_HOW={
+  cn:   {i:"💳",nm:"ทำ CN (ส่วนลด)", d:"ไม่คืนของ — หักเป็นส่วนลดให้ H&C แทน"},
+  ret:  {i:"📦",nm:"คืนของ",         d:"คืนสินค้าตัวเดิมกลับไป"},
+  swap: {i:"🔁",nm:"สลับเป็นตัวอื่น", d:"คืนเป็นสินค้าตัวอื่นแทนตัวที่ยืมมา"},
+  other:{i:"📝",nm:"อื่น ๆ",          d:"กรณีที่ไม่เข้าสามแบบข้างบน — เขียนบอกไว้ในหมายเหตุ"},
+};
+const BW_HOW_ORD=["cn","ret","swap","other"];
+/* ตัวเลือกบนหน้าจอล้วน ๆ — ไม่ได้ sync ขึ้นเซิร์ฟเวอร์ (กฎเดียวกับ ORD / CST / DT) */
+let BW={ym:"",q:"",only:"open",f:null,clr:null,open:{}};
+/* ลำดับในการสร้าง id — ตัวนับต่อการเปิดหน้าหนึ่งครั้ง + สุ่มท้าย (บทเรียน SP_ASKSEQ 3 ธ.ค. 69)
+   ตัวนับมาก่อนตัวสุ่ม เพื่อให้สตริงเรียงตามเวลาที่กดจริง ไม่ใช่เรียงตามตัวสุ่ม */
+let BW_SEQ=0;
+function bwSeqId(p){
+  BW_SEQ=(BW_SEQ+1)%46656;
+  return p+Date.now().toString(36)+("00"+BW_SEQ.toString(36)).slice(-3)+
+    Math.random().toString(36).slice(2,6);
+}
+/* รูปถาวรของหมวด — สร้างครั้งเดียวที่นี่ ห้ามให้ฟังก์ชัน "อ่าน" ไปสร้างเอง
+   (บทเรียน spRepOk/spOk: หน้าอ่านอย่างเดียวที่แอบงอกคีย์ จะกลายเป็นการแก้ข้อมูลที่เซฟขึ้นไปด้วย) */
+function bwOk(){
+  if(!BORROW||typeof BORROW!=="object")BORROW={items:{},rows:{},del:{},rdel:{},up:0};
+  if(!BORROW.items)BORROW.items={};
+  if(!BORROW.rows)BORROW.rows={};
+  if(!BORROW.del)BORROW.del={};
+  if(!BORROW.rdel)BORROW.rdel={};
+  return BORROW;
+}
+function bwCanEdit(){return !!(S.user&&S.user.role==="manager");}
+function bwAll(){const B=bwOk();return Object.keys(B.items).filter(id=>B.items[id]&&!B.del[id]);}
+function bwRowsOf(id){
+  const B=bwOk(),out=[];
+  Object.keys(B.rows).forEach(k=>{
+    if(String(k).split("|")[0]!==id)return;
+    if(B.rdel[k])return;
+    const r=B.rows[k];if(!r)return;
+    out.push(Object.assign({_k:k},r));
+  });
+  return out.sort((a,b)=>(a._k<b._k?-1:1));
+}
+/* ขนาดลังของบรรทัด — เก็บไว้ตอนสร้างใบ (`ps`) เพื่อให้ตัวเลขของใบเก่าไม่ขยับเมื่อ MASTER เปลี่ยน
+   ถ้าไม่มีค่อยถาม spPsOf (MASTER → ไฟล์ราคา → ไฟล์ใบจัดของ) · 0 = ไม่รู้ ห้ามเดาเป็น 1 */
+function bwPs(r){const p=+((r&&r.ps)||0);if(p>0)return p;
+  const q=(typeof spPsOf==="function")?spPsOf(r&&r.c):0;return q>0?q:0;}
+/* คงเหลือคำนวณเสมอ ห้ามเก็บเป็นฟิลด์ (กฎ cstLeft)
+   ⚠️ ขนาดลังไม่รู้ ⇒ ลบลังกับลัง ชิ้นกับชิ้น แล้วติดธง raw ตรง ๆ ไม่ใช่แปลงมั่ว (กฎ stkBal) */
+function bwLeft(r){
+  const ps=bwPs(r),cl=(r&&r.clr)||[];
+  const dCs=cl.reduce((s,x)=>s+(+x.cs||0),0),dPc=cl.reduce((s,x)=>s+(+x.pc||0),0);
+  const done={cs:dCs,pc:dPc};
+  if(!ps)return {cs:(+r.cs||0)-dCs,pc:(+r.pc||0)-dPc,ps:0,raw:1,done:done,tot:0,got:0,left:0};
+  const tot=(+r.cs||0)*ps+(+r.pc||0),got=dCs*ps+dPc,left=tot-got;
+  const neg=left<0,v=Math.abs(left);
+  return {cs:(neg?-1:1)*Math.floor(v/ps),pc:(neg?-1:1)*(v-Math.floor(v/ps)*ps),
+    ps:ps,raw:0,done:done,tot:tot,got:got,left:left};
+}
+/* สถานะของบรรทัด — 3 สถานะ ห้ามยุบเหลือสอง (ยังไม่เคลียร์ / บางส่วน / ครบ) */
+function bwRowSt(r){
+  const L=bwLeft(r),any=L.raw?(L.done.cs>0||L.done.pc>0):(L.got>0);
+  const clear=L.raw?(L.cs<=0&&L.pc<=0):(L.left<=0);
+  if(!any)return "open";
+  return clear?"done":"part";
+}
+const BW_ST={open:{i:"🔴",nm:"ยังไม่เคลียร์",c:"b"},part:{i:"🟡",nm:"เคลียร์บางส่วน",c:"w"},
+  done:{i:"🟢",nm:"เคลียร์ครบแล้ว",c:"g"}};
+function bwSlipSt(id){
+  const rs=bwRowsOf(id);if(!rs.length)return "open";
+  const st=rs.map(bwRowSt);
+  if(st.indexOf("open")>=0)return "open";
+  if(st.indexOf("part")>=0)return "part";
+  return "done";
+}
+function bwStPill(st){const S2=BW_ST[st]||BW_ST.open;
+  return `<span class="pill ${S2.c}">${S2.i} ${S2.nm}</span>`;}
+/* วันที่แบบใบจริง: 10/12/2569 (วัน/เดือน/พ.ศ.) — อ่านผ่าน ymdOf ไม่ใช่ toISOString */
+function bwDMY(ymd){
+  const t=String(ymd||"");const m=t.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if(!m)return t||"-";
+  return (+m[3])+"/"+(+m[2])+"/"+(+m[1]+543);
+}
+function bwSave(){bwOk().up=Date.now();syncToServer();}
+
+/* ---------------------------------------------------------------------------
+ * ติ๊กเลือกรายการบนหน้าคำขอสินค้าจากเซลล์
+ * เจ้าของ: *"หรือยังไม่ต้องอัพก็ได้ บางทีเห็นแล้วก็ติ๊กได้เลย"* ⇒ ติ๊กได้ทุกแถว
+ * ไม่ได้บังคับว่าต้องเป็นแถว "ศูนย์ไม่ได้สั่ง" และไม่ได้บังคับว่าต้องอัพใบสั่งก่อน
+ * ⚠️ เก็บบน ORD ซึ่งไม่ได้ sync — ติ๊กแล้วไม่เคยแตะ REQUESTS/ORDERS/POSTATUS
+ * ------------------------------------------------------------------------- */
+function bwSelMap(){ORD.bwSel=ORD.bwSel||{};return ORD.bwSel;}
+function bwSelN(){return Object.keys(bwSelMap()).length;}
+function bwSelTog(code){const m=bwSelMap();if(m[code])delete m[code];else m[code]=1;
+  renderSalesRequests();}
+function bwSelClear(){ORD.bwSel={};renderSalesRequests();}
+/* ติ๊กทุกแถวที่ "ศูนย์ไม่ได้สั่ง" ของวันที่เลือกอยู่ — ทางลัดของงานที่เขาทำจริงทุกวัน */
+function bwSelSkip(codes){
+  const m=bwSelMap(),d=ORD.date;let n=0;
+  (codes||[]).forEach(c=>{if(bwIsSkip(d,c)){m[c]=1;n++;}});
+  if(!n)alert("รอบนี้ยังไม่มีรายการที่ระบบอ่านว่า \"ศูนย์ไม่ได้สั่ง\"\n(ต้องอัพใบสั่งของรอบนี้ก่อน ระบบถึงจะรู้ว่าตัวไหนศูนย์ไม่ได้สั่ง)\nระหว่างนี้ติ๊กเองทีละรายการได้เลย");
+  renderSalesRequests();
+}
+/* แถบลอยด้านบนตารางรวม — ต้องค้างอยู่บนจอ (บทเรียน .cst-bulk.stick ของสต็อคกลาง:
+   ตารางยาว ติ๊กแล้วปุ่มลอยอยู่เหนือจอไป 289px คนใช้งานจึงนึกว่าติ๊กแล้วไม่มีปุ่มขึ้น) */
+function bwBarHtml(codes){
+  if(!bwCanEdit())return "";
+  const n=bwSelN();
+  return `<div class="cst-bulk stick bw-bar">
+    <b>🤝 ยืมของจาก H&amp;C</b>
+    <span class="psub">ติ๊กรายการที่จะไปยืม แล้วกดออกใบยืม (ติ๊กได้เลย ไม่ต้องรออัพใบสั่ง)</span>
+    <button type="button" class="btn-ghost btn-mini" onclick="bwSelSkip(${JSON.stringify(codes).replace(/"/g,"&quot;")})">💰 ติ๊กเฉพาะ "ศูนย์ไม่ได้สั่ง"</button>
+    ${n?`<button type="button" class="btn-ghost btn-mini" onclick="bwSelClear()">ล้างติ๊ก</button>`:""}
+    <button type="button" class="btn-go btn-mini" onclick="bwNewFromSel()"${n?"":' disabled style="opacity:.45"'}>🤝 สร้างใบยืม (${n})</button>
+  </div>`;
+}
+/* ---------------------------------------------------------------------------
+ * สร้างใบยืมจากรายการที่ติ๊กไว้ → ไปที่หน้าประวัติการยืม/คืน พร้อมแบบร่าง
+ * ⚠️ แบบร่าง (BW.f) อยู่บนหน้าจอล้วน ๆ ยังไม่ได้เขียนอะไรลง BORROW จนกว่าจะกดบันทึก
+ * ------------------------------------------------------------------------- */
+function bwNewRow(code,cs,pc){
+  return {rid:bwSeqId("r"),c:String(code||"").trim(),n:oname(code)||"",
+    cs:+cs||0,pc:+pc||0,ps:(typeof spPsOf==="function")?(spPsOf(code)||0):0};
+}
+function bwNewFromSel(){
+  if(!bwCanEdit())return alert("บัญชีนี้แก้ส่วนนี้ไม่ได้");
+  const m=bwSelMap(),codes=Object.keys(m);
+  if(!codes.length)return alert("ยังไม่ได้ติ๊กรายการไหนเลย");
+  const d=ORD.date,dayReq=((REQUESTS&&REQUESTS.data)||{})[d]||{};
+  /* จำนวนตั้งต้น = ที่เซลล์ขอมารวมทุกสายในวันนั้น (แก้ได้ในฟอร์ม) */
+  const want={};
+  Object.keys(dayReq).forEach(sc=>{const it=(dayReq[sc]||{}).items||{};
+    Object.keys(it).forEach(c=>{want[c]=want[c]||{cs:0,pc:0};
+      want[c].cs+=+it[c].cs||0;want[c].pc+=+it[c].pc||0;});});
+  BW.f={id:"",d:todayISO(),co:BW_CO,nt:"",
+    rows:poSeqSort(codes,null,null).map(c=>bwNewRow(c,(want[c]||{}).cs||0,(want[c]||{}).pc||0))};
+  ORD.bwSel={};
+  _switchTab("borrow");
+}
+function bwNewBlank(){
+  if(!bwCanEdit())return alert("บัญชีนี้แก้ส่วนนี้ไม่ได้");
+  BW.f={id:"",d:todayISO(),co:BW_CO,nt:"",rows:[bwNewRow("",0,0)]};
+  renderBorrow();
+}
+function bwEditSlip(id){
+  if(!bwCanEdit())return alert("บัญชีนี้แก้ส่วนนี้ไม่ได้");
+  const B=bwOk(),it=B.items[id];if(!it)return;
+  BW.f={id:id,d:it.d||todayISO(),co:it.co||BW_CO,nt:it.nt||"",
+    rows:bwRowsOf(id).map(r=>({rid:String(r._k).split("|")[1],c:r.c,n:r.n,cs:+r.cs||0,pc:+r.pc||0,ps:+r.ps||0}))};
+  renderBorrow();
+}
+function bwFormCancel(){BW.f=null;renderBorrow();}
+function bwFSet(k,v){if(!BW.f)return;BW.f[k]=v;}
+function bwFRow(i,k,v){
+  if(!BW.f||!BW.f.rows[i])return;
+  const r=BW.f.rows[i];
+  if(k==="c"){r.c=String(v||"").trim();const nm=oname(r.c);if(nm)r.n=nm;
+    const p=(typeof spPsOf==="function")?spPsOf(r.c):0;if(p>0)r.ps=p;
+    bwFormPaint();return;}
+  if(k==="n")r.n=String(v||"");
+  else r[k]=+v||0;
+}
+function bwFAdd(){if(!BW.f)return;BW.f.rows.push(bwNewRow("",0,0));renderBorrow();}
+function bwFDel(i){if(!BW.f)return;BW.f.rows.splice(i,1);
+  if(!BW.f.rows.length)BW.f.rows.push(bwNewRow("",0,0));renderBorrow();}
+/* เขียนชื่อสินค้า/ขนาดลังกลับลงช่องโดยไม่วาดหน้าใหม่ — พิมพ์แล้วเคอร์เซอร์ต้องไม่กระโดด
+   (กฎเดียวกับ dcRowSync / dtFreeLive) */
+function bwFormPaint(){
+  if(!BW.f)return;
+  BW.f.rows.forEach((r,i)=>{
+    const nEl=document.getElementById("bwfn"+i);if(nEl&&nEl.value!==r.n)nEl.value=r.n;
+    const pEl=document.getElementById("bwfp"+i);if(pEl)pEl.textContent=r.ps?("ลังละ "+r.ps+" ชิ้น"):"ไม่รู้ขนาดลัง";
+  });
+}
+function bwFormSave(doPrint){
+  if(!bwCanEdit())return alert("บัญชีนี้แก้ส่วนนี้ไม่ได้");
+  const f=BW.f;if(!f)return;
+  const rows=f.rows.filter(r=>String(r.c||"").trim()||String(r.n||"").trim());
+  if(!rows.length)return alert("ยังไม่มีรายการสินค้าในใบนี้");
+  const bad=rows.filter(r=>!(+r.cs>0||+r.pc>0));
+  if(bad.length)return alert("ยังไม่ได้ใส่จำนวนของ "+bad.length+" รายการ (ลัง หรือ ชิ้น อย่างน้อยหนึ่งช่อง)");
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(f.d||"")))return alert("วันที่ยืมไม่ถูกต้อง");
+  const B=bwOk(),now=Date.now();
+  const id=f.id||bwSeqId("bw");
+  const by=(S.user&&S.user.id)||"",byName=(S.user&&S.user.name)||"";
+  const old=B.items[id]||{};
+  B.items[id]={d:f.d,co:String(f.co||BW_CO).trim()||BW_CO,nt:String(f.nt||"").trim(),
+    by:old.by||by,byName:old.byName||byName,at:old.at||now,up:now};
+  if(B.del[id])delete B.del[id];
+  /* บรรทัดที่หายไปจากฟอร์ม = ถูกลบ ⇒ เขียน tombstone ไม่ใช่ลบคีย์เฉย ๆ */
+  const keep={};rows.forEach(r=>{keep[r.rid]=1;});
+  bwRowsOf(id).forEach(r=>{const rid=String(r._k).split("|")[1];
+    if(!keep[rid]){B.rdel[r._k]=now;delete B.rows[r._k];}});
+  rows.forEach(r=>{
+    const k=id+"|"+r.rid,prev=B.rows[k]||{};
+    B.rows[k]={sl:id,side:"in",c:String(r.c||"").trim(),n:String(r.n||"").trim(),
+      cs:+r.cs||0,pc:+r.pc||0,ps:+r.ps||0,clr:prev.clr||[],
+      by:prev.by||by,byName:prev.byName||byName,at:prev.at||now,up:now};
+    if(B.rdel[k])delete B.rdel[k];
+  });
+  BW.f=null;BW.open[id]=1;
+  bwSave();
+  renderBorrow();
+  if(doPrint)bwPrint(id);
+}
+function bwDelSlip(id){
+  if(!bwCanEdit())return alert("บัญชีนี้แก้ส่วนนี้ไม่ได้");
+  const B=bwOk(),it=B.items[id];if(!it)return;
+  if(!confirm("ยกเลิกใบยืมของวันที่ "+fmtDate(it.d)+" ?\nประวัติการเคลียร์ของใบนี้จะหายไปด้วย"))return;
+  const now=Date.now();
+  B.del[id]=now;delete B.items[id];
+  bwRowsOf(id).forEach(r=>{B.rdel[r._k]=now;delete B.rows[r._k];});
+  bwSave();renderBorrow();
+}
+/* ---------------------------------------------------------------------------
+ * บันทึกการเคลียร์ของบรรทัดหนึ่ง (CN / คืนของ / สลับ)
+ * ⚠️ ไม่เคยลบ clr เก่า — ประวัติต้องอยู่ครบ (เจ้าของ: "ย้อนดูสถานะประวัติการยืมได้ตลอด")
+ *    ลบรายการเคลียร์ทีละอันได้ แต่เป็นการลบรายการนั้นจริง ๆ ไม่ใช่ทับของเดิม
+ * ------------------------------------------------------------------------- */
+function bwClrOpen(k){
+  if(!bwCanEdit())return alert("บัญชีนี้แก้ส่วนนี้ไม่ได้");
+  const r=bwOk().rows[k];if(!r)return;
+  const L=bwLeft(Object.assign({},r));
+  BW.clr={k:k,d:todayISO(),how:"cn",cs:Math.max(0,L.cs||0),pc:Math.max(0,L.pc||0),code:"",name:"",nt:""};
+  renderBorrow();
+}
+function bwClrCancel(){BW.clr=null;renderBorrow();}
+function bwClrSet(k,v){
+  if(!BW.clr)return;
+  if(k==="cs"||k==="pc")BW.clr[k]=+v||0;
+  else BW.clr[k]=String(v==null?"":v);
+  if(k==="how"||k==="code")renderBorrow();
+}
+function bwClrSave(){
+  if(!bwCanEdit())return alert("บัญชีนี้แก้ส่วนนี้ไม่ได้");
+  const C=BW.clr;if(!C)return;
+  const B=bwOk(),r=B.rows[C.k];if(!r)return alert("ไม่พบบรรทัดนี้แล้ว (อาจถูกลบไป)");
+  if(!(+C.cs>0||+C.pc>0))return alert("ใส่จำนวนที่เคลียร์ก่อน (ลัง หรือ ชิ้น)");
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(C.d||"")))return alert("วันที่ไม่ถูกต้อง");
+  if(C.how==="swap"&&!String(C.code||"").trim()&&!String(C.name||"").trim())
+    return alert("สลับเป็นตัวอื่น — ใส่รหัสหรือชื่อสินค้าที่เอาไปคืนแทนด้วย");
+  const now=Date.now();
+  const e={id:bwSeqId("c"),at:now,d:C.d,how:C.how,cs:+C.cs||0,pc:+C.pc||0,
+    code:String(C.code||"").trim(),name:String(C.name||"").trim(),nt:String(C.nt||"").trim(),
+    by:(S.user&&S.user.id)||"",byName:(S.user&&S.user.name)||""};
+  B.rows[C.k]=Object.assign({},r,{clr:(r.clr||[]).concat([e]),up:now});
+  BW.clr=null;bwSave();renderBorrow();
+}
+function bwClrDel(k,cid){
+  if(!bwCanEdit())return alert("บัญชีนี้แก้ส่วนนี้ไม่ได้");
+  const B=bwOk(),r=B.rows[k];if(!r)return;
+  if(!confirm("ลบรายการเคลียร์นี้ออกจากประวัติ?"))return;
+  B.rows[k]=Object.assign({},r,{clr:(r.clr||[]).filter(x=>x.id!==cid),up:Date.now()});
+  bwSave();renderBorrow();
+}
+/* รายการนี้ "ศูนย์ไม่ได้สั่ง" ไหม — ถามด้วยกฎเดียวกับที่ reqStatusCell ใช้วาดป้ายบนหน้าจอ
+   ไม่ใช่ไปอ่านข้อความบนป้าย (กฎเล่มเดียว: ถ้าป้ายเปลี่ยนคำ ตัวนี้ต้องไม่พัง) */
+function bwIsSkip(d,c){
+  const oc=reqFulfillment(d,c)||{status:"notordered"};
+  if(oc.status==="drop"||oc.status==="partial"||oc.status==="got"||oc.status==="pending")return false;
+  const w=poWhyNow(d,c);
+  return !!(w&&w.ready&&w.why==="skip");
+}
+/* ---------------------------------------------------------------------------
+ * 🖨 ใบยืมสินค้า — ลอกหน้าตาจากไฟล์จริงของเจ้าของ (H&C 4.12 / 5.12 / 10.12)
+ * ⚠️ ช่อง "ราคา" ฝั่งซ้ายคือ ลัง|แพ็ค ฝั่งขวาคือ ลัง|ชิ้น — ไฟล์จริงไม่สมมาตร ห้ามแก้ให้เท่ากัน
+ * ⚠️ ราคาในใบจริงว่างทั้งสามใบ ⇒ พิมพ์ว่าง ไม่คำนวณให้ (ไม่รู้ ≠ ศูนย์)
+ * ------------------------------------------------------------------------- */
+const BW_MINROWS=4;    /* ใบจริงเว้นบรรทัดว่างไว้เขียนมือ 3-4 บรรทัด */
+function bwSlipHtml(id){
+  const B=bwOk(),it=B.items[id];
+  if(!it)return '<div class="bw-doc">ไม่พบใบนี้</div>';
+  const rs=bwRowsOf(id);
+  const ins=rs.filter(r=>r.side!=="out"),outs=rs.filter(r=>r.side==="out");
+  const n=Math.max(ins.length,outs.length,BW_MINROWS);
+  const cell=(r,sideOut)=>{
+    if(!r)return "<td></td><td></td><td></td><td></td><td></td><td></td><td></td>";
+    return `<td>${anaEsc(r.c||"")}</td><td class="l">${anaEsc(r.n||"")}</td>`+
+      `<td>${(+r.cs||0)||""}</td><td>${(+r.pc||0)||""}</td><td></td><td></td><td></td>`;
+  };
+  let body="";
+  for(let i=0;i<n;i++)body+=`<tr>${cell(ins[i],0)}${cell(outs[i],1)}</tr>`;
+  const nt=String(it.nt||"").trim();
+  return `<div class="bw-doc">
+    <div class="bw-title"><b>ใบยืมสินค้า</b>
+      <span>ร้านค้า....... ${anaEsc(it.co||BW_CO)} ..............วันที่....... ${bwDMY(it.d)} ................</span></div>
+    <table class="bw-t">
+      <thead>
+        <tr><th colspan="7">สินค้าเข้าคลัง</th><th colspan="7">สินค้าออกจากคลัง</th></tr>
+        <tr><th rowspan="2">รหัส</th><th rowspan="2">ชื่อสินค้า</th><th colspan="2">จำนวน</th><th colspan="2">ราคา</th><th rowspan="2">รวมราคา</th>
+            <th rowspan="2">รหัส</th><th rowspan="2">ชื่อสินค้า</th><th colspan="2">จำนวน</th><th colspan="2">ราคา</th><th rowspan="2">รวมราคา</th></tr>
+        <tr><th>ลัง</th><th>คู่</th><th>ลัง</th><th>แพ็ค</th><th>ลัง</th><th>คู่</th><th>ลัง</th><th>ชิ้น</th></tr>
+      </thead>
+      <tbody>${body}</tbody>
+    </table>
+    <div class="bw-note"><b>หมายเหตุ</b><div>${anaEsc(BW_NOTE1)}${nt?"<br>"+anaEsc(nt):""}</div></div>
+    <div class="bw-sign">(ลงชื่อ) ผู้ยืม/ผู้รับสินค้า........................................................วันที่...............................................</div>
+    <div class="bw-sign">(ลงชื่อ) ผู้ให้ยืมสินค้า........................................................วันที่...............................................</div>
+  </div>`;
+}
+function bwPrint(id){
+  const el=document.getElementById("prArea");if(!el)return;
+  el.innerHTML=bwSlipHtml(id);
+  try{window.print();}catch(e){}
+}
+/* ---------------------------------------------------------------------------
+ * 📒 หน้าประวัติการยืม/คืน
+ * อ่านอย่างเดียวจนกว่าจะกดปุ่มที่เขียนจริง ๆ · ตัวเลือกทั้งหมดอยู่บน BW ซึ่งไม่ได้ sync
+ * ------------------------------------------------------------------------- */
+function bwMonths(){
+  const ms={};bwAll().forEach(id=>{const d=(bwOk().items[id]||{}).d||"";if(d)ms[d.slice(0,7)]=1;});
+  const l=Object.keys(ms).sort();const now=ymOf(new Date());
+  if(l.indexOf(now)<0)l.push(now);
+  return l.sort();
+}
+function bwYm(){const ms=bwMonths();if(BW.ym&&ms.indexOf(BW.ym)>=0)return BW.ym;
+  const now=ymOf(new Date());return ms.indexOf(now)>=0?now:(ms[ms.length-1]||now);}
+function bwSetYm(m){BW.ym=m;renderBorrow();}
+function bwStepYm(n){const ms=bwMonths(),i=ms.indexOf(bwYm());const j=i+n;
+  if(j<0||j>=ms.length)return;bwSetYm(ms[j]);}
+function bwSetOnly(v){BW.only=v;renderBorrow();}
+function bwSetQ(v){BW.q=String(v||"");bwListPaint();}
+function bwTog(id){BW.open[id]=BW.open[id]?0:1;
+  const el=document.getElementById("bwslip_"+id);
+  if(el)el.classList.toggle("on",!!BW.open[id]);else renderBorrow();}
+/* ใบที่เข้าเงื่อนไขเดือน + ตัวกรอง + คำค้น — คำค้นจับทั้งรหัสและชื่อสินค้าผ่าน bdHit (กฎ 3 ธ.ค.) */
+function bwList(){
+  const B=bwOk(),ym=bwYm(),q=BW.q;
+  return bwAll()
+    .filter(id=>String((B.items[id]||{}).d||"").slice(0,7)===ym)
+    .filter(id=>{const st=bwSlipSt(id);
+      return BW.only==="all"||(BW.only==="open"?st!=="done":st==="done");})
+    .filter(id=>{
+      if(!String(q||"").trim())return true;
+      const it=B.items[id]||{};
+      const f=[it.co,it.nt,it.d].concat(bwRowsOf(id).map(r=>r.c)).concat(bwRowsOf(id).map(r=>r.n));
+      return bdHit(q,f);})
+    .sort((a,b)=>{const da=(B.items[a]||{}).d||"",db=(B.items[b]||{}).d||"";
+      return db<da?-1:db>da?1:((B.items[b]||{}).at||0)-((B.items[a]||{}).at||0);});
+}
+/* ยอดรวมของเดือน — นับเป็นชิ้นต่อรหัสแล้วค่อยแยกกลับเป็นลัง/ชิ้นครั้งเดียวตอนท้าย
+   (กฎทั้งโปรเจกต์: ห้ามบวกลังกับลัง ชิ้นกับชิ้น แล้วปล่อยเศษเกินลัง) */
+function bwSum(ids){
+  const o={n:ids.length,rows:0,open:0,part:0,done:0,pcs:{},pk:{},raw:{cs:0,pc:0},rawN:0};
+  ids.forEach(id=>{
+    o[bwSlipSt(id)]++;
+    bwRowsOf(id).forEach(r=>{
+      o.rows++;
+      const L=bwLeft(r);
+      if(L.raw){o.raw.cs+=Math.max(0,L.cs);o.raw.pc+=Math.max(0,L.pc);o.rawN++;return;}
+      if(L.left>0){o.pcs[r.c]=(o.pcs[r.c]||0)+L.left;o.pk[r.c]=L.ps;}
+    });
+  });
+  return o;
+}
+function bwSumTxt(o){
+  const parts=[];
+  const sp=(typeof spMapSplit==="function")?spMapSplit(o.pcs,o.pk):null;
+  if(sp&&(sp.cs||sp.pc))parts.push(spCsTxt(sp.cs,sp.pc));
+  if(o.raw.cs||o.raw.pc)parts.push(spCsTxt(o.raw.cs,o.raw.pc)+' <small style="color:var(--muted)">*</small>');
+  return parts.length?parts.join(" + "):"0 <small>ลัง</small>";
+}
+function bwQtyTxt(cs,pc,ps){
+  const t=spCsTxt(cs,pc);
+  return t+(ps?` <small style="color:var(--muted)">(ลังละ ${ps} ชิ้น)</small>`:
+    ' <small style="color:var(--mid)">(ไม่รู้ขนาดลัง)</small>');
+}
+function bwClrLine(k,e){
+  const H=BW_HOW[e.how]||BW_HOW.other;
+  const sw=(e.how==="swap"&&(e.code||e.name))?` → <b>${anaEsc(e.code||"")}</b> ${anaEsc(e.name||"")}`:"";
+  return `<div class="bw-clr">
+    <span class="pill g">${H.i} ${anaEsc(H.nm)}</span>
+    <b>${spCsTxt(e.cs,e.pc)}</b>
+    <span class="psub">${e.d?fmtDate(e.d):"-"}${sw}${e.nt?" · "+anaEsc(e.nt):""}${e.byName?" · โดย "+anaEsc(e.byName):""}</span>
+    ${bwCanEdit()?`<button type="button" class="btn-ghost btn-mini" onclick="bwClrDel('${k}','${e.id}')" title="ลบรายการเคลียร์นี้">🗑</button>`:""}
+  </div>`;
+}
+function bwRowHtml(r){
+  const k=r._k,L=bwLeft(r),st=bwRowSt(r);
+  const cl=(r.clr||[]).slice().sort((a,b)=>(a.at||0)-(b.at||0));
+  /* ⚠️ ทุกช่องต้องมี data-l — บนมือถือตารางนี้พับเป็นการ์ดด้วย .sp-fold
+     (ตาราง 7 คอลัมน์กว้าง 1,120px ในกรอบ 320px ⇒ ครึ่งขวาอยู่นอกจอ วัดที่ 390px) */
+  return `<tr class="bw-r ${st}">
+    <td data-l="รหัส">${anaEsc(r.c||"-")}</td>
+    <td class="l" data-l="สินค้า">${anaEsc(r.n||oname(r.c)||"-")}</td>
+    <td data-l="ยืมมา">${bwQtyTxt(r.cs,r.pc,L.ps)}</td>
+    <td data-l="เคลียร์แล้ว">${(L.done.cs||L.done.pc)?spCsTxt(L.done.cs,L.done.pc):'<span class="psub">—</span>'}</td>
+    <td data-l="ยังค้าง"><b class="${st==="done"?"up":(st==="open"?"down":"mid")}">${spCsTxt(L.cs,L.pc)}</b></td>
+    <td class="l" data-l="สถานะ">${bwStPill(st)}${cl.length?`<div class="bw-clrs">${cl.map(e=>bwClrLine(k,e)).join("")}</div>`:""}</td>
+    <td data-l="">${bwCanEdit()&&st!=="done"?`<button type="button" class="btn-go btn-mini" onclick="bwClrOpen('${k}')">📝 เคลียร์</button>`:
+      (bwCanEdit()?`<button type="button" class="btn-ghost btn-mini" onclick="bwClrOpen('${k}')">📝 แก้</button>`:"")}</td>
+  </tr>`;
+}
+function bwSlipCard(id){
+  const B=bwOk(),it=B.items[id]||{},rs=bwRowsOf(id),st=bwSlipSt(id);
+  const S2=BW_ST[st]||BW_ST.open;
+  const open=!!BW.open[id];
+  const sum=bwSum([id]);
+  return `<div class="bw-slip ${st}${open?" on":""}" id="bwslip_${id}">
+    <div class="bw-head" onclick="bwTog('${id}')">
+      <div class="bw-hl">
+        <b>📄 ${it.d?fmtDate(it.d):"-"}</b>
+        <span class="psub">${anaEsc(it.co||BW_CO)}</span>
+        <span class="psub">· ${rs.length} รายการ · ยังค้าง ${bwSumTxt(sum)}</span>
+        ${it.nt?`<div class="psub bw-nt">📝 ${anaEsc(it.nt)}</div>`:""}
+      </div>
+      <div class="bw-hr">${bwStPill(st)}<span class="bw-caret">${open?"▲":"▼"}</span></div>
+    </div>
+    <div class="bw-body">
+      <div class="bw-acts">
+        <button type="button" class="btn-go btn-mini" onclick="bwPrint('${id}')">🖨 ใบยืม (PDF)</button>
+        ${bwCanEdit()?`<button type="button" class="btn-ghost btn-mini" onclick="bwEditSlip('${id}')">✏️ แก้ไขใบ</button>
+        <button type="button" class="btn-ghost btn-mini" onclick="bwDelSlip('${id}')">🗑 ยกเลิกใบ</button>`:""}
+        <span class="psub">สร้าง ${it.at?fmtDateTime(it.at):"-"}${it.byName?" โดย "+anaEsc(it.byName):""}</span>
+      </div>
+      ${rs.length?`<div class="tblwrap"><table class="grp-tbl bw-tbl sp-fold"><thead><tr>
+        <th>รหัส</th><th style="text-align:left">สินค้า</th><th>ยืมมา</th><th>เคลียร์แล้ว</th><th>ยังค้าง</th>
+        <th style="text-align:left">สถานะ / ประวัติการเคลียร์</th><th></th></tr></thead>
+        <tbody>${rs.map(bwRowHtml).join("")}</tbody></table></div>`:
+        '<div class="insight">ใบนี้ยังไม่มีรายการสินค้า</div>'}
+    </div></div>`;
+}
+/* วาดเฉพาะกล่องรายการ — พิมพ์ในช่องค้นหาแล้วหน้าต้องไม่วาดใหม่ทั้งหน้า เคอร์เซอร์จะได้ไม่กระโดด
+   (กฎเดียวกับ dtSavedPaint / psiChkRow) */
+function bwListPaint(){
+  const box=document.getElementById("bwList");if(!box)return;
+  const ids=bwList();
+  box.innerHTML=ids.length?ids.map(bwSlipCard).join(""):
+    `<div class="insight">${String(BW.q||"").trim()?
+      `ไม่เจอใบที่ตรงกับ "${anaEsc(BW.q)}" ในเดือนนี้ (เดือนนี้มีทั้งหมด ${bwAll().filter(id=>String((bwOk().items[id]||{}).d||"").slice(0,7)===bwYm()).length} ใบ) — ลองเปลี่ยนเดือน`:
+      (BW.only==="open"?"เดือนนี้ไม่มีใบที่ยังค้างอยู่":BW.only==="done"?"เดือนนี้ยังไม่มีใบที่เคลียร์ครบ":"เดือนนี้ยังไม่มีใบยืม")}</div>`;
+}
+/* ฟอร์มสร้าง/แก้ใบยืม — เป็นแบบร่างบนหน้าจอ ยังไม่เขียนอะไรลง BORROW จนกว่าจะกดบันทึก */
+function bwFormHtml(){
+  const f=BW.f;if(!f)return "";
+  const rows=f.rows.map((r,i)=>`<tr>
+    <td data-l="รหัส"><input id="bwfc${i}" value="${anaEsc(r.c||"")}" placeholder="รหัสสินค้า"
+        oninput="bwFRow(${i},'c',this.value)" style="width:110px"></td>
+    <td data-l="ชื่อสินค้า"><input id="bwfn${i}" value="${anaEsc(r.n||"")}" placeholder="ชื่อสินค้า"
+        oninput="bwFRow(${i},'n',this.value)" style="width:100%;min-width:140px"></td>
+    <td data-l="ลัง"><input type="number" min="0" value="${+r.cs||0}" placeholder="0"
+        oninput="bwFRow(${i},'cs',this.value)" style="width:72px"></td>
+    <td data-l="ชิ้น"><input type="number" min="0" value="${+r.pc||0}" placeholder="0"
+        oninput="bwFRow(${i},'pc',this.value)" style="width:72px"></td>
+    <td class="l" data-l="ขนาดบรรจุ"><span class="psub" id="bwfp${i}">${r.ps?("ลังละ "+r.ps+" ชิ้น"):"ไม่รู้ขนาดลัง"}</span></td>
+    <td data-l=""><button type="button" class="btn-ghost btn-mini" onclick="bwFDel(${i})">🗑</button></td>
+  </tr>`).join("");
+  return `<div class="panel bw-form">
+    <h3>${f.id?"✏️ แก้ไขใบยืม":"🤝 สร้างใบยืมสินค้า"}</h3>
+    <div class="psub">ออกใบยืมชั่วคราวให้ร้านที่เราไปยืมของมา แล้วตามเคลียร์ทีหลังในหน้านี้เอง</div>
+    <div class="bw-fh">
+      <label>วันที่ยืม<input type="date" value="${anaEsc(f.d)}" onchange="bwFSet('d',this.value)"></label>
+      <label style="flex:1;min-width:240px">ร้านค้า<input value="${anaEsc(f.co)}" placeholder="${anaEsc(BW_CO)}" oninput="bwFSet('co',this.value)"></label>
+      <label style="flex:1;min-width:240px">หมายเหตุ (บรรทัดที่สองในใบ)<input value="${anaEsc(f.nt)}"
+        placeholder="เช่น เพื่อส่งไทวัสดุ (รอ PO เข้า) / ทำ CN ไม่คืนของ" oninput="bwFSet('nt',this.value)"></label>
+    </div>
+    <div class="psub" style="margin:6px 0">บรรทัดแรกของหมายเหตุในใบเป็น <b>${anaEsc(BW_NOTE1)}</b> เสมอ (ตามใบจริง)</div>
+    <div class="tblwrap"><table class="grp-tbl bw-ftbl sp-fold"><thead><tr>
+      <th>รหัส</th><th style="text-align:left">ชื่อสินค้า</th><th>ลัง</th><th>ชิ้น</th>
+      <th style="text-align:left">ขนาดบรรจุ</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="bw-acts" style="margin-top:10px">
+      <button type="button" class="btn-ghost btn-mini" onclick="bwFAdd()">➕ เพิ่มบรรทัด</button>
+      <button type="button" class="btn-go btn-mini" onclick="bwFormSave(1)">💾 บันทึก + ออกใบ (PDF)</button>
+      <button type="button" class="btn-ghost btn-mini" onclick="bwFormSave(0)">💾 บันทึกอย่างเดียว</button>
+      <button type="button" class="btn-ghost btn-mini" onclick="bwFormCancel()">ยกเลิก</button>
+    </div></div>`;
+}
+/* กล่องบันทึกการเคลียร์ของบรรทัดหนึ่ง */
+function bwClrHtml(){
+  const C=BW.clr;if(!C)return "";
+  const r=bwOk().rows[C.k];if(!r)return "";
+  const L=bwLeft(r);
+  const how=BW_HOW_ORD.map(h=>`<button type="button" class="${C.how===h?"on":""}" onclick="bwClrSet('how','${h}')">${BW_HOW[h].i} ${BW_HOW[h].nm}</button>`).join("");
+  return `<div class="panel bw-clrbox">
+    <h3>📝 บันทึกการเคลียร์ — ${anaEsc(r.c||"")} ${anaEsc(r.n||"")}</h3>
+    <div class="psub">ยืมมา ${spCsTxt(r.cs,r.pc)} · ยังค้าง <b>${spCsTxt(L.cs,L.pc)}</b></div>
+    <div class="seg bw-how">${how}</div>
+    <div class="psub" style="margin:4px 0 8px">${anaEsc((BW_HOW[C.how]||BW_HOW.other).d)}</div>
+    <div class="bw-fh">
+      <label>วันที่<input type="date" value="${anaEsc(C.d)}" onchange="bwClrSet('d',this.value)"></label>
+      <label>ลัง<input type="number" min="0" value="${+C.cs||0}" oninput="bwClrSet('cs',this.value)" style="width:90px"></label>
+      <label>ชิ้น<input type="number" min="0" value="${+C.pc||0}" oninput="bwClrSet('pc',this.value)" style="width:90px"></label>
+      ${C.how==="swap"?`<label>รหัสที่เอาไปคืนแทน<input value="${anaEsc(C.code)}" placeholder="รหัสสินค้า" oninput="bwClrSet('code',this.value)" style="width:130px"></label>
+      <label style="flex:1;min-width:200px">ชื่อสินค้าที่คืนแทน<input value="${anaEsc(C.name||oname(C.code)||"")}" oninput="bwClrSet('name',this.value)"></label>`:""}
+      <label style="flex:1;min-width:200px">หมายเหตุ<input value="${anaEsc(C.nt)}" placeholder="เช่น เลขที่ CN / วันที่ส่งคืน" oninput="bwClrSet('nt',this.value)"></label>
+    </div>
+    <div class="bw-acts" style="margin-top:10px">
+      <button type="button" class="btn-go btn-mini" onclick="bwClrSave()">💾 บันทึกการเคลียร์</button>
+      <button type="button" class="btn-ghost btn-mini" onclick="bwClrCancel()">ยกเลิก</button>
+    </div></div>`;
+}
+function renderBorrow(){
+  const el=document.getElementById("borrowBody");if(!el)return;
+  bwOk();
+  const ym=bwYm(),ms=bwMonths(),i=ms.indexOf(ym);
+  const monthIds=bwAll().filter(id=>String((bwOk().items[id]||{}).d||"").slice(0,7)===ym);
+  const sum=bwSum(monthIds);
+  const chips=[["open","🔴 ยังค้างอยู่"],["done","🟢 เคลียร์ครบแล้ว"],["all","📄 ทั้งหมด"]]
+    .map(([v,t])=>`<button type="button" class="${BW.only===v?"on":""}" onclick="bwSetOnly('${v}')">${t}</button>`).join("");
+  el.innerHTML=`
+    <h3>🤝 ยืม/คืนสินค้า</h3>
+    <div class="psub">ของที่เรายืมจากร้านมาส่งลูกค้าก่อน แล้วค่อยเคลียร์กันทีหลัง —
+      <b>ทำ CN (ส่วนลด)</b> · <b>คืนของ</b> · <b>สลับเป็นตัวอื่น</b> ·
+      ออกใบยืมได้จากหน้า <b>📥 คำขอสินค้าจากเซลล์</b> (ติ๊กรายการที่จะไปยืม) หรือกดสร้างใบใหม่ที่นี่</div>
+    ${BW.f?bwFormHtml():""}
+    ${BW.clr?bwClrHtml():""}
+    <div class="cards bw-cards">
+      <div class="card"><div class="k">ใบยืมเดือนนี้</div><div class="v">${sum.n}<span style="font-size:14px;color:var(--muted)"> ใบ</span></div><div class="s">${sum.rows} รายการ</div></div>
+      <div class="card" style="border-top:3px solid var(--bad)"><div class="k" style="color:var(--bad)">ยังไม่เคลียร์</div><div class="v down">${sum.open}<span style="font-size:14px;color:var(--muted)"> ใบ</span></div><div class="s">${sum.part?sum.part+" ใบเคลียร์บางส่วน":"—"}</div></div>
+      <div class="card" style="border-top:3px solid var(--good)"><div class="k" style="color:var(--good)">เคลียร์ครบแล้ว</div><div class="v up">${sum.done}<span style="font-size:14px;color:var(--muted)"> ใบ</span></div><div class="s">ปิดจบแล้ว</div></div>
+      <div class="card" style="border-top:3px solid var(--mid)"><div class="k" style="color:var(--mid)">ของที่ยังค้างอยู่</div><div class="v" style="font-size:18px">${bwSumTxt(sum)}</div><div class="s">${sum.rawN?sum.rawN+" รายการไม่รู้ขนาดลัง (*)":"รวมทุกใบในเดือนนี้"}</div></div>
+    </div>
+    <div class="bw-ctl">
+      <div class="dstep"><button class="dstep-b" onclick="bwStepYm(-1)"${i<=0?" disabled":""}>◀</button>
+        <select onchange="bwSetYm(this.value)">${ms.map(m=>`<option value="${m}"${m===ym?" selected":""}>${fmtMonth(m)}</option>`).join("")}</select>
+        <button class="dstep-b" onclick="bwStepYm(1)"${i>=ms.length-1?" disabled":""}>▶</button></div>
+      <div class="seg">${chips}</div>
+      <input id="bwQ" class="bw-q" value="${anaEsc(BW.q)}" placeholder="🔎 ค้นรหัส / ชื่อสินค้า / หมายเหตุ" oninput="bwSetQ(this.value)">
+      ${bwCanEdit()?`<button type="button" class="btn-go btn-mini" onclick="bwNewBlank()">➕ สร้างใบยืมใหม่</button>`:""}
+    </div>
+    <div id="bwList"></div>`;
+  bwListPaint();
 }
 
 /* ====================== STOCK (สต็อก) ====================== */

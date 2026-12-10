@@ -97,7 +97,7 @@ const BROWSER=require('./_chrome.cjs').chromePath();
    const cells=r=>[...r.querySelectorAll('td')].map(td=>td.textContent.trim());
    return {open:!document.getElementById('ordhistView').classList.contains('hidden'),
      /* ยกขึ้นมาเป็นแท็บใหญ่แล้ว ต้องไม่เหลือแท็บย่อยเดิมไว้ให้เข้าสองทาง (27 พ.ย. 69) */
-     tab:TAB_GROUPS.filter(g=>g.k==='order')[0].tabs.map(x=>x.t).join(',')==='order,pos,ordhist'
+     tab:TAB_GROUPS.filter(g=>g.k==='order')[0].tabs.map(x=>x.t).join(',')==='order,pos,ordhist,borrow'
        &&!document.querySelector('#ordSubTabs button[data-k="hist"]'),
      rows:body.length,r2:cells(body[1]),r4:cells(body[3]),
      sun:body.filter(r=>r.classList.contains('sun')).length,

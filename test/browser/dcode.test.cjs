@@ -145,7 +145,7 @@ const STATE=`JSON.stringify({DATA,STORE,KPI,ORDERS,STOCKD,REQUESTS,MASTER,ANALYT
  /* 28 พ.ย. 69: ราคา & ทุน ขึ้นเว็บแอดมินด้วย เพราะ 📉 ต้นทุน (ไฟล์ BUM) ย้ายมาอยู่ที่นี่ที่เดียว
     (เจ้าของ: *"ในเวปของเซลล์ให้เอาข้อมูล bum ออกไปนะ ใส่แค่หัวเสือก็พอ"*) */
  t('🛠 เว็บแอดมินมี ยอดขาย · การสั่งของ · สต็อก · ราคา&ทุน · สถานะออเดอร์ · ออเดอร์พิเศษ · DT Discount · ปฏิทิน + DCODE',
-   tabsA.top.join(',')==='sales,order,stock,price,otrk,spord,dtd,plan,dcode,safe',tabsA.top.join(','));
+   tabsA.top.join(',')==='sales,order,brw,stock,price,otrk,spord,dtd,plan,dcode,safe',tabsA.top.join(','));
  t('🔑 เว็บแอดมินเห็นทั้งแคตาลอคหัวเสือและต้นทุน BUM',
    (tabsA.subs.price||[]).join(',')==='price,cost',JSON.stringify(tabsA.subs.price));
  t('🗂 เว็บแอดมินมีปุ่มใหญ่ครบทุกปุ่มที่มีหมวดเหลืออยู่',
@@ -305,7 +305,7 @@ const STATE=`JSON.stringify({DATA,STORE,KPI,ORDERS,STOCKD,REQUESTS,MASTER,ANALYT
    who:document.getElementById('uName').textContent,tok:localStorage.getItem('bd_token'),
    tabs:tabVisible().map(x=>x.g.k).join(',')}));
  t('🔓 บัญชี admin1 (สิทธิ์ manager) เข้าเว็บแอดมินได้ แล้วเห็นครบทุกกลุ่มของเว็บแอดมิน',
-   g3.app&&g3.T==='MGR.TOKEN'&&g3.tabs==='sales,order,stock,price,otrk,spord,dtd,plan,dcode,safe',JSON.stringify(g3)+' '+dialogs.join(' | '));
+   g3.app&&g3.T==='MGR.TOKEN'&&g3.tabs==='sales,order,brw,stock,price,otrk,spord,dtd,plan,dcode,safe',JSON.stringify(g3)+' '+dialogs.join(' | '));
  t('...ล็อกอินชุดเดียวกับเว็บเดิม (/api/login + /api/data ตัวเดียวกัน)',
    API.calls.indexOf('/api/login')>=0&&API.calls.indexOf('/api/data')>=0,API.calls.join(' '));
  /* เจ้าของสั่ง: "ใช้รหัสแอดมินเข้าได้เท่านั้นนะ ที่ตั้งไว้ 4 คน รวมถึง manager ด้วย เข้าได้หมด" */
