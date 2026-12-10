@@ -10,6 +10,14 @@
  * ⇒ รหัสฝั่ง BD เป็นฝั่งที่ "ขยับ" ทุกเดือน/ปี · รหัสฝั่ง Choice เป็นฝั่งที่ "นิ่ง"
  *   ดังนั้น **กุญแจของไฟล์กลางคือ SKU ของ Choice** และรหัส BD เป็นค่าที่เปลี่ยนได้ตามรอบ
  *
+ * 📏 วัดกับไฟล์จริงรอบแรก 10 ธ.ค. 69 (ตัวเลขทั้งหมดอยู่ใน MEASURED.md) แล้วได้คำตอบที่
+ *    กลับทิศคำถามเดิม: **SKU ของ Choice 871 จาก 967 ตัวเป็นเลข 8 หลัก ทรงเดียวกับรหัส
+ *    ยูนิลีเวอร์ และ 208 ตัวตรงกับรหัสที่บีดีขายอยู่วันนี้เป๊ะ ๆ — ทั้ง 208 เป็นสินค้าตัวเดียวกันจริง**
+ *    (ตรวจทีละคู่: แบรนด์ตรงกัน 206/208 และสองคู่ที่เหลือคือบีดีเขียนประเภทนำหน้าแบรนด์)
+ *    ⇒ ชั้นแรกของการจับคู่คือ **รหัส** ไม่ใช่ชื่อ · การจับด้วยชื่อเป็นตัวช่วยสำหรับส่วนที่เหลือ
+ *    วัดแล้วการจับด้วยชื่ออย่างเดียวได้ 13.9% (ผิด 0) เท่านั้น เพราะสองฝั่งเขียนชื่อคนละภาษา
+ *    การตลาด — เหตุผลเต็มอยู่ใน MEASURED.md ห้ามเดาว่าปรับกฎชื่ออีกหน่อยแล้วจะดีขึ้นเอง
+ *
  * 🧩 ตัวตนของสินค้า = แบรนด์ + สูตร/รุ่น + ขนาดต่อชิ้น   (ไม่รวมจำนวนต่อลัง)
  *   เพราะ BD ขายยกลัง ส่วน Choice ขายปลีกออนไลน์ — เป็นของชิ้นเดียวกัน แค่คนละหน่วยขาย
  *   จำนวนต่อลัง (pack) จึงเป็น "ตัวแปลงหน่วย" ไม่ใช่ "ตัวระบุตัวตน"
@@ -136,6 +144,11 @@ function keyOf(name) {
   };
 }
 
+/* รหัสยูนิลีเวอร์มีทรงเดียว: เลข 8 หลักล้วน — วัดแล้วรหัสบีดีเป็นทรงนี้ 609/609 ตัว
+   ⚠️ ห้ามยุบ/ตัดหน้า-ตัดท้ายเลขก่อนเทียบ ต้องตรงทุกตัวอักษร เพราะรหัสคนละตัวต่างกันหลักเดียวได้ */
+const CODE_RE = /^[0-9]{8}$/;
+function codeLike(s) { return CODE_RE.test(String(s == null ? "" : s).trim()); }
+
 function uniq(arr, f) { const o = {}; arr.forEach(x => (o[f(x)] = (o[f(x)] || 0) + 1)); return o; }
 /* คำนำหน้าที่ยาวที่สุดที่ตรงกัน — ใช้กันการจับมั่วในชั้นสุดท้าย (กฎ SP_GRP_MIN ของ spGrpMerge) */
 function common(a, b) { let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++; return i; }
@@ -148,19 +161,25 @@ const MIN_PREFIX = 4;
  *   fix = [{sku, code}]    ← คู่ที่คนยืนยันแล้วในไฟล์กลาง (ชนะเสมอ)
  *
  * ชั้นการจับ เรียงจากมั่นใจที่สุดลงมา · **ทุกชั้นต้องไม่ซ้ำทั้งสองฝั่ง** ไม่งั้นเข้ากองกำกวม
- *   confirmed → exact (ชื่อล้วน+ขนาดตรงเป๊ะ) → subset (ชื่อหนึ่งอยู่ในอีกชื่อ)
+ *   confirmed → **code (SKU เป็นรหัสยูนิลีเวอร์ตัวเดียวกัน)** → exact (ชื่อล้วน+ขนาดตรงเป๊ะ)
+ *   → tokens → subset (ชื่อหนึ่งอยู่ในอีกชื่อ)
  *   → loose (ขนาดตรง + ขึ้นต้นเหมือนกันอย่างน้อย 4 ตัวอักษร)
  * ------------------------------------------------------------------------- */
 function matchAll(bd, ch, fix) {
   const B = (bd || []).map(x => Object.assign({}, x, { k: keyOf(x.name) }));
   const C = (ch || []).map(x => Object.assign({}, x, { k: keyOf(x.name) }));
-  const pairs = [], amb = [], usedB = {}, usedC = {}, ambFor = {};
+  const pairs = [], amb = [], usedB = {}, usedC = {}, ambFor = {}, szDiff = [];
   const freeB = () => B.filter(x => !usedB[x.code]);
   const freeC = () => C.filter(x => !usedC[x.sku]);
   const take = (b, c, tier, why) => {
     usedB[b.code] = usedC[c.sku] = 1;
     pairs.push({ sku: c.sku, code: b.code, tier: tier, why: why,
       bdName: b.name, chName: c.name, pack: b.k.pack || c.k.pack || 0 });
+    /* ⚠️ รหัสเดียวกันแต่ชื่อสองฝั่งบอกขนาดต่างกัน — วัดแล้วมีจริง 18 จาก 208 คู่
+       (1350/1300 มล · 360/380 มล · 7/6 ก) คือยูนิลีเวอร์เปลี่ยนปริมาณแต่คงรหัส หรือชีท
+       ฝั่งใดฝั่งหนึ่งค้างของเก่า ⇒ **ไม่ตัดคู่ออก แต่ต้องรายงาน** (ไม่รู้ ≠ ผิด) */
+    if (b.k.size && c.k.size && b.k.size !== c.k.size)
+      szDiff.push({ sku: c.sku, code: b.code, tier: tier, bdSize: b.k.size, chSize: c.k.size });
   };
   const flag = (c, tier, reason, withIds) => {
     if (ambFor[c.sku]) return;
@@ -174,6 +193,28 @@ function matchAll(bd, ch, fix) {
     const c = C.filter(x => String(x.sku) === String(f.sku) && !usedC[x.sku])[0];
     if (b && c) take(b, c, "confirmed", "คนยืนยันไว้ในไฟล์กลาง");
   });
+
+  /* ①.5 SKU ของ Choice เป็นรหัสยูนิลีเวอร์ตัวเดียวกับที่บีดีขายอยู่
+     วัดกับไฟล์จริง: 208 คู่ · ถูกทั้ง 208 · นี่คือชั้นที่แม่นที่สุดรองจากที่คนยืนยันเอง
+     ⚠️ ชั้นนี้ **ไม่เช็กขนาด** โดยเจตนา — ถ้าบังคับให้ขนาดตรงจะตัดคู่ที่ถูกออก 18 คู่
+        (ชีทฝั่ง Choice บอกปริมาณค้างของเก่าได้ แต่รหัสไม่โกหก) ความต่างถูกรายงานใน sizeDiff
+     ⚠️ ยังต้องไม่ซ้ำทั้งสองฝั่ง: ถ้าชีทฝั่งใดมี SKU/รหัสเดียวกันสองแถว เข้ากองกำกวม */
+  {
+    const fb = freeB().filter(x => codeLike(x.code)), fc = freeC().filter(x => codeLike(x.sku));
+    const nb = uniq(fb, x => String(x.code).trim()), nc = uniq(fc, x => String(x.sku).trim());
+    fc.forEach(c => {
+      if (usedC[c.sku]) return;
+      const k = String(c.sku).trim();
+      if (!nb[k]) return;                                   /* บีดีไม่มีรหัสนี้ — ไปชั้นชื่อต่อ */
+      if (nb[k] > 1 || nc[k] > 1) {
+        flag(c, "code", nb[k] > 1 ? "ฝั่ง BD มีรหัสนี้ซ้ำกันหลายแถว" : "ฝั่ง Choice มี SKU นี้ซ้ำกันหลายแถว",
+          fb.filter(x => String(x.code).trim() === k).map(x => x.code));
+        return;
+      }
+      const b = fb.filter(x => String(x.code).trim() === k && !usedB[x.code])[0];
+      if (b) take(b, c, "code", "SKU ของ Choice คือรหัสยูนิลีเวอร์ตัวเดียวกัน");
+    });
+  }
 
   /* ② ชื่อล้วน + ขนาด ตรงกันเป๊ะ (ยุบช่องว่างแล้ว) */
   const run = (keyFn, tier, why) => {
@@ -227,10 +268,12 @@ function matchAll(bd, ch, fix) {
   const unC = C.filter(x => !usedC[x.sku]).map(x => ({ sku: x.sku, name: x.name, reason: why(x) }));
   const ambU = amb.filter(a => !usedC[a.sku]);
 
-  return { pairs: pairs, ambiguous: ambU, unmatchedBd: unB, unmatchedCh: unC,
+  return { pairs: pairs, ambiguous: ambU, unmatchedBd: unB, unmatchedCh: unC, sizeDiff: szDiff,
     stats: { bd: B.length, ch: C.length, paired: pairs.length,
       byTier: pairs.reduce((o, p) => (o[p.tier] = (o[p.tier] || 0) + 1, o), {}),
-      ambiguous: ambU.length, unmatchedBd: unB.length, unmatchedCh: unC.length } };
+      ambiguous: ambU.length, unmatchedBd: unB.length, unmatchedCh: unC.length,
+      sizeDiff: szDiff.length } };
 }
 
-module.exports = { norm, clean, brandOf, sizeOf, packOf, bodyOf, variantOf, keyOf, matchAll, UNIT };
+module.exports = { norm, clean, brandOf, sizeOf, packOf, bodyOf, variantOf, keyOf, matchAll,
+  codeLike: codeLike, UNIT: UNIT };
