@@ -4615,6 +4615,24 @@ and a last day equal to today (the export may be mid-day, so re-upload after the
 **`node test/browser/dailydc.test.cjs`** (32 checks, self-contained with made-up figures; 35 with
 the real file via `DCODE_DAILY=/path/Sales_....xlsx`, which never enters the repo — the repo is
 public, so never commit the depot's real revenue).
+**🧩 …so November 2026 is HALF IN EACH SYSTEM, and the two sources are ADDED, never compared**
+(measured 10 Dec 26, when the owner asked how much of one product code had sold since October and
+the two files disagreed on November). The old system's report — `0ANALYSIS_PATTERN*.xls`, titled
+`Daily Sales Summary Report`, the file `parseAnalytics` reads — **stops at 16 Nov**, and dcode's
+daily file starts at `DCODE_START` **17 Nov**. So a product that sold in both halves reads as two
+different answers, and the honest total is their sum. **Prove the seam from the company totals, not
+from one product**: the old report's November NIV plus dcode's 17–30 Nov NIV lands within ~2.5% of
+the old report's own October, while the old November on its own falls ~37% short of it — so the
+sum is the month and the old report alone is not.
+Three rules: ⚠️ **15–16 Nov is in BOTH** (dcode's first export reaches back two days), so before
+adding, check whether the code has a bill on those two days — for the code measured it had none, so
+there was no double count, but another code can; the old report carries **`Sale Quantity in PC` and
+`NIV` only, no CS column**, so cases must come from the pack size (`spPsOf` → the dcode file's own
+`Pack Size`, or the `P12X6X80G` in the product name), never guessed; and its **product names are
+English** (`KNORR CUBE SHITAKE (VOS)`) while dcode's are Thai — the join is the **product code**,
+which is identical in both, so never match these two sources by name.
+🚫 The measured figures themselves stay out of this repo: they are shop-level customer data and the
+repo is public. Re-measure from the owner's own files, which he re-attaches each session.
 **🎯 The monthly TARGET file is now dcode's too, and it is split by product category**
 (`parseSmTarget`/`SMT_H`/`smIsFile`/`smMonth`, section **`SMTGT`**, tab **`butgt` 🎯 เป้ารายหมวด**).
 The owner sent `Salesman_BU_Brand_Target_Achievement_N.xlsx` on 9 Dec 26: *"อีกหนึ่งไฟล์ที่ไม่ได้อัพ
