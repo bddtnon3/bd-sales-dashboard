@@ -159,13 +159,22 @@ const MIN_PREFIX = 4;
  *   bd  = [{code, name}]   ← รหัส Unilever (ฝั่งที่เปลี่ยนทุกเดือน/ปี)
  *   ch  = [{sku, name}]    ← SKU ของ Choice (ฝั่งที่นิ่ง ตั้งครั้งเดียวใช้ยาว)
  *   fix = [{sku, code}]    ← คู่ที่คนยืนยันแล้วในไฟล์กลาง (ชนะเสมอ)
+ *   opt = {codeOnly:true}  ← ปิดทุกชั้นที่จับด้วยชื่อ เหลือ confirmed + code
+ *
+ * ⚠️ **ฝั่ง bd ต้องเป็น Product Master ไม่ใช่รายการที่มีบิล** — วัดแล้ว (`MEASURED.md` §⑤):
+ *    ป้อนรหัสจากไฟล์ยอดขายเดือนเดียว (609 รหัส) จับได้ 208 · ป้อน Product Master ที่ Active
+ *    (13,910 รหัส) จับได้ **843 ด้วยชั้น code ล้วน** และกำกวมแค่ 12 — ตัวเลข 208 เป็นข้อจำกัด
+ *    ของฝั่งเรา ไม่ใช่ของการจับคู่
+ * ⚠️ **`codeOnly` ควรใช้เมื่อฝั่ง bd คือมาสเตอร์ทั้งก้อน** — วัดแล้วชั้นชื่อให้ **0 คู่ที่ถูกเพิ่ม**
+ *    แต่สร้างกำกวม 12 ตัว เพราะมาสเตอร์มีสินค้าทั้งประเทศ ชื่อจึงชนกันเอง (กฎ `pmCodeSet`)
  *
  * ชั้นการจับ เรียงจากมั่นใจที่สุดลงมา · **ทุกชั้นต้องไม่ซ้ำทั้งสองฝั่ง** ไม่งั้นเข้ากองกำกวม
  *   confirmed → **code (SKU เป็นรหัสยูนิลีเวอร์ตัวเดียวกัน)** → exact (ชื่อล้วน+ขนาดตรงเป๊ะ)
  *   → tokens → subset (ชื่อหนึ่งอยู่ในอีกชื่อ)
  *   → loose (ขนาดตรง + ขึ้นต้นเหมือนกันอย่างน้อย 4 ตัวอักษร)
  * ------------------------------------------------------------------------- */
-function matchAll(bd, ch, fix) {
+function matchAll(bd, ch, fix, opt) {
+  const codeOnly = !!(opt && opt.codeOnly);
   const B = (bd || []).map(x => Object.assign({}, x, { k: keyOf(x.name) }));
   const C = (ch || []).map(x => Object.assign({}, x, { k: keyOf(x.name) }));
   const pairs = [], amb = [], usedB = {}, usedC = {}, ambFor = {}, szDiff = [];
@@ -218,6 +227,7 @@ function matchAll(bd, ch, fix) {
 
   /* ② ชื่อล้วน + ขนาด ตรงกันเป๊ะ (ยุบช่องว่างแล้ว) */
   const run = (keyFn, tier, why) => {
+    if (codeOnly) return;
     const fb = freeB().filter(x => x.k.ok), fc = freeC().filter(x => x.k.ok);
     const nb = uniq(fb, keyFn), nc = uniq(fc, keyFn);
     fc.forEach(c => {
@@ -242,7 +252,7 @@ function matchAll(bd, ch, fix) {
   }
 
   /* ③ ขนาดตรง และชื่อฝั่งหนึ่งอยู่ในอีกฝั่ง (ชื่อย่อ / ชื่อเต็ม / เขียนติดกัน) */
-  freeC().filter(c => c.k.ok).forEach(c => {
+  if (!codeOnly) freeC().filter(c => c.k.ok).forEach(c => {
     const cand = freeB().filter(b => b.k.ok && b.k.size === c.k.size &&
       (b.k.body.indexOf(c.k.body) >= 0 || c.k.body.indexOf(b.k.body) >= 0));
     const peers = freeC().filter(x => x.k.ok && x.k.size === c.k.size && cand.some(b =>
@@ -253,7 +263,7 @@ function matchAll(bd, ch, fix) {
   });
 
   /* ④ ขนาดตรง + ขึ้นต้นเหมือนกันอย่างน้อย 4 ตัวอักษร และเหลือฝั่งละตัวเดียว */
-  freeC().filter(c => c.k.ok).forEach(c => {
+  if (!codeOnly) freeC().filter(c => c.k.ok).forEach(c => {
     const cand = freeB().filter(b => b.k.ok && b.k.size === c.k.size && common(b.k.body, c.k.body) >= MIN_PREFIX);
     const peers = freeC().filter(x => x.k.ok && x.k.size === c.k.size &&
       cand.some(b => common(b.k.body, x.k.body) >= MIN_PREFIX));

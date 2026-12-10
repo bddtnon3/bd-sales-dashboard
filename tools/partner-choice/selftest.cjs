@@ -189,6 +189,36 @@ r = M.matchAll(
 t("⑪ SKU ที่ไม่ใช่รหัส ⇒ ไม่เข้าชั้น code และไม่จับมั่ว",
   r.pairs.length === 0 && r.unmatchedCh.length === 1, JSON.stringify(r.stats));
 
+/* ───────── ⑫ codeOnly — ปิดชั้นที่จับด้วยชื่อ ─────────
+   ใช้เมื่อฝั่ง BD เป็น Product Master ทั้งก้อน: วัดกับไฟล์จริงแล้วชั้นชื่อให้ 0 คู่ที่ถูกเพิ่ม
+   แต่สร้างกำกวม 12 ตัว เพราะมาสเตอร์มีสินค้าทั้งประเทศ (MEASURED.md §⑤)             */
+/* ฝั่ง BD สามตัว: หนึ่งจับด้วยรหัส · หนึ่งชื่อตรงเป๊ะ (ชั้น exact ซึ่งอยู่ใน `run`) ·
+   หนึ่งชื่อเป็นส่วนหนึ่งของกัน (ชั้น subset/loose ซึ่งเป็นอีกด่าน)
+   ⇒ ปิดชั้นชื่อแล้วต้องเหลือคู่เดียว และ **ทั้งสองด่าน** ถูกพิสูจน์ด้วย fixture ชุดนี้ */
+const bd12 = [{ code: "90000070", name: "ทดสอบวาสลีนโลชั่น ขาว 12X400มล" },
+               { code: "90000071", name: "ทดสอบวาสลีนเซรั่มบำรุงผิวกาย 12X180มล" },
+               { code: "90000074", name: "ทดสอบพอนด์สครีมกลางคืน 24X50ก" }];
+const ch12 = [{ sku: "90000070", name: "ทดสอบวาสลีน โลชั่นบำรุงผิว สีขาว 400มล." },
+               { sku: "CH-VAS-S",  name: "ทดสอบวาสลีนเซรั่มบำรุงผิวกาย 180มล." },
+               { sku: "CH-POND-N", name: "ทดสอบพอนด์สครีมกลางคืนสูตรใหม่ 50กรัม" }];
+r = M.matchAll(bd12, ch12, []);
+t("⑫ ปกติ: ชั้น code จับได้ และชั้นชื่อจับตัวที่เหลือต่อ (ทั้งสองด่าน)",
+  r.pairs.length === 3 && r.pairs.filter(x => x.tier === "code").length === 1 &&
+  r.pairs.some(x => x.tier === "exact") &&
+  r.pairs.some(x => x.tier === "subset" || x.tier === "loose"),
+  JSON.stringify(r.stats.byTier));
+r = M.matchAll(bd12, ch12, [], { codeOnly: true });
+t("⑫ codeOnly: เหลือเฉพาะชั้น code · ชั้นชื่อไม่ทำงาน",
+  r.pairs.length === 1 && r.pairs[0].tier === "code" && r.stats.unmatchedCh === 2,
+  JSON.stringify(r.stats));
+t("⑫ codeOnly ไม่ปิดชั้น confirmed (คนยืนยันต้องชนะเสมอ)",
+  M.matchAll([{ code: "90000072", name: "ทดสอบของแถม ไม่มีขนาด" }],
+    [{ sku: "CH-GIFT2", name: "ทดสอบของแถม ไม่มีขนาด" }],
+    [{ sku: "CH-GIFT2", code: "90000072" }], { codeOnly: true }).pairs.length === 1, "");
+t("⑫ codeOnly ยังรายงาน sizeDiff เหมือนเดิม",
+  M.matchAll([{ code: "90000073", name: "ทดสอบโดฟแชมพู 12X360มล" }],
+    [{ sku: "90000073", name: "ทดสอบโดฟ แชมพู 380มล." }], [], { codeOnly: true }).stats.sizeDiff === 1, "");
+
 let p = 0, f = 0;
 A.forEach(([ok, n, x]) => { if (ok) { p++; console.log("  ✓ " + n); } else { f++; console.log("  ✗ " + n + (x ? "  → " + x : "")); } });
 console.log("\n" + (f === 0 ? "ALL PASS (" + p + " checks)" : f + " FAILED of " + (p + f)));
