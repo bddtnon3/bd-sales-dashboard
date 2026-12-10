@@ -1332,8 +1332,31 @@ code, never printed.
   file covers the round it reads **"รอไฟล์ PSI"**, never "ยังไม่เข้าคลัง" (not-read ≠ not-arrived);
   and there is **no stock column**, exactly as he asked, because stock moves every day and this is
   a page for looking back. On a phone the 8-column table folds to one card per code (`.sp-fold`).
-  Prove it with **`node test/browser/ordtable.test.cjs`** (26 checks, self-contained).
-  ⚠️ Verified by reverting each of the 7 guards: covering every ordered code fails 7 checks, the
+  **🔢 …and that shared pill was summing EVERY round, so the figure doubled** (`psiRoundOf`, owner
+  10 Dec 26 with a screenshot of this very table: *"ทำไมสถานะของเข้า จำนวนมันเบิ้ล คูณสองจากที่สั่ง
+  แทบทุกรายการเลย"*). 📏 Measured in a real browser before anything was changed, on a fixture of
+  the same shape as his screen — the same codes ordered on **two rounds** (5 and 8 ธ.ค.), the goods
+  arriving **once per round** (6 and 9 ธ.ค.) — and it reproduced his numbers exactly: the 5 ธ.ค.
+  round ordering 50 read **"เข้าคลัง 9 ธ.ค. · 100 ลัง"** and one ordering 100 read **"220 ลัง"**,
+  i.e. the later round's cases *and its date* folded into the earlier round's row. 🐞 The cause is
+  one call: `psiPill` asked **`psiGot(code,ymd)`**, which sums every arrival from that date onward.
+  That is the right answer to "has this product ever arrived since I asked?" and the wrong one for
+  any page that reads **per round** — it is the identical bug `psiGotFor` was written for on
+  27 Nov 26, walked back in by reusing `psiPill` on a round-by-round page three days later.
+  ⇒ **`psiPill` itself is now round-scoped**: `psiRoundOf` resolves the code's own latest round at
+  or before the date asked, and `psiGotFor` answers for that round alone. Both callers wanted that
+  (the ใบสั่งของ table = the round open on screen; `reqStatusCell` = the round that took the
+  request), so **no page changed** and the figures on คำขอสินค้าจากเซลล์, the rep's own request
+  page and ขอแล้วสั่งไม่ได้ stopped doubling at the same time. Three rules: a date **before the
+  code's first round** snaps to that first round (`r||a[0]`, `psiAlloc`'s own rule that goods
+  arriving before a code's first round still count for it) and must never fall back to the
+  all-rounds sum; a code with **no order round at all** keeps the old answer, because round-scoping
+  is meaningless there and ไม่รู้ ≠ ยังไม่เข้า; and **`psiGot` is unhooked, not deleted** — it must
+  never be put back behind this pill. Prove it with §⑩ of `ordtable.test.cjs`, whose fixture is
+  that measurement.
+  Prove it with **`node test/browser/ordtable.test.cjs`** (35 checks, self-contained).
+  ⚠️ Verified by reverting each of the 9 guards: `psiGotFor` in the pill fails 5 checks, the
+  first-round snap 1, covering every ordered code 7, the
   asker cell 4, the "ศูนย์สั่งเข้าสต็อกเอง" wording 2, the previous-round boundary 2, the
   "รอผล" rule 1, the PSI wording 2 and the phone fold 2.
   The manager's combined request table (`renderSalesRequests`) carries a **line filter** of chips
@@ -2007,7 +2030,14 @@ code, never printed.
   to the **latest order round of that code at or before the centre's invoice date** (`cr`, falling
   back to the receiving date, which is never more than a day apart), so the allocation is
   one-to-one. Goods that arrive **before** the code's first order round still count for it, or real
-  stock would vanish from the page. **Four statuses, and the fourth is
+  stock would vanish from the page.
+  ⚠️ **`psiGot` has no page left and must never get one back.** On 10 Dec 26 the same bug came
+  back on a new page — the 📥 pill on the ใบสั่งของ record and on every request status — because
+  `psiPill` still called it, so a round ordering 50 read "100 ลัง" with the *later* round's date.
+  `psiPill` now resolves the round with `psiRoundOf` and asks `psiGotFor`; the whole reading is in
+  the 🔢 bullet of the ใบสั่งของ section. **Any new page that shows "how much arrived" is a
+  per-round question** unless it is literally asking "has this ever arrived".
+  **Four statuses, and the fourth is
   the one that matters**: ✅ เข้าครบ · 🟡 เข้าบางส่วน · 🕓 ยังไม่เข้า · ⛔ โดน Drop ทั้งหมด, plus
   **⏳ ยังไม่ได้อัพไฟล์ PSI ที่ครอบวันนี้** — "no file yet" and "not arrived" are different facts and
   must never share a cell, or a day nobody has uploaded reads as the centre failing to ship.

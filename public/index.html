@@ -11549,14 +11549,23 @@ function stkCell(code,wantCs){
 }
  
  
+ 
+function psiRoundOf(code,ymd,od){
+  const a=(od||psiOrdByCode())[String(code)];
+  if(!a||!a.length)return "";
+  let r="";
+  for(let i=0;i<a.length;i++){if(a[i]<=ymd)r=a[i];else break;}
+  return r||a[0];    
+}
 function psiPill(ymd,code){
   if(!ymd)return "";
-  const g=psiGot(code,ymd);
+  const od=psiOrdByCode(),rd=psiRoundOf(code,ymd,od);
+  const g=rd?psiGotFor(code,rd,od):psiGot(code,ymd);
   if(g)return ' <span class="pill g" title="ไฟล์ PSI: คลังรับเข้า '+anaEsc(fmtDate(g.d))+
-    (g.n>1?" ("+g.n+" รอบ)":"")+'">📥 เข้าคลัง '+anaEsc(fmtDayMon(g.d))+" · "+
-    (Math.round(g.cs*100)/100).toLocaleString()+" ลัง</span>";
-  if(!psiCovers(ymd))return "";
-  return ' <span class="pill w" title="ไฟล์ PSI ครอบวันนี้แล้ว แต่ยังไม่มีรหัสนี้เข้าคลัง">📥 ยังไม่เข้าคลัง</span>';
+    (g.n>1?" ("+g.n+" ครั้ง)":"")+(rd?" · ของรอบสั่ง "+anaEsc(fmtDate(rd)):"")+'">📥 เข้าคลัง '+
+    anaEsc(fmtDayMon(g.d))+" · "+(Math.round(g.cs*100)/100).toLocaleString()+" ลัง</span>";
+  if(!psiCovers(rd||ymd))return "";
+  return ' <span class="pill w" title="ไฟล์ PSI ครอบรอบนี้แล้ว แต่ยังไม่มีของรหัสนี้เข้าคลังให้รอบนี้">📥 ยังไม่เข้าคลัง</span>';
 }
  
 const ORD_ASK_BACK=7;
