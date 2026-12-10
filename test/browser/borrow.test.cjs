@@ -40,6 +40,10 @@ const ORIGIN='https://bd-borrow.test/';
  await pg.goto(ORIGIN);
  const A=[];const t=(n,c,x)=>A.push([!!c,n,x===undefined?'':String(x)]);
  const ev=(f,a)=>pg.evaluate(f,a);
+ /* กฎของโปรเจกต์: "ชุดทดสอบที่ตายกลางทางซ่อนทุกเช็คที่เหลือ" — ผลเก็บไว้ใน A แล้วพิมพ์ทีเดียวตอนจบ
+    ถ้าระหว่างทางมีอะไรระเบิด (เช่นตอนถอนกฎออกเพื่อพิสูจน์ แล้วใบไม่ถูกสร้าง) เมื่อก่อนจะเงียบทั้งไฟล์
+    ⇒ ครอบ try ไว้ แล้วนับเป็นเช็คที่ไม่ผ่านพร้อมบอกสาเหตุ ของที่ตรวจไปแล้วจะได้ยังพิมพ์ออกมา */
+ try{
 
  /* ยอดขอของเซลล์หนึ่งวัน: 3 รหัส · 2 สาย — ตัวเลขคิดมาให้บวกด้วยมือได้ */
  const reset=`
@@ -68,18 +72,33 @@ const ORIGIN='https://bd-borrow.test/';
     "209612":{by:"เซลล์สอง",items:{"90000001":{cs:1,pc:0},"90000003":{cs:4,pc:0}}}}}};
   BORROW={items:{},rows:{},del:{},rdel:{},up:0};
   BW={ym:"",q:"",only:"open",f:null,clr:null,open:{}};
-  ORD.date="2026-12-10";ORD.rqOff={};ORD.rqDay="2026-12-10";ORD.bwSel={};
+  ORD.date="2026-12-10";ORD.rqOff={};ORD.rqDay="2026-12-10";ORD.bwSel={};ORD.bwOpen=false;
  `;
  await pg.evaluate(reset);
 
- /* ════════════ ① ติ๊กได้ทุกแถว แม้ยังไม่ได้อัพใบสั่งเลย ════════════ */
+ /* ════════════ ① ปิดไว้ก่อน = มีปุ่มเดียว · กดแล้วค่อยกางทั้งแถบและช่องติ๊ก ════════════ */
  await ev(()=>{renderSalesRequests();});
  let v=await ev(()=>({cks:document.querySelectorAll('#salesRequests .bw-ck').length,
    bar:!!document.querySelector('#salesRequests .bw-bar'),
+   btn:(document.querySelector('#salesRequests .bw-open button')||{}).textContent||"",
    ord:JSON.stringify(ORDERS),req:JSON.stringify(REQUESTS)}));
- t('① มีช่องติ๊กครบทุกรหัส (3 รหัส) แม้ยังไม่ได้อัพใบสั่ง',v.cks===3,v.cks);
- t('① มีแถบ "สร้างใบยืม" อยู่เหนือตาราง',v.bar,v.bar);
+ t('① ยังไม่กด: ไม่มีช่องติ๊กเลย (คอลัมน์ว่างกดไม่ได้คือสิ่งที่เจ้าของเรียกว่ารกตา)',v.cks===0,v.cks);
+ t('① ยังไม่กด: ไม่มีแถบข้อความเรื่องของยืม',!v.bar,v.bar);
+ t('① ยังไม่กด: มีปุ่มหลักปุ่มเดียว "ยืมของจาก H&C"',v.btn.indexOf('ยืมของจาก H&C')>=0,v.btn.slice(0,60));
  const snap0=v;
+
+ /* ════════════ ① กดปุ่มหลัก → ขึ้นทั้งช่องติ๊กและข้อความ ════════════ */
+ await ev(()=>{bwModeTog();});
+ v=await ev(()=>({cks:document.querySelectorAll('#salesRequests .bw-ck').length,
+   bar:!!document.querySelector('#salesRequests .bw-bar'),
+   txt:(document.querySelector('#salesRequests .bw-bar')||{}).textContent||"",
+   ord:JSON.stringify(ORDERS),req:JSON.stringify(REQUESTS)}));
+ t('① กดแล้ว: มีช่องติ๊กครบทุกรหัส (3 รหัส) แม้ยังไม่ได้อัพใบสั่ง',v.cks===3,v.cks);
+ t('① กดแล้ว: มีแถบ "สร้างใบยืม" อยู่เหนือตาราง',v.bar,v.bar);
+ t('① กดแล้ว: แถบบอกวิธีใช้ + มีปุ่มติ๊กเฉพาะ "ศูนย์ไม่ได้สั่ง" และปุ่มปิด',
+   v.txt.indexOf('ติ๊กรายการที่จะไปยืม')>=0&&v.txt.indexOf('ศูนย์ไม่ได้สั่ง')>=0&&v.txt.indexOf('✕')>=0,
+   v.txt.replace(/\s+/g,' ').slice(0,120));
+ t('① กด/ปิดแถบไม่แตะข้อมูลเลย',v.ord===snap0.ord&&v.req===snap0.req,'changed');
 
  await ev(()=>{bwSelTog('90000001');bwSelTog('90000003');});
  v=await ev(()=>({n:Object.keys(ORD.bwSel).length,
@@ -89,6 +108,19 @@ const ORIGIN='https://bd-borrow.test/';
  t('① ติ๊กแล้วไม่แตะข้อมูลเลย (ORDERS/REQUESTS เหมือนเดิม ไม่ยิงอะไรออก)',
    v.ord===snap0.ord&&v.req===snap0.req&&v.posts===0&&v.sync===0,
    v.posts+' posts / '+v.sync+' sync');
+
+ /* ปิดแล้วทุกอย่างหายไป แต่ติ๊กที่เลือกไว้ยังอยู่ — ซ่อน ไม่ใช่ลบ (กฎเดียวกับตัวกรองสาย) */
+ await ev(()=>{bwModeTog();});
+ v=await ev(()=>({cks:document.querySelectorAll('#salesRequests .bw-ck').length,
+   bar:!!document.querySelector('#salesRequests .bw-bar'),
+   btn:!!document.querySelector('#salesRequests .bw-open button'),
+   n:Object.keys(ORD.bwSel).length}));
+ t('① กดปิด: ช่องติ๊กและแถบหายไปหมด เหลือปุ่มหลักปุ่มเดียว',v.cks===0&&!v.bar&&v.btn,
+   v.cks+' / '+v.bar+' / '+v.btn);
+ t('① กดปิด: ติ๊กที่เลือกไว้ยังอยู่ (ซ่อน ไม่ใช่ลบ)',v.n===2,v.n);
+ await ev(()=>{bwModeTog();});
+ v=await ev(()=>({ck:document.querySelectorAll('#salesRequests .bw-ck:checked').length}));
+ t('① เปิดใหม่: ติ๊กเดิมกลับมาครบ',v.ck===2,v.ck);
 
  /* ════════════ ② สร้างใบยืมจากรายการที่ติ๊ก ════════════ */
  await ev(()=>{bwNewFromSel();});
@@ -108,7 +140,8 @@ const ORIGIN='https://bd-borrow.test/';
  t('② ติ๊กถูกล้างหลังสร้างแบบร่าง',v.sel===0,v.sel);
 
  /* ════════════ ③ บันทึกใบ ════════════ */
- await ev(()=>{BW.f.d="2026-12-10";BW.f.nt="เพื่อส่งไทวัสดุ (รอ PO เข้า)";
+ await ev(()=>{if(!BW.f||!BW.f.rows||BW.f.rows.length<2)return;
+   BW.f.d="2026-12-10";BW.f.nt="เพื่อส่งไทวัสดุ (รอ PO เข้า)";
    BW.f.rows[0].cs=5;BW.f.rows[0].pc=0;BW.f.rows[1].cs=4;BW.f.rows[1].pc=0;
    bwFormSave(0);});
  v=await ev(()=>{const id=Object.keys(BORROW.items)[0];
@@ -226,7 +259,7 @@ const ORIGIN='https://bd-borrow.test/';
  /* ════════════ ⑦ ลบ = tombstone ไม่ใช่ลบคีย์ ════════════ */
  await ev(k=>{const B=bwOk();const id=Object.keys(B.items)[0];
    /* ลบบรรทัดเดียวผ่านฟอร์ม: เอาบรรทัดที่สองออก */
-   bwEditSlip(id);BW.f.rows=BW.f.rows.filter(r=>r.c==='90000001');bwFormSave(0);},null);
+   bwEditSlip(id);if(!BW.f)return;BW.f.rows=BW.f.rows.filter(r=>r.c==='90000001');bwFormSave(0);},null);
  v=await ev(()=>({rows:Object.keys(BORROW.rows).length,rdel:Object.keys(BORROW.rdel).length}));
  t('⑦ ลบบรรทัดผ่านฟอร์ม → เหลือหนึ่งบรรทัด และมี tombstone',v.rows===1&&v.rdel===1,
    v.rows+' rows / '+v.rdel+' rdel');
@@ -363,6 +396,8 @@ const ORIGIN='https://bd-borrow.test/';
  }
 
  t('⑫ ไม่มี JS error ตลอดการทดสอบ',errs.length===0,errs.slice(0,3).join(' | '));
+
+ }catch(E){t('⚠️ ชุดทดสอบหยุดกลางทาง — ต้องรายงาน ไม่ใช่เงียบ',false,String((E&&E.message)||E).slice(0,160));}
 
  await b.close();
  let p=0,f=0;

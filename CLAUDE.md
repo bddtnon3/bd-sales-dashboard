@@ -1282,19 +1282,40 @@ code, never printed.
   `manager`, so **no permission changed and no endpoint was added** — it writes through the ordinary
   `/api/save`. The slip prints through `#prArea` + `window.print()` like `cstSlipPrint`, on a named
   `@page bwland` because 14 columns do not fit portrait. Prove it with
-  **`node test/browser/borrow.test.cjs`** (71 checks, self-contained with made-up codes — the repo
+  **`node test/browser/borrow.test.cjs`** (79 checks, self-contained with made-up codes — the repo
   is public, so the owner's real slips never enter it) plus TEST 39 of `merge-safety` (434).
-  ⚠️ Verified by reverting each of the 23 guards: the slip-delete sweep fails 1 check, the
+  ⚠️ Verified by reverting each of the 26 guards: the slip-delete sweep fails 1 check, the
   re-save-after-delete rule 2, the row tombstone 1, per-row `newestByUp` 3, the `raw` flag 1, the
   three statuses 1, tombstone-not-delete 2, the form's row tombstone 2, keeping `clr` across an
   edit 1, append-not-overwrite 4, the two halves 1, the asymmetric ราคา header 2, the หมายเหตุ +
   signatures 2, the Buddhist-year date 1, the empty price cells 1, the blank rows 1, `bwIsSkip` 2,
   the "upload the order file first" message 1, the tick column 2, the default quantity 1,
-  `site:"main"` 2, the admin group 2 and the phone fold 2.
+  `site:"main"` 2, the admin group 2, the phone fold 2, and the three below.
   ⚠️ Three of those were **green at first only because the suite died mid-way** — a reverted guard
-  must *report*, not crash, so the fragile dereferences were made defensive (the `butgt` lesson).
+  must *report*, not crash. The fragile dereferences were made defensive **and the whole suite body
+  is wrapped in one `try`** that records the crash as a failed check (`⚠️ ชุดทดสอบหยุดกลางทาง`), so
+  the results already collected still print: this file's results are buffered in `A` and printed at
+  the end, so before that wrapper a throw printed **nothing at all** and a reverted guard looked
+  like "no test covers this" (the `butgt` lesson, applied to the runner itself).
   ⚠️ Two sibling suites moved with it: `savesize` counts the synced sections (24 → **25**) and
   `dcode` counts the admin site's groups.
+  **🤝 …and on the request page it is ONE button until it is pressed** (`bwOpen`/`bwModeTog`/
+  `ORD.bwOpen`, owner 10 Dec 26 within the hour, with a screenshot of the new bar: *"ปุ่มมันใหญ่
+  รกตาไปหน่อย ย่อทุกอย่างให้หายไป แล้วให้มีปุ่มหลัก พอกดปุ่มหลักทุกอย่างถึงขึ้นมาทั้งช่องติ๊กสี่เหลี่ยม
+  และ text เกี่ยวกับของยืมทั้งหมด"*). 📥 คำขอสินค้าจากเซลล์ is the page he opens every morning to
+  order, while borrowing is a now-and-then job — so it may not spend that screen's width every day.
+  Closed, the page carries **one right-aligned ghost button 🤝 ยืมของจาก H&C** and nothing else;
+  pressing it renders the sticky bar *and* the tick column, and the bar's own ✕ closes both.
+  Three rules: **the tick column must disappear too, not just the bar** — a column of boxes that
+  cannot be acted on is exactly what he calls รกตา, which is why `renderSalesRequests` gates `bwOn`
+  on `bwOpen()` and not on `bwCanEdit()` alone; **closing keeps `ORD.bwSel`** (hiding, never
+  deleting — the `ORD.rqOff` line-filter rule), so a mis-tap on ✕ loses no ticks and re-opening
+  shows them still checked; and **the open state stays a `.cst-bulk.stick` bar**, because the
+  สต็อคกลาง lesson still applies — with a long table the ticker needs the ➕ button on screen.
+  ⚠️ `ORD.bwOpen` lives on the non-synced `ORD`, so it is per device per page load and can never
+  reach `bd-data-*`. Proved by reverting each: not collapsing the bar fails 3 checks, leaving the
+  tick column always on 2, and clearing the ticks on close **25** — that last one cascades, which
+  is only visible at all because of the `try` wrapper above.
   **📋 …and the ใบสั่งของ page became a round-by-round record** (`ordAsk`/`ordAskCell`, same
   message: *"หน้าใบสั่งของ (แอดมินอัพ) อยากให้หน้าตาคล้ายกับคำขอสินค้าจากเซลล์ โดยมีรหัสเซลล์ที่ขอ
   ของออเดอร์นั้นๆขึ้นโชว์ด้วย ว่าขอมาจำนวนเท่าไหร่ ถ้าหากไม่มีเซลล์ขอก็ไม่ต้องขึ้น นั่นหมายความว่า

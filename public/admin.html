@@ -2280,6 +2280,8 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
 .ord-ask{display:inline-block;background:#EDF2FF;color:#2b4a8b;border-radius:7px;
   padding:1px 7px;margin:1px 3px 1px 0;font-size:12px;white-space:nowrap}
 .ord-ask b{font-weight:700}
+.bw-open{display:flex;justify-content:flex-end;margin:2px 0 8px}
+.bw-x{margin-left:auto}
 .bw-ck{width:19px;height:19px;cursor:pointer}
 .bw-bar{flex-wrap:wrap;gap:8px;align-items:center}
 .bw-bar .psub{flex:1;min-width:160px}
@@ -11703,7 +11705,7 @@ function renderSalesRequests(){
   const haveCat=Object.keys((ORDERS&&ORDERS.cat)||{}).length>0;
    
    
-  const bwOn=bwCanEdit(),bwS=bwSelMap();
+  const bwOn=bwCanEdit()&&bwOpen(),bwS=bwSelMap();
   const combHtml=grpTable(
     (bwOn?[{h:"🤝",t:"ติ๊กรายการที่จะไปยืมจาก H&C"}]:[]).concat(
     [{h:"รหัส"},{h:"สินค้า",a:"l"},{h:"รวม ลัง/ชิ้น"},{h:"สต็อกคงเหลือ"},{h:"ศูนย์สั่ง"},
@@ -11832,8 +11834,13 @@ function bwSelSkip(codes){
   renderSalesRequests();
 }
  
+function bwOpen(){return !!(typeof ORD!=="undefined"&&ORD&&ORD.bwOpen);}
+function bwModeTog(){ORD.bwOpen=!ORD.bwOpen;renderSalesRequests();}
 function bwBarHtml(codes){
   if(!bwCanEdit())return "";
+  if(!bwOpen())
+    return `<div class="bw-open"><button type="button" class="btn-ghost btn-mini" onclick="bwModeTog()"
+      title="ออกใบยืมสินค้าจาก H&amp;C — กดแล้วจะมีช่องติ๊กขึ้นให้เลือกรายการ">🤝 ยืมของจาก H&amp;C</button></div>`;
   const n=bwSelN();
   return `<div class="cst-bulk stick bw-bar">
     <b>🤝 ยืมของจาก H&amp;C</b>
@@ -11841,6 +11848,7 @@ function bwBarHtml(codes){
     <button type="button" class="btn-ghost btn-mini" onclick="bwSelSkip(${JSON.stringify(codes).replace(/"/g,"&quot;")})">💰 ติ๊กเฉพาะ "ศูนย์ไม่ได้สั่ง"</button>
     ${n?`<button type="button" class="btn-ghost btn-mini" onclick="bwSelClear()">ล้างติ๊ก</button>`:""}
     <button type="button" class="btn-go btn-mini" onclick="bwNewFromSel()"${n?"":' disabled style="opacity:.45"'}>🤝 สร้างใบยืม (${n})</button>
+    <button type="button" class="btn-ghost btn-mini bw-x" onclick="bwModeTog()" title="ซ่อนส่วนยืมของ">✕</button>
   </div>`;
 }
  
