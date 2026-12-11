@@ -1464,11 +1464,40 @@ code, never printed.
   is meaningless there and ไม่รู้ ≠ ยังไม่เข้า; and **`psiGot` is unhooked, not deleted** — it must
   never be put back behind this pill. Prove it with §⑩ of `ordtable.test.cjs`, whose fixture is
   that measurement.
-  Prove it with **`node test/browser/ordtable.test.cjs`** (35 checks, self-contained).
-  ⚠️ Verified by reverting each of the 9 guards: `psiGotFor` in the pill fails 5 checks, the
+  **📥 …and the third page that asks the same question is 🔍 ค้นหาสถานะสินค้า** (`renderOrderSearch`,
+  owner 11 Dec 26 with a screenshot of the 🛒 การสั่งของ page: *"เวลาไล่เสิจสินค้าที่เคยสั่ง ให้ขึ้น
+  ด้วยสถานะที่สั่งไปได้ของไหม ของเข้าคลังหรือยัง ให้เหมือนหน้าคำขอจากเซลล์สั่งของ/ และหน้าใบสั่งของ
+  แอดมินอัพ"*). 📏 **Measured in a real browser before anything was written**, on a fixture of his
+  shape (one code, three rounds — 4 ก.ย. with no Drop file · 5 ธ.ค. · 8 ธ.ค., goods arriving once
+  per round): the table was **วันสั่ง · ศูนย์สั่ง · ได้ · สถานะ with the word "เข้าคลัง" nowhere on
+  it**, while `psiPill` already answered every round correctly (6 ก.ย. 2 ลัง · 6 ธ.ค. 50 ลัง ·
+  9 ธ.ค. 30 ลัง) — **the data was all there and only the column was missing**, so this is one call,
+  not a new reading. It goes through **`psiPill`, the same function `reqStatusCell` and the ใบสั่งของ
+  table use** — one rulebook, so the three pages cannot disagree, and each row is round-scoped by
+  construction (the row's own day **is** that code's round, since `psiOrdByCode` is built from the
+  very `orderedMerged` this page filters on). Three rules: ⚠️ **it is NOT gated on the Drop file**,
+  unlike the ใบสั่งของ column — measured, his 4 ก.ย. row reads 🕓 รอผล because the Drop file never
+  came, yet **the goods did arrive**, and the Drop file is the centre's answer while PSI is our
+  warehouse's, so hiding one because the other is late would bury a fact the file already states
+  (not-read ≠ not-arrived); a row that exists only because the code is in the **Drop file and not in
+  our order that round** shows **"—"**, because `psiRoundOf` would otherwise fall back to an earlier
+  round and show another round's goods twice in the same table (the 10 Dec doubling class); and no
+  PSI file covering the round is **"รอไฟล์ PSI"**, with the subtitle saying in words that it does not
+  mean the goods have not arrived. 📱 Measured at 390px, the old **4-column** table was already
+  **344px inside a 320px box**, so the 5-column one folds to cards (`sp-fold` + `data-l`) and the
+  sideways scroll is gone (320/320).
+  Prove it with **`node test/browser/ordtable.test.cjs`** (51 checks, self-contained).
+  ⚠️ Verified by reverting each of the 15 guards: `psiGotFor` in the pill fails 5 checks, the
   first-round snap 1, covering every ordered code 7, the
   asker cell 4, the "ศูนย์สั่งเข้าสต็อกเอง" wording 2, the previous-round boundary 2, the
-  "รอผล" rule 1, the PSI wording 2 and the phone fold 2.
+  "รอผล" rule 1, the PSI wording 2 and the phone fold 2 — and on the search page: the 📥 column
+  itself **9**, tying it to the Drop file 2, the "not in our order" rule 1, the `รอไฟล์ PSI`
+  fallback 1, `sp-fold` 4 and the cell's `data-l` 1.
+  ⚠️ Two traps in that suite, both this project's own lessons: the 390px block must **un-hide
+  `#orderView`** or every box measures 0 and it passes without testing anything (the `#prArea`
+  lesson), and a row read by index must be **padded to the full column count** — removing the
+  column left a 4-cell row, `[4]` was `undefined`, and the suite **died mid-way instead of
+  reporting**, hiding every later check (the `borrow`/`butgt` lesson).
   The manager's combined request table (`renderSalesRequests`) carries a **line filter** of chips
   (`rqTog`/`rqOnly`/`rqAll`). It stores the lines **switched off** (`ORD.rqOff`), not the ones
   selected, so a line that starts sending requests tomorrow appears by itself; it lives on the

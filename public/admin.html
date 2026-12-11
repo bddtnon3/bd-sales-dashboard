@@ -9631,6 +9631,7 @@ function ohXlsx(){
     "BD-order-history-"+ym+".xlsx");
 }
  
+ 
 function renderOrderSearch(){
   const el=document.getElementById("orderSearchResult");if(!el)return;
   const q=(document.getElementById("orderSearch").value||"").trim().toLowerCase();
@@ -9641,7 +9642,8 @@ function renderOrderSearch(){
   const matched={};
   dates.forEach(d=>{const day=ORDERS.data[d]||{};const om=orderedMerged(day);Object.keys(om).forEach(c=>{if(hit(c))matched[c]=1;});Object.keys(day.dropped||{}).forEach(c=>{if(hit(c))matched[c]=1;});});
   const codes=Object.keys(matched).slice(0,20);
-  let h=`<h3>🔍 ผลค้นหาสถานะสินค้า — "${q}"</h3><div class="psub">ประวัติทุกวันที่ศูนย์สั่งสินค้านี้ + สถานะ · ✅ได้ของ / 🟡บางส่วน / ❌ดรอป / 🕓รอผล</div>`;
+  let h=`<h3>🔍 ผลค้นหาสถานะสินค้า — "${q}"</h3><div class="psub">ประวัติทุกวันที่ศูนย์สั่งสินค้านี้ + สถานะ · ✅ได้ของ / 🟡บางส่วน / ❌ดรอป / 🕓รอผล
+    <br><b>📥 ของเข้าคลัง</b> = วันที่คลังรับเข้าจากไฟล์ PSI ของรอบสั่งนั้น ๆ · <b>รอไฟล์ PSI</b> = ยังไม่ได้อัพไฟล์ที่ครอบรอบนั้น (ไม่ได้หมายความว่าของยังไม่เข้า)</div>`;
   if(!codes.length){h+=`<div class="psub" style="margin-top:8px">ไม่พบสินค้านี้ในใบสั่งวันไหนเลย — ลองคำอื่น หรือเช็กรหัส</div>`;el.innerHTML=h;return;}
   codes.forEach(c=>{
     const rows=dates.map(d=>{const day=ORDERS.data[d]||{};const om=orderedMerged(day);const inOrd=(c in om);const dp=day.dropped||{};
@@ -9650,10 +9652,13 @@ function renderOrderSearch(){
       if(!day.hasResult){stat='<span class="pill w">🕓 รอผล</span>';gotv="-";}
       else if(c in dp){const e=dp[c],got=dropD(e);if(got>0){stat='<span class="pill w">🟡 ได้บางส่วน</span>';gotv=got;}else{stat='<span class="pill b">❌ ดรอป</span>';gotv='<b class="down">0</b>';}}
       else{stat='<span class="pill g">✅ ได้ของ</span>';gotv=ord;}
-      return `<tr><td>${fmtDate(d)}</td><td>${ord||"-"}</td><td>${gotv}</td><td>${stat}</td></tr>`;
+      const psi=inOrd?(psiPill(d,c)||'<span class="psub">รอไฟล์ PSI</span>')
+        :'<span class="psub" title="รอบนี้ไม่มีรหัสนี้ในใบสั่งของเรา (มาจากใบ Drop) จึงจับคู่ของเข้าคลังรายรอบไม่ได้">—</span>';
+      return `<tr><td data-l="วันสั่ง">${fmtDate(d)}</td><td data-l="ศูนย์สั่ง (ลัง)">${ord||"-"}</td><td data-l="ได้ (ลัง)">${gotv}</td>`+
+        `<td style="text-align:left" data-l="📥 ของเข้าคลัง">${psi}</td><td style="text-align:left" data-l="สถานะ">${stat}</td></tr>`;
     }).filter(Boolean).join("");
     h+=`<div style="margin-top:12px"><div style="font-weight:700;font-size:13.5px">${oname(c)||c} <span style="color:var(--muted);font-weight:400;font-size:12px">· ${c}</span></div>
-      <div style="overflow-x:auto"><table><thead><tr><th>วันสั่ง</th><th>ศูนย์สั่ง (ลัง)</th><th>ได้ (ลัง)</th><th>สถานะ</th></tr></thead><tbody>${rows||'<tr><td colspan="4" style="color:var(--muted)">ยังไม่มีในใบสั่ง</td></tr>'}</tbody></table></div></div>`;
+      <div style="overflow-x:auto"><table class="sp-fold"><thead><tr><th>วันสั่ง</th><th>ศูนย์สั่ง (ลัง)</th><th>ได้ (ลัง)</th><th style="text-align:left">📥 ของเข้าคลัง</th><th style="text-align:left">สถานะ</th></tr></thead><tbody>${rows||'<tr><td colspan="5" style="color:var(--muted)">ยังไม่มีในใบสั่ง</td></tr>'}</tbody></table></div></div>`;
   });
   if(Object.keys(matched).length>20)h+=`<div class="psub" style="margin-top:8px">แสดง 20 รายการแรก — พิมพ์ให้เจาะจงขึ้น</div>`;
   el.innerHTML=h;

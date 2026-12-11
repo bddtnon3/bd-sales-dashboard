@@ -221,6 +221,107 @@ const ORIGIN='https://bd-ordtable.test/';
  v=await ev(()=>({posts:window.__posts.length,sync:window.__sync}));
  t('⑩ วาดตารางนี้ไม่ยิงอะไรออก ไม่เซฟอะไร',v.posts===0&&v.sync===0,v.posts+' / '+v.sync);
 
+ /* ════════════ ⑪ 📥 หน้าค้นหาสถานะสินค้า ต้องบอก "ของเข้าคลังหรือยัง" ด้วย ════════════
+    เจ้าของสั่ง 11 ธ.ค. 69 พร้อมภาพหน้าจอหน้า 🛒 การสั่งของ:
+      *"เวลาไล่เสิจสินค้าที่เคยสั่ง ให้ขึ้นด้วยสถานะที่สั่งไปได้ของไหม ของเข้าคลังหรือยัง
+        ให้เหมือนหน้าคำขอจากเซลล์สั่งของ/ และหน้าใบสั่งของ แอดมินอัพ"*
+    📏 วัดก่อนแก้: หัวตาราง = วันสั่ง · ศูนย์สั่ง · ได้ · สถานะ — **ไม่มีคำว่า "เข้าคลัง" เลย**
+       ทั้งที่ `psiPill` ตอบถูกอยู่แล้วทุกรอบ (6 ก.ย. 2 ลัง · 6 ธ.ค. 50 ลัง · 9 ธ.ค. 30 ลัง)
+    ฟิกซ์เจอร์นี้คือรูปเดียวกับหน้าจอเขา: รหัสเดียวหลายรอบ และมีรอบ 4 ก.ย. ที่ **ใบ Drop
+    ไม่เคยมา (🕓 รอผล) แต่ของเข้าคลังแล้วจริง** ซึ่งเป็นแถวที่พิสูจน์ว่าห้ามผูกกับใบ Drop
+    ⚠️ ต้องเปิด #orderView ให้เห็นจริง ไม่งั้นทุกกล่องวัดได้ 0 แล้วบล็อก 390px ผ่านฟรี
+       (บทเรียนเดียวกับ #prArea ในใบยืมสินค้า) */
+ await ev(()=>{
+   MASTER.items["90000001"]="คอมฟอร์ททดสอบ บูส 12X24X17มล";
+   MASTER.items["90000005"]="สินค้าทดสอบ ค";
+   ORDERS={dates:["2026-09-04","2026-12-05","2026-12-08"],names:{},cat:{},catN:{},data:{
+     "2026-09-04":{rounds:{main:{"90000001":2}},dropped:{},hasResult:false},
+     "2026-12-05":{rounds:{main:{"90000001":50}},dropped:{},hasResult:true,dropVal:0},
+     /* 90000005 อยู่ในใบ Drop แต่ไม่อยู่ในใบสั่งของเรารอบนี้ */
+     "2026-12-08":{rounds:{main:{"90000001":30}},
+       dropped:{"90000005":{o:4,d:0,q:4}},hasResult:true,dropVal:0}}};
+   PSI={up:1,days:{"2026-09-06":{n:1},"2026-12-06":{n:1},"2026-12-09":{n:1}},rows:{
+     "2026-09-06|90000001":{cs:2,pc:0,v:40,fr:0,iq:2,inv:["S1"],cr:"2026-09-04"},
+     "2026-12-06|90000001":{cs:50,pc:0,v:1000,fr:0,iq:50,inv:["A1"],cr:"2026-12-05"},
+     "2026-12-09|90000001":{cs:30,pc:0,v:600,fr:0,iq:30,inv:["B1"],cr:"2026-12-08"}}};
+   psiBust();psiOrdBust();
+   CURTAB="order";document.getElementById('orderView').classList.remove('hidden');
+   ORD.date="2026-12-08";renderOrder();});
+ const srch=q=>ev(s=>{document.getElementById('orderSearch').value=s;renderOrderSearch();
+   const el=document.getElementById('orderSearchResult'),tb=el.querySelector('table');
+   return {ths:tb?[].map.call(tb.querySelectorAll('thead th'),x=>x.textContent.trim()):[],
+     rows:tb?[].map.call(tb.querySelectorAll('tbody tr'),
+       x=>[].map.call(x.children,c=>c.textContent.replace(/\s+/g,' ').trim())):[],
+     txt:el.textContent.replace(/\s+/g,' ')};},q);
+ let s=await srch('90000001');
+ /* ⚠️ เติมช่องว่างให้ครบ 5 ช่องเสมอ — ถ้าถอดช่อง 📥 ออก แถวจะเหลือ 4 ช่อง แล้ว [4]
+    เป็น undefined ทำให้เทสต์ **ตายกลางทาง** ซ่อนเช็คที่เหลือทั้งหมด
+    (ด่านที่ถอดออกต้อง *รายงาน* ไม่ใช่ทำให้ชุดทดสอบล้ม — บทเรียนเดิมของ borrow/butgt) */
+ const E5=new Array(5).fill('');
+ const pad=r=>E5.map((_,i)=>(r&&r[i]!==undefined)?String(r[i]):'');
+ const byDay=d=>pad(s.rows.filter(r=>String(r[0]).indexOf(d)===0)[0]);
+ t('⑪ ตารางค้นหามีช่อง 📥 ของเข้าคลัง',s.ths.some(x=>x.indexOf('ของเข้าคลัง')>=0),JSON.stringify(s.ths));
+ t('⑪ ช่องนี้อยู่ก่อนช่องสถานะ เหมือนหน้าใบสั่งของ',
+   s.ths.length===5&&s.ths[3].indexOf('ของเข้าคลัง')>=0&&s.ths[4]==='สถานะ',JSON.stringify(s.ths));
+ t('⑪ รอบ 8 ธ.ค. → ของรอบตัวเอง 30 ลัง · 9 ธ.ค.',
+   byDay('8 ธ.ค.')[3].indexOf('30 ลัง')>=0&&byDay('8 ธ.ค.')[3].indexOf('9 ธ.ค.')>=0,byDay('8 ธ.ค.')[3]);
+ t('⑪ รอบ 5 ธ.ค. → 50 ลัง · 6 ธ.ค. (ไม่ใช่ 80 ลัง และไม่ใช่วันของรอบหลัง)',
+   byDay('5 ธ.ค.')[3].indexOf('50 ลัง')>=0&&byDay('5 ธ.ค.')[3].indexOf('6 ธ.ค.')>=0&&
+   byDay('5 ธ.ค.')[3].indexOf('80')<0&&byDay('5 ธ.ค.')[3].indexOf('9 ธ.ค.')<0,byDay('5 ธ.ค.')[3]);
+ t('⑪ 🔑 แถวที่ใบ Drop ไม่เคยมา (🕓 รอผล) ก็ยังบอกว่าของเข้าคลังแล้ว 2 ลัง · 6 ก.ย.',
+   byDay('4 ก.ย.')[4].indexOf('รอผล')>=0&&byDay('4 ก.ย.')[3].indexOf('2 ลัง')>=0&&
+   byDay('4 ก.ย.')[3].indexOf('6 ก.ย.')>=0,byDay('4 ก.ย.').join(' | '));
+ t('⑪ สถานะเดิมยังอยู่ครบ ไม่ได้ถูกแทนที่',
+   byDay('8 ธ.ค.')[4].indexOf('ได้ของ')>=0&&byDay('8 ธ.ค.')[1]==='30'&&byDay('8 ธ.ค.')[2]==='30',
+   byDay('8 ธ.ค.').join(' | '));
+ /* แถวที่มาจากใบ Drop แต่ไม่มีในใบสั่งรอบนั้น — ห้ามยกของรอบอื่นมาโชว์ */
+ s=await srch('90000005');
+ t('⑪ รหัสที่มาจากใบ Drop แต่ไม่มีในใบสั่งรอบนั้น → "—" ไม่ยกของรอบอื่นมา',
+   pad(s.rows[0])[3]==='—',JSON.stringify(s.rows[0]||[]));
+ /* ยังไม่มีไฟล์ PSI ที่ครอบรอบนั้น → บอกว่ารอไฟล์ ห้ามกล่าวหาว่าของยังไม่เข้า */
+ await ev(()=>{PSI={rows:{},days:{},up:0};psiBust();renderOrder();});
+ s=await srch('90000001');
+ t('⑪ ยังไม่มีไฟล์ PSI → "รอไฟล์ PSI" ไม่ใช่ "ยังไม่เข้าคลัง"',
+   s.rows.length===3&&s.rows.every(r=>pad(r)[3].indexOf('รอไฟล์ PSI')>=0)&&
+   s.txt.indexOf('ยังไม่เข้าคลัง')<0,JSON.stringify(s.rows.map(r=>pad(r)[3])));
+ t('⑪ ...และคำอธิบายบอกว่าไม่ได้หมายความว่าของยังไม่เข้า',
+   /ไม่ได้หมายความว่าของยังไม่เข้า/.test(s.txt),s.txt.slice(0,160));
+ await ev(()=>{
+   PSI={up:1,days:{"2026-09-06":{n:1},"2026-12-06":{n:1},"2026-12-09":{n:1}},rows:{
+     "2026-09-06|90000001":{cs:2,pc:0,v:40,fr:0,iq:2,inv:["S1"],cr:"2026-09-04"},
+     "2026-12-06|90000001":{cs:50,pc:0,v:1000,fr:0,iq:50,inv:["A1"],cr:"2026-12-05"},
+     "2026-12-09|90000001":{cs:30,pc:0,v:600,fr:0,iq:30,inv:["B1"],cr:"2026-12-08"}}};
+   psiBust();renderOrder();});
+ /* อ่านอย่างเดียว — ค้นหาแล้วข้อมูลต้องเหมือนเดิมเป๊ะ ไม่ยิงอะไรออก */
+ const b11=await ev(()=>JSON.stringify({o:ORDERS,p:PSI,r:REQUESTS}));
+ await ev(()=>{window.__n11=window.__posts.length;window.__s11=window.__sync;});
+ await srch('90000001');await srch('คอมฟอร์ท');
+ v=await ev(()=>({after:JSON.stringify({o:ORDERS,p:PSI,r:REQUESTS}),
+   p:window.__posts.length-window.__n11,s:window.__sync-window.__s11}));
+ t('⑪ ค้นหาแล้วข้อมูลเหมือนเดิมทุกไบต์ ไม่ยิงอะไรออก ไม่เซฟอะไร',
+   v.after===b11&&v.p===0&&v.s===0,v.p+' / '+v.s);
+ t('⑪ ค้นด้วยชื่อสินค้าก็เจอ (bdHit)',(await srch('คอมฟอร์ท บูส')).rows.length===3);
+ /* 📱 390px — 4 ช่องเดิมกว้าง 344px ในกรอบ 320px (เลื่อนข้างอยู่แล้ว) 5 ช่องต้องพับเป็นการ์ด */
+ await pg.setViewportSize({width:390,height:900});
+ await ev(()=>{renderOrder();document.getElementById('orderSearch').value='90000001';renderOrderSearch();});
+ await pg.waitForTimeout(140);
+ v=await ev(()=>{const el=document.getElementById('orderSearchResult'),tb=el.querySelector('table');
+   const W=document.documentElement.clientWidth,over=[];
+   el.querySelectorAll('*').forEach(x=>{const r=x.getBoundingClientRect();
+     if(r.width>0&&(r.right>W+1||r.left<-1))over.push((x.className||x.tagName)+' '+Math.round(r.left)+'→'+Math.round(r.right));});
+   const bx=tb?tb.parentElement:null;
+   const td=tb?tb.querySelector('tbody tr td:nth-child(4)'):null;
+   return {vis:tb?Math.round(tb.getBoundingClientRect().width):0,
+     fold:tb?getComputedStyle(tb.querySelector('thead')).display:'',
+     sc:bx?bx.scrollWidth-bx.clientWidth:-1,
+     lab:td?String(getComputedStyle(td,'::before').content):'',over:over.slice(0,4)};});
+ t('⑪ 390px: หน้านี้เห็นจริง (ไม่ได้วัดกล่องที่ซ่อนอยู่)',v.vis>200,v.vis);
+ t('⑪ 390px: พับเป็นการ์ด (ซ่อนหัวตาราง)',v.fold==='none',v.fold);
+ t('⑪ 390px: ไม่ต้องเลื่อนซ้ายขวาอีกแล้ว',v.sc===0,v.sc);
+ t('⑪ 390px: ช่องของเข้าคลังมีป้ายกำกับ',v.lab.indexOf('ของเข้าคลัง')>=0,v.lab);
+ t('⑪ 390px: ไม่มีอะไรเลยขอบ',v.over.length===0,JSON.stringify(v.over));
+ await pg.setViewportSize({width:1280,height:1000});
+
  t('⑨ ไม่มี JS error',errs.length===0,errs.slice(0,3).join(' | '));
 
  await b.close();
