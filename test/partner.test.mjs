@@ -109,7 +109,15 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
   t("④ meta ไม่คืนค่า token ไม่ว่าทางใด", JSON.stringify(b).indexOf(TOK) < 0, "");
   t("④ meta พก never_send มาด้วย เพื่อให้สองฝั่งอ่านกฎจากที่เดียว",
     Array.isArray(b.never_send) && b.never_send.length === NEVER_SEND.length &&
-    b.never_send.some(s => /BUM/.test(s)), JSON.stringify(b.never_send));
+    b.never_send.length === 3, JSON.stringify(b.never_send));
+  /* ✅ ปลดแล้ว 11 ธ.ค. 69 — เจ้าของยืนยันกับฝั่งเราเอง ไม่ใช่ตามจดหมายของคู่ค้า
+     ด่านนี้กลับทิศจากรอบก่อน: เดิมบังคับว่า never_send ต้องมี BUM ตอนนี้บังคับว่าต้องไม่มี */
+  t("④ never_send ไม่มีเรื่องต้นทุน/มาร์จิ้นแล้ว (เจ้าของปลดเอง 11 ธ.ค. 69)",
+    !b.never_send.some(s => /BUM|ต้นทุน|มาร์จิ้น/.test(s)), JSON.stringify(b.never_send));
+  t("④ meta บอกเงื่อนไขการแชร์ต้นทุน และย้ำว่ายังห้ามขึ้นหน้าลูกค้า",
+    b.cost_sharing && b.cost_sharing.since === "2026-12-11" &&
+    /server-to-server/.test(b.cost_sharing.how || "") &&
+    /แคตตาล็อก/.test(b.cost_sharing.still_never || ""), JSON.stringify(b.cost_sharing));
 }
 /* HC_OUTLET ตั้งแล้วต้องขึ้น true แต่ยังห้ามคืนค่า */
 {
@@ -178,6 +186,26 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
     s === "2026-12-12T01:30:00+07:00", s);
   const r = await call(auth({ query: { r: "ping" } }));
   t("⑧ ping ส่ง as_of รูปเดียวกัน", /\+07:00$/.test(r.body.as_of || ""), r.body.as_of);
+}
+
+/* ───────── ⑨ ปลดกฎให้คู่ค้า ≠ ปลดกฎให้ลูกค้า — หน้าแคตตาล็อกสาธารณะต้องยังล็อกอยู่ ─────────
+   เจ้าของปลดเรื่องส่งต้นทุนให้ **คู่ค้า** เมื่อ 11 ธ.ค. 69 ⛔ คำสั่งเดิม *"ชีท Bum จะไม่ให้
+   ลูกค้าเห็นเด็ดขาด"* พูดถึงลูกค้าร้านค้าทั่วไป และยังอยู่ครบ — ด่านนี้มีอยู่เพราะ "วันที่ปลดกฎ
+   ข้อหนึ่ง" คือวันที่คนเผลอปลดกฎข้ออื่นที่หน้าตาคล้ายกันไปด้วย */
+{
+  const fs = await import("node:fs");
+  const pl = fs.readFileSync(new URL("../api/pricelist.js", import.meta.url), "utf8");
+  const plCode = pl.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^\s*\/\/.*$/gm, " ");
+  t("⑨ api/pricelist.js ยังไม่แตะ PRICEBUM_PREFIX (ในคอมเมนต์มีได้ เพื่ออธิบายว่าห้ามแตะ)",
+    plCode.indexOf("PRICEBUM") < 0, "");
+  t("⑨ api/pricelist.js ยังลิสต์แค่ PRICEHS_PREFIX", /PRICEHS_PREFIX/.test(plCode) &&
+    plCode.indexOf("bd-data-") < 0, "");
+  t("⑨ api/pricelist.js ยังไม่รับพารามิเตอร์ kind", !/\bkind\b/.test(plCode), "");
+  const html = fs.readFileSync(new URL("../public/pricelist.html", import.meta.url), "utf8");
+  const fetches = html.match(/fetch\s*\(/g) || [];
+  t("⑨ public/pricelist.html ยังเรียก fetch แค่ครั้งเดียว และเรียก /api/pricelist เท่านั้น",
+    fetches.length === 1 && /fetch\s*\(\s*["']\/api\/pricelist["']/.test(html), fetches.length);
+  t("⑨ public/pricelist.html ไม่มีคำว่า bum เลย", !/bum/i.test(html), "");
 }
 
 let p = 0, f = 0;
