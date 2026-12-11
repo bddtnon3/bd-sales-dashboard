@@ -1,4 +1,7 @@
-# 🔑 ตั้ง token เชื่อมเว็บ Choice ↔ บีดี — คู่มือทำครั้งเดียวจบ
+# 🔑 ตั้ง token + ปลายทาง เชื่อมเว็บ Choice ↔ บีดี — คู่มือทำครั้งเดียวจบ
+
+> 📌 **อัปเดต 11 ธ.ค. 69:** ฝั่ง Choice ตอบคำถามครบ 10 ข้อแล้ว และ **ส่ง base URL มาด้วย**
+> ⇒ คู่มือนี้จึงมี **ค่าให้ตั้ง 3 ตัว** ไม่ใช่ 2 (เพิ่ม `PARTNER_BASE_CHOICE` ในขั้นที่ 2 ข้อ 6)
 
 > **ส่งไฟล์นี้ให้ Cowork อ่านได้เลย** เป็นงานกดหน้าเว็บ Vercel ไม่ใช่งานแก้โค้ด
 > เจ้าของสั่งเอง 11 ธ.ค. 69: *"ตั้ง env ใน Vercel 2 ตัว: PARTNER_TOKEN_IN (token ที่ฝั่ง Choice
@@ -83,6 +86,14 @@ openssl rand -base64 48 | tr -d '/+=' | cut -c1-48
    * **Value**: ดอกที่ 2
    * **Environments**: **Production**
    * **Save**
+6. 🆕 **และตัวที่สาม ซึ่งไม่ใช่ token** (ได้มาแล้วตั้งแต่ 11 ธ.ค. 69):
+   * **Key**: `PARTNER_BASE_CHOICE`
+   * **Value**: **base URL production ของฝั่ง Choice** — ⛔ ไม่เขียนไว้ในคู่มือนี้
+     เพราะรีโปเป็นสาธารณะ · เอามาจาก **จดหมายของ Choice ข้อ 2** ที่เจ้าของถืออยู่
+     (ขึ้นต้น `https://` ไม่ต้องมี `/` ปิดท้าย)
+   * **Environments**: **Production** · **Save**
+   ℹ️ ตัวนี้ไม่เป็นความลับแบบ token แต่เก็บไว้ใน env เหมือนกัน เพราะเป็นปลายทางของคู่ค้า
+   (กฎเดียวกับ `HC_OUTLET`) · ⛔ ฝั่ง Choice **ไม่มี staging** ⇒ ใส่ production ได้เลย
 
 ⚠️ **ชื่อตัวแปรต้องพิมพ์ให้เหมือนเป๊ะ** ตัวพิมพ์ใหญ่ทั้งหมด มีขีดล่าง ไม่มีช่องว่างหน้า-หลัง
 พิมพ์ผิดตัวเดียว (`PARTNER_TOKEN_lN` ที่เป็น L เล็ก) ระบบจะอ่านว่า "ยังไม่ตั้ง" และตอบ 501 เหมือนเดิม
@@ -117,9 +128,10 @@ curl -s -H "Authorization: Bearer <IN>" \
                 "PARTNER_BASE_CHOICE": false, "HC_OUTLET": false }
 ```
 
-* `true` ทั้งสองตัวแรก = **เสร็จแล้ว** 🎉
-* `PARTNER_BASE_CHOICE` กับ `HC_OUTLET` เป็น `false` อยู่ **ถูกต้องแล้ว ยังไม่ต้องตั้ง**
-  (ตัวแรกต้องรอ Choice ส่ง base URL มา · ตัวที่สองเป็นรหัสร้าน H&C ซึ่งรอเปิด feed ยอดขาย)
+* `PARTNER_TOKEN_IN` · `PARTNER_TOKEN_OUT` · `PARTNER_BASE_CHOICE` **ขึ้น `true` ครบสามตัว
+  = เสร็จแล้ว** 🎉
+* `HC_OUTLET` เป็น `false` อยู่ **ถูกต้องแล้ว ยังไม่ต้องตั้ง** — เป็นรหัสร้าน H&C
+  ซึ่งรอเปิด feed ยอดขาย (และรอเจ้าของ Choice เคาะว่านับร้านไหนเป็นยอดของ H&C)
 
 ⚠️ ช่องนี้บอกแค่ **"ตั้งแล้วหรือยัง"** ไม่เคยคืนค่า token ออกมา — ออกแบบไว้ตั้งแต่ต้น
 และมีด่านทดสอบเฝ้าอยู่ ดังนั้นถ้าเห็นค่า token โผล่ในคำตอบ **ให้หยุดและรายงานทันที**
@@ -205,8 +217,9 @@ curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer <IN>" $B/ping
 
 - [ ] สุ่ม token 2 ดอก ไม่ซ้ำกัน ยาวอย่างน้อย 40 ตัว — **เจ้าของสุ่มเอง**
 - [ ] ใส่ `PARTNER_TOKEN_IN` และ `PARTNER_TOKEN_OUT` ใน Vercel (Production)
+- [ ] ใส่ `PARTNER_BASE_CHOICE` = base URL จากจดหมายของ Choice ข้อ 2
 - [ ] Redeploy แล้วรอ 1 นาที
-- [ ] `meta` ขึ้น `"PARTNER_TOKEN_IN": true` และ `"PARTNER_TOKEN_OUT": true`
+- [ ] `meta` ขึ้น `true` ครบสามตัว (`PARTNER_TOKEN_IN` · `OUT` · `PARTNER_BASE_CHOICE`)
 - [ ] ไม่ใส่ token ได้ **401** · token มั่วได้ **401** · token ถูกได้ **200**
 - [ ] ส่ง URL + **ดอกที่ 1 เท่านั้น** ให้ Choice ทางช่องที่ลบได้
 - [ ] ขอ base URL + token ฝั่งเขากลับมา
