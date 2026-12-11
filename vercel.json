@@ -3,7 +3,8 @@
     { "source": "/UnileverBDpricelist", "destination": "/pricelist.html" },
     { "source": "/pricelist", "destination": "/pricelist.html" },
     { "source": "/join", "destination": "/join.html" },
-    { "source": "/admin", "destination": "/admin.html" }
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/api/partner/v1/:r", "destination": "/api/partner?r=:r" }
   ],
   "crons": [
     { "path": "/api/mailbk", "schedule": "0 1 * * 1" }
