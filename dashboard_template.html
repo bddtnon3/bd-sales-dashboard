@@ -9773,7 +9773,8 @@ function renderOrder(){
     else if(dq>0&&got>0)pill='<span class="pill w">🟡 ได้บางส่วน</span>';
     else if(dq>0){pill='<span class="pill b">❌ Drop ทั้งหมด</span>';style=' style="background:#FDECEA"';}
     else pill='<span class="pill g">✅ ได้ของ</span>';
-    const psi=st?(psiPill(ORD.date,c)||'<span class="psub">รอไฟล์ PSI</span>'):'<span class="psub">—</span>';
+    const psi=psiPreEra(ORD.date)?psiEraNote()
+      :(st?(psiPill(ORD.date,c)||'<span class="psub">รอไฟล์ PSI</span>'):'<span class="psub">—</span>');
     return `<tr${style}><td data-l="รหัส">${c}</td><td style="text-align:left" data-l="สินค้า">${oname(c)||"<span style='color:var(--muted)'>(รหัสใหม่)</span>"}</td>`+
       `<td style="text-align:left" data-l="🙋 เซลล์ที่ขอ">${ordAskCell(ask[c])}</td>`+
       `<td data-l="ศูนย์สั่ง"><b>${o||"-"}</b></td>`+
@@ -10869,7 +10870,11 @@ function renderOrderSearch(){
   const matched={};
   dates.forEach(d=>{const day=ORDERS.data[d]||{};const om=orderedMerged(day);Object.keys(om).forEach(c=>{if(hit(c))matched[c]=1;});Object.keys(day.dropped||{}).forEach(c=>{if(hit(c))matched[c]=1;});});
   const codes=Object.keys(matched).slice(0,20);
+  /* 🙋 ผู้สั่ง — `ordAsk` กวาด REQUESTS ทั้งก้อนต่อหนึ่งวัน จึงจำไว้ต่อวันในการวาดรอบนี้
+     (หน้านี้วาดใหม่ทุกตัวอักษรที่พิมพ์ · 20 รหัส × ทุกรอบ จะกวาดซ้ำเป็นร้อยรอบ) */
+  const askC={},askOf=d=>(askC[d]||(askC[d]=ordAsk(d)));
   let h=`<h3>🔍 ผลค้นหาสถานะสินค้า — "${q}"</h3><div class="psub">ประวัติทุกวันที่ศูนย์สั่งสินค้านี้ + สถานะ · ✅ได้ของ / 🟡บางส่วน / ❌ดรอป / 🕓รอผล
+    <br><b>🙋 ผู้สั่ง</b> = สายที่ขอของเข้ามาในรอบนั้น · <b>ว่าง = ไม่มีเซลล์ขอ ศูนย์สั่งเข้าสต็อกเอง</b>
     <br><b>📥 ของเข้าคลัง</b> = วันที่คลังรับเข้าจากไฟล์ PSI ของรอบสั่งนั้น ๆ · <b>รอไฟล์ PSI</b> = ยังไม่ได้อัพไฟล์ที่ครอบรอบนั้น (ไม่ได้หมายความว่าของยังไม่เข้า)</div>`;
   if(!codes.length){h+=`<div class="psub" style="margin-top:8px">ไม่พบสินค้านี้ในใบสั่งวันไหนเลย — ลองคำอื่น หรือเช็กรหัส</div>`;el.innerHTML=h;return;}
   codes.forEach(c=>{
@@ -10879,13 +10884,16 @@ function renderOrderSearch(){
       if(!day.hasResult){stat='<span class="pill w">🕓 รอผล</span>';gotv="-";}
       else if(c in dp){const e=dp[c],got=dropD(e);if(got>0){stat='<span class="pill w">🟡 ได้บางส่วน</span>';gotv=got;}else{stat='<span class="pill b">❌ ดรอป</span>';gotv='<b class="down">0</b>';}}
       else{stat='<span class="pill g">✅ ได้ของ</span>';gotv=ord;}
-      const psi=inOrd?(psiPill(d,c)||'<span class="psub">รอไฟล์ PSI</span>')
-        :'<span class="psub" title="รอบนี้ไม่มีรหัสนี้ในใบสั่งของเรา (มาจากใบ Drop) จึงจับคู่ของเข้าคลังรายรอบไม่ได้">—</span>';
-      return `<tr><td data-l="วันสั่ง">${fmtDate(d)}</td><td data-l="ศูนย์สั่ง (ลัง)">${ord||"-"}</td><td data-l="ได้ (ลัง)">${gotv}</td>`+
+      const psi=!inOrd
+        ?'<span class="psub" title="รอบนี้ไม่มีรหัสนี้ในใบสั่งของเรา (มาจากใบ Drop) จึงจับคู่ของเข้าคลังรายรอบไม่ได้">—</span>'
+        :(psiPreEra(d)?psiEraNote():(psiPill(d,c)||'<span class="psub">รอไฟล์ PSI</span>'));
+      return `<tr><td data-l="วันสั่ง">${fmtDate(d)}</td>`+
+        `<td style="text-align:left" data-l="🙋 ผู้สั่ง">${ordAskCell(askOf(d)[c])}</td>`+
+        `<td data-l="ศูนย์สั่ง (ลัง)">${ord||"-"}</td><td data-l="ได้ (ลัง)">${gotv}</td>`+
         `<td style="text-align:left" data-l="📥 ของเข้าคลัง">${psi}</td><td style="text-align:left" data-l="สถานะ">${stat}</td></tr>`;
     }).filter(Boolean).join("");
     h+=`<div style="margin-top:12px"><div style="font-weight:700;font-size:13.5px">${oname(c)||c} <span style="color:var(--muted);font-weight:400;font-size:12px">· ${c}</span></div>
-      <div style="overflow-x:auto"><table class="sp-fold"><thead><tr><th>วันสั่ง</th><th>ศูนย์สั่ง (ลัง)</th><th>ได้ (ลัง)</th><th style="text-align:left">📥 ของเข้าคลัง</th><th style="text-align:left">สถานะ</th></tr></thead><tbody>${rows||'<tr><td colspan="5" style="color:var(--muted)">ยังไม่มีในใบสั่ง</td></tr>'}</tbody></table></div></div>`;
+      <div style="overflow-x:auto"><table class="sp-fold"><thead><tr><th>วันสั่ง</th><th style="text-align:left">🙋 ผู้สั่ง</th><th>ศูนย์สั่ง (ลัง)</th><th>ได้ (ลัง)</th><th style="text-align:left">📥 ของเข้าคลัง</th><th style="text-align:left">สถานะ</th></tr></thead><tbody>${rows||'<tr><td colspan="6" style="color:var(--muted)">ยังไม่มีในใบสั่ง</td></tr>'}</tbody></table></div></div>`;
   });
   if(Object.keys(matched).length>20)h+=`<div class="psub" style="margin-top:8px">แสดง 20 รายการแรก — พิมพ์ให้เจาะจงขึ้น</div>`;
   el.innerHTML=h;
@@ -13162,6 +13170,9 @@ function psiRoundOf(code,ymd,od){
 function psiPill(ymd,code){
   if(!ymd)return "";
   const od=psiOrdByCode(),rd=psiRoundOf(code,ymd,od);
+  /* ⛔ รอบที่เก่ากว่าวันที่ไฟล์ PSI เริ่มมีข้อมูล — เงียบ ห้ามบอกว่า "ยังไม่เข้าคลัง"
+     (หน้าที่มีช่องของตัวเองจะพิมพ์เหตุผลเองผ่าน `psiEraNote`) */
+  if(psiPreEra(rd||ymd))return "";
   const g=rd?psiGotFor(code,rd,od):psiGot(code,ymd);
   if(g)return ' <span class="pill g" title="ไฟล์ PSI: คลังรับเข้า '+anaEsc(fmtDate(g.d))+
     (g.n>1?" ("+g.n+" ครั้ง)":"")+(rd?" · ของรอบสั่ง "+anaEsc(fmtDate(rd)):"")+'">📥 เข้าคลัง '+
@@ -26637,11 +26648,16 @@ function psiAlloc(){
     const items=lots[w],qty={};
     items.forEach(x=>{qty[x.c]=Math.round(((qty[x.c]||0)+(+x.e.cs||0))*100)/100;});
     const codes=Object.keys(qty);
-    /* ③ รอบที่เข้าข่าย: สั่งไปแล้ว (≤ วันออกบิล) หรือเป็นรอบแรกสุดของรหัสนั้น */
-    const cand={};
+    /* ③ รอบที่เข้าข่าย: สั่งไปแล้ว (≤ วันออกบิล) หรือเป็นรอบแรกสุดของรหัสนั้น
+       ⛔ และต้อง **ไม่เก่ากว่าวันที่ไฟล์ PSI เริ่มมีข้อมูล** (`psiFrom`) — รอบจากระบบเก่าไม่มี
+          ไฟล์ช่วงนั้นเลย จึงค้างตลอดกาลแล้วดูดของล็อตใหม่ไปลงหมด (เหตุผลเต็มอยู่ที่ psiFrom) */
+    /* ⚠️ ถามผ่าน `psiPreEra` ตัวเดียวกับที่หน้าจอใช้ — เขียนเงื่อนไขซ้ำตรงนี้แล้วมันเพี้ยน
+       คนละทางทันที (รอบแรกเขียน `r<era` ตรง ๆ ที่นี่ แล้วเคสของค้าง 1 ธ.ค. ถูกตัดทิ้ง
+       ทั้งที่หน้าจอบอกว่าไม่ตัด — ชุดทดสอบ psi §17 จับได้) */
+    const cand={},okR=r=>!psiPreEra(r);
     codes.forEach(c=>{const ds=od[c]||[];
-      ds.forEach(r=>{if(r<=w)cand[r]=1;});
-      if(ds.length&&w<ds[0])cand[ds[0]]=1;});
+      ds.forEach(r=>{if(r<=w&&okR(r))cand[r]=1;});
+      if(ds.length&&w<ds[0]&&okR(ds[0]))cand[ds[0]]=1;});
     const list=Object.keys(cand).sort();
     const sc=list.map(r=>{
       let hit=0,near=0;
@@ -26671,8 +26687,8 @@ function psiAlloc(){
          น่าจะเป็นของรอบที่สั่งไปล่าสุด และเป็นรอบที่ต้องไปตามด้วย */
       if(cs>0.001||(!cs0&&fr0>0.001)){
         const ds=od[x.c]||[];let tg="";
-        for(let i=ds.length-1;i>=0;i--){if(ds[i]<=w){tg=ds[i];break;}}
-        if(!tg&&ds.length&&w<ds[0])tg=ds[0];
+        for(let i=ds.length-1;i>=0;i--){if(ds[i]<=w&&okR(ds[i])){tg=ds[i];break;}}
+        if(!tg&&ds.length&&w<ds[0]&&okR(ds[0]))tg=ds[0];
         if(tg){const sh=cs0?cs/tot:1;
           take(tg,x.c,x.e,Math.round(cs*100)/100,Math.round(fr0*sh*100)/100,
             Math.round(iq0*sh*100)/100,Math.round(v0*sh),first?(+x.e.pc||0):0);}}
@@ -28011,6 +28027,59 @@ function psiCovers(ymd){
   return ds.length?ds.some(d=>d>=ymd):false;
 }
 function psiDays(){return Object.keys(psiOk().days||{}).sort();}
+/* ============================================================================
+ * 📅 ไฟล์ PSI เริ่มมีข้อมูลตั้งแต่วันไหน — รอบที่สั่งก่อนวันนั้น ไฟล์ตอบแทนไม่ได้เลย
+ *
+ * เจ้าของแจ้ง 11 ธ.ค. 69 พร้อมภาพหน้าค้นหาสถานะสินค้า: *"ทำไมรายการสั่งวันที่ 8 กค ถึงขึ้นว่ามา
+ * เข้าเดือนธันวา เพราะมันผ่านมานานมากแล้ว ไฟล์ PSI ก็จะเริ่มใช้ตั้งแต่ 16NOV เท่านั้น เพราะฉะนั้น
+ * ระบบเก่าจะต้องไม่มีข้อมูลของเข้า"*
+ *
+ * 📏 วัดในเบราว์เซอร์จริงก่อนแก้ ด้วยฟิกซ์เจอร์รูปเดียวกับหน้าจอเขา (รหัสเดียว 11 รอบตั้งแต่ ก.ค.
+ *    ไฟล์ PSI เริ่ม 16 พ.ย.) — และผลที่ได้หนักกว่าที่เห็นในภาพ:
+ *      ล็อต 3 ธ.ค. 30 ลัง → ไปลง **รอบ 8 ก.ค.**   · ล็อต 9 ธ.ค. 20 ลัง → ไปลง **รอบ 4 ส.ค.**
+ *      แล้ว **รอบ 3 ธ.ค. ซึ่งเป็นเจ้าของจริง กลับขึ้นว่า "ยังไม่เข้าคลัง"**
+ *    คือของเข้าถูกจับกลับหัวทั้งหน้า ไม่ใช่แค่ป้ายผิดใบเดียว
+ *
+ * 🐞 เหตุ: `psiAlloc` ข้อ ③ ไล่ "เคลียร์ของค้างรอบเก่าก่อน" ได้ **ไม่จำกัดย้อนหลัง** — รอบจาก
+ *    ระบบเก่าไม่มีไฟล์ PSI ช่วงนั้นเลย จึงค้างอยู่ตลอดกาล แล้วกลายเป็นหลุมรับของทุกล็อตที่เข้ามา
+ *    ทีหลัง (ของมาถึงก่อนสั่งไม่ได้ก็จริง แต่ "มาทีหลัง 5 เดือน" ก็เป็นไปไม่ได้เหมือนกัน)
+ *
+ * ✅ กฎใหม่อ่านจากไฟล์เอง ไม่ฮาร์ดโค้ดวันที่: **วันแรกสุดที่ไฟล์ PSI รู้จัก** (เล็กสุดของวันที่
+ *    ศูนย์ออกบิล `cr` กับวันที่คลังรับ `d`) คือจุดเริ่มของข้อมูล · ของรอบหนึ่งจะเข้าคลังในช่วง
+ *    **วันสั่ง ถึง วันสั่ง + `PSI_RIPE` (2 วัน)** ซึ่งเป็นตัวเลขที่วัดไว้แล้วว่าของมาวันเดียวกัน
+ *    หรือ +1 เสมอ ⇒ **รอบที่ช่วงรับของทั้งช่วงจบก่อนวันแรกของไฟล์ ไฟล์ตอบแทนไม่ได้**
+ *    จึง **ห้ามจับของให้ และห้ามบอกว่า "ยังไม่เข้าคลัง"** (ไม่รู้ ≠ ของไม่เข้า)
+ * ⚠️ ที่ต้องเผื่อ 2 วัน ไม่ใช่ตัดตรงวันแรกเป๊ะ ๆ เพราะ **ของค้างรอบก่อนหน้า 1-2 วันเป็นเรื่องปกติ
+ *    และเป็นหัวใจของกฎจับคู่เป็นล็อตที่เจ้าของให้มาเอง** (รอบ 1 ธ.ค. ค้าง แล้วของมาพร้อมล็อต
+ *    3 ธ.ค.) — ตัดตรงวันแรกจะฆ่าเคสนั้นทิ้งทั้งหมด (ชุดทดสอบ psi §17 จับได้)
+ *    รอบที่อยู่ในช่วงไฟล์ทำงานเหมือนเดิมทุกประการ ไม่มีตัวเลขไหนขยับ
+ * ⚠️ อัพไฟล์ PSI เก่ากว่านี้เข้ามาเมื่อไหร่ เส้นนี้ถอยหลังให้เองอัตโนมัติ — เพราะอ่านจากข้อมูล
+ * ⚠️ ของที่ไม่มีรอบไหนรับได้เลย **ไม่ได้หายไปเงียบ ๆ** — `psiFitHtml` ในหน้า 📥 สถานะออเดอร์ (ซื้อ)
+ *    รายงานไว้อยู่แล้วว่า "ของเข้าที่ไม่มีรอบไหนนับ" กี่ลัง รหัสอะไรบ้าง
+ * ==========================================================================*/
+let _psiFrom=null;
+function psiFrom(){
+  const ix=psiIdx();
+  if(_psiFrom&&_psiFrom.ix===ix)return _psiFrom.v;
+  let f="";
+  Object.keys(ix).forEach(c=>ix[c].forEach(e=>{
+    const w=e.cr||"",d=e.d||"";
+    if(w&&(!f||w<f))f=w;
+    if(d&&(!f||d<f))f=d;}));
+  if(!f){const ds=psiDays();f=ds.length?ds[0]:"";}
+  _psiFrom={ix:ix,v:f};return f;
+}
+/* ช่วงรับของของรอบนี้ (วันสั่ง … +PSI_RIPE) จบก่อนไฟล์ PSI เริ่มไหม
+   ไม่มีไฟล์เลยถือว่าไม่ใช่ — ทุกอย่างทำงานเหมือนเดิมทุกประการ */
+function psiPreEra(ymd){const f=psiFrom();
+  return !!(f&&ymd&&dayShift(ymd,PSI_RIPE)<f);}
+/* ข้อความอธิบายช่องของเข้าคลังของรอบที่เก่ากว่าไฟล์ — เขียนครั้งเดียว ใช้ทุกหน้า */
+function psiEraNote(){
+  const f=psiFrom();
+  return '<span class="psub" title="ไฟล์ PSI มีข้อมูลตั้งแต่ '+anaEsc(fmtDate(f))+
+    ' เป็นต้นไป รอบที่สั่งก่อนหน้านั้นไฟล์ไม่ได้เก็บไว้ ระบบจึงไม่รู้ว่าของเข้าคลังวันไหน — ไม่ได้แปลว่าของไม่เข้า">'+
+    'ก่อนเริ่มใช้ไฟล์ PSI</span>';
+}
 /* ============================================================================
  * 📥 มูลค่าของที่รับเข้า แยกตาม "วันที่ศูนย์ออกบิล" — ใช้เติมในหน้าประวัติการสั่งของ
  *

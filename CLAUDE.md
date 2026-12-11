@@ -1486,13 +1486,46 @@ code, never printed.
   mean the goods have not arrived. 📱 Measured at 390px, the old **4-column** table was already
   **344px inside a 320px box**, so the 5-column one folds to cards (`sp-fold` + `data-l`) and the
   sideways scroll is gone (320/320).
-  Prove it with **`node test/browser/ordtable.test.cjs`** (51 checks, self-contained).
-  ⚠️ Verified by reverting each of the 15 guards: `psiGotFor` in the pill fails 5 checks, the
+  **🙋 …and it names who asked for it** (owner 11 Dec 26, same message: *"ในหน้านี้ฝากเพิ่ม ผู้สั่ง
+  ด้วย ว่าเป็นเซลล์สายไหนสั่งไว้ หรือศูนย์สั่งเติมสต็อคเอง"*) — a **🙋 ผู้สั่ง** column right after
+  วันสั่ง, through **`ordAsk`/`ordAskCell`, the same pair the ใบสั่งของ table uses**, so the two
+  pages cannot disagree and "no asker" keeps reading *— ศูนย์สั่งเข้าสต็อกเอง* in words.
+  ⚠️ `ordAsk` sweeps the whole of `REQUESTS` per day and this page redraws **on every keystroke**,
+  so the render memoises it per date (`askC`/`askOf`) — 20 codes × every round would otherwise
+  sweep it hundreds of times a letter.
+  **📅 …and a round from BEFORE the PSI file existed must say so, not be handed December's goods**
+  (`psiFrom`/`psiPreEra`/`psiEraNote`, owner 11 Dec 26 off the same screen: *"ทำไมรายการสั่งวันที่
+  8 กค ถึงขึ้นว่ามาเข้าเดือนธันวา เพราะมันผ่านมานานมากแล้ว ไฟล์ PSI ก็จะเริ่มใช้ตั้งแต่ 16NOV
+  เท่านั้น เพราะฉะนั้นระบบเก่าจะต้องไม่มีข้อมูลของเข้า"*). 📏 **Measured in a real browser on a
+  fixture of his shape** (one code, 11 rounds from ก.ค. onward, PSI starting 16 พ.ย.) and it is
+  **worse than the one row he spotted**: the 3 ธ.ค. lot of 30 ลัง went to the **8 ก.ค.** round, the
+  9 ธ.ค. lot of 20 to **4 ส.ค.**, and **the 3 ธ.ค. round — the real owner of those goods — read
+  "ยังไม่เข้าคลัง"**. The whole page was inverted, not mislabelled.
+  🐞 **Cause**: `psiAlloc`'s rule ③ clears the oldest outstanding round first, **with no limit on
+  how far back**. A round from the old system has `due = ordered − Drop` outstanding for ever,
+  because no PSI file ever covered it — so it becomes a permanent sink for every later lot.
+  ✅ **The bound is read from the file, never hard-coded**: `psiFrom()` is the earliest day the PSI
+  data knows about (the smallest of the centre's invoice date `cr` and the warehouse's receiving
+  date `d`), and a round whose whole arrival window — **`[round, round + PSI_RIPE]`, the measured
+  "same day or +1"** — ends before it is outside the file's reach. Such a round is **never given a
+  lot and never told "ยังไม่เข้าคลัง"**; the cell reads **ก่อนเริ่มใช้ไฟล์ PSI** with the start date
+  in its title (ไม่รู้ ≠ ของไม่เข้า). ⚠️ **The 2-day window is load-bearing, not padding**: cutting
+  exactly at the first day kills the legitimate near-boundary backlog — a round on the 1st whose
+  goods arrive with the 3rd's lot — which is the heart of the owner's own lot-matching rule, and
+  `psi.test.cjs` §17 fails on it. ⚠️ **`psiAlloc` must ask `psiPreEra`, never re-write the test
+  inline**: the first version did `r < era` there while the screen used the window, and the two
+  disagreed immediately. ⚠️ Goods that now belong to no round are **not lost silently** —
+  `psiFitHtml` already reports "ของเข้าที่ไม่มีรอบไหนนับ" with the codes and cases; and uploading
+  an older PSI file moves the line back by itself, because it is read from the data.
+  Prove it with **`node test/browser/ordtable.test.cjs`** (64 checks, self-contained).
+  ⚠️ Verified by reverting each of the 20 guards: `psiGotFor` in the pill fails 5 checks, the
   first-round snap 1, covering every ordered code 7, the
   asker cell 4, the "ศูนย์สั่งเข้าสต็อกเอง" wording 2, the previous-round boundary 2, the
   "รอผล" rule 1, the PSI wording 2 and the phone fold 2 — and on the search page: the 📥 column
   itself **9**, tying it to the Drop file 2, the "not in our order" rule 1, the `รอไฟล์ PSI`
-  fallback 1, `sp-fold` 4 and the cell's `data-l` 1.
+  fallback 1, `sp-fold` 4, the cell's `data-l` 1, the `psiAlloc` era gate 3, the `psiPill` era
+  gate 2, `psiEraNote` on the cell 2, the 🙋 ผู้สั่ง column 15 — plus the `PSI_RIPE` window, which
+  fails **1 check in `psi.test.cjs` §17**, not here.
   ⚠️ Two traps in that suite, both this project's own lessons: the 390px block must **un-hide
   `#orderView`** or every box measures 0 and it passes without testing anything (the `#prArea`
   lesson), and a row read by index must be **padded to the full column count** — removing the
