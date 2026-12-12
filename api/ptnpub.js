@@ -1,11 +1,11 @@
 import { put, list, del } from "@vercel/blob";
 import { verify, bearer } from "../lib/auth.js";
-import { FORPTN_PREFIX } from "../lib/snapshot.js";
+import { FORPTN_PREFIX, FORSAL_PREFIX, newestUnder } from "../lib/snapshot.js";
 /* ⚠️ ตารางชื่อช่องเดิม/ใหม่ของ feed `stock` อยู่ใน `api/partner.js` ที่เดียว (one rulebook) */
 import { stockField } from "./partner.js";
 
 /* ============================================================================
- * 📤 เผยแพร่ข้อมูลให้คู่ค้า (ขาออก) — ตอนนี้มีก้อนเดียว: feed `stock` ของบีดี
+ * 📤 เผยแพร่ข้อมูลให้คู่ค้า (ขาออก) — สองก้อน: feed `stock` และ feed `sales` ของบีดี
  *
  * เจ้าของสั่ง 12 ธ.ค. 69: *"เริ่มขั้น stock ของบีดีได้เลย"*
  * ชื่อช่องและผลวัดทั้งหมดอยู่ใน `tools/partner-choice/FIELDS-STOCK.md` — อ่านก่อนแก้
@@ -98,10 +98,221 @@ export function cleanRow(src) {
   return out;
 }
 
+/* ============================================================================
+ * 💰 feed `sales` ของบีดี — ยอดที่บีดีออกบิลให้ร้านของ H&C (sell-in)
+ *
+ * เจ้าของสั่ง 12 ธ.ค. 69: *"ไฟล์สต็อค เริ่มขั้น sales"*
+ * ชื่อช่องและผลวัดทั้งหมดอยู่ใน `tools/partner-choice/FIELDS-SALES.md` — อ่านก่อนแก้
+ * นิยามของยอดเงิน/ของแถมอยู่ใน `SALES_BASIS` ของ `api/partner.js` (ที่เดียว เครื่องอ่านได้)
+ *
+ * ⚠️⚠️ **การกรองด้วย `HC_OUTLETS` คือด่านความปลอดภัย และต้องอยู่ที่นี่** — เบราว์เซอร์ส่ง
+ *   ยอด "ทุกร้าน" ของวันที่ไฟล์ครอบขึ้นมา แล้วไฟล์นี้เก็บเฉพาะร้านของ H&C ⇒ สองผลพร้อมกัน:
+ *   ① ค่า env ไม่ต้องลงไปในเบราว์เซอร์เลย (รหัสร้านคือข้อมูลลูกค้า · รีโปนี้เป็น public)
+ *   ② **ไคลเอนต์ที่ถูกแก้ไขเผยแพร่ยอดของร้านอื่นไม่ได้** — ถ้าให้ไคลเอนต์กรอง มันทำได้ทันที
+ *   ⛔ ห้ามย้ายการกรองไปฝั่งเบราว์เซอร์ และ ⛔ ห้ามเขียนก้อนที่ยังไม่ได้กรองลงที่เก็บข้อมูล
+ *   ⛔ **ไม่มี `HC_OUTLETS` = ปฏิเสธ (501) เขียนอะไรไม่ได้เลย** (กฎ `CRON_SECRET`: ไม่ปล่อยผ่าน)
+ *
+ * ⚠️ **แบ่งก้อนเป็นรายเดือน** แบบ `api/ordtrk.js`/`api/alloc.js` — เส้นนี้ตอบเป็นช่วงวันที่
+ *   (`from`/`to`) และสะสมไปเรื่อย ๆ ก้อนเดียวจะโตเกินอ่านไหวในหนึ่งปี
+ * ⚠️ **ทับเฉพาะวันที่ไฟล์ครอบ วันอื่นคงไว้** — กฎเดียวกับ `parseDailyDcode`: ไฟล์ dcode กรองมา
+ *   ได้ ⇒ ล้างทั้งเดือนจะทำให้วันที่อัพไว้แล้วหายเงียบ ๆ
+ * ⚠️ **อายุข้อมูลนับถอยจาก "วันที่ใหม่สุดที่เก็บไว้" ⛔ ไม่ใช่นาฬิกาวันนี้** — กฎข้อ ③ ของ
+ *   `lib/archive.js`: ถ้านับจากนาฬิกา เดือนที่ไม่มีใครอัพจะถูกล้างทิ้งทั้งก้อน ซึ่งตรงข้ามกับงาน
+ * ==========================================================================*/
+export const SROWMAX = 60000;   /* วัดจริง ~976 ชุด (วัน·ร้าน·รหัส) ต่อวัน ⇒ ~61 วันในไฟล์เดียว */
+export const SKEEP = 3;         /* สำเนาหมุนเวียน **ต่อเดือน** */
+export const SMONTHS = 14;      /* เก็บกี่เดือน นับถอยจากเดือนใหม่สุดที่มีอยู่จริงในที่เก็บ */
+
+/* รหัสร้านของ H&C — อยู่ใน env เท่านั้น ⛔ ห้ามคืนค่านี้ออกไปที่ไหนเลย (ดู `hcCount` ข้างล่าง) */
+export function hcSet(env) {
+  const raw = String(((env || process.env).HC_OUTLETS) || "");
+  const s = new Set();
+  raw.split(/[\s,;|]+/).forEach(x => { const t = x.trim(); if (t) s.add(t); });
+  return s;
+}
+/* ⚠️ **จำนวนร้านส่งออกได้ ตัวรหัสส่งออกไม่ได้** — สองเรื่องนี้ต่างกันจริง: คำถามของคู่ค้าคือ
+   "บีดีนับร้านของฉันครบไหม" ซึ่งตอบด้วยจำนวนได้ · ส่วนที่เป็นข้อมูลลูกค้าคือ **ตัวรหัส**
+   ⛔ `meta.configured.HC_OUTLETS` ยังต้องเป็น boolean ล้วนเหมือนเดิม ห้ามเปลี่ยนเป็นจำนวน */
+export function hcCount(env) { return hcSet(env).size; }
+
+const ymOfDay = d => (/^\d{4}-\d{2}-\d{2}$/.test(String(d || "")) ? String(d).slice(0, 7) : null);
+const R2 = n => Math.round(n * 100) / 100;
+
+/* ประกอบก้อนรายเดือนจาก payload ที่กรองแล้ว — คืน {ym: {days, prod}} */
+export function salesGroup(body, hc) {
+  const days = Array.isArray(body.days) ? body.days.filter(d => ymOfDay(d)) : [];
+  const gk = body.gift_known === true;
+  const out = {};
+  /* ④ วันที่ไฟล์ครอบทุกวัน ต้องมีเรคอร์ด **แม้ H&C ไม่ได้ซื้ออะไรเลย** — "ซื้อ 0 จริง"
+     คนละเรื่องกับ "ไม่มีข้อมูล" (กฎข้อ 23 ที่บีดีขอจากฝั่ง Choice เอง ใช้กับตัวเองด้วย) */
+  days.forEach(d => {
+    const ym = ymOfDay(d), o = out[ym] || (out[ym] = { days: {}, prod: {} });
+    o.days[d] = { gk, sh: 0, p: {} };
+  });
+  const shops = {}, used = {};
+  let kept = 0, skipped = 0, nodate = 0;
+  const src = Array.isArray(body.rows) ? body.rows : [];
+  for (const r of src) {
+    if (!Array.isArray(r) || r.length < 6) continue;
+    const d = String(r[0] || ""), ym = ymOfDay(d);
+    if (!ym) { nodate++; continue; }
+    const shop = String(r[1] || "").trim(), code = String(r[2] || "").trim();
+    if (!code) continue;
+    /* 🔒 นี่คือการกรอง — ร้านที่ไม่ใช่ของ H&C ไม่เคยถูกเขียนลงก้อนนี้เลย */
+    if (!shop || !hc.has(shop)) { skipped++; continue; }
+    const o = out[ym] || (out[ym] = { days: {}, prod: {} });
+    const day = o.days[d] || (o.days[d] = { gk, sh: 0, p: {} });
+    const a = day.p[code] || (day.p[code] = [0, gk ? 0 : null, 0, 0]);
+    a[0] = R2(a[0] + (Number(r[3]) || 0));
+    /* ③ ไฟล์ไม่มีช่องของแถม ⇒ `null` ค้างไว้ ⛔ ห้ามกลายเป็น 0 (ไม่รู้ ≠ ศูนย์) */
+    if (gk) a[1] = R2((a[1] || 0) + (Number(r[4]) || 0));
+    a[2] = R2(a[2] + (Number(r[5]) || 0));
+    /* `a[3]` = จำนวนร้านของ H&C ที่ซื้อรหัสนี้ในวันนั้น — **เก็บไว้แต่ยังไม่ส่งออก**
+       เพราะเป็น *จำนวน* (ส่งได้ ไม่ใช่ข้อมูลลูกค้า) และถ้าวันหนึ่งคู่ค้าขอ จะส่งได้ทันที
+       โดยไม่ต้องให้แอดมินอัพไฟล์ย้อนหลังใหม่ทั้งหมด (เพิ่ม field ได้ ลบไม่ได้ — สัญญา /v1/) */
+    const sk = d + "\u0001" + code + "\u0001" + shop;
+    if (!used[sk]) { used[sk] = 1; a[3]++; }
+    (shops[d] = shops[d] || {})[shop] = 1;
+    o.prod[code] = 1;
+    kept++;
+  }
+  Object.keys(out).forEach(ym => {
+    const o = out[ym];
+    Object.keys(o.days).forEach(d => { o.days[d].sh = Object.keys(shops[d] || {}).length; });
+    /* ⑤ ชื่อ/ขนาดบรรจุต่อรหัส — ประกอบใหม่จาก allow-list · ขนาดบรรจุต้องเป็นจำนวนเต็มบวก
+       ⛔ ไม่รู้ ⇒ `null` ห้ามเป็น 0 หรือ 1 (จำนวนชิ้นยังถูกเสมอ ขาดแต่ตัวหาร) */
+    const p = {};
+    Object.keys(o.prod).forEach(c => {
+      const q = (body.prod && body.prod[c]) || [];
+      const ps = Number(q[1]);
+      const src2 = String(q[2] || "");
+      p[c] = [String(q[0] == null ? "" : q[0]).slice(0, 120),
+        Number.isInteger(ps) && ps > 0 ? ps : null,
+        (src2 === "master" || src2 === "file") ? src2 : null];
+    });
+    o.prod = p;
+  });
+  return { months: out, kept, skipped, nodate, days: days.length };
+}
+
+/* รวมเดือนใหม่เข้ากับก้อนเดิมของเดือนนั้น — ทับเฉพาะวันที่มี ส่วน `prod` **โตได้ ไม่หายไป**
+   (ไฟล์ที่ไม่ได้พูดถึงรหัสหนึ่ง ต้องลบชื่อ/ขนาดบรรจุที่อีกไฟล์ให้มาไม่ได้ — กฎของ `api/alloc.js`) */
+export function salesMerge(old, add, ym) {
+  const o = (old && typeof old === "object") ? old : {};
+  const days = Object.assign({}, o.days || {});
+  Object.keys(add.days).forEach(d => { days[d] = add.days[d]; });
+  const prod = Object.assign({}, o.prod || {});
+  Object.keys(add.prod).forEach(c => {
+    const n = add.prod[c], p = prod[c];
+    /* ชื่อว่าง/ขนาดบรรจุ null ของไฟล์ใหม่ ห้ามลบของเดิมที่รู้แล้ว (ไม่รู้ ≠ ไม่มี) */
+    prod[c] = [n[0] || (p && p[0]) || "", (n[1] != null ? n[1] : (p ? p[1] : null)),
+      (n[1] != null ? n[2] : (p ? p[2] : null))];
+  });
+  return { feed: "sales", ym, days, prod };
+}
+
+/* ตัดวันที่เก่ากว่า `SMONTHS` เดือน **นับถอยจากเดือนใหม่สุดที่มีอยู่จริง** ⛔ ไม่ใช่จากนาฬิกา */
+export function salesOldMonths(names, keep) {
+  const ms = [];
+  const bad = [];
+  names.forEach(n => {
+    const m = String(n).match(/(\d{4}-\d{2})-/);
+    if (m) ms.push(m[1]); else bad.push(n);        /* ④ อ่านชื่อไม่ออก = เก็บไว้ ⛔ ไม่ลบ */
+  });
+  if (!ms.length) return { drop: [], bad };
+  const newest = ms.sort().slice(-1)[0];
+  const [y, mo] = newest.split("-").map(Number);
+  const cut = new Date(Date.UTC(y, mo - 1 - (keep - 1), 1));
+  const cutYm = cut.getUTCFullYear() + "-" + String(cut.getUTCMonth() + 1).padStart(2, "0");
+  const drop = [...new Set(ms)].filter(x => x < cutYm && x !== newest);  /* ② ใหม่สุดไม่ลบเด็ดขาด */
+  return { drop, bad, newest, cut: cutYm };
+}
+
+async function runSales(req, res, io, claims, body) {
+  /* ⛔ ไม่มี env = ปฏิเสธ ไม่เขียนอะไรเลย — ถ้าปล่อยผ่าน ก้อนที่ได้จะเป็นยอดของทุกร้าน */
+  const hc = hcSet();
+  if (!hc.size) {
+    return res.status(501).json({ ok: false, error: "not_configured",
+      why: "ยังไม่ได้ตั้ง env HC_OUTLETS (รหัสร้านของ H&C) — ยังเผยแพร่ยอดขายให้คู่ค้าไม่ได้ และระบบไม่เขียนอะไรลงไปเลย" });
+  }
+  const src = Array.isArray(body.rows) ? body.rows : null;
+  if (!src) return res.status(400).json({ ok: false, error: "ต้องมี rows เป็น array" });
+  if (src.length > SROWMAX)
+    return res.status(413).json({ ok: false, error: "แถวเกิน " + SROWMAX + " — แบ่งไฟล์เป็นช่วงสั้นลง" });
+  if (!Array.isArray(body.days) || !body.days.length)
+    return res.status(400).json({ ok: false, error: "ต้องมี days (วันที่ไฟล์ครอบ) — ถ้าไม่มี วันที่ H&C ไม่ได้ซื้อจะอ่านว่าไม่มีข้อมูล" });
+
+  const g = salesGroup(body, hc);
+  const yms = Object.keys(g.months);
+  if (!yms.length)
+    return res.status(409).json({ ok: false, error: "ไม่มีวันที่อ่านได้ — ไม่เขียนทับข้อมูลเดิม" });
+
+  const fetchFn = io.fetch || fetch;
+  const wrote = [];
+  for (const ym of yms.sort()) {
+    const pre = FORSAL_PREFIX + ym + "-";
+    let old = null;
+    try {
+      const cur = await newestUnder(pre, io.list, fetchFn);
+      /* ⛔ **อ่านก้อนเดิมไม่ได้ = ไม่เขียน** — เขียนทับด้วยเดือนที่มีแต่วันใหม่ จะลบวันเก่าทิ้ง
+         (กฎ "อ่านข้อมูลไม่ได้ ไม่ใช่ข้อมูลหาย" ⇒ ตอบ 503 แล้วไม่เขียนอะไร) */
+      if (cur.fail) {
+        return res.status(503).json({ ok: false, error: "read_failed", ym,
+          why: "อ่านยอดที่เผยแพร่ไว้ของเดือน " + ym + " ไม่ได้ — ยังไม่เขียนอะไรทับ ลองอัพไฟล์นี้ซ้ำอีกครั้ง" });
+      }
+      if (cur.data) old = cur.data;
+    } catch (e) {
+      return res.status(503).json({ ok: false, error: "read_failed", ym,
+        why: "อ่านยอดที่เผยแพร่ไว้ของเดือน " + ym + " ไม่ได้ — ยังไม่เขียนอะไรทับ ลองอัพไฟล์นี้ซ้ำอีกครั้ง" });
+    }
+    const rec = salesMerge(old, g.months[ym], ym);
+    rec.up = Date.now();
+    rec.by = String((claims && claims.name) || "").slice(0, 60);
+    rec.file = String(body.file || "").slice(0, 120);
+    try {
+      await io.put(pre + Date.now() + ".json", JSON.stringify(rec),
+        { access: "public", contentType: "application/json", addRandomSuffix: true });
+      wrote.push(ym);
+    } catch (e) {
+      return res.status(500).json({ ok: false, error: String((e && e.message) || e), ym });
+    }
+    try {
+      const { blobs } = await io.list({ prefix: pre });
+      blobs.sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));
+      for (const b of blobs.slice(SKEEP)) await io.del(b.url);
+    } catch { /* เก็บกวาด best-effort — ห้ามทำให้การเผยแพร่ล้มเพราะเรื่องนี้ */ }
+  }
+  /* ตัดเดือนที่เก่าเกิน — best-effort และ **ไม่แตะ `bd-forptn-*`** เพราะลิสต์ด้วย prefix ของตัวเอง */
+  let dropped = 0;
+  try {
+    const { blobs } = await io.list({ prefix: FORSAL_PREFIX });
+    const names = blobs.map(b => String(b.pathname || b.url || ""));
+    const { drop } = salesOldMonths(names.map(n => n.slice(n.lastIndexOf(FORSAL_PREFIX) + FORSAL_PREFIX.length)), SMONTHS);
+    const dset = new Set(drop);
+    for (const b of blobs) {
+      const n = String(b.pathname || b.url || "");
+      const m = n.match(/(\d{4}-\d{2})-\d+/);
+      if (m && dset.has(m[1])) { await io.del(b.url); dropped++; }
+    }
+  } catch { /* best-effort */ }
+
+  let nRows = 0, maxSh = 0;
+  yms.forEach(ym => Object.keys(g.months[ym].days).forEach(d => {
+    const dd = g.months[ym].days[d];
+    nRows += Object.keys(dd.p).length;
+    if (dd.sh > maxSh) maxSh = dd.sh;
+  }));
+  /* ⚠️ `shops` ที่ตอบกลับคือ **จำนวนร้านของ H&C ที่ซื้อในวันที่มากสุด** ไม่ใช่รายชื่อ
+     ⛔ ไม่มีรหัสหรือชื่อร้านใดอยู่ในคำตอบนี้ และไม่มีอยู่ในก้อนที่เขียนลงที่เก็บข้อมูลด้วย */
+  return res.json({ ok: true, feed: "sales", n: nRows, days: g.days, months: wrote,
+    shops: maxSh, shops_configured: hc.size, skipped: g.skipped, dropped_months: dropped,
+    no_date: g.nodate, kept_rows: g.kept });
+}
+
 /* ⚠️ `run` รับ put/list/del เข้ามาเพื่อให้ชุดทดสอบขับได้ทุกกิ่ง รวมทั้งการหมุนสำเนา
    ⛔ ห้ามเปลี่ยนให้เรียกของจริงตรง ๆ — กิ่ง "ว่าง = ปฏิเสธ" และการหมุนเหลือ KEEP ใบ
    จะไม่มีด่านไหนพิสูจน์ได้ (แบบเดียวกับ `api/ptnstock.js`) */
-export default function handler(req, res) { return run(req, res, { put, list, del }); }
+export default function handler(req, res) { return run(req, res, { put, list, del, fetch }); }
 
 export async function run(req, res, io) {
   if (req.method !== "POST") return res.status(405).json({ error: "method not allowed" });
@@ -119,6 +330,11 @@ export async function run(req, res, io) {
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = null; } }
   if (!body || typeof body !== "object") return res.status(400).json({ error: "bad body" });
+
+  /* 💰 เส้นที่สอง — ต้องระบุ `feed:"sales"` มาตรง ๆ ⛔ ไม่เดาจากรูปของ payload
+     (payload ที่ไม่บอกชื่อ feed = ของเส้นสต็อก ซึ่งเป็นพฤติกรรมเดิมทุกตัวอักษร
+     ⇒ แท็บแอดมินที่เปิดค้างไว้ก่อน deploy ยังเผยแพร่สต็อกได้เหมือนเดิม) */
+  if (String(body.feed || "") === "sales") return runSales(req, res, io, claims, body);
 
   const src = Array.isArray(body.rows) ? body.rows : null;
   if (!src) return res.status(400).json({ error: "ต้องมี rows เป็น array" });

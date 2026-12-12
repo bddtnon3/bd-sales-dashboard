@@ -12409,7 +12409,7 @@ function ptnStockRows(){
   return {rows:out,round:round||null};
 }
  
-function ptnPublish(){
+function ptnStockPublish(){
   try{
     if(typeof cstMgr==="function"&&!cstMgr())return;
     if(!((STOCKD&&STOCKD.rows)||[]).length)return;
@@ -12418,6 +12418,82 @@ function ptnPublish(){
      
     const body={rows:d.rows,order_round:d.round,stock_file_date:(STOCKD&&STOCKD.date)||null};
     if(typeof bdPost==="function")bdPost("/api/ptnpub",body).catch(()=>{});
+  }catch(e){ }
+}
+ 
+function ptnPublish(){ptnStockPublish();ptnSalesPublish();}
+ 
+const PTNSAL_MAX=60000;         
+let PTNSAL=null;                
+ 
+function ptnSalesStage(file,days,buf,prodAgg,hasProd,hasFp,hasFc){
+  try{
+    PTNSAL=null;
+    if(!hasProd){
+       
+      ulog("&nbsp;&nbsp;↳ ℹ️ ไฟล์นี้ไม่มีคอลัมน์ (Product Code) จึงยังส่งยอดรายสินค้าให้คู่ค้าไม่ได้ — ยอดในเว็บครบปกติ");
+      return;
+    }
+    const rows=[];
+    Object.keys(buf).forEach(k=>{
+      const a=k.split("\u0001"),e=buf[k];
+       
+      if(!e.p&&!e.g&&!e.v)return;
+      rows.push([a[0],a[1],a[2],Math.round(e.p*100)/100,
+        Math.round(e.g*100)/100,Math.round(e.v*100)/100]);
+    });
+    if(rows.length>PTNSAL_MAX){
+      ulog("&nbsp;&nbsp;↳ ⚠️ ยอดรายสินค้าของไฟล์นี้มี "+rows.length.toLocaleString()+" ชุด เกิน "+
+        PTNSAL_MAX.toLocaleString()+" ⇒ <b>ยังไม่ส่งให้คู่ค้า</b> (ยอดในเว็บครบปกติ) — แบ่งไฟล์เป็นช่วงสั้นลงแล้วอัพอีกครั้ง");
+      return;
+    }
+    if(!rows.length)return;
+     
+    const prod={};let nPs=0,nFile=0,nNo=0;
+    Object.keys(prodAgg).forEach(c=>{
+      let ps=0,src="";
+      const a=(typeof stkPs==="function")?(stkPs(c,"sale")||0):0;
+      if(a>0){ps=a;src="master";nPs++;}
+      else{
+        const g=prodAgg[c];
+        if(g&&g.c>0&&g.p>0){
+          const r=g.p/g.c;
+           
+          if(Math.abs(r-Math.round(r))<0.001&&Math.round(r)>0){ps=Math.round(r);src="file";nFile++;}
+        }
+        if(!ps)nNo++;
+      }
+      prod[c]=[String((typeof oname==="function"?oname(c):"")||"").slice(0,120),ps>0?ps:null,src||null];
+    });
+     
+    PTNSAL={feed:"sales",file:String(file||"").slice(0,120),days:days||[],
+      gift_known:!!hasFp,rows:rows,prod:prod};
+    if(!hasFp)ulog("&nbsp;&nbsp;↳ ⚠️ ไฟล์นี้ไม่มีคอลัมน์ของแถมเป็นชิ้น (Free Quantity in Aggr.PC)"+
+      (hasFc?" มีแต่ช่องลัง":"")+" — ยอดของแถมที่ส่งให้คู่ค้าจะเป็น \"ไม่รู้\" <b>ไม่ใช่ 0</b>");
+    if(nNo)ulog("&nbsp;&nbsp;↳ ℹ️ ขนาดบรรจุ: จากมาสเตอร์ "+nPs+" รหัส · อ่านจากไฟล์นี้เองได้อีก "+nFile+
+      " รหัส · <b>ยังไม่รู้ "+nNo+" รหัส</b> (ส่งจำนวนเป็นชิ้นตามจริง ไม่เดาขนาดลัง)");
+  }catch(e){PTNSAL=null;}
+}
+ 
+function ptnSalesPublish(){
+  const d=PTNSAL;if(!d)return;
+  try{
+    if(typeof cstMgr==="function"&&!cstMgr())return;
+    if(typeof bdPost!=="function")return;
+    bdPost("/api/ptnpub",d).then(async r=>{
+      let j=null;try{j=await r.json();}catch(e){}
+      if(r.ok&&j&&j.ok){
+        PTNSAL=null;
+        ulog("&nbsp;&nbsp;↳ 🤝 ส่งยอดรายสินค้าของร้าน H&amp;C ให้คู่ค้าแล้ว: "+(j.n||0)+
+          " แถว · "+(j.days||0)+" วัน"+(j.shops!=null?" · นับ "+j.shops+" ร้าน":"")+
+          (j.skipped?" (ยอดของร้านอื่น "+j.skipped+" แถว ไม่ได้ส่ง)":""));
+      }else{
+        ulog("&nbsp;&nbsp;↳ ⚠️ ส่งยอดให้คู่ค้าไม่สำเร็จ ("+r.status+
+          (j&&j.error?" · "+j.error:"")+") — <b>ยอดในเว็บครบปกติ ไม่ได้หาย</b> อัพไฟล์นี้ซ้ำได้เลย");
+      }
+    }).catch(e=>{
+      ulog("&nbsp;&nbsp;↳ ⚠️ ส่งยอดให้คู่ค้าไม่สำเร็จ (เครือข่าย) — <b>ยอดในเว็บครบปกติ ไม่ได้หาย</b> อัพไฟล์นี้ซ้ำได้เลย");
+    });
   }catch(e){ }
 }
  
@@ -26995,6 +27071,8 @@ function parseDailyDcode(name,rows,hdr,H){
   const agg={},seenD={},dset=new Set(),unkLine={},docs={},ords={},nameDiff={},remap={},
         shops={},prods={},fresh={},ordx={};    
    
+  const salBuf={},salProd={};
+   
   const pmWant=(typeof pmCodeSet==="function")?pmCodeSet():{};
   const pmAny=Object.keys(pmWant).length>0;
   const pmBuf={};let pmRows=0;
@@ -27029,6 +27107,13 @@ function parseDailyDcode(name,rows,hdr,H){
       const sn=S(r,cShopN);if(sn)e.n=sn;
     }
     if(cProd>=0){const pc=S(r,cProd);if(pc)prods[pc]=1;
+       
+      if(pc&&sc){
+        const k=dkey+"\u0001"+sc+"\u0001"+pc,e=salBuf[k]||(salBuf[k]={p:0,g:0,v:0,c:0});
+        e.p+=N(r,cPc);e.g+=(cFp>=0?N(r,cFp):0);e.v+=niv;e.c+=N(r,cCs);
+         
+        const sp=salProd[pc]||(salProd[pc]={p:0,c:0});sp.p+=N(r,cPc);sp.c+=N(r,cCs);
+      }
       if(pmAny&&pc&&pmWant[pc]){
         const k=dkey+"|"+code,b2=pmBuf[k]||(pmBuf[k]={}),e=b2[pc]||(b2[pc]={cs:0,pc:0,fc:0,fp:0,niv:0,sh:{}});
         e.cs+=N(r,cCs);e.pc+=N(r,cPc);e.fc+=N(r,cFc);e.fp+=N(r,cFp);e.niv+=niv;
@@ -27125,6 +27210,8 @@ function parseDailyDcode(name,rows,hdr,H){
     ") ยอดอาจยังไม่ครบวัน — พอปิดวันแล้วดึงไฟล์ใหม่มาอัพทับได้เลย ระบบจะอัปเดตให้เป็นยอดเต็มวัน");
   if(skip)ulog("&nbsp;&nbsp;↳ ⚠️ ข้ามไป "+skip+" บรรทัดที่ไม่มีรหัสสายหรือวันที่ — เช็กไฟล์ด้วย");
   if(foot)ulog("&nbsp;&nbsp;↳ ℹ️ เงื่อนไขที่ dcode กรองไฟล์นี้มา: "+foot.replace(/^Applied filters:\s*/i,""));
+   
+  ptnSalesStage(name,[...dset].sort(),salBuf,salProd,cProd>=0,cFp>=0,cFc>=0);
   syncBig("sd");    
   upDone();
 }

@@ -202,11 +202,18 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
   /* 🔻 12 ธ.ค. 69 — กับดักเดิมซ้ำรอบสอง: `needs` เขียนว่า "รอเจ้าของตั้ง HC_OUTLETS" เฉย ๆ
      ซึ่งอ่านได้ว่านั่นคือสิ่งเดียวที่ยังขาด ⇒ **ผิดทันทีที่เจ้าของตั้งเสร็จ** ทั้งที่ของจริงคือ
      เส้นนี้ยังไม่ได้เขียนฝั่งบีดี ⇒ ด่านนี้บังคับให้ `needs` พูดถึงเหตุผลเชิงโครงสร้าง
-     (ยังไม่ได้สร้าง/ลำดับ) และชี้ให้ไปอ่านสถานะ env จาก `configured` ที่เครื่องอ่านได้เอง */
-  t("④ 🔧 needs ของ sales บอกว่า 'เส้นยังไม่ได้สร้าง' และชี้ให้อ่าน env จาก configured",
+     และชี้ให้ไปอ่านสถานะ env จาก `configured` ที่เครื่องอ่านได้เอง
+     🔻 **และกับดักเดิมก็ดักซ้ำทันทีในวันเดียวกัน**: พอเขียนเส้นเสร็จ (12 ธ.ค. 69 ตามคำสั่ง
+        เจ้าของ *"เริ่มขั้น sales"*) ข้อความ "ยังไม่ได้สร้างเส้นนี้" ก็ผิดเองอีกรอบ และ
+        **ด่านนี้คือสิ่งที่จับได้** ⇒ ตอนนี้บังคับสองทาง: ⛔ ห้ามอ้างว่ายังไม่ได้สร้าง และ
+        ต้องบอกเหตุผลจริงที่ยังปิด (ชื่อช่องรอเคาะ — กฎข้อ 21) พร้อมชี้ไปที่ `configured` */
+  t("④ 🔧 needs ของ sales บอกเหตุผลที่ยังปิด (ชื่อช่องรอเคาะ) และชี้ให้อ่าน env จาก configured",
     b.feeds.some(f => f.r === "sales" &&
-      /ยังไม่ได้สร้าง/.test(f.needs || "") &&
+      /ชื่อช่อง/.test(f.needs || "") &&
       /configured\.HC_OUTLETS/.test(f.needs || "")),
+    JSON.stringify((b.feeds.find(f => f.r === "sales") || {}).needs));
+  t("④ 🔧 ⛔ และห้ามอ้างว่า 'ยังไม่ได้สร้างเส้นนี้' อีก — เส้นสร้างแล้ว (กฎข้อ 30)",
+    b.feeds.some(f => f.r === "sales" && !/ยังไม่ได้สร้าง/.test(f.needs || "")),
     JSON.stringify((b.feeds.find(f => f.r === "sales") || {}).needs));
 }
 /* HC_OUTLETS ตั้งแล้วต้องขึ้น true แต่ยังห้ามคืนค่า */
@@ -672,6 +679,564 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
 
   if (keepBlob === undefined) delete process.env.BLOB_READ_WRITE_TOKEN;
   else process.env.BLOB_READ_WRITE_TOKEN = keepBlob;
+}
+
+/* ───────── ⑫ ตัวเผยแพร่ feed `sales` — การกรองด้วย HC_OUTLETS คือด่านความปลอดภัย ─────
+   เจ้าของสั่ง 12 ธ.ค. 69: *"ไฟล์สต็อค เริ่มขั้น sales"*
+   ⚠️ ด่านที่สำคัญที่สุดของบล็อกนี้คือ **ยอดของร้านอื่นต้องไม่เคยถูกเขียนลงก้อนเลย** — ถ้าให้
+      ไคลเอนต์กรอง ไคลเอนต์ที่ถูกแก้ไขจะเผยแพร่ยอดของลูกค้ารายอื่นได้ทันที (กฎ NEVER_SEND) */
+{
+  const fs = await import("node:fs");
+  process.env.AUTH_SECRET = "test-secret-for-partner-only";
+  const { sign, expiry } = await import("../lib/auth.js");
+  const pub = await import("../api/ptnpub.js");
+  const { run, salesGroup, salesMerge, salesOldMonths, hcSet, hcCount, SROWMAX, SKEEP } = pub;
+
+  const tk = (role, name) => sign({ u: name || role, role, name: name || role, exp: expiry() });
+  /* ของปลอมแทนที่เก็บข้อมูล — **ต้องรู้จัก prefix** เพราะกิ่ง sales อ่านก้อนเดือนด้วย
+     `newestUnder(FORSAL_PREFIX + ym + "-")` ⇒ ลิสต์ที่ไม่กรอง prefix จะหยิบเดือนอื่นมาตอบ */
+  const io = (recs, opt) => {
+    const o = opt || {};
+    const st = { puts: [], dels: [], bodies: [] };
+    const blobs = Object.keys(recs || {}).map(ym => ({
+      pathname: "bd-forsal-" + ym + "-1765000000000-aa.json",
+      url: "https://x/" + ym + ".json", uploadedAt: "2026-12-1" + (1 + (+ym.slice(5) % 8)) + "T00:00:00Z",
+    })).concat(o.extra || []);
+    return [st, {
+      put: async (k, b) => { st.puts.push(k); st.bodies.push(JSON.parse(b)); return { url: "https://x/new" + st.puts.length }; },
+      list: async (q) => ({ blobs: blobs.filter(b => b.pathname.indexOf((q && q.prefix) || "") === 0) }),
+      del: async (u) => { st.dels.push(u); },
+      fetch: async (u) => {
+        if (o.unreadable) return { ok: false };
+        const ym = String(u).replace("https://x/", "").replace(".json", "");
+        /* ก้อนที่มีอยู่จริงแต่ไม่ได้ตั้งเนื้อหาไว้ ⇒ คืนเรคอร์ดว่างที่ "อ่านได้"
+           ⚠️ ถ้าคืน undefined `newestUnder` จะตอบ `{fail:true}` แล้วกิ่งหมุนสำเนาจะไม่ถูกขับเลย */
+        return { ok: true, json: async () => (recs || {})[ym] ||
+          { feed: "sales", ym: "2026-12", days: {}, prod: {} } };
+      },
+    }];
+  };
+  const post = async (body, token, recs, opt) => {
+    const res = mkRes(); const [st, i] = io(recs, opt);
+    try {
+      await run(mkReq({ method: "POST", body,
+        headers: token ? { authorization: "Bearer " + token } : {} }), res, i);
+    } catch (e) { res.code = 500; res.body = { error: "crashed", why: String(e && e.message) }; }
+    return [res, st];
+  };
+
+  const keepBlob = process.env.BLOB_READ_WRITE_TOKEN;
+  const keepHc = process.env.HC_OUTLETS;
+  process.env.BLOB_READ_WRITE_TOKEN = "test-blob-token-not-real";
+  /* ⛔ รหัสสมมติทั้งหมด — รีโปนี้เป็น public และรหัสร้านจริงคือข้อมูลลูกค้า */
+  process.env.HC_OUTLETS = "9000001,9000002";
+
+  const BODY = () => ({
+    feed: "sales", file: "Sales_01-02122026.xlsx",
+    days: ["2026-12-01", "2026-12-02"], gift_known: true,
+    rows: [
+      ["2026-12-01", "9000001", "99990001", 24, 2, 1200],
+      ["2026-12-01", "9000002", "99990001", 12, 0, 600],
+      ["2026-12-01", "9000001", "99990002", 6, 0, 300],
+      /* ⛔ ร้านของลูกค้ารายอื่น — ต้องไม่เคยถูกเขียนลงก้อน */
+      ["2026-12-01", "8888888", "99990001", 999, 99, 99999],
+      ["2026-12-02", "8888888", "99990003", 500, 0, 5000],
+    ],
+    prod: { "99990001": ["สินค้าทดสอบ ก", 12, "master"], "99990002": ["สินค้าทดสอบ ข", 6, "file"],
+      "99990003": ["ของร้านอื่น", 24, "master"] },
+  });
+
+  const [anon] = await post(BODY());
+  t("⑫ ไม่มี token ⇒ 401", anon.code === 401, anon.code);
+  const [rep] = await post(BODY(), sign({ u: "209611", role: "sales", name: "CT11", exp: expiry() }));
+  t("⑫ บัญชีเซลล์ ⇒ 403 และข้อความไม่เล่าโครงสร้างสิทธิ์", rep.code === 403 &&
+    !/manager|ผู้จัดการ/.test(rep.body.error || ""), rep.code + " " + rep.body.error);
+
+  const [ok1, st1] = await post(BODY(), tk("manager", "แอดมิน 2"));
+  t("⑫ แอดมิน (role manager) เผยแพร่ได้", ok1.code === 0 && ok1.body.ok === true,
+    ok1.code + " " + JSON.stringify(ok1.body && ok1.body.error));
+  t("⑫ เขียนลง prefix ของตัวเอง (bd-forsal-) ⛔ ไม่ใช่ bd-forptn- ของเส้นสต็อก",
+    st1.puts.length === 1 && st1.puts[0].indexOf("bd-forsal-2026-12-") === 0, st1.puts.join(","));
+  /* ⚠️ ใส่ก้อนเปล่าแทนเมื่อไม่มี — ด่านที่ถอดออกต้อง **รายงาน** ไม่ใช่ทำให้ชุดทดสอบตายกลางทาง
+     (บทเรียน borrow/butgt: ถอด dispatch ของ feed:sales ออก payload จะไปเข้ากิ่งสต็อกแล้วได้ 409
+     ⇒ `bodies[0]` เป็น undefined ⇒ ถ้าไม่กัน ด่านที่เหลือจะดูเหมือน "ไม่มีใครตรวจ") */
+  const REC1 = st1.bodies[0] || { days: {}, prod: {} };
+  const D1 = REC1.days["2026-12-01"] || { p: {}, sh: -1 };
+  const P1 = D1.p["99990001"] || [];
+  /* 🔒 ด่านสำคัญที่สุด */
+  t("⑫ 🔒 ยอดของร้านที่ไม่ใช่ของ H&C **ไม่เคยถูกเขียนลงก้อนเลย**",
+    JSON.stringify(REC1).indexOf("8888888") < 0 && JSON.stringify(REC1).indexOf("99990003") < 0,
+    JSON.stringify(REC1).slice(0, 200));
+  t("⑫ 🔒 และ **ไม่มีรหัสร้านของ H&C อยู่ในก้อนด้วย** (ก้อนเป็น access:public)",
+    JSON.stringify(REC1).indexOf("9000001") < 0 && JSON.stringify(REC1).indexOf("9000002") < 0, "");
+  t("⑫ รวมยอดต่อ (วัน·รหัส) — 24+12 = 36 ชิ้น · เงิน 1,200+600 = 1,800",
+    P1[0] === 36 && P1[2] === 1800, JSON.stringify(P1));
+  t("⑫ ของแถมอยู่ช่องของตัวเอง ⛔ ไม่บวกเข้ากับจำนวนขายหรือยอดเงิน",
+    P1[1] === 2, JSON.stringify(P1));
+  t("⑫ นับจำนวนร้านของ H&C ที่ซื้อในวันนั้น (เป็นจำนวน ไม่ใช่รายชื่อ)",
+    D1.sh === 2, JSON.stringify(D1.sh));
+  /* ④ กฎข้อ 23 ที่บีดีขอจากฝั่ง Choice เอง — ใช้กับตัวเองด้วย */
+  t("⑫ ④ วันที่ H&C ไม่ได้ซื้ออะไรเลย ⇒ **มีเรคอร์ด p ว่าง** = 0 จริง ⛔ ไม่ใช่ 'ไม่มีข้อมูล'",
+    !!REC1.days["2026-12-02"] && Object.keys(REC1.days["2026-12-02"].p || {}).length === 0,
+    JSON.stringify(REC1.days["2026-12-02"]));
+  t("⑫ และวันที่ไฟล์ไม่ได้ครอบ ไม่มีเรคอร์ดเลย (ไม่ได้เสกวันขึ้นมา)",
+    !REC1.days["2026-12-03"], Object.keys(REC1.days).join(","));
+  const Q1 = (REC1.prod || {})["99990001"] || [], Q2 = (REC1.prod || {})["99990002"] || [];
+  t("⑫ ⑤ ชื่อ/ขนาดบรรจุต่อรหัส ประกอบใหม่จาก allow-list และเก็บที่มาของขนาดบรรจุ",
+    Q1[1] === 12 && Q1[2] === "master" && Q2[2] === "file", JSON.stringify(REC1.prod));
+  t("⑫ ⑤ และรหัสของร้านอื่นไม่ติดเข้ามาใน prod ด้วย",
+    !(REC1.prod || {})["99990003"] && Object.keys(REC1.prod || {}).length > 0,
+    Object.keys(REC1.prod || {}).join(","));
+  t("⑫ รายงานว่าตัดยอดของร้านอื่นออกไปกี่แถว (ไม่ทิ้งเงียบ ๆ)",
+    ok1.body.skipped === 2 && ok1.body.shops_configured === 2,
+    JSON.stringify({ skipped: ok1.body.skipped, cfg: ok1.body.shops_configured }));
+
+  /* ⛔ ไม่มี env = ปฏิเสธ และ **ไม่เขียนอะไรเลย** — ถ้าปล่อยผ่าน ก้อนจะเป็นยอดของทุกร้าน */
+  {
+    delete process.env.HC_OUTLETS;
+    const [r, st] = await post(BODY(), tk("manager"));
+    t("⑫ ⛔ ไม่ตั้ง HC_OUTLETS ⇒ 501 และ **ไม่เขียนอะไรลงที่เก็บข้อมูลเลย**",
+      r.code === 501 && r.body.error === "not_configured" && st.puts.length === 0,
+      r.code + " puts=" + st.puts.length);
+    process.env.HC_OUTLETS = "9000001,9000002";
+  }
+  {
+    const b = BODY(); delete b.days;
+    const [r, st] = await post(b, tk("manager"));
+    t("⑫ ไม่ส่ง days ⇒ 400 (ไม่มี days วันที่ซื้อ 0 จะอ่านว่าไม่มีข้อมูล) และไม่เขียน",
+      r.code === 400 && st.puts.length === 0, r.code + " puts=" + st.puts.length);
+  }
+  {
+    const b = BODY(); b.rows = new Array(SROWMAX + 1).fill(["2026-12-01", "9000001", "A", 1, 0, 1]);
+    const [r, st] = await post(b, tk("manager"));
+    t("⑫ แถวเกิน SROWMAX ⇒ 413 และไม่เขียน", r.code === 413 && st.puts.length === 0, r.code);
+  }
+  /* ③ ไฟล์ไม่มีช่องของแถม ⇒ null ⛔ ไม่ใช่ 0 */
+  {
+    const b = BODY(); b.gift_known = false;
+    const [, st] = await post(b, tk("manager"));
+    const r = st.bodies[0] || { days: {}, prod: {} };
+    const d = r.days["2026-12-01"] || { p: {}, gk: null };
+    t("⑫ ③ ไฟล์ไม่มีช่องของแถม ⇒ เก็บเป็น null ⛔ ไม่ใช่ 0 (ไม่รู้ ≠ ศูนย์)",
+      (d.p["99990001"] || [])[1] === null && d.gk === false,
+      JSON.stringify(d.p["99990001"]));
+  }
+  /* ขนาดบรรจุต้องเป็นจำนวนเต็มบวก — 0 / เศษ / ลบ อ่านว่า "ไม่รู้" ⛔ ไม่ใช่ 1 */
+  {
+    const b = BODY();
+    b.prod = { "99990001": ["ก", 0, "master"], "99990002": ["ข", 6.5, "file"] };
+    const [, st] = await post(b, tk("manager"));
+    const r = st.bodies[0] || { days: {}, prod: {} };
+    const q1 = (r.prod || {})["99990001"] || [], q2 = (r.prod || {})["99990002"] || [];
+    t("⑫ ขนาดบรรจุ 0 / เศษ ⇒ null ⛔ ไม่ใช่ 0 และไม่ใช่ 1 (จำนวนชิ้นยังถูกเสมอ)",
+      q1[1] === null && q2[1] === null, JSON.stringify(r.prod));
+    t("⑫ และที่มาของขนาดบรรจุก็เป็น null ไปด้วย (ไม่อ้างว่ารู้ที่มาของค่าที่ไม่มี)",
+      q1[2] === null, JSON.stringify(q1));
+  }
+  /* ⚠️ ทับเฉพาะวันที่ไฟล์ครอบ — วันอื่นในเดือนเดียวกันต้องอยู่ครบ (กฎ parseDailyDcode) */
+  {
+    const old = { "2026-12": { feed: "sales", ym: "2026-12",
+      days: { "2026-11-30": { gk: true, sh: 1, p: { "99990009": [5, 0, 50, 1] } },
+        "2026-12-01": { gk: true, sh: 1, p: { "99990009": [9, 0, 90, 1] } },
+        "2026-12-09": { gk: true, sh: 1, p: { "99990009": [7, 0, 70, 1] } } },
+      prod: { "99990009": ["ของเดิม", 24, "master"] }, up: 1 } };
+    const [r, st] = await post(BODY(), tk("manager"), old);
+    const rec = st.bodies[0] || { days: {}, prod: {} };
+    const d9 = rec.days["2026-12-09"], d1 = rec.days["2026-12-01"] || { p: {} };
+    t("⑫ ทับเฉพาะวันที่ไฟล์ครอบ — วันอื่นของเดือนเดียวกันยังอยู่ครบ",
+      !!d9 && ((d9.p || {})["99990009"] || [])[0] === 7, Object.keys(rec.days).join(","));
+    t("⑫ และวันที่ไฟล์ครอบถูกเขียนใหม่จริง (1 ธ.ค. เปลี่ยนจาก 9 เป็น 36 ชิ้น)",
+      (d1.p["99990001"] || [])[0] === 36 && !d1.p["99990009"], JSON.stringify(d1.p));
+    t("⑫ `prod` โตได้ ไม่หายไป — รหัสที่ไฟล์ใหม่ไม่ได้พูดถึงยังมีชื่อและขนาดบรรจุอยู่",
+      ((rec.prod || {})["99990009"] || [])[1] === 24 &&
+      ((rec.prod || {})["99990001"] || [])[1] === 12, Object.keys(rec.prod || {}).join(","));
+    t("⑫ ตอบจำนวนแถวและจำนวนวันที่เขียนไป", r.body.n === 2 && r.body.days === 2,
+      JSON.stringify({ n: r.body.n, days: r.body.days }));
+  }
+  /* ⛔ อ่านก้อนเดิมไม่ได้ ⇒ 503 และ **ไม่เขียนทับ** — เขียนทับจะลบวันเก่าทิ้ง */
+  {
+    const [r, st] = await post(BODY(), tk("manager"),
+      { "2026-12": { feed: "sales", ym: "2026-12", days: {}, prod: {} } }, { unreadable: true });
+    t("⑫ ⛔ อ่านก้อนเดิมของเดือนนั้นไม่ได้ ⇒ 503 และ **ไม่เขียนอะไรทับ** (กฎ อ่านไม่ได้ ≠ ข้อมูลหาย)",
+      r.code === 503 && r.body.error === "read_failed" && st.puts.length === 0,
+      r.code + " " + r.body.error + " puts=" + st.puts.length);
+  }
+  /* แบ่งก้อนรายเดือน — ไฟล์ที่คร่อมเดือนต้องเขียนสองใบ ใบละเดือน */
+  {
+    const b = BODY();
+    b.days = ["2026-11-30", "2026-12-01"];
+    b.rows = [["2026-11-30", "9000001", "99990001", 10, 0, 100],
+      ["2026-12-01", "9000001", "99990001", 20, 0, 200]];
+    const [r, st] = await post(b, tk("manager"));
+    t("⑫ ไฟล์ที่คร่อมเดือน ⇒ เขียนสองก้อน ใบละเดือน (แบ่งก้อนแบบ ordtrk/alloc)",
+      st.puts.length === 2 && st.puts.some(k => k.indexOf("bd-forsal-2026-11-") === 0) &&
+      st.puts.some(k => k.indexOf("bd-forsal-2026-12-") === 0), st.puts.join(","));
+    t("⑫ และตอบว่าเขียนเดือนไหนไปบ้าง",
+      (r.body.months || []).join(",") === "2026-11,2026-12", JSON.stringify(r.body.months));
+  }
+  /* หมุนสำเนา **ต่อเดือน** — ลิสต์ด้วย prefix ของเดือนนั้น ⇒ เดือนอื่นไม่ถูกแตะ */
+  {
+    const extra = [1, 2, 3, 4, 5].map(n => ({ pathname: "bd-forsal-2026-12-" + n + ".json",
+      url: "https://x/old" + n, uploadedAt: "2026-12-0" + n + "T00:00:00Z" }))
+      .concat([{ pathname: "bd-forsal-2026-11-9.json", url: "https://x/nov",
+        uploadedAt: "2026-11-01T00:00:00Z" }]);
+    const [, st] = await post(BODY(), tk("manager"), null, { extra });
+    t("⑫ หมุนสำเนาเหลือ SKEEP (" + SKEEP + ") ใบ **ต่อเดือน** และไม่แตะก้อนของเดือนอื่น",
+      st.dels.length > 0 && st.dels.indexOf("https://x/nov") < 0 &&
+      st.dels.indexOf("https://x/old1") >= 0, st.dels.join(","));
+  }
+  /* 🔀 payload ที่ไม่บอกชื่อ feed = ของเส้นสต็อก — พฤติกรรมเดิมทุกตัวอักษร
+     (แท็บแอดมินที่เปิดค้างไว้ก่อน deploy ยังเผยแพร่สต็อกได้เหมือนเดิม) */
+  {
+    const [r, st] = await post({ rows: [{ uni_code: "99990001", pack_size: 12,
+      available_pieces: 36, in_transit_pieces: 0 }] }, tk("manager"));
+    t("⑫ 🔀 payload ที่ไม่มี feed ⇒ ยังเป็นเส้นสต็อกเหมือนเดิม (แท็บเก่าไม่พัง)",
+      r.body.ok === true && st.puts[0].indexOf("bd-forptn-") === 0, st.puts.join(","));
+  }
+
+  /* hcSet / hcCount — คั่นด้วย comma, ช่องว่าง, semicolon, | ก็ได้ */
+  t("⑫ hcSet อ่านรหัสที่คั่นด้วย comma/ช่องว่าง/semicolon ได้ และตัดช่องว่างท้ายให้",
+    hcSet({ HC_OUTLETS: " 9000001, 9000002 ;9000003|9000004 " }).size === 4, "");
+  t("⑫ hcCount ตอบ 0 เมื่อไม่ได้ตั้งค่า (⇒ กิ่ง 501 ทำงาน)",
+    hcCount({ HC_OUTLETS: "" }) === 0 && hcCount({}) === 0, "");
+
+  /* salesGroup — แถวที่วันที่อ่านไม่ออกถูกนับไว้ ไม่ทิ้งเงียบ ๆ */
+  {
+    const g = salesGroup({ days: ["2026-12-01"], gift_known: true, prod: {},
+      rows: [["ไม่ใช่วันที่", "9000001", "A", 1, 0, 1], ["2026-12-01", "9000001", "A", 2, 0, 2]] },
+      new Set(["9000001"]));
+    t("⑫ salesGroup นับแถวที่วันที่อ่านไม่ออกไว้รายงาน (no_date) ไม่ทิ้งเงียบ ๆ",
+      g.nodate === 1 && g.kept === 1, JSON.stringify({ nodate: g.nodate, kept: g.kept }));
+  }
+  /* salesMerge — ชื่อว่างของไฟล์ใหม่ห้ามลบชื่อเดิมที่รู้แล้ว */
+  {
+    const m = salesMerge({ days: {}, prod: { A: ["ชื่อเดิม", 12, "master"] } },
+      { days: {}, prod: { A: ["", null, null] } }, "2026-12");
+    t("⑫ salesMerge: ไฟล์ใหม่ไม่รู้ชื่อ/ขนาดบรรจุ ⇒ คงของเดิมไว้ (ไม่รู้ ≠ ไม่มี)",
+      m.prod.A[0] === "ชื่อเดิม" && m.prod.A[1] === 12, JSON.stringify(m.prod.A));
+  }
+  /* salesOldMonths — นับถอยจากเดือนใหม่สุดที่มีอยู่จริง ⛔ ไม่ใช่นาฬิกา · ใหม่สุดไม่ลบ */
+  {
+    /* ⚠️⚠️ **เดือนใหม่สุดของ fixture ต้องไม่ใช่เดือนปัจจุบัน** — ถ้าใช้เดือนนี้ กฎ "นับถอยจาก
+       เดือนใหม่สุดที่มีอยู่" กับ "นับถอยจากนาฬิกา" จะให้คำตอบเดียวกัน ⇒ ด่านนี้ผ่านทั้งสองแบบ
+       แล้วจะไม่มีใครตรวจกฎข้อ ③ ของ `lib/archive.js` เลย (บทเรียน spord: ชุดทดสอบที่ผูกกับ
+       นาฬิกาคือชุดทดสอบที่พิสูจน์อะไรไม่ได้) */
+    const names = ["2023-05-1.json", "2024-02-1.json", "2025-02-1.json", "2025-03-1.json", "weird.json"];
+    const r = salesOldMonths(names, 14);
+    t("⑫ salesOldMonths นับถอยจากเดือนใหม่สุดที่มีอยู่ (2025-03) ⛔ ไม่ใช่นาฬิกาวันนี้",
+      r.newest === "2025-03" && r.cut === "2024-02", JSON.stringify({ n: r.newest, c: r.cut }));
+    t("⑫ ตัดเฉพาะเดือนที่เก่ากว่าจุดตัด (2023-05) เดือนที่เหลืออยู่ครบ",
+      r.drop.join(",") === "2023-05", r.drop.join(","));
+    t("⑫ ชื่อก้อนที่อ่านไม่ออก ⇒ **เก็บไว้และนับ** ⛔ ไม่ลบ (ไม่รู้ ≠ ทิ้งได้)",
+      r.bad.join(",") === "weird.json" && r.drop.indexOf("weird.json") < 0, r.bad.join(","));
+    /* ② "ใบใหม่สุดไม่ลบ **ไม่ว่ากฎจะว่าอะไร**" (กฎข้อ ② ของ lib/archive.js) — ขับด้วยค่า keep
+       ที่เพี้ยน ซึ่งเป็นกรณีเดียวที่จุดตัดเลยเดือนใหม่สุดไปได้ ⇒ ถ้าไม่มีด่านนี้ ก้อนล่าสุดหาย */
+    const bad0 = salesOldMonths(names, 0);
+    t("⑫ ② ค่า keep เพี้ยน (0) ⇒ ยังห้ามลบเดือนใหม่สุดเด็ดขาด",
+      bad0.drop.indexOf("2025-03") < 0, bad0.drop.join(","));
+    const one = salesOldMonths(["2020-01-1.json"], 14);
+    t("⑫ มีเดือนเดียว ⇒ ไม่ลบอะไรเลย ถึงจะเก่ามาก (ใบใหม่สุดคือใบนั้นเอง)",
+      one.drop.length === 0, one.drop.join(","));
+  }
+
+  if (keepBlob === undefined) delete process.env.BLOB_READ_WRITE_TOKEN;
+  else process.env.BLOB_READ_WRITE_TOKEN = keepBlob;
+  if (keepHc === undefined) delete process.env.HC_OUTLETS;
+  else process.env.HC_OUTLETS = keepHc;
+}
+
+/* ───────── ⑬ feed `sales` ของบีดี — ประตู `api/ptnsal.js` ────────────────────
+   ⚠️ ชื่อเส้นต้องระบุฝั่งทุกครั้ง (กฎข้อ 16): นี่คือ **sell-in ของบีดี** (บีดีออกบิลให้ร้าน
+      ของ H&C) ⛔ ไม่ใช่ sell-out ของ Choice — คู่ `sales`/`sales` คือหัวใจของโปรเจกต์ */
+{
+  const fs = await import("node:fs");
+  const sal = await import("../api/ptnsal.js");
+  const { run, MAXDAYS, QROWMAX, DAYLIST, monthsBetween, daysBetween, newestYm } = sal;
+  const mod2 = await import("../api/partner.js");
+  const { SALES_BASIS } = mod2;
+  const code = fs.readFileSync(new URL("../api/ptnsal.js", import.meta.url), "utf8")
+    .replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^\s*\/\/.*$/gm, " ");
+
+  t("⑬ api/ptnsal.js ไม่แตะ bd-data-* เลย แม้แค่อ่าน", code.indexOf("bd-data-") < 0, "");
+  t("⑬ api/ptnsal.js ไม่ import newestReal / snapPut / jrnPut",
+    !/newestReal|snapPut|jrnPut/.test(code), "");
+  t("⑬ ลิสต์ FORSAL_PREFIX เส้นเดียว (ไม่มี prefix อื่นในไฟล์)",
+    /FORSAL_PREFIX/.test(code) &&
+    (code.match(/[A-Z]+_PREFIX/g) || []).every(x => x === "FORSAL_PREFIX"),
+    (code.match(/[A-Z]+_PREFIX/g) || []).join(","));
+  t("⑬ ⛔ ไม่ส่ง header CORS (server-to-server เท่านั้น)",
+    !/access-control-allow/i.test(code), "");
+  t("⑬ การตรวจ token import มาจาก api/partner.js ไม่เขียนซ้ำ (one rulebook)",
+    /from\s+["']\.\/partner\.js["']/.test(code) && /tokenOk/.test(code) &&
+    !/timingSafeEqual/.test(code), "");
+
+  const MREC = {
+    "2026-12": { feed: "sales", ym: "2026-12",
+      days: {
+        "2026-12-01": { gk: true, sh: 2, p: { "99990001": [36, 2, 1800, 2], "99990002": [6, 0, 300, 1] } },
+        "2026-12-02": { gk: true, sh: 0, p: {} },
+        "2026-12-04": { gk: false, sh: 1, p: { "99990001": [12, null, 600, 1] } },
+      },
+      prod: { "99990001": ["สินค้าทดสอบ ก", 12, "master"], "99990002": ["สินค้าทดสอบ ข", null, null] },
+      up: 1765000000000, by: "แอดมิน 2", file: "Sales_x.xlsx" },
+  };
+  const store = (recs, opt) => {
+    const o = opt || {};
+    const blobs = Object.keys(recs || {}).map(ym => ({
+      pathname: "bd-forsal-" + ym + "-1765000000000-aa.json",
+      url: "https://x/" + ym + ".json", uploadedAt: "2026-12-12T01:00:00Z" }));
+    const listFn = async (q) => {
+      if (o.listThrows) throw new Error("cdn down");
+      return { blobs: blobs.filter(b => b.pathname.indexOf((q && q.prefix) || "") === 0) };
+    };
+    const fetchFn = async (u) => {
+      if (o.unreadable) return { ok: false };
+      const ym = String(u).replace("https://x/", "").replace(".json", "");
+      return { ok: true, json: async () => (recs || {})[ym] };
+    };
+    return [listFn, fetchFn];
+  };
+  /* ⚠️ ครอบ try ไว้ — ด่านที่ถอดออกแล้วต้อง **รายงาน** ไม่ใช่ทำให้ชุดทดสอบตายกลางทาง
+     (บทเรียน borrow/butgt: ถ้าตาย ด่านที่เหลือจะดูเหมือน "ไม่มีใครตรวจ") */
+  const hit = async (req, recs, opt) => {
+    const res = mkRes(); const [l, g] = store(recs === undefined ? MREC : recs, opt);
+    try { await run(req, res, l, g); }
+    catch (e) { res.code = 500; res.body = { error: "crashed", why: String(e && e.message) }; }
+    return res;
+  };
+  const rng = (from, to, extra) => auth({ query: { from, to, ...(extra || {}) } });
+
+  const keepBlob = process.env.BLOB_READ_WRITE_TOKEN;
+  const keepHc = process.env.HC_OUTLETS;
+  process.env.BLOB_READ_WRITE_TOKEN = "test-blob-token-not-real";
+  process.env.HC_OUTLETS = "9000001,9000002";
+
+  const fd = FEEDS.filter(x => x.r === "sales")[0];
+  t("⑬ FEEDS มีเส้น sales และคำอธิบายระบุว่าเป็น sell-in ของบีดี (กฎข้อ 16)",
+    !!fd && /sell-in/.test(fd.what || "") && /ไม่ใช่ sell-out/.test(fd.what || ""), fd && fd.what);
+  t("⑬ ✅ ยังปิดอยู่ รอฝั่ง Choice เคาะชื่อช่องหนึ่งรอบ (กฎข้อ 21) และ `needs` บอกเหตุผลนั้น",
+    fd.open === false && /ชื่อช่อง/.test(fd.needs || "") &&
+    /ความเงียบไม่ใช่การยืนยัน/.test(fd.needs || ""), String(fd.open) + " " + (fd.needs || ""));
+  t("⑬ ⛔ `needs` ห้ามเขียนว่า 'ยังไม่ได้สร้างเส้นนี้' อีก — เส้นสร้างแล้ว (กฎข้อ 30)",
+    !/ยังไม่ได้สร้างเส้นนี้/.test(fd.needs || ""), fd.needs);
+  t("⑬ `note` แยกสองสวิตช์: เปิดเส้น vs มีข้อมูลเผยแพร่แล้ว (กฎข้อ 45)",
+    /not_published_yet/.test(fd.note || "") && /ไม่ใช่ 'เส้นปิด'/.test(fd.note || ""), fd.note);
+  t("⑬ `needs` ชี้ให้อ่าน env จาก configured.HC_OUTLETS ⛔ ไม่อ้างในข้อความว่าตั้งแล้วหรือยัง",
+    /configured\.HC_OUTLETS/.test(fd.needs || ""), "");
+
+  {
+    const m405 = await hit(auth({ method: "POST", query: { from: "2026-12-01", to: "2026-12-04" } }));
+    t("⑬ POST ⇒ 405 (ไม่มีเส้นไหนให้เขียนเข้ามา)", m405.code === 405, m405.code);
+  }
+  {
+    const k = process.env.PARTNER_TOKEN_IN; delete process.env.PARTNER_TOKEN_IN;
+    const r = await hit(rng("2026-12-01", "2026-12-04"));
+    t("⑬ ไม่ตั้ง PARTNER_TOKEN_IN ⇒ 501 (ไม่ใช่ 401 — ไม่ใช่ความผิดคนเรียก)",
+      r.code === 501 && r.body.error === "not_configured", r.code);
+    process.env.PARTNER_TOKEN_IN = k;
+  }
+  {
+    const a = await hit(mkReq({ query: { from: "2026-12-01", to: "2026-12-04" } }));
+    const b = await hit(mkReq({ query: { from: "2026-12-01", to: "2026-12-04" },
+      headers: { authorization: "Bearer wrong" } }));
+    t("⑬ ไม่มี token / token ผิด ⇒ 401 ข้อความเดียวกัน",
+      a.code === 401 && b.code === 401 && JSON.stringify(a.body) === JSON.stringify(b.body),
+      a.code + "/" + b.code);
+  }
+  /* ⚠️ ปิดชั่วคราวเพื่อขับกิ่ง "ยังไม่เปิด" **ไม่ว่าสวิตช์จริงจะเปิดอยู่หรือไม่** — ด่านที่ผูกกับ
+     สวิตช์จริงจะเงียบไปเองในวันที่เปิดเส้น (บทเรียนของ §⑩) */
+  {
+    const was = fd.open; fd.open = false;
+    const shut = await hit(rng("2026-12-01", "2026-12-04"));
+    t("⑬ ยังไม่เปิด ⇒ 503 พร้อมเหตุผล ⛔ ไม่ใช่ 200 พร้อม rows ว่าง",
+      shut.code === 503 && shut.body.error === "feed_not_open" && !("rows" in shut.body) &&
+      !!shut.body.why, shut.code + " " + (shut.body && shut.body.error));
+    fd.open = was;
+  }
+
+  const was = fd.open; fd.open = true;   /* เปิดชั่วคราวเพื่อขับกิ่งข้อมูล */
+
+  /* ④ from/to บังคับ — กฎข้อ 22 ซึ่งบีดีขอจากฝั่ง Choice เอง ⇒ ใช้กับตัวเองด้วย */
+  {
+    const none = await hit(auth({ query: {} }));
+    t("⑬ ④ ไม่ส่ง from/to ⇒ 400 range_required ⛔ ไม่เดาช่วงให้",
+      none.code === 400 && none.body.error === "range_required" && !("rows" in none.body),
+      none.code + " " + none.body.error);
+    t("⑬ ④ และบอกเหตุผลว่าทำไมไม่เดา + ยกตัวอย่างการเรียกให้",
+      /แยกไม่ออกจากคำตอบที่ถูก/.test(none.body.why || "") && /from=/.test(none.body.example || ""),
+      none.body.example);
+    const half = await hit(auth({ query: { from: "2026-12-01" } }));
+    t("⑬ ④ ส่งมาข้างเดียว ⇒ 400 เหมือนกัน (ไม่เติม to ให้เอง)",
+      half.code === 400 && half.body.error === "range_required", half.code);
+    const shape = await hit(auth({ query: { from: "1/12/2026", to: "2026-12-04" } }));
+    t("⑬ ④ รูปวันที่ไม่ใช่ YYYY-MM-DD ⇒ 400", shape.code === 400, shape.code);
+    const rev = await hit(rng("2026-12-04", "2026-12-01"));
+    t("⑬ ④ from หลัง to ⇒ 400 range_reversed",
+      rev.code === 400 && rev.body.error === "range_reversed", rev.code);
+    const long = await hit(rng("2024-01-01", "2026-12-31"));
+    t("⑬ ④ ช่วงยาวเกิน MAXDAYS (" + MAXDAYS + ") ⇒ 400 บอกให้ย่อช่วง",
+      long.code === 400 && long.body.error === "range_too_long" && long.body.max_days === MAXDAYS,
+      long.code + " " + long.body.error);
+  }
+  {
+    const first = await hit(rng("2026-12-01", "2026-12-04"), {});
+    t("⑬ ยังไม่เคยเผยแพร่ ⇒ 503 not_published_yet ⛔ ไม่ใช่ 200 rows:[]",
+      first.code === 503 && first.body.error === "not_published_yet" && !("rows" in first.body),
+      first.code + " " + first.body.error);
+    const dead = await hit(rng("2026-12-01", "2026-12-04"), undefined, { unreadable: true });
+    t("⑬ อ่านก้อนไม่ได้ ⇒ 503 read_failed และบอกว่าข้อมูลไม่ได้หาย",
+      dead.code === 503 && dead.body.error === "read_failed" &&
+      /ไม่ได้หาย/.test(dead.body.why || ""), dead.code + " " + dead.body.error);
+    const thr = await hit(rng("2026-12-01", "2026-12-04"), undefined, { listThrows: true });
+    t("⑬ listFn โยน error ⇒ 503 not_published_yet/read_failed ⛔ ไม่ใช่ 500 หรือ 200",
+      thr.code === 503, thr.code + " " + (thr.body && thr.body.error));
+  }
+
+  const ok = await hit(rng("2026-12-01", "2026-12-05"));
+  t("⑬ เปิดแล้วและมีข้อมูล ⇒ 200", ok.code === 200 && ok.body.ok === true,
+    ok.code + " " + JSON.stringify(ok.body && ok.body.error));
+  t("⑬ ส่งแถวครบตามช่วง (1 ธ.ค. 2 รหัส + 4 ธ.ค. 1 รหัส = 3 แถว)",
+    ok.body.row_count === 3 && ok.body.rows.length === 3, JSON.stringify(ok.body.row_count));
+  t("⑬ echo from/to กลับมา (คู่ค้าตรวจได้ว่าถามช่วงไหนไป)",
+    ok.body.from === "2026-12-01" && ok.body.to === "2026-12-05", "");
+  {
+    const r0 = ok.body.rows[0] || {};
+    t("⑬ ⑧ หนึ่งแถว = หนึ่งวัน × หนึ่งรหัส และมีช่องครบตามตาราง",
+      Object.keys(r0).join(",") === "date,uni_code,name,pack_size,pack_size_src,qty_pieces,gift_pieces,amount_baht",
+      Object.keys(r0).join(","));
+    /* ⚠️ ด่านนี้ต้องวัดที่ **คีย์ของแถว** ⛔ ไม่ใช่ค้นคำว่า qty_cases ในคำตอบทั้งก้อน —
+       `unit.pack_size_rule` พูดถึงคำนั้นอยู่แล้วโดยเจตนา (บอกสูตรให้คู่ค้าหารเอง)
+       ⇒ การค้นทั้งก้อนจะพังทั้งที่ไม่มีแถวไหนส่ง qty_cases เลย */
+    t("⑬ ⑧ ⛔ ไม่มีแถวไหนส่ง qty_cases (กฎข้ามฝั่ง: หน่วยเป็นชิ้นเสมอ ห้ามส่งเศษลัง)",
+      ok.body.rows.every(r => !("qty_cases" in r)) &&
+      /ตัวหาร/.test(ok.body.unit.pack_size_rule || "") &&
+      /ห้ามคูณ/.test(ok.body.unit.pack_size_rule || "") &&
+      /ห้ามส่งเศษลัง/.test(ok.body.unit.no_cases_why || ""), ok.body.unit.pack_size_rule);
+    t("⑬ จำนวนและเงินตรงกับที่เก็บไว้ (36 ชิ้น · แถม 2 · 1,800 บาท)",
+      r0.qty_pieces === 36 && r0.gift_pieces === 2 && r0.amount_baht === 1800, JSON.stringify(r0));
+    t("⑬ ⑦ ⛔ ไม่มีรหัสหรือชื่อร้านใด ๆ ในคำตอบ (รหัสร้านคือข้อมูลลูกค้า)",
+      JSON.stringify(ok.body).indexOf("9000001") < 0 &&
+      JSON.stringify(ok.body).indexOf("9000002") < 0, "");
+    t("⑬ ⑦ แต่ส่ง **จำนวน** ร้านได้ — ตอบคำถาม 'บีดีนับร้านของฉันครบไหม'",
+      ok.body.shops_configured === 2 && ok.body.shops_max_in_a_day === 2 &&
+      /ไม่ส่งรหัสหรือชื่อร้าน/.test(ok.body.shops_note || ""), JSON.stringify(ok.body.shops_configured));
+    const r1 = ok.body.rows.filter(r => r.uni_code === "99990002")[0] || {};
+    t("⑬ ⑤ ขนาดบรรจุไม่รู้ ⇒ pack_size null + src null ⛔ ไม่ใช่ 1 (จำนวนชิ้นยังถูก)",
+      r1.pack_size === null && r1.pack_size_src === null && r1.qty_pieces === 6,
+      JSON.stringify(r1));
+    const r4 = ok.body.rows.filter(r => r.date === "2026-12-04")[0] || {};
+    t("⑬ ③ วันที่ไฟล์ไม่มีช่องของแถม ⇒ gift_pieces null ⛔ ไม่ใช่ 0",
+      r4.gift_pieces === null && r4.qty_pieces === 12, JSON.stringify(r4));
+  }
+  /* ⑤ สามสถานะ ห้ามยุบเป็นสอง — กฎข้อ 23 ที่บีดีขอจากฝั่ง Choice เอง */
+  t("⑬ ⑤ วันที่บีดียังไม่ได้อัพไฟล์ ⇒ health.missing ⛔ ไม่ใช่ 'ขายได้ 0'",
+    (ok.body.health.missing || []).join(",") === "2026-12-03,2026-12-05" &&
+    ok.body.health.missing_count === 2, JSON.stringify(ok.body.health.missing));
+  t("⑬ ⑤ วันที่มีไฟล์แล้วแต่ H&C ไม่ได้ซื้อ ⇒ health.zero (0 จริง) — คนละก้อนกับ missing",
+    (ok.body.health.zero || []).join(",") === "2026-12-02" && ok.body.health.zero_count === 1,
+    JSON.stringify(ok.body.health.zero));
+  t("⑬ ⑤ และบอกความต่างเป็นคำ ⛔ ห้ามยุบสองอย่างเป็นอันเดียว",
+    /ไม่ใช่/.test(ok.body.health.missing_means || "") &&
+    /0 จริง/.test(ok.body.health.zero_means || ""), ok.body.health.missing_means);
+  t("⑬ ⑤ วันที่ไม่รู้ของแถม นับแยกไว้อีกก้อน",
+    (ok.body.health.gift_unknown || []).join(",") === "2026-12-04", JSON.stringify(ok.body.health.gift_unknown));
+  t("⑬ health.ok บอกแค่ 'ทุกวันในช่วงนี้อัพไฟล์แล้วหรือยัง' ⛔ ไม่ใช่ 'ยอดถูก'",
+    ok.body.health.ok === false && /ไม่ได้แปลว่ายอดถูก/.test(ok.body.health.ok_means || ""),
+    ok.body.health.ok_means);
+  t("⑬ นับแถวที่ไม่รู้ขนาดบรรจุไว้ ไม่ทิ้งเงียบ ๆ",
+    ok.body.health.pack_size_unknown_rows === 1, JSON.stringify(ok.body.health.pack_size_unknown_rows));
+  /* ⑥ ซองของ feed ต้องมีรูปเดียวทั้งสองฝั่ง — ข้อความวันที่หรือ null ⛔ ไม่ใช่ object */
+  t("⑬ ⑥ complete_through เป็นข้อความวันที่ค่าเดียว ⛔ ไม่ใช่ object (กฎข้อ 30)",
+    typeof ok.body.complete_through === "string", typeof ok.body.complete_through);
+  t("⑬ ⑥ และเป็น **วันใหม่สุดที่มีเรคอร์ดจริง** ⛔ ไม่ใช่ `to` ที่ถามมา และไม่ใช่วันนี้",
+    ok.body.complete_through === "2026-12-04", ok.body.complete_through);
+  t("⑬ ⑥ complete_through_note บอกว่าไม่ใช่วันนี้และไม่ใช่ to · ชี้ไปที่ health.missing",
+    /ไม่ใช่วันนี้/.test(ok.body.complete_through_note || "") &&
+    /health\.missing/.test(ok.body.complete_through_note || ""), ok.body.complete_through_note);
+  /* complete_through ต้องมาจากเดือนใหม่สุดในที่เก็บ ถึงจะอยู่นอกช่วงที่ถาม (กฎข้อ 41) */
+  {
+    const two = { ...MREC, "2027-01": { feed: "sales", ym: "2027-01",
+      days: { "2027-01-05": { gk: true, sh: 1, p: { "99990001": [1, 0, 10, 1] } } },
+      prod: { "99990001": ["ก", 12, "master"] }, up: 2 } };
+    const r = await hit(rng("2026-12-01", "2026-12-05"), two);
+    t("⑬ ⑥ มีเดือนใหม่กว่าในที่เก็บ ⇒ complete_through เป็นวันของเดือนนั้น (ไม่ใช่ปลายช่วง)",
+      r.body.complete_through === "2027-01-05", r.body.complete_through);
+    t("⑬ ⑥ แต่ **แถวยังอยู่ในช่วงที่ถามเท่านั้น** ⛔ ไม่แถมวันนอกช่วงมาให้",
+      (r.body.rows || []).every(x => x.date >= "2026-12-01" && x.date <= "2026-12-05"),
+      JSON.stringify((r.body.rows || []).map(x => x.date)));
+  }
+  /* 🔑 นิยามยอดเงิน/ของแถมมาจาก SALES_BASIS ที่เดียว ⇒ ประตูกับ meta เถียงกันเองไม่ได้ */
+  t("⑬ ส่ง basis มาจาก SALES_BASIS ตัวเดียวกับที่ meta ใช้ (one rulebook)",
+    ok.body.basis && ok.body.basis.money && ok.body.basis.money.column === SALES_BASIS.money.column &&
+    ok.body.basis.money.vat_included === false, JSON.stringify(ok.body.basis && ok.body.basis.money && ok.body.basis.money.column));
+  t("⑬ ประกาศว่าของแถมห้ามบวกเข้ากับจำนวนขายและยอดเงิน",
+    /ห้ามบวกเข้ากับ qty_pieces/.test(ok.body.unit.gift_rule || "") &&
+    /ห้ามบวกเข้ากับ amount_baht/.test(ok.body.unit.gift_rule || ""), ok.body.unit.gift_rule);
+  t("⑬ ประกาศว่าเส้นนี้เป็น sell-in ของบีดี ⛔ ไม่ใช่ sell-out (กฎข้อ 16 ให้เครื่องอ่าน)",
+    ok.body.side === "bd_sell_in" && /ไม่ใช่ sell-out/.test(ok.body.side_note || ""), ok.body.side);
+  t("⑬ as_of เป็นเวลาศูนย์ (+07:00) ไม่ใช่ UTC", /\+07:00$/.test(ok.body.as_of || ""), ok.body.as_of);
+  t("⑬ ตอบ Cache-Control: no-store", /no-store/.test(ok.hdr["cache-control"] || ""),
+    ok.hdr["cache-control"]);
+  t("⑬ ⛔ ไม่มีช่องต้องห้ามของลูกค้ารายอื่นหรือพนักงานหลุดไปในคำตอบ",
+    NEVER_SEND.every(k => JSON.stringify(ok.body).indexOf('"' + k + '"') < 0), "");
+  /* ⚠️ ลิสต์วันตัดที่ DAYLIST แต่ `days_count` **จริงเสมอ** — กับดักเดียวกับ PSI_QMAX/PM_SHOPMAX */
+  {
+    const big = { "2026-12": { feed: "sales", ym: "2026-12", days: {}, prod: { A: ["ก", 1, "file"] }, up: 1 } };
+    for (let i = 1; i <= 31; i++) {
+      const d = "2026-12-" + String(i).padStart(2, "0");
+      big["2026-12"].days[d] = { gk: true, sh: 1, p: { A: [1, 0, 1, 1] } };
+    }
+    const r = await hit(rng("2026-12-01", "2026-12-31"), big);
+    t("⑬ days_count เป็นจำนวนจริงเสมอ (31) แม้ลิสต์จะถูกตัดที่ DAYLIST",
+      r.body.days_count === 31 && r.body.days.length === Math.min(31, DAYLIST), r.body.days_count);
+  }
+  /* ⑨ เกินเพดานแถว ⇒ 413 บอกให้ย่อช่วง ⛔ ไม่ตัดแถวทิ้งแล้วตอบ 200 */
+  {
+    const huge = { "2026-12": { feed: "sales", ym: "2026-12", days: {}, prod: {}, up: 1 } };
+    const pmap = {};
+    for (let c = 0; c < QROWMAX + 10; c++) pmap["C" + c] = [1, 0, 1, 1];
+    huge["2026-12"].days["2026-12-01"] = { gk: true, sh: 1, p: pmap };
+    const r = await hit(rng("2026-12-01", "2026-12-01"), huge);
+    t("⑬ ⑨ แถวเกิน QROWMAX ⇒ 413 บอกให้ย่อช่วง ⛔ ไม่ตัดทิ้งแล้วตอบ 200",
+      r.code === 413 && r.body.error === "too_many_rows" && !("rows" in r.body) &&
+      /ไม่ตัดแถวทิ้ง/.test(r.body.why || ""), r.code + " " + r.body.error);
+  }
+
+  fd.open = was;
+  if (keepBlob === undefined) delete process.env.BLOB_READ_WRITE_TOKEN;
+  else process.env.BLOB_READ_WRITE_TOKEN = keepBlob;
+  if (keepHc === undefined) delete process.env.HC_OUTLETS;
+  else process.env.HC_OUTLETS = keepHc;
+
+  /* ⑬ ฟังก์ชันช่วย */
+  t("⑬ monthsBetween คร่อมปลายทั้งสองข้างและข้ามปีได้",
+    monthsBetween("2026-11", "2027-01").join(",") === "2026-11,2026-12,2027-01",
+    monthsBetween("2026-11", "2027-01").join(","));
+  t("⑬ daysBetween ไล่ทุกวัน (ต้องไล่ทุกวัน ไม่ใช่เฉพาะวันที่มีแถว จึงรู้ว่าวันไหนไม่มีข้อมูล)",
+    daysBetween("2026-11-29", "2026-12-02").join(",") === "2026-11-29,2026-11-30,2026-12-01,2026-12-02",
+    daysBetween("2026-11-29", "2026-12-02").join(","));
+  t("⑬ newestYm อ่านจากชื่อก้อน (ไม่ต้องดาวน์โหลด) และคืน null เมื่อไม่มีเลย",
+    newestYm(["bd-forsal-2026-11-1.json", "bd-forsal-2027-02-1.json"]) === "2027-02" &&
+    newestYm([]) === null, "");
+
+  /* ⑬ vercel.json — เส้น sales ต้องอยู่ **ก่อน** เส้นรวม เพราะ match ตัวแรกชนะ */
+  const vj = JSON.parse(fs.readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+  const rw = vj.rewrites || [];
+  const iS = rw.findIndex(x => x.source === "/api/partner/v1/sales");
+  const iG = rw.findIndex(x => x.source === "/api/partner/v1/:r");
+  t("⑬ vercel.json มี rewrite /api/partner/v1/sales → /api/ptnsal",
+    iS >= 0 && rw[iS].destination === "/api/ptnsal", JSON.stringify(rw[iS]));
+  t("⑬ และอยู่ก่อนเส้นรวม /api/partner/v1/:r (match ตัวแรกชนะ)", iS >= 0 && iG >= 0 && iS < iG,
+    iS + "<" + iG);
+  /* เรียก ?r=sales ตรง ๆ ต้องบอกว่าเรียกผิดที่ ⛔ ไม่ใช่ "ยังไม่เปิด" ซึ่งจะผิดวันที่เปิดเส้น */
+  const wp = await call(auth({ query: { r: "sales" } }));
+  t("⑬ เรียก api/partner?r=sales ตรง ๆ ⇒ บอกว่าเรียกผิดเส้นทาง พร้อมบอก path",
+    wp.body && wp.body.error === "wrong_path" && /v1\/sales/.test(JSON.stringify(wp.body)),
+    wp.code + " " + JSON.stringify(wp.body && wp.body.error));
+  const feeds2 = metaBody().feeds || [];
+  t("⑬ และ path ของ sales ใน meta ชี้ไปไฟล์ของมันเอง ไม่ใช่ประตูรวม",
+    (feeds2.filter(r => r.r === "sales")[0] || {}).path === "/api/partner/v1/sales",
+    JSON.stringify(feeds2.filter(r => r.r === "sales")));
 }
 
 let p = 0, f = 0;
