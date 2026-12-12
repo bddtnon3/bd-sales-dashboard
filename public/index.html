@@ -12365,6 +12365,62 @@ function stkPs(code,wh){
   return islPs(code,wh);
 }
  
+const PTN_WHY={oos:"out_of_stock_this_round",closed:"not_open_this_round",dropped:"discontinued"};
+function ptnStockRows(){
+  const idx=(typeof stkIdx==="function")?stkIdx():{};         
+  const ds=(typeof psDates==="function")?psDates():[];
+  const round=ds.length?ds[ds.length-1]:"";                   
+  const day=(round&&typeof psDay==="function")?psDay(round):null;
+  const codes={};
+  Object.keys(idx).forEach(c=>{codes[c]=1;});
+   
+  if(day&&day.items)Object.keys(day.items).forEach(c=>{codes[c]=1;});
+  const out=[];
+  Object.keys(codes).sort().forEach(c=>{
+    const r=idx[c]||null;
+    const ps=stkPs(c,"sale")||0;
+    const a=r?stkParse(String(r.i==null?"":r.i)):{cs:0,pc:0};
+    const t=r?stkParse(String(r.po==null?"":r.po)):{cs:0,pc:0};
+     
+    const pcs=(q)=>ps>0?q.cs*ps+q.pc:null;
+    const av=r?pcs(a):(ps>0?0:null), tr=r?pcs(t):(ps>0?0:null);
+    let ord=null,why=null;
+    if(!round){ord=null;why="no_order_round_uploaded";}
+    else{
+      const inF=(typeof poInForm==="function")?poInForm(day,c):null;
+      if(inF===true||((day&&day.items)&&day.items[c])){
+        const w=(typeof poWhy==="function")?poWhy(round,c,round):null;
+        const k=w&&w.why;
+        if(k==="oos"||k==="closed"||k==="dropped"){ord=false;why=PTN_WHY[k];}
+         
+        else if(k==="skip"||!k||k==="unknown"){ord=true;why=null;}
+        else {ord=false;why=String(k);}             
+      } else {ord=null;why="not_in_order_round";}   
+    }
+    out.push({uni_code:c,
+      name:String((r&&r.n)||((typeof prodName==="function")?prodName(c):"")||"").slice(0,120),
+      pack_size:ps>0?ps:null,
+      in_warehouse:!!r,
+      available_pieces:av,in_transit_pieces:tr,
+      on_hand_pieces:(av===null||tr===null)?null:av+tr,
+      qty_unknown_reason:ps>0?null:"pack_size_unknown",
+      orderable:ord,orderable_reason:why,as_of_order_round:round||null});
+  });
+  return {rows:out,round:round||null};
+}
+ 
+function ptnPublish(){
+  try{
+    if(typeof cstMgr==="function"&&!cstMgr())return;
+    if(!((STOCKD&&STOCKD.rows)||[]).length)return;
+    const d=ptnStockRows();
+    if(!d.rows.length)return;
+     
+    const body={rows:d.rows,order_round:d.round,stock_file_date:(STOCKD&&STOCKD.date)||null};
+    if(typeof bdPost==="function")bdPost("/api/ptnpub",body).catch(()=>{});
+  }catch(e){ }
+}
+ 
 function stkCs(r){return stkParse(r&&r.e).cs;}
 function stkValAgg(list){
   let val=0,cs=0,noVal=0;
@@ -27201,6 +27257,8 @@ function upDone(){
     ulog("⚠️ อ่านไฟล์สำเร็จแล้ว แต่วาดหน้าจอไม่สำเร็จ: "+(e.message||e)+
       " — ระบบยังบันทึกข้อมูลให้ ลองรีเฟรชหน้าเว็บอีกครั้ง");}
   syncToServer();
+   
+  try{if(typeof ptnPublish==="function")ptnPublish();}catch(e){}
 }
 function parseStore(name,buf){
   const bytes=new Uint8Array(buf);

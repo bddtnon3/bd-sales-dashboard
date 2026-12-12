@@ -1300,8 +1300,71 @@ planned) · **ลำดับของเขา `sales` → `stock` → `promo`*
 ต้องยืนยัน 1 รอบก่อนเปิด** (เคาะแล้วล็อก).
 ⚠️ **เลขขั้นตอนเป็นของแต่ละฝั่งด้วย ⛔ ห้ามพูด "ขั้น ③" ลอย ๆ** — ของบีดี `stock`→`promo`→`sales`
 ของเขา `sales`→`stock`→`promo` (กฎข้อ 21, คู่กับกฎข้อ 16 เรื่องชื่อเส้น).
-⛔ **ขั้น ③ ของบีดี (`stock` ของบีดี) ยังไม่เริ่ม** — รอเจ้าของสั่งเอง, และจะวัดกับไฟล์จริงก่อนเขียน
-เหมือนทุกครั้ง.
+### 📦 ขั้น ③ ของบีดี — feed `stock` **ของบีดี** · เขียนครบแล้ว 12 ธ.ค. 69 รอ Choice เคาะชื่อช่อง
+เจ้าของสั่ง: **"เริ่มขั้น stock ของบีดีได้เลย"** · ชื่อช่องและผลวัดทุกตัวอยู่ใน
+**`tools/partner-choice/FIELDS-STOCK.md`** — อ่านไฟล์นั้นก่อนแตะอะไรก็ตามใน feed นี้, และ
+⛔ **ยังไม่เปิด**: `FEEDS.stock.open` เป็น `false` จนเขายืนยันชื่อช่อง 1 รอบ (กฎข้อ 21 เคาะแล้วล็อก)
+ตอนนี้ตอบ **503 พร้อมเหตุผล** ⛔ ไม่ใช่ 200 พร้อม `rows` ว่าง.
+⚠️ **ชื่อ `stock` มีทั้งสองฝั่ง คนละความหมาย** (กฎข้อ 16): นี่คือ **สต็อกในคลังของบีดี** ⛔ ไม่ใช่
+สต็อกในร้าน Choice จาก Zort — ทุกคำอธิบายใน `FEEDS` จึงเขียนคำว่า "ของบีดี" กำกับไว้.
+📏 **วัดก่อนเขียนทุกตัวเลข** (จากไฟล์สต็อก · มาสเตอร์ · ใบสั่งซื้อจริง): ขอบเขต = **สต็อก ∪ รหัสใน
+ใบสั่งซื้อรอบนี้ = 2,141 รหัส** (มาสเตอร์ 33,814 คือของทั้งประเทศ — `Active` ≠ บีดีขาย) ·
+**644 KB ดิบ / 48 KB gzip = 1% ของเพดาน request** ⇒ ⛔ **ไม่ต้องแบ่งหน้า และไม่ต้องแยก blob ต่อเดือน**
+แบบ `ORDTRK`/`ALLOC` · **ไม่รู้ขนาดบรรจุ 107 จาก 2,141 (5.0%)** ⇒ จำนวนเป็น `null` + เหตุผล
+⛔ ไม่เดา 1 · สามสถานะของ "ไม่มีจำนวน" แยกกันจริง: **มีของ 1,270 · มีแถวแต่ 0 จริง 98 · ไม่มีแถวเลย
+666** ⇒ **`0` ≠ `null`** · และ **`orderable:null` เป็นก้อนใหญ่สุด 899 แถว** (มีของในคลัง แต่ใบสั่งซื้อ
+รอบนี้ไม่ได้ลิสต์รหัสนั้น) ⇒ ส่ง `false` จะอ่านว่า "ใบสั่งซื้อปฏิเสธรหัสนี้" ซึ่งไม่จริง.
+🔌 **สามไฟล์ แต่ละไฟล์มีเหตุผลของตัวเอง ⛔ อย่ายุบรวม**:
+**① `dashboard_template.html` → `ptnStockRows`/`ptnPublish`** สร้าง payload **ในเบราว์เซอร์ของแอดมิน**
+ด้วย `stkIdx`/`stkPs`/`stkParse`/`poWhy` — ฟังก์ชันเดียวกับหน้าสต็อก ⇒ เขียนสูตรซ้ำฝั่งเซิร์ฟเวอร์คือ
+**สองรูลบุ๊ก** แล้ววันหนึ่งหน้าสต็อกกับ feed จะบอกเลขไม่ตรงกันเงียบ ๆ · เรียกจาก **`upDone()` ต่อท้าย
+`syncToServer()`** แบบ `bdHealGo` (fire-and-forget, ห้ามทำให้การอัพไฟล์ล้ม);
+**② `api/ptnpub.js`** แอดมิน (role `manager`, ไม่ใช่ `bdOwner` — การอัพสต็อกเป็นงานประจำของแอดมิน)
+ประกอบ record ใหม่ **ทีละ field จาก allow-list** แบบ `api/promo.js`/`api/dtd.js` แล้วเขียนลง
+**blob ของตัวเอง `FORPTN_PREFIX`** · **ว่าง = 409 ไม่เขียนทับของดี** (กฎ `api/save.js` ปฏิเสธ save เปล่า)
+· เซิร์ฟเวอร์ **บังคับ** ว่าขนาดบรรจุ `null` ⇒ จำนวนต้องเป็น `null` ด้วย ไคลเอนต์เพี้ยนส่ง 0 มาแทนไม่ได้;
+**③ `api/ptnstock.js`** ประตูของคู่ค้า — **GET เท่านั้น · ลิสต์ `FORPTN_PREFIX` เส้นเดียว**.
+🔑 **เหตุผลที่แยกเป็นไฟล์ที่สาม ไม่ใช่ใส่ใน `api/partner.js`**: กฎข้อ ① ของไฟล์นั้นคือ **ห้าม import
+`@vercel/blob` หรือ `lib/snapshot.js` เลย** และ §③ ของชุดทดสอบ **อ่านซอร์สเพื่อยืนยัน** ⇒ เอาการอ่าน
+blob ไปใส่ที่นั่นเท่ากับปลดกฎทั้งข้อ · ไฟล์ใหม่นี้จึงเป็นไฟล์เดียวในเส้นทางคู่ค้าที่อ่าน blob ได้ และมัน
+อ่าน **แค่ prefix ของตัวเอง** แบบเดียวกับที่ `api/pricelist.js` ลิสต์ `PRICEHS_PREFIX` เส้นเดียว
+⇒ **เอื้อมไม่ถึง ไม่ใช่การกรอง**: ถึงโค้ดเส้นคู่ค้าจะพลาด มันก็เห็นได้แค่สต็อก ⛔ **ยังไม่แตะ
+`bd-data-*` เลย แม้แค่อ่าน** · การตรวจ token/วิธี/เวอร์ชันสัญญา **import มาจาก `api/partner.js`**
+⛔ ห้ามเขียนซ้ำ (สองประตูที่ตรวจ token คนละชุดจะเพี้ยนจากกันวันหนึ่ง).
+⛔⛔ **prefix ต้องเป็น `bd-forptn-` ⛔ ห้าม `bd-ptnout-`** — อันหลังขึ้นต้นด้วย `bd-ptn-` ที่จองไว้ให้
+**cache ขาเข้า** ⇒ การลิสต์จะกวาดก้อนขาออกมาด้วย (**กับดักเดียวกับ `LEADIMG_PREFIX`**).
+⚠️ `vercel.json` ต้องมี `/api/partner/v1/stock` → `/api/ptnstock` **ก่อน** กฎรวม `/api/partner/v1/:r`
+(match ตัวแรกชนะ) และ `api/partner.js` ตอบ **`wrong_path` 404 พร้อมบอก path** เมื่อมีใครเรียก
+`?r=stock` ตรง ๆ ⛔ ไม่ใช่ "ยังไม่เปิด" ซึ่งจะเป็นคำตอบที่ผิดทันทีที่เส้นนั้นเปิดแล้ว · `meta` ประกาศ
+`path` ของทุกเส้น ⇒ คู่ค้าไม่ต้องเดา URL.
+⚠️ **`qty:null` อย่างเดียวตอบคำถามเขาไม่ได้** จึงส่ง **`in_warehouse` + `orderable` +
+`orderable_reason` แยกช่องกัน** · คำศัพท์ของ `orderable_reason` **แปลจาก `poWhy` ของบีดีเอง**
+(เทา=`out_of_stock_this_round` · ฟ้า=`not_open_this_round` · ชมพู=`discontinued`) และ ⛔ **ค่าที่ยัง
+ไม่รู้จักส่งดิบพร้อมนับจำนวน ไม่ยัดเข้าค่าที่ใกล้เคียงที่สุด** (กฎ `poClosedKind`) · ⛔ **`not_in_order_round`
+(ใบมีอยู่แต่ไม่มีรหัสนี้) กับ `no_order_round_uploaded` (ยังไม่เคยอัพใบเลย) ห้ามยุบเป็นค่าเดียว**.
+⚠️ **ทุกแถวพก `as_of_order_round`** เพราะวัดแล้วว่า **รหัสเก่ากับรหัสใหม่เป็น `Active` พร้อมกันได้**
+⇒ "รหัสปัจจุบันคืออะไร" ตอบไม่ได้ถ้าไม่มีวันที่ · และมัน **คนละวันกับ `complete_through.stock`**
+(วันของไฟล์สต็อก) ซึ่งอ่านจาก **`STOCKD.date`** ⛔ ไม่ใช่ `STOCKD.day`/`.d` (เขียนผิดชื่อจะได้ `null`
+เงียบ ๆ แล้วคู่ค้าอ่านว่า "ไม่รู้ว่าข้อมูลถึงวันไหน").
+🔢 **เครื่องหมายลบใน `stkParse` คลุมทั้งลังและชิ้น** — `- 46/12` ลังละ 12 ⇒ **−564 ชิ้น ไม่ใช่ −540**
+(หน้าสต็อกใช้กฎนี้อยู่แล้ว feed ต้องตอบเลขเดียวกัน) และ ⛔ **ห้าม clamp ยอดติดลบเป็น 0** ทั้งที่
+เบราว์เซอร์และที่เซิร์ฟเวอร์ (กฎที่ฝั่ง Choice ขอมาเอง ใช้สองทิศ).
+พิสูจน์ด้วย **`node test/partner.test.mjs`** (112 checks — §⑩ ประตูคู่ค้า §⑪ ตัวเผยแพร่) และ
+**`node test/browser/ptnstock.test.cjs`** (37 checks, รหัส/ชื่อสมมติทั้งหมด — รีโปเป็นสาธารณะ).
+⚠️ พิสูจน์แล้วด้วยการถอดกฎออกทีละอัน — ฝั่งเซิร์ฟเวอร์: ด่าน "ยังไม่เผยแพร่" **1 check พัง** ·
+"ก้อนว่าง" **1** · `pickRow` allow-list **2** · สวิตช์ `FEEDS` **1** · 501 ตอนไม่ตั้ง token **1** ·
+`no-store` **1** · GET เท่านั้น **1** · ขนาดบรรจุ `null` ⇒ จำนวน `null` **2** · clamp ติดลบ **1** ·
+`orderable` สามสถานะ **1** · ว่าง ⇒ 409 **2** · ด่าน role **2** · การหมุนสำเนา **1** · นับเหตุผล
+ที่ไม่รู้จัก **1** · ยุบ `REASONS` **1** · ตัดแถวไม่มีรหัส **2** · `wrong_path` **2** · `path` ใน
+`meta` **2** · ลำดับ rewrite **1**; ฝั่งเบราว์เซอร์: รวมรหัสที่ไม่มีของ **3** · คลังขายเท่านั้น **4** ·
+เดาขนาดบรรจุเป็น 1 **1** · clamp ติดลบ **1** · `not_in_order_round` ⇒ `false` **1** · ยุบสองเหตุผล
+**2** · ส่งค่าที่ไม่รู้จักดิบ **1** · ด่าน `cstMgr` **2** · ไม่มีสต็อก = ไม่ส่ง **1** · `STOCKD.date`
+**1** · `as_of_order_round` **1**.
+⚠️⚠️ **ด่าน `cur.fail` กับ try/catch รอบนอกใน `api/ptnstock.js` กันกันเอง** — ถอดอันใดอันหนึ่ง
+เส้นนี้ยังตอบ 503 เหมือนเดิม (ชุดทดสอบยังผ่าน) **ถอดทั้งคู่แล้วอ่าน `d.rows` ของ undefined**
+⇒ ⛔ ห้ามถอดอันไหนโดยคิดว่า "อีกอันก็มีอยู่" (กับดักเดียวกับ `tokenOk` ที่เช็กความยาวคู่กับ try/catch)
+· §⑩ ครอบ `try` ไว้จึง **รายงาน** ไม่ใช่ตายกลางทางแล้วทำให้ด่านที่เหลือดูเหมือนไม่มีใครตรวจ
+(บทเรียน `borrow`/`butgt`).
 
 ## Accounts
 `lib/accounts.js` is the only real account list (passwords never reach the browser; any one can be
@@ -5083,6 +5146,13 @@ code, never printed.
 - `api/promoimg.js` — manager/supervisor upload of one promotion slide to its own `bd-promoimg-*`
   blob (prefix in `lib/snapshot.js`). It never reads, merges or writes `bd-data-*`; only the URL
   it returns is saved into the state, by an ordinary manager save.
+- `api/ptnpub.js` + `api/ptnstock.js` — the two halves of the **`stock` feed ของบีดี** (ขาออก).
+  The first is the manager-only publisher: it rebuilds each row **field by field from an
+  allow-list** and writes its own blob (`FORPTN_PREFIX` = `bd-forptn-`), refusing an empty payload
+  with 409. The second is the partner's door: GET-only, lists **that one prefix**, and imports its
+  token/method checks from `api/partner.js` so the two gates cannot drift. ⛔ Neither reads,
+  merges or writes `bd-data-*`, and `api/partner.js` must stay free of `@vercel/blob` and
+  `lib/snapshot.js` — that is why this is a separate file. See the 📦 section above.
 - `api/pjpvisit.js` — a salesperson records one visit to one shop on one day. Writes exactly
   `PJP.done["outlet|date"] = {v, by, at, tx?, f?}` (the tick, the note and the things to chase
   next time, all one record), checks the shop really is on that rep's route that day against the

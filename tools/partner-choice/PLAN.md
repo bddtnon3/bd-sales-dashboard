@@ -71,7 +71,7 @@
 |---|---|---|
 | `meta.js` | feed ที่มี + `as_of` + จำนวนแถว | ทุกตัวด้านล่าง |
 | `catalog.js` | รหัส Unilever + ชื่อ + `pack_size` + น้ำหนัก/ขนาด | `MASTER.items` + `MASTER.det` |
-| `stock.js` | สต็อกขายได้ (เฉพาะคลังขาย) เป็น **ชิ้น** — 📏 **วัดแล้ว ชื่อช่องอยู่ใน `FIELDS-STOCK.md`** | `STOCKD.rows` ที่ `wh==="sale"` + `spPsOf` |
+| **`api/ptnstock.js`** ✅ | สต็อกขายได้ (เฉพาะคลังขาย) เป็น **ชิ้น** — 📏 วัดแล้ว · **เขียนเสร็จ 12 ธ.ค. 69** ชื่อช่องอยู่ใน `FIELDS-STOCK.md` · ⛔ `FEEDS.stock.open` ยัง `false` รอ Choice เคาะชื่อช่อง 1 รอบ (กฎข้อ 21) | blob `bd-forptn-` ที่ `api/ptnpub.js` เขียนไว้ (payload สร้างในเบราว์เซอร์ด้วย `stkIdx`/`stkPs`/`poWhy` — *one rulebook*) |
 | `promo.js` | โปรโมชั่นที่มีผลกับ Choice | `PROMO.items` + `DTD.items` |
 | `sales.js` | **ยอดที่ BD ออกบิลในนาม H&C** แยกวัน/รหัส | `STOREPROD`/`STOREDAILY` กรองด้วยรหัสร้าน H&C |
 | `borrow.js` | ใบยืม + สถานะเคลียร์ | `BORROW.items`/`rows` |
@@ -278,7 +278,7 @@ allow-list** แบบ `api/promo.js`/`api/dtd.js` แล้วเขียน�
 |---|---|
 | 0 | ส่ง `PROMPT-TO-CHOICE.md` + `match.cjs` + `MAPPING.md` · ขอรายชื่อ SKU มาจับคู่รอบแรก · แลก token · ตั้ง env |
 | 1 | `api/partner/pull.js` + แท็บ 🤝 คู่ค้า Choice (แสดงสต็อก + โปรของ Choice) |
-| 2 | `catalog.js` `stock.js` `promo.js` ขาออก + เทสต์ |
+| 2 | ✅ **`stock` ของบีดีเสร็จ 12 ธ.ค. 69** (`api/ptnpub.js` + `api/ptnstock.js` + `ptnStockRows` ในเทมเพลต · 112 + 37 checks · ⛔ ยังไม่เปิดจนเขาเคาะชื่อช่อง) · เหลือ `catalog` `promo` ขาออก |
 | 3 | `sales.js` (sell-in) + **หน้าจอเทียบ sell-in กับ sell-out** ← คุณค่าหลัก |
 | 4 | `borrow.js` สองทาง — ผูกกับ `BORROW` ที่เพิ่งทำเสร็จ 10 ธ.ค. |
 | 5 | ป้ายเตือนข้อมูลเก่าเกิน 60 นาที (⛔ `ping.js` สองทางถอนทิ้งแล้ว — กฎข้อ 19) |

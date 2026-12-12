@@ -1,5 +1,6 @@
 /* ============================================================================
- * 🤝 ตรวจประตูของคู่ค้า — `api/partner.js` รอบที่เปิดแค่ ping + meta
+ * 🤝 ตรวจประตูของคู่ค้า — `api/partner.js` (ping + meta) · `api/ptnstock.js` (feed stock ของบีดี)
+ * และ `api/ptnpub.js` (ตัวเผยแพร่ ขาออก) — §⑩ §⑪
  * รัน: node test/partner.test.mjs   ต้องขึ้น ALL PASS
  *
  * ทุกด่านในไฟล์นี้พิสูจน์ได้ด้วยการถอดกฎออกทีละอันแล้วดูว่าพัง (ดูท้ายไฟล์)
@@ -129,12 +130,20 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
   delete process.env.HC_OUTLET;
 }
 
-/* ───────── ⑤ เส้นที่ยังไม่เปิด ⇒ 503 ⛔ ห้าม 200 พร้อม rows ว่าง ───────── */
+/* ───────── ⑤ เส้นที่ยังไม่เปิด ⇒ 503 ⛔ ห้าม 200 พร้อม rows ว่าง ─────────
+   ⚠️ มีสองทรง และทั้งคู่ห้ามตอบ 200 พร้อมลิสต์ว่าง:
+   · เส้นที่ประตูนี้เสิร์ฟเองแต่ยังไม่เปิด ⇒ **503 feed_not_open** พร้อมเหตุผล
+   · เส้นที่มี path ของตัวเอง (`at`, เสิร์ฟด้วยไฟล์อื่นเพราะไฟล์นั้นอ่าน blob ได้ — กฎข้อ ①)
+     ⇒ **404 wrong_path พร้อมบอก path** ⛔ ไม่ใช่ "ยังไม่เปิด" ซึ่งจะกลายเป็นคำตอบที่ผิด
+     ทันทีที่เส้นนั้นเปิดแล้ว (ไม่รู้ ≠ ไม่มี) */
 {
   for (const r of ["stock", "promo", "sales"]) {
     const res = await call(auth({ query: { r } }));
-    t("⑤ " + r + " ยังไม่เปิด ⇒ 503 พร้อมเหตุผล",
-      res.code === 503 && res.body && res.body.error === "feed_not_open" && !!res.body.why,
+    const f = FEEDS.filter(x => x.r === r)[0];
+    t("⑤ " + r + (f.at ? " มี path ของตัวเอง ⇒ 404 wrong_path พร้อมบอก path"
+                       : " ยังไม่เปิด ⇒ 503 พร้อมเหตุผล"),
+      f.at ? (res.code === 404 && res.body.error === "wrong_path" && res.body.path === f.at)
+           : (res.code === 503 && res.body && res.body.error === "feed_not_open" && !!res.body.why),
       res.code + " " + JSON.stringify(res.body));
     t("⑤ " + r + " ⛔ ไม่ตอบ rows ว่าง (ลิสต์ว่างอ่านว่า 'ไม่มีของ')",
       !res.body.rows && !res.body.ok, JSON.stringify(res.body));
@@ -206,6 +215,302 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
   t("⑨ public/pricelist.html ยังเรียก fetch แค่ครั้งเดียว และเรียก /api/pricelist เท่านั้น",
     fetches.length === 1 && /fetch\s*\(\s*["']\/api\/pricelist["']/.test(html), fetches.length);
   t("⑨ public/pricelist.html ไม่มีคำว่า bum เลย", !/bum/i.test(html), "");
+}
+
+/* ───────── ⑩ feed `stock` ของบีดี — `api/ptnstock.js` ─────────────────────────
+   ⚠️ ชื่อเส้นต้องระบุฝั่งทุกครั้ง (กฎข้อ 16): นี่คือสต็อกในคลัง **ของบีดี** ⛔ ไม่ใช่ของ Choice
+   เหตุผลที่แยกไฟล์: กฎข้อ ① ของ `api/partner.js` ห้ามไฟล์นั้น import `@vercel/blob` หรือ
+   `lib/snapshot.js` และ §③ ข้างบน **อ่านซอร์สเพื่อยืนยัน** ⇒ การอ่าน blob ต้องอยู่ไฟล์นี้ */
+{
+  const fs = await import("node:fs");
+  const ps = await import("../api/ptnstock.js");
+  const { OUT, pickRow, run } = ps;
+  const src = fs.readFileSync(new URL("../api/ptnstock.js", import.meta.url), "utf8");
+  const code = src.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^\s*\/\/.*$/gm, " ");
+
+  /* ⑩a เอื้อมไม่ถึง ไม่ใช่การกรอง — ไฟล์นี้ลิสต์ prefix เดียว และไม่รู้จัก bd-data-* เลย */
+  t("⑩ api/ptnstock.js ไม่แตะ bd-data-* เลย แม้แค่อ่าน", code.indexOf("bd-data-") < 0, "");
+  t("⑩ api/ptnstock.js ไม่ import newestReal / snapPut / jrnPut",
+    !/newestReal|snapPut|jrnPut/.test(code), "");
+  t("⑩ api/ptnstock.js ลิสต์ FORPTN_PREFIX เส้นเดียว (ไม่มี prefix อื่นในไฟล์)",
+    /FORPTN_PREFIX/.test(code) &&
+    (code.match(/[A-Z]+_PREFIX/g) || []).every(x => x === "FORPTN_PREFIX"),
+    (code.match(/[A-Z]+_PREFIX/g) || []).join(","));
+  t("⑩ ⛔ ไม่ส่ง header CORS (server-to-server เท่านั้น)",
+    !/access-control-allow/i.test(code), "");
+  t("⑩ การตรวจ token import มาจาก api/partner.js ไม่เขียนซ้ำ (one rulebook)",
+    /from\s+["']\.\/partner\.js["']/.test(code) &&
+    /tokenOk/.test(code) && !/timingSafeEqual/.test(code), "");
+  /* และกฎข้อ ① ของไฟล์เดิมต้องไม่ถูกปลดไปพร้อมกัน — นี่คือจุดที่คนเผลอปลด */
+  const pSrc = fs.readFileSync(new URL("../api/partner.js", import.meta.url), "utf8")
+    .replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^\s*\/\/.*$/gm, " ");
+  t("⑩ และ api/partner.js ยังไม่ import @vercel/blob / lib/snapshot.js (กฎข้อ ① ไม่ถูกปลด)",
+    pSrc.indexOf("@vercel/blob") < 0 && pSrc.indexOf("snapshot.js") < 0, "");
+
+  /* ⑩b ประกอบคำตอบทีละ field — field ที่หลุดเข้าก้อนวันหลังต้องไม่ข้ามไปถึงคู่ค้า */
+  t("⑩ OUT มี 11 ช่องตรงกับ FIELDS-STOCK.md", OUT.length === 11 &&
+    OUT[0] === "uni_code" && OUT.indexOf("as_of_order_round") === 10, OUT.join(","));
+  const leak = pickRow({ uni_code: "X1", cost_per_piece: 9.5, shop_code: "777", margin: 3 });
+  t("⑩ pickRow ไม่ปล่อย field นอก allow-list ออกไป (ต้นทุน/รหัสร้านหลุดไม่ได้)",
+    Object.keys(leak).join(",") === OUT.join(","), Object.keys(leak).join(","));
+  t("⑩ pickRow เติม null ให้ช่องที่ก้อนเก่าไม่มี (ไม่ใช่ undefined ที่หายไปจาก JSON)",
+    leak.pack_size === null && leak.orderable === null, JSON.stringify(leak));
+
+  /* ⑩c ของปลอมแทนที่เก็บข้อมูล — ขับได้ทุกกิ่ง */
+  const ROW = {
+    uni_code: "99990001", name: "สินค้าทดสอบ", pack_size: 12, in_warehouse: true,
+    available_pieces: 36, in_transit_pieces: 0, on_hand_pieces: 36,
+    qty_unknown_reason: null, orderable: true, orderable_reason: null,
+    as_of_order_round: "2026-12-11",
+  };
+  const store = (rec, opt) => {
+    const o = opt || {};
+    const listFn = async () => o.empty ? { blobs: [] }
+      : { blobs: [{ url: "https://x/1.json", uploadedAt: "2026-12-12T01:00:00Z" }] };
+    const fetchFn = async () => o.unreadable ? { ok: false }
+      : { ok: true, json: async () => rec };
+    return [listFn, fetchFn];
+  };
+  /* ⚠️ ครอบ try ไว้ เพราะด่านที่ถอดออกแล้ว **ต้องรายงาน ไม่ใช่ทำให้ชุดทดสอบตาย** —
+     ถอดทั้งด่าน `cur.fail` และ try/catch พร้อมกัน โค้ดจะอ่าน `d.rows` ของ undefined
+     แล้วชุดทดสอบจะหยุดกลางทาง ทำให้ด่านที่เหลือดูเหมือน "ไม่มีใครตรวจ" (บทเรียน borrow/butgt) */
+  const hit = async (req, rec, opt) => {
+    const res = mkRes(); const [l, g] = store(rec, opt);
+    try { await run(req, res, l, g); }
+    catch (e) { res.code = 500; res.body = { error: "crashed", why: String(e && e.message) }; }
+    return res;
+  };
+  const REC = { feed: "stock", rows: [ROW], n: 1, stock_file_date: "2026-12-12",
+    order_round: "2026-12-11", up: 1765000000000 };
+  const keepBlob = process.env.BLOB_READ_WRITE_TOKEN;
+  process.env.BLOB_READ_WRITE_TOKEN = "test-blob-token-not-real";
+
+  const m405 = await hit(auth({ method: "POST", query: {} }), REC);
+  t("⑩ POST ⇒ 405 (ไม่มีเส้นไหนให้เขียนเข้ามา — กฎข้อ 19)", m405.code === 405, m405.code);
+  {
+    const k = process.env.PARTNER_TOKEN_IN; delete process.env.PARTNER_TOKEN_IN;
+    const r = await hit(auth({}), REC);
+    t("⑩ ไม่ตั้ง PARTNER_TOKEN_IN ⇒ 501 (ไม่ใช่ 401 — ไม่ใช่ความผิดคนเรียก)",
+      r.code === 501 && r.body.error === "not_configured", r.code);
+    process.env.PARTNER_TOKEN_IN = k;
+  }
+  const noTok = await hit(mkReq({}), REC);
+  const badTok = await hit(mkReq({ headers: { authorization: "Bearer wrong" } }), REC);
+  t("⑩ ไม่มี token / token ผิด ⇒ 401 ข้อความเดียวกัน",
+    noTok.code === 401 && badTok.code === 401 &&
+    JSON.stringify(noTok.body) === JSON.stringify(badTok.body), noTok.code + "/" + badTok.code);
+
+  /* ⑩d สวิตช์เดียวคือ FEEDS — และตอนนี้ยังปิดอยู่ รอ Choice ยืนยันชื่อช่อง (กฎข้อ 21) */
+  const fd = FEEDS.filter(x => x.r === "stock")[0];
+  t("⑩ FEEDS มีเส้น stock และคำอธิบายระบุว่าเป็นของบีดี (กฎข้อ 16)",
+    !!fd && /บีดี/.test(fd.what || ""), fd && fd.what);
+  const shut = await hit(auth({}), REC);
+  t("⑩ ยังไม่เปิด ⇒ 503 พร้อมเหตุผล ⛔ ไม่ใช่ 200 พร้อม rows ว่าง",
+    !fd.open ? (shut.code === 503 && shut.body.error === "feed_not_open" &&
+      !("rows" in shut.body) && !!shut.body.why) : shut.code === 200,
+    shut.code + " " + JSON.stringify(shut.body && shut.body.error));
+
+  /* เปิดชั่วคราวเพื่อขับกิ่งข้อมูล — คืนค่าเดิมท้ายบล็อก (ห้ามให้บล็อกถัดไปเจอค่าค้าง) */
+  const wasOpen = fd.open; fd.open = true;
+
+  const first = await hit(auth({}), REC, { empty: true });
+  t("⑩ ยังไม่เคยเผยแพร่ ⇒ 503 not_published_yet ⛔ ไม่ใช่ 200 rows:[]",
+    first.code === 503 && first.body.error === "not_published_yet" && !("rows" in first.body),
+    first.code + " " + first.body.error);
+  const dead = await hit(auth({}), REC, { unreadable: true });
+  t("⑩ อ่านก้อนไม่ได้ ⇒ 503 read_failed และบอกว่าข้อมูลไม่ได้หาย",
+    dead.code === 503 && dead.body.error === "read_failed" && /ไม่ได้หาย/.test(dead.body.why || ""),
+    dead.code + " " + dead.body.error);
+  const mt = await hit(auth({}), { ...REC, rows: [] });
+  t("⑩ ก้อนอ่านได้แต่ไม่มีแถว ⇒ 503 published_empty และบอกว่าไม่ได้หมายความว่าสต็อกเป็นศูนย์",
+    mt.code === 503 && mt.body.error === "published_empty" && /ไม่ได้หมายความว่า/.test(mt.body.why || ""),
+    mt.code + " " + mt.body.error);
+
+  const ok = await hit(auth({}), REC);
+  t("⑩ เปิดแล้วและมีข้อมูล ⇒ 200", ok.code === 200 && ok.body.ok === true, ok.code);
+  t("⑩ 200 ส่ง rows ครบและผ่าน allow-list",
+    ok.body.row_count === 1 && ok.body.rows.length === 1 &&
+    Object.keys(ok.body.rows[0]).join(",") === OUT.join(","), JSON.stringify(ok.body.rows));
+  t("⑩ บอกหน่วยว่าเป็นชิ้น และบอกว่า pack_size อยู่ต่อแถว ⛔ null ไม่ใช่ 1",
+    ok.body.unit && ok.body.unit.quantity === "piece" &&
+    /pack_size/.test(ok.body.unit.note || "") && /ไม่ใช่ 1/.test(ok.body.unit.note || ""),
+    JSON.stringify(ok.body.unit));
+  t("⑩ บอกว่าเป็นคลังขายเท่านั้น (01-Sound) ⛔ ไม่รวมคลังของแถม/ของเสีย",
+    ok.body.warehouse === "01-Sound" && /Free/.test(ok.body.warehouse_note || "") &&
+    /Damaged|ของเสีย/.test(ok.body.warehouse_note || ""), ok.body.warehouse_note);
+  t("⑩ complete_through มาคู่กับคำตอบของ feed นี้ และแยกสองค่า (สต็อก/รอบใบสั่งซื้อ)",
+    ok.body.complete_through && ok.body.complete_through.stock === "2026-12-12" &&
+    ok.body.complete_through.order_round === "2026-12-11",
+    JSON.stringify(ok.body.complete_through));
+  t("⑩ complete_through_note เตือนว่าสองค่ามาจากคนละไฟล์",
+    /คนละไฟล์/.test(ok.body.complete_through_note || ""), ok.body.complete_through_note);
+  t("⑩ as_of เป็นเวลาศูนย์ (+07:00) ไม่ใช่ UTC", /\+07:00$/.test(ok.body.as_of || ""), ok.body.as_of);
+  t("⑩ ตอบ Cache-Control: no-store", /no-store/.test(ok.hdr["cache-control"] || ""),
+    ok.hdr["cache-control"]);
+  t("⑩ ⛔ ไม่มีช่องต้องห้ามของลูกค้ารายอื่นหรือพนักงานหลุดไปในคำตอบ",
+    NEVER_SEND.every(k => JSON.stringify(ok.body).indexOf('"' + k + '"') < 0), "");
+  /* listFn ที่โยน error (CDN สะดุด) ต้องเป็น 503 ไม่ใช่ 500 เปล่า ๆ */
+  {
+    const res = mkRes();
+    try {
+      await run(auth({}), res, async () => { throw new Error("cdn down"); }, async () => ({ ok: true }));
+    } catch (e) { res.code = 500; res.body = { error: "crashed" }; }   /* รายงาน ไม่ใช่ตาย */
+    t("⑩ listFn โยน error ⇒ 503 read_failed (ไม่ใช่ 500 หรือ 200)",
+      res.code === 503 && res.body.error === "read_failed", res.code + " " + res.body.error);
+  }
+
+  fd.open = wasOpen;
+  if (keepBlob === undefined) delete process.env.BLOB_READ_WRITE_TOKEN;
+  else process.env.BLOB_READ_WRITE_TOKEN = keepBlob;
+
+  /* ⑩e vercel.json — เส้น stock ต้องอยู่ **ก่อน** เส้นรวม เพราะ match ตัวแรกชนะ */
+  const vj = JSON.parse(fs.readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+  const rw = vj.rewrites || [];
+  const iS = rw.findIndex(x => x.source === "/api/partner/v1/stock");
+  const iG = rw.findIndex(x => x.source === "/api/partner/v1/:r");
+  t("⑩ vercel.json มี rewrite /api/partner/v1/stock → /api/ptnstock",
+    iS >= 0 && rw[iS].destination === "/api/ptnstock", JSON.stringify(rw[iS]));
+  t("⑩ และอยู่ก่อนเส้นรวม /api/partner/v1/:r (match ตัวแรกชนะ)", iS >= 0 && iG >= 0 && iS < iG,
+    iS + "<" + iG);
+  t("⑩ ⛔ vercel.json ยังไม่มี builds/routes", !vj.builds && !vj.routes, Object.keys(vj).join(","));
+  /* เรียก ?r=stock ตรง ๆ (ข้าม rewrite) ต้องไม่ตอบ "ยังไม่เปิด" ผิด ๆ */
+  const wp = await call(auth({ query: { r: "stock" } }));
+  t("⑩ เรียก api/partner?r=stock ตรง ๆ ⇒ บอกว่าเรียกผิดเส้นทาง ไม่ใช่ตอบแทนกันเอง",
+    wp.body && wp.body.error === "wrong_path" && /v1\/stock/.test(JSON.stringify(wp.body)),
+    wp.code + " " + JSON.stringify(wp.body && wp.body.error));
+  /* ⚠️ อ่านจาก `feeds` **ไม่ใช่ `rows`** — เขียน `rows` ผิดครั้งแรก แล้ว `[].every()` คืน true
+     ⇒ ด่านผ่านโดยไม่ได้ตรวจอะไรเลย (บทเรียนเดิม: ด่านที่ "ผ่านตอนถอดกฎออก" คือด่านที่พัง) */
+  const feeds = metaBody().feeds || [];
+  t("⑩ meta ประกาศ path ของทุกเส้น เพื่อให้คู่ค้าไม่ต้องเดา URL",
+    feeds.length === FEEDS.length &&
+    feeds.every(r => typeof r.path === "string" && r.path.indexOf("/v1/") > 0),
+    JSON.stringify(feeds.map(r => r.path)));
+  t("⑩ และ path ของ stock ชี้ไปไฟล์ของมันเอง ไม่ใช่ประตูรวม",
+    (feeds.filter(r => r.r === "stock")[0] || {}).path === "/api/partner/v1/stock",
+    JSON.stringify(feeds.filter(r => r.r === "stock")));
+}
+
+/* ───────── ⑪ ตัวเผยแพร่ `api/ptnpub.js` — แอดมินเท่านั้น และว่าง = ปฏิเสธ ───────── */
+{
+  const fs = await import("node:fs");
+  process.env.AUTH_SECRET = "test-secret-for-partner-only";
+  const { sign, expiry } = await import("../lib/auth.js");
+  const pub = await import("../api/ptnpub.js");
+  const { cleanRow, REASONS, KEEP, ROWMAX, run } = pub;
+  const code = fs.readFileSync(new URL("../api/ptnpub.js", import.meta.url), "utf8")
+    .replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^\s*\/\/.*$/gm, " ");
+  t("⑪ api/ptnpub.js ไม่แตะ bd-data-* เลย", code.indexOf("bd-data-") < 0 &&
+    !/newestReal|snapPut/.test(code), "");
+
+  const tk = (role, name) => sign({ u: name || role, role, name: name || role, exp: expiry() });
+  const io = () => {
+    const st = { puts: [], dels: [], blobs: [] };
+    return [st, {
+      put: async (k) => { st.puts.push(k); return { url: "https://x/" + st.puts.length }; },
+      list: async () => ({ blobs: st.blobs }),
+      del: async (u) => { st.dels.push(u); },
+    }];
+  };
+  const post = async (body, token) => {
+    const res = mkRes(); const [st, i] = io();
+    await run(mkReq({ method: "POST", body,
+      headers: token ? { authorization: "Bearer " + token } : {} }), res, i);
+    return [res, st];
+  };
+  const ROW = { uni_code: "99990001", name: "สินค้าทดสอบ", pack_size: 12, in_warehouse: true,
+    available_pieces: 36, in_transit_pieces: 0, on_hand_pieces: 36, orderable: true,
+    as_of_order_round: "2026-12-11" };
+  const keepBlob = process.env.BLOB_READ_WRITE_TOKEN;
+  process.env.BLOB_READ_WRITE_TOKEN = "test-blob-token-not-real";
+
+  {
+    const res = mkRes(); const [, i] = io();
+    await run(mkReq({ method: "GET", headers: { authorization: "Bearer " + tk("manager") } }), res, i);
+    t("⑪ GET ⇒ 405 (เส้นนี้เขียนเท่านั้น)", res.code === 405, res.code);
+  }
+  const [anon] = await post({ rows: [ROW] });
+  t("⑪ ไม่มี token ⇒ 401", anon.code === 401, anon.code);
+  const [rep] = await post({ rows: [ROW] }, sign({ u: "209611", role: "sales", name: "CT11", exp: expiry() }));
+  t("⑪ บัญชีเซลล์ ⇒ 403 และข้อความไม่เล่าโครงสร้างสิทธิ์ (กฎ 'ดูอย่างเดียว')",
+    rep.code === 403 && /บัญชีนี้/.test(rep.body.error || "") &&
+    !/manager|ผู้จัดการ/.test(rep.body.error || ""), rep.code + " " + rep.body.error);
+  const [sup] = await post({ rows: [ROW] }, sign({ u: "sup", role: "sup", name: "ซุป", exp: expiry() }));
+  t("⑪ บัญชีซุป ⇒ 403 (ไม่ใช่ role manager)", sup.code === 403, sup.code);
+  const [adm, admSt] = await post({ rows: [ROW] }, tk("manager", "แอดมิน 2"));
+  t("⑪ แอดมิน (role manager) เผยแพร่ได้ — ไม่ใช่เจ้าของคนเดียว (กฎ 🧑)",
+    adm.code === 0 && adm.body.ok === true && adm.body.n === 1, adm.code + " " + JSON.stringify(adm.body));
+  t("⑪ เขียนลง prefix ของตัวเองเท่านั้น (bd-forptn-)",
+    admSt.puts.length === 1 && admSt.puts[0].indexOf("bd-forptn-") === 0, admSt.puts.join(","));
+
+  const [bad400] = await post({ nope: 1 }, tk("manager"));
+  t("⑪ ไม่มี rows ⇒ 400", bad400.code === 400, bad400.code);
+  const [big] = await post({ rows: new Array(ROWMAX + 1).fill(ROW) }, tk("manager"));
+  t("⑪ แถวเกิน ROWMAX ⇒ 413 (กันตัวสร้าง payload เพี้ยน)", big.code === 413, big.code);
+  const [empt, emptSt] = await post({ rows: [] }, tk("manager"));
+  t("⑪ rows ว่าง ⇒ 409 และ ⛔ ไม่เขียนทับของเดิม",
+    empt.code === 409 && /ไม่เขียนทับ/.test(empt.body.error || "") && emptSt.puts.length === 0,
+    empt.code + " puts=" + emptSt.puts.length);
+  const [junk, junkSt] = await post({ rows: [{ name: "ไม่มีรหัส" }, { uni_code: "" }] }, tk("manager"));
+  t("⑪ แถวที่ไม่มีรหัสสินค้าถูกตัด และถ้าเหลือ 0 แถว ⇒ 409 ไม่เขียน",
+    junk.code === 409 && junkSt.puts.length === 0, junk.code + " puts=" + junkSt.puts.length);
+
+  /* ⑪ หมุนสำเนาเหลือ KEEP ใบ */
+  {
+    const res = mkRes(); const [st, i] = io();
+    st.blobs = [1, 2, 3, 4, 5, 6].map(n => ({ url: "https://x/old" + n,
+      uploadedAt: "2026-12-0" + n + "T00:00:00Z" }));
+    await run(mkReq({ method: "POST", body: { rows: [ROW] },
+      headers: { authorization: "Bearer " + tk("manager") } }), res, i);
+    t("⑪ หมุนสำเนาเหลือ KEEP (" + KEEP + ") ใบ — ลบใบเก่าสุดก่อน",
+      st.dels.length === 6 - KEEP && st.dels[0] === "https://x/old2", st.dels.join(","));
+  }
+
+  /* ⑪ cleanRow — allow-list, null ≠ 0, ติดลบผ่านได้, orderable สามสถานะ */
+  const c = cleanRow({ uni_code: "99990002", name: "ทดสอบ", pack_size: 12,
+    cost_per_piece: 9.5, margin: 3, shop_code: "777", available_pieces: 24,
+    orderable: false, orderable_reason: "out_of_stock_this_round" });
+  t("⑪ cleanRow ไม่ปล่อยช่องนอก allow-list (ต้นทุน/มาร์จิ้น/รหัสร้าน)",
+    !("cost_per_piece" in c) && !("margin" in c) && !("shop_code" in c), Object.keys(c).join(","));
+  t("⑪ cleanRow: ไม่มีรหัสสินค้า ⇒ null (แถวไร้ความหมาย)",
+    cleanRow({ name: "x" }) === null && cleanRow(null) === null, "");
+  const noPs = cleanRow({ uni_code: "A", pack_size: null, available_pieces: 36,
+    in_transit_pieces: 12, on_hand_pieces: 48 });
+  t("⑪ ④ ขนาดบรรจุไม่รู้ ⇒ จำนวนเป็น null ทั้งสามช่อง + บอกเหตุผล ⛔ ไม่ใช่ 0",
+    noPs.pack_size === null && noPs.available_pieces === null &&
+    noPs.in_transit_pieces === null && noPs.on_hand_pieces === null &&
+    noPs.qty_unknown_reason === "pack_size_unknown", JSON.stringify(noPs));
+  const zeroPs = cleanRow({ uni_code: "A", pack_size: 0, available_pieces: 36 });
+  t("⑪ pack_size 0 อ่านเป็น 'ไม่รู้' ไม่ใช่ลังละ 0 ชิ้น",
+    zeroPs.pack_size === null && zeroPs.available_pieces === null, JSON.stringify(zeroPs));
+  const neg = cleanRow({ uni_code: "A", pack_size: 12, available_pieces: -46,
+    in_transit_pieces: 0, on_hand_pieces: -46 });
+  t("⑪ ⑤ ⛔ ห้าม clamp ยอดติดลบเป็น 0 (ไฟล์สต็อกเขียน '- 46/12' จริง)",
+    neg.available_pieces === -46 && neg.on_hand_pieces === -46, JSON.stringify(neg));
+  const z = cleanRow({ uni_code: "A", pack_size: 12, available_pieces: 0,
+    in_transit_pieces: 0, on_hand_pieces: 0, in_warehouse: true });
+  t("⑪ 0 จริง ๆ ยังเป็น 0 (ไม่ถูกเปลี่ยนเป็น null) — 0 กับ null คนละข้อเท็จจริง",
+    z.available_pieces === 0 && z.in_warehouse === true, JSON.stringify(z));
+  t("⑪ orderable เก็บสามสถานะ true/false/null ไม่ยุบเป็นสอง",
+    cleanRow({ uni_code: "A", pack_size: 1, orderable: true }).orderable === true &&
+    cleanRow({ uni_code: "A", pack_size: 1, orderable: false }).orderable === false &&
+    cleanRow({ uni_code: "A", pack_size: 1 }).orderable === null &&
+    cleanRow({ uni_code: "A", pack_size: 1, orderable: "yes" }).orderable === null, "");
+  t("⑪ in_warehouse ไม่ใช่ true ⇒ false (มีแถวในคลังไหม เป็นคำถามสองทาง)",
+    cleanRow({ uni_code: "A", pack_size: 1 }).in_warehouse === false, "");
+  t("⑪ REASONS แยก not_in_order_round กับ no_order_round_uploaded เป็นสองค่า ⛔ ห้ามยุบ",
+    REASONS.indexOf("not_in_order_round") >= 0 && REASONS.indexOf("no_order_round_uploaded") >= 0 &&
+    REASONS.length === 5, REASONS.join(","));
+  const un = cleanRow({ uni_code: "A", pack_size: 1, orderable: false,
+    orderable_reason: "something_new_from_poWhy" });
+  t("⑪ เหตุผลที่ยังไม่รู้จัก **เก็บไว้ตามเดิม** ไม่ยัดเข้าค่าที่ใกล้เคียง (กฎ poClosedKind)",
+    un.orderable_reason === "something_new_from_poWhy", un.orderable_reason);
+  const [uk] = await post({ rows: [{ uni_code: "A", pack_size: 1, orderable_reason: "weird_one" }] },
+    tk("manager"));
+  t("⑪ และนับไว้รายงาน ไม่ทิ้งเงียบ ๆ", uk.body.unknown_reasons === 1,
+    JSON.stringify(uk.body));
+
+  if (keepBlob === undefined) delete process.env.BLOB_READ_WRITE_TOKEN;
+  else process.env.BLOB_READ_WRITE_TOKEN = keepBlob;
 }
 
 let p = 0, f = 0;
