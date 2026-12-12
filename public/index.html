@@ -12402,9 +12402,9 @@ function ptnStockRows(){
       pack_size:ps>0?ps:null,
       in_warehouse:!!r,
       available_pieces:av,in_transit_pieces:tr,
-      on_hand_pieces:(av===null||tr===null)?null:av+tr,
+      available_plus_transit_pieces:(av===null||tr===null)?null:av+tr,
       qty_unknown_reason:ps>0?null:"pack_size_unknown",
-      orderable:ord,orderable_reason:why,as_of_order_round:round||null});
+      bd_can_restock:ord,bd_can_restock_reason:why,as_of_order_round:round||null});
   });
   return {rows:out,round:round||null};
 }

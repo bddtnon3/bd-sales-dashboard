@@ -14,7 +14,7 @@
      • คลังขายเท่านั้น ⛔ ไม่มีคลังของแถม (Free) และของเสีย (Damaged) ซึ่งขายไม่ได้
      • ไม่รู้ขนาดบรรจุ ⇒ จำนวน `null` ทั้งสามช่อง + เหตุผล ⛔ ไม่เดา 1 (วัดได้ 5.0% ของรหัส)
      • `0` กับ `null` คนละข้อเท็จจริง · ยอดติดลบส่งค่าจริง ⛔ ไม่ clamp เป็น 0
-     • `orderable` สามสถานะ — ไม่อยู่ในใบรอบนี้ = `null` ⛔ ไม่ใช่ `false` (ก้อนใหญ่สุด 899 แถว)
+     • `bd_can_restock` สามสถานะ — ไม่อยู่ในใบรอบนี้ = `null` ⛔ ไม่ใช่ `false` (ก้อนใหญ่สุด 899 แถว)
      • ค่า `poWhy` ที่ยังไม่รู้จัก ส่งดิบตามนั้น ⛔ ไม่ยัดเข้าค่าที่ใกล้เคียงที่สุด
      • ทุกแถวพก `as_of_order_round` และ **คนละวันกับวันของไฟล์สต็อก**
      • ⛔ ไม่มีต้นทุน/มาร์จิ้น/รหัสร้าน/ชื่อลูกค้า/ข้อมูลพนักงานหลุดไปในแถวเลย
@@ -37,7 +37,7 @@ const C = {
   grey:  '99990002',   /* มีของ · แถบเทา = ยูนิลีเวอร์ของขาดรอบนี้            */
   cyan:  '99990003',   /* มีของ · ฟ้า = ปิดชั่วคราวรอบนี้                     */
   mag:   '99990004',   /* มีของ · ชมพู = เลิกขายถาวร                         */
-  notin: '99990005',   /* มีของ · ไม่อยู่ในใบรอบนี้ ⇒ orderable null         */
+  notin: '99990005',   /* มีของ · ไม่อยู่ในใบรอบนี้ ⇒ bd_can_restock null         */
   zero:  '99990006',   /* มีแถวในคลัง แต่ของหมดจริง (0)                      */
   nops:  '99990007',   /* มีของ แต่ไม่รู้ขนาดบรรจุ ⇒ จำนวน null              */
   neg:   '99990008',   /* ยอดติดลบ — ไฟล์สต็อกเขียน "- 46/12" จริง            */
@@ -136,7 +136,7 @@ const byCode = (d) => { const m = {}; (d.rows || []).forEach(r => { m[r.uni_code
       R[C.open].available_pieces === 60 && R[C.open].pack_size === 12,
       JSON.stringify(R[C.open]));
     t('② กำลังขนส่งแยกช่อง และคงเหลือล่าสุด = ขายได้ + กำลังขนส่ง',
-      R[C.open].in_transit_pieces === 24 && R[C.open].on_hand_pieces === 84,
+      R[C.open].in_transit_pieces === 24 && R[C.open].available_plus_transit_pieces === 84,
       JSON.stringify(R[C.open]));
     t('② ลัง+ชิ้นรวมกันถูก (3 ลัง 6 ชิ้น ลังละ 12 = 42)',
       R[C.grey].available_pieces === 42, R[C.grey].available_pieces);
@@ -150,26 +150,26 @@ const byCode = (d) => { const m = {}; (d.rows || []).forEach(r => { m[r.uni_code
       R[C.neg].available_pieces === -564, R[C.neg].available_pieces);
     t('② ไม่รู้ขนาดบรรจุ ⇒ จำนวน null ทั้งสามช่อง + บอกเหตุผล ⛔ ไม่เดา 1',
       R[C.nops].pack_size === null && R[C.nops].available_pieces === null &&
-      R[C.nops].in_transit_pieces === null && R[C.nops].on_hand_pieces === null &&
+      R[C.nops].in_transit_pieces === null && R[C.nops].available_plus_transit_pieces === null &&
       R[C.nops].qty_unknown_reason === 'pack_size_unknown', JSON.stringify(R[C.nops]));
     t('② รหัสที่รู้ขนาดบรรจุต้องไม่ติด qty_unknown_reason มาด้วย',
       R[C.open].qty_unknown_reason === null, R[C.open].qty_unknown_reason);
 
-    /* ───────── ③ orderable สามสถานะ — คำศัพท์มาจาก poWhy ของบีดีเอง ───────── */
-    t('③ ใบสั่งซื้อเปิดให้สั่ง ⇒ orderable true และไม่มีเหตุผลติดมา',
-      R[C.open].orderable === true && R[C.open].orderable_reason === null,
+    /* ───────── ③ bd_can_restock สามสถานะ — คำศัพท์มาจาก poWhy ของบีดีเอง ───────── */
+    t('③ ใบสั่งซื้อเปิดให้สั่ง ⇒ bd_can_restock true และไม่มีเหตุผลติดมา',
+      R[C.open].bd_can_restock === true && R[C.open].bd_can_restock_reason === null,
       JSON.stringify(R[C.open]));
     t('③ แถบเทา ⇒ false · out_of_stock_this_round',
-      R[C.grey].orderable === false && R[C.grey].orderable_reason === 'out_of_stock_this_round',
+      R[C.grey].bd_can_restock === false && R[C.grey].bd_can_restock_reason === 'out_of_stock_this_round',
       JSON.stringify(R[C.grey]));
     t('③ ฟ้า ⇒ false · not_open_this_round',
-      R[C.cyan].orderable === false && R[C.cyan].orderable_reason === 'not_open_this_round',
+      R[C.cyan].bd_can_restock === false && R[C.cyan].bd_can_restock_reason === 'not_open_this_round',
       JSON.stringify(R[C.cyan]));
     t('③ ชมพู ⇒ false · discontinued',
-      R[C.mag].orderable === false && R[C.mag].orderable_reason === 'discontinued',
+      R[C.mag].bd_can_restock === false && R[C.mag].bd_can_restock_reason === 'discontinued',
       JSON.stringify(R[C.mag]));
-    t('③ 🔑 ไม่อยู่ในใบรอบนี้ ⇒ orderable **null** ⛔ ไม่ใช่ false (ก้อนใหญ่สุด 899 แถว)',
-      R[C.notin].orderable === null && R[C.notin].orderable_reason === 'not_in_order_round',
+    t('③ 🔑 ไม่อยู่ในใบรอบนี้ ⇒ bd_can_restock **null** ⛔ ไม่ใช่ false (ก้อนใหญ่สุด 899 แถว)',
+      R[C.notin].bd_can_restock === null && R[C.notin].bd_can_restock_reason === 'not_in_order_round',
       JSON.stringify(R[C.notin]));
     t('③ …และยังบอกจำนวนในคลังของรหัสนั้นตามปกติ (บีดีขายให้ได้ แค่สั่งเติมรอบนี้ไม่ได้)',
       R[C.notin].in_warehouse === true && R[C.notin].available_pieces === 240,
@@ -182,12 +182,12 @@ const byCode = (d) => { const m = {}; (d.rows || []).forEach(r => { m[r.uni_code
     /* ───────── ④ ยังไม่มีใบสั่งซื้อเลย ≠ ใบมีแต่ไม่มีรหัสนี้ ───────── */
     const d0 = await load('POSTATUS={dates:[],data:{}};');
     const R0 = byCode(d0);
-    t('④ ยังไม่เคยอัพใบสั่งซื้อ ⇒ orderable null · no_order_round_uploaded',
-      d0.round === null && R0[C.open].orderable === null &&
-      R0[C.open].orderable_reason === 'no_order_round_uploaded', JSON.stringify(R0[C.open]));
+    t('④ ยังไม่เคยอัพใบสั่งซื้อ ⇒ bd_can_restock null · no_order_round_uploaded',
+      d0.round === null && R0[C.open].bd_can_restock === null &&
+      R0[C.open].bd_can_restock_reason === 'no_order_round_uploaded', JSON.stringify(R0[C.open]));
     t('④ ⛔ สองเหตุผลนี้ห้ามยุบเป็นค่าเดียว (ใบมีอยู่แต่ไม่มีรหัสนี้ ≠ ยังไม่มีใบ)',
-      R0[C.open].orderable_reason !== R[C.notin].orderable_reason,
-      R0[C.open].orderable_reason + ' / ' + R[C.notin].orderable_reason);
+      R0[C.open].bd_can_restock_reason !== R[C.notin].bd_can_restock_reason,
+      R0[C.open].bd_can_restock_reason + ' / ' + R[C.notin].bd_can_restock_reason);
     t('④ …แต่จำนวนในคลังยังบอกได้ตามปกติ (สองคำถามคนละเรื่อง)',
       R0[C.open].available_pieces === 60, R0[C.open].available_pieces);
     t('④ as_of_order_round เป็น null ⛔ ไม่ใช่วันของไฟล์สต็อก',
@@ -197,16 +197,25 @@ const byCode = (d) => { const m = {}; (d.rows || []).forEach(r => { m[r.uni_code
     const dU = await load(`window.poWhy=function(){return {why:"brand_new_state_2027"};};`);
     const RU = byCode(dU);
     t('⑤ ค่าที่ยังไม่รู้จัก ส่งดิบตามนั้น ⛔ ไม่ยัดเข้าค่าที่ใกล้เคียงที่สุด',
-      RU[C.open].orderable_reason === 'brand_new_state_2027' && RU[C.open].orderable === false,
+      RU[C.open].bd_can_restock_reason === 'brand_new_state_2027' && RU[C.open].bd_can_restock === false,
       JSON.stringify(RU[C.open]));
 
     /* ───────── ⑥ ⛔ ไม่มีช่องต้องห้ามหลุดไปในแถว ───────── */
     const OUT = ['uni_code', 'name', 'pack_size', 'in_warehouse', 'available_pieces',
-      'in_transit_pieces', 'on_hand_pieces', 'qty_unknown_reason', 'orderable',
-      'orderable_reason', 'as_of_order_round'];
+      'in_transit_pieces', 'available_plus_transit_pieces', 'qty_unknown_reason', 'bd_can_restock',
+      'bd_can_restock_reason', 'as_of_order_round'];
     t('⑥ ทุกแถวมีช่องตรงตาม FIELDS-STOCK.md เป๊ะ ๆ ไม่ขาดไม่เกิน',
       d.rows.every(r => Object.keys(r).sort().join(',') === OUT.slice().sort().join(',')),
       Object.keys(d.rows[0]).join(','));
+    /* 🔤 ชื่อที่เลิกใช้ 12 ธ.ค. 69 — เทมเพลตต้องส่งชื่อใหม่เท่านั้น (ฝั่งเซิร์ฟเวอร์ยังรับชื่อเก่า
+       ไว้สำหรับแท็บที่เปิดค้าง แต่แท็บที่โหลดใหม่ต้องไม่ส่งชื่อเก่าอีก) */
+    t('⑥ 🔤 ⛔ ไม่มีชื่อช่องเดิม (orderable / on_hand_pieces) หลุดมาเลย',
+      d.rows.every(r => !('orderable' in r) && !('orderable_reason' in r) &&
+        !('on_hand_pieces' in r)), Object.keys(d.rows[0]).join(','));
+    t('⑥ 🔢 available_plus_transit_pieces = ผลบวกทุกแถว (null ข้างใด ⇒ null)',
+      d.rows.every(r => (r.available_pieces === null || r.in_transit_pieces === null)
+        ? r.available_plus_transit_pieces === null
+        : r.available_plus_transit_pieces === r.available_pieces + r.in_transit_pieces), '');
     const txt = JSON.stringify(d.rows);
     t('⑥ ⛔ ไม่มีต้นทุน/ราคา/มูลค่า/มาร์จิ้นหลุดไปเลย',
       !/cost|price|margin|value|ntt|bum/i.test(txt), '');

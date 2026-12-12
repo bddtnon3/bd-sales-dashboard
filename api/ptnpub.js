@@ -1,6 +1,8 @@
 import { put, list, del } from "@vercel/blob";
 import { verify, bearer } from "../lib/auth.js";
 import { FORPTN_PREFIX } from "../lib/snapshot.js";
+/* ⚠️ ตารางชื่อช่องเดิม/ใหม่ของ feed `stock` อยู่ใน `api/partner.js` ที่เดียว (one rulebook) */
+import { stockField } from "./partner.js";
 
 /* ============================================================================
  * 📤 เผยแพร่ข้อมูลให้คู่ค้า (ขาออก) — ตอนนี้มีก้อนเดียว: feed `stock` ของบีดี
@@ -38,7 +40,7 @@ export const KEEP = 4;                 /* สำเนาหมุนเวี�
 export const ROWMAX = 20000;           /* วัดจริง 2,141 แถว — เพดานกันไคลเอนต์เพี้ยน */
 export const MIN_ROWS = 1;             /* ว่าง = ปฏิเสธ ไม่ใช่เขียนทับ */
 
-/* ค่าที่ยอมรับใน orderable_reason — คำศัพท์มาจาก `poWhy` ของเทมเพลตเอง (one rulebook)
+/* ค่าที่ยอมรับใน bd_can_restock_reason — คำศัพท์มาจาก `poWhy` ของเทมเพลตเอง (one rulebook)
    ⚠️ ค่าที่ไม่รู้จัก **เก็บไว้แล้วนับ** ไม่ยัดเข้าค่าที่ใกล้เคียงที่สุด (กฎ `poClosedKind`) */
 export const REASONS = ["out_of_stock_this_round", "not_open_this_round",
   "discontinued", "not_in_order_round", "no_order_round_uploaded"];
@@ -61,7 +63,11 @@ export function cleanRow(src) {
   const code = S(r.uni_code, 40).trim();
   if (!code) return null;
   const ps = N(r.pack_size);
-  const reason = S(r.orderable_reason, 60).trim();
+  /* ⚠️ สามช่องนี้เปลี่ยนชื่อ 12 ธ.ค. 69 ⇒ อ่านผ่าน `stockField` ซึ่งรับชื่อเก่าด้วย
+     **แท็บแอดมินที่เปิดค้างไว้ก่อน deploy ยังส่งชื่อเก่าขึ้นมา** และถ้าไม่รับ payload ทั้งก้อน
+     จะกลายเป็น null ทุกแถวเงียบ ๆ (เคส "แท็บเก่าที่ไม่รู้จักช่องใหม่ ต้องไม่ลบของที่มีอยู่")
+     ⛔ ห้ามเขียนลิสต์ชื่อเก่าซ้ำที่นี่ — ตารางอยู่ใน `api/partner.js` ที่เดียว */
+  const reason = S(stockField(r, "bd_can_restock_reason"), 60).trim();
   const out = {
     uni_code: code,
     name: S(r.name, 120),
@@ -69,18 +75,26 @@ export function cleanRow(src) {
     in_warehouse: r.in_warehouse === true,
     available_pieces: N(r.available_pieces),
     in_transit_pieces: N(r.in_transit_pieces),
-    on_hand_pieces: N(r.on_hand_pieces),
+    available_plus_transit_pieces: N(stockField(r, "available_plus_transit_pieces")),
     qty_unknown_reason: S(r.qty_unknown_reason, 60).trim() || null,
-    orderable: B3(r.orderable),
-    orderable_reason: reason || null,
+    bd_can_restock: B3(stockField(r, "bd_can_restock")),
+    bd_can_restock_reason: reason || null,
     as_of_order_round: S(r.as_of_order_round, 10).trim() || null,
   };
   /* ④ ขนาดบรรจุไม่รู้ ⇒ จำนวนต้องเป็น null พร้อมเหตุผล — บังคับที่ฝั่งเซิร์ฟเวอร์ด้วย
      เพื่อให้ไคลเอนต์เก่าหรือเพี้ยนส่ง 0 มาแทน null ไม่ได้ */
   if (out.pack_size === null) {
-    out.available_pieces = null; out.in_transit_pieces = null; out.on_hand_pieces = null;
+    out.available_pieces = null; out.in_transit_pieces = null;
+    out.available_plus_transit_pieces = null;
     if (!out.qty_unknown_reason) out.qty_unknown_reason = "pack_size_unknown";
   }
+  /* 🔢 **ต้องเท่ากับผลบวกเสมอ** (ข้อที่ฝั่ง Choice ขอให้ยืนยัน 12 ธ.ค. 69) — บังคับที่นี่ด้วย
+     ไม่ใช่เชื่อไคลเอนต์: ชื่อช่องประกาศส่วนประกอบของตัวเองไว้แล้ว ถ้าค่าที่ส่งมาไม่ตรงผลบวก
+     มันคือบั๊ก และ **คำตอบที่ถูกคือผลบวก** ⛔ ไม่ใช่ปล่อยค่าที่ขัดกับชื่อตัวเองออกไป
+     ⚠️ ติดลบผ่านได้ (วัดแล้วสต็อกติดลบมีจริง) · null ข้างใดข้างหนึ่ง ⇒ null (ไม่รู้ ≠ ศูนย์) */
+  if (out.available_pieces === null || out.in_transit_pieces === null)
+    out.available_plus_transit_pieces = null;
+  else out.available_plus_transit_pieces = out.available_pieces + out.in_transit_pieces;
   return out;
 }
 
@@ -117,7 +131,7 @@ export async function run(req, res, io) {
   if (rows.length < MIN_ROWS)
     return res.status(409).json({ error: "ไม่มีแถวที่อ่านได้ — ไม่เขียนทับข้อมูลเดิม" });
 
-  const bad = rows.filter(r => r.orderable_reason && REASONS.indexOf(r.orderable_reason) < 0).length;
+  const bad = rows.filter(r => r.bd_can_restock_reason && REASONS.indexOf(r.bd_can_restock_reason) < 0).length;
 
   const rec = {
     feed: "stock",

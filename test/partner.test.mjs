@@ -90,9 +90,15 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
   t("④ meta บอกครบทุกเส้นในสัญญา", Array.isArray(b.feeds) && b.feeds.length === FEEDS.length &&
     ["ping", "meta", "stock", "promo", "sales"].every(r => b.feeds.some(f => f.r === r)),
     JSON.stringify((b.feeds || []).map(f => f.r)));
-  t("④ meta บอกว่าเส้นข้อมูลยังไม่เปิด พร้อมเหตุผล",
-    b.feeds.filter(f => !f.open).length === 3 && b.feeds.filter(f => !f.open).every(f => !!f.needs),
+  /* ⚠️ นับจาก FEEDS เอง ⛔ ไม่ฝังเลข — จำนวนเส้นที่เปิดเปลี่ยนไปตามที่ตกลงกับคู่ค้าแต่ละรอบ
+     สิ่งที่ต้องจริงตลอดคือ **เส้นที่ยังไม่เปิดต้องบอกเหตุผล** (ไม่งั้นคู่ค้าไม่รู้ว่ารออะไร) */
+  t("④ meta บอกว่าเส้นไหนยังไม่เปิด พร้อมเหตุผลทุกเส้น",
+    b.feeds.filter(f => !f.open).length === FEEDS.filter(f => !f.open).length &&
+    b.feeds.filter(f => !f.open).every(f => !!f.needs),
     JSON.stringify(b.feeds));
+  t("④ เส้นที่เปิดแล้วไม่ต้องมี needs ค้างอยู่ (อ่านว่ายังรออะไรอยู่)",
+    b.feeds.filter(f => f.open).every(f => !f.needs),
+    JSON.stringify(b.feeds.filter(f => f.open)));
   t("④ complete_through เป็นหลายค่า และยังเป็น null ทุกตัว + มีเหตุผล",
     b.complete_through && Object.keys(b.complete_through).length >= 3 &&
     Object.values(b.complete_through).every(v => v === null) && !!b.complete_through_why,
@@ -254,13 +260,13 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
   t("⑩ pickRow ไม่ปล่อย field นอก allow-list ออกไป (ต้นทุน/รหัสร้านหลุดไม่ได้)",
     Object.keys(leak).join(",") === OUT.join(","), Object.keys(leak).join(","));
   t("⑩ pickRow เติม null ให้ช่องที่ก้อนเก่าไม่มี (ไม่ใช่ undefined ที่หายไปจาก JSON)",
-    leak.pack_size === null && leak.orderable === null, JSON.stringify(leak));
+    leak.pack_size === null && leak.bd_can_restock === null, JSON.stringify(leak));
 
   /* ⑩c ของปลอมแทนที่เก็บข้อมูล — ขับได้ทุกกิ่ง */
   const ROW = {
     uni_code: "99990001", name: "สินค้าทดสอบ", pack_size: 12, in_warehouse: true,
-    available_pieces: 36, in_transit_pieces: 0, on_hand_pieces: 36,
-    qty_unknown_reason: null, orderable: true, orderable_reason: null,
+    available_pieces: 36, in_transit_pieces: 0, available_plus_transit_pieces: 36,
+    qty_unknown_reason: null, bd_can_restock: true, bd_can_restock_reason: null,
     as_of_order_round: "2026-12-11",
   };
   const store = (rec, opt) => {
@@ -304,11 +310,19 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
   const fd = FEEDS.filter(x => x.r === "stock")[0];
   t("⑩ FEEDS มีเส้น stock และคำอธิบายระบุว่าเป็นของบีดี (กฎข้อ 16)",
     !!fd && /บีดี/.test(fd.what || ""), fd && fd.what);
-  const shut = await hit(auth({}), REC);
-  t("⑩ ยังไม่เปิด ⇒ 503 พร้อมเหตุผล ⛔ ไม่ใช่ 200 พร้อม rows ว่าง",
-    !fd.open ? (shut.code === 503 && shut.body.error === "feed_not_open" &&
-      !("rows" in shut.body) && !!shut.body.why) : shut.code === 200,
-    shut.code + " " + JSON.stringify(shut.body && shut.body.error));
+  /* ⚠️ ปิดชั่วคราวเพื่อขับกิ่ง "ยังไม่เปิด" **ไม่ว่าสวิตช์จริงจะเปิดอยู่หรือไม่** — ก่อนหน้านี้
+     ด่านนี้ผูกกับสวิตช์จริง ⇒ วันที่เปิดเส้นนี้ กิ่ง 503 จะไม่มีใครตรวจอีกเลย */
+  {
+    const wasO = fd.open; fd.open = false;
+    const shut = await hit(auth({}), REC);
+    t("⑩ ยังไม่เปิด ⇒ 503 พร้อมเหตุผล ⛔ ไม่ใช่ 200 พร้อม rows ว่าง",
+      shut.code === 503 && shut.body.error === "feed_not_open" &&
+      !("rows" in shut.body) && !!shut.body.why,
+      shut.code + " " + JSON.stringify(shut.body && shut.body.error));
+    fd.open = wasO;
+  }
+  t("⑩ ✅ สวิตช์จริงของ stock เปิดแล้ว (12 ธ.ค. 69 — Choice เคาะชื่อช่องแล้ว)",
+    fd.open === true, String(fd.open));
 
   /* เปิดชั่วคราวเพื่อขับกิ่งข้อมูล — คืนค่าเดิมท้ายบล็อก (ห้ามให้บล็อกถัดไปเจอค่าค้าง) */
   const wasOpen = fd.open; fd.open = true;
@@ -338,12 +352,43 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
   t("⑩ บอกว่าเป็นคลังขายเท่านั้น (01-Sound) ⛔ ไม่รวมคลังของแถม/ของเสีย",
     ok.body.warehouse === "01-Sound" && /Free/.test(ok.body.warehouse_note || "") &&
     /Damaged|ของเสีย/.test(ok.body.warehouse_note || ""), ok.body.warehouse_note);
-  t("⑩ complete_through มาคู่กับคำตอบของ feed นี้ และแยกสองค่า (สต็อก/รอบใบสั่งซื้อ)",
-    ok.body.complete_through && ok.body.complete_through.stock === "2026-12-12" &&
-    ok.body.complete_through.order_round === "2026-12-11",
-    JSON.stringify(ok.body.complete_through));
-  t("⑩ complete_through_note เตือนว่าสองค่ามาจากคนละไฟล์",
-    /คนละไฟล์/.test(ok.body.complete_through_note || ""), ok.body.complete_through_note);
+  /* 🔑 ซองของ feed ต้องมีรูปเดียวทั้งสองฝั่ง — **ข้อความวันที่หรือ null ⛔ ไม่ใช่ object**
+     (ฝั่ง Choice ทักมา 12 ธ.ค. 69 ว่าตัวอ่านเขาจะพังถ้าเป็น object และเขาถูก) */
+  t("⑩ complete_through เป็นข้อความวันที่ค่าเดียว = วันของไฟล์สต็อก",
+    ok.body.complete_through === "2026-12-12", JSON.stringify(ok.body.complete_through));
+  t("⑩ ⛔ complete_through ห้ามเป็น object (ตัวอ่านของคู่ค้าจะพัง)",
+    typeof ok.body.complete_through === "string", typeof ok.body.complete_through);
+  t("⑩ รอบใบสั่งซื้ออยู่ในช่องชื่อตรงตัวของตัวเอง ไม่หายไป",
+    ok.body.order_round_date === "2026-12-11", JSON.stringify(ok.body.order_round_date));
+  t("⑩ complete_through_note เตือนว่าสองวันมาจากคนละไฟล์ และชี้ไปที่ order_round_date",
+    /คนละไฟล์/.test(ok.body.complete_through_note || "") &&
+    /order_round_date/.test(ok.body.complete_through_note || ""), ok.body.complete_through_note);
+  /* 🔑 สามข้อที่ฝั่ง Choice ขอให้ยืนยัน และต้องอยู่ในคำตอบให้ **เครื่อง** อ่าน ไม่ใช่แค่ในเอกสาร */
+  t("⑩ ประกาศว่า 'ซื้อได้ตอนนี้ไหม' = available_pieces > 0 ⛔ ไม่ใช่ bd_can_restock",
+    /available_pieces > 0/.test(ok.body.unit.buy_now_rule || "") &&
+    /bd_can_restock/.test(ok.body.unit.buy_now_rule || ""), ok.body.unit.buy_now_rule);
+  t("⑩ ประกาศกฎผลบวกของ available_plus_transit_pieces",
+    /available_pieces \+ in_transit_pieces/.test(ok.body.unit.sum_rule || ""), ok.body.unit.sum_rule);
+  t("⑩ ประกาศขอบเขต: รหัสที่ไม่อยู่ใน feed = บีดีไม่ได้ขาย ⛔ ไม่ใช่ของหมด/ตกหล่น",
+    !!ok.body.scope && /ไม่ใช่ของหมด/.test(ok.body.scope_note || "") &&
+    /ตกหล่น/.test(ok.body.scope_note || ""), ok.body.scope_note);
+  /* 🔤 ก้อนที่เผยแพร่ไว้ **ก่อน** เปลี่ยนชื่อ (12 ธ.ค. 69) ยังต้องอ่านออกครบ —
+     ไม่งั้นวันที่เปิดเส้นนี้ คู่ค้าจะได้ null ทุกแถวและอ่านว่า "บีดีไม่รู้อะไรเลย" */
+  {
+    const oldRec = { feed: "stock", n: 1, stock_file_date: "2026-12-12",
+      order_round: "2026-12-11", up: 1765000000000,
+      rows: [{ uni_code: "99990001", name: "สินค้าทดสอบ", pack_size: 12, in_warehouse: true,
+        available_pieces: 36, in_transit_pieces: 24, on_hand_pieces: 60,
+        orderable: false, orderable_reason: "not_open_this_round",
+        as_of_order_round: "2026-12-11" }] };
+    const o = await hit(auth({}), oldRec);
+    const r = (o.body.rows || [])[0] || {};
+    t("⑩ 🔤 ก้อนเก่าที่ใช้ชื่อช่องเดิม ⇒ อ่านออกครบและส่งออกด้วยชื่อใหม่",
+      r.bd_can_restock === false && r.bd_can_restock_reason === "not_open_this_round" &&
+      r.available_plus_transit_pieces === 60, JSON.stringify(r));
+    t("⑩ 🔤 และชื่อเก่าไม่หลุดออกไปในคำตอบ (allow-list มีแต่ชื่อใหม่)",
+      !("orderable" in r) && !("on_hand_pieces" in r), Object.keys(r).join(","));
+  }
   t("⑩ as_of เป็นเวลาศูนย์ (+07:00) ไม่ใช่ UTC", /\+07:00$/.test(ok.body.as_of || ""), ok.body.as_of);
   t("⑩ ตอบ Cache-Control: no-store", /no-store/.test(ok.hdr["cache-control"] || ""),
     ok.hdr["cache-control"]);
@@ -418,7 +463,7 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
     return [res, st];
   };
   const ROW = { uni_code: "99990001", name: "สินค้าทดสอบ", pack_size: 12, in_warehouse: true,
-    available_pieces: 36, in_transit_pieces: 0, on_hand_pieces: 36, orderable: true,
+    available_pieces: 36, in_transit_pieces: 0, available_plus_transit_pieces: 36, bd_can_restock: true,
     as_of_order_round: "2026-12-11" };
   const keepBlob = process.env.BLOB_READ_WRITE_TOKEN;
   process.env.BLOB_READ_WRITE_TOKEN = "test-blob-token-not-real";
@@ -465,49 +510,82 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
       st.dels.length === 6 - KEEP && st.dels[0] === "https://x/old2", st.dels.join(","));
   }
 
-  /* ⑪ cleanRow — allow-list, null ≠ 0, ติดลบผ่านได้, orderable สามสถานะ */
+  /* ⑪ cleanRow — allow-list, null ≠ 0, ติดลบผ่านได้, bd_can_restock สามสถานะ */
   const c = cleanRow({ uni_code: "99990002", name: "ทดสอบ", pack_size: 12,
     cost_per_piece: 9.5, margin: 3, shop_code: "777", available_pieces: 24,
-    orderable: false, orderable_reason: "out_of_stock_this_round" });
+    bd_can_restock: false, bd_can_restock_reason: "out_of_stock_this_round" });
   t("⑪ cleanRow ไม่ปล่อยช่องนอก allow-list (ต้นทุน/มาร์จิ้น/รหัสร้าน)",
     !("cost_per_piece" in c) && !("margin" in c) && !("shop_code" in c), Object.keys(c).join(","));
   t("⑪ cleanRow: ไม่มีรหัสสินค้า ⇒ null (แถวไร้ความหมาย)",
     cleanRow({ name: "x" }) === null && cleanRow(null) === null, "");
   const noPs = cleanRow({ uni_code: "A", pack_size: null, available_pieces: 36,
-    in_transit_pieces: 12, on_hand_pieces: 48 });
+    in_transit_pieces: 12, available_plus_transit_pieces: 48 });
   t("⑪ ④ ขนาดบรรจุไม่รู้ ⇒ จำนวนเป็น null ทั้งสามช่อง + บอกเหตุผล ⛔ ไม่ใช่ 0",
     noPs.pack_size === null && noPs.available_pieces === null &&
-    noPs.in_transit_pieces === null && noPs.on_hand_pieces === null &&
+    noPs.in_transit_pieces === null && noPs.available_plus_transit_pieces === null &&
     noPs.qty_unknown_reason === "pack_size_unknown", JSON.stringify(noPs));
   const zeroPs = cleanRow({ uni_code: "A", pack_size: 0, available_pieces: 36 });
   t("⑪ pack_size 0 อ่านเป็น 'ไม่รู้' ไม่ใช่ลังละ 0 ชิ้น",
     zeroPs.pack_size === null && zeroPs.available_pieces === null, JSON.stringify(zeroPs));
   const neg = cleanRow({ uni_code: "A", pack_size: 12, available_pieces: -46,
-    in_transit_pieces: 0, on_hand_pieces: -46 });
+    in_transit_pieces: 0, available_plus_transit_pieces: -46 });
   t("⑪ ⑤ ⛔ ห้าม clamp ยอดติดลบเป็น 0 (ไฟล์สต็อกเขียน '- 46/12' จริง)",
-    neg.available_pieces === -46 && neg.on_hand_pieces === -46, JSON.stringify(neg));
+    neg.available_pieces === -46 && neg.available_plus_transit_pieces === -46, JSON.stringify(neg));
   const z = cleanRow({ uni_code: "A", pack_size: 12, available_pieces: 0,
-    in_transit_pieces: 0, on_hand_pieces: 0, in_warehouse: true });
+    in_transit_pieces: 0, available_plus_transit_pieces: 0, in_warehouse: true });
   t("⑪ 0 จริง ๆ ยังเป็น 0 (ไม่ถูกเปลี่ยนเป็น null) — 0 กับ null คนละข้อเท็จจริง",
     z.available_pieces === 0 && z.in_warehouse === true, JSON.stringify(z));
-  t("⑪ orderable เก็บสามสถานะ true/false/null ไม่ยุบเป็นสอง",
-    cleanRow({ uni_code: "A", pack_size: 1, orderable: true }).orderable === true &&
-    cleanRow({ uni_code: "A", pack_size: 1, orderable: false }).orderable === false &&
-    cleanRow({ uni_code: "A", pack_size: 1 }).orderable === null &&
-    cleanRow({ uni_code: "A", pack_size: 1, orderable: "yes" }).orderable === null, "");
+  t("⑪ bd_can_restock เก็บสามสถานะ true/false/null ไม่ยุบเป็นสอง",
+    cleanRow({ uni_code: "A", pack_size: 1, bd_can_restock: true }).bd_can_restock === true &&
+    cleanRow({ uni_code: "A", pack_size: 1, bd_can_restock: false }).bd_can_restock === false &&
+    cleanRow({ uni_code: "A", pack_size: 1 }).bd_can_restock === null &&
+    cleanRow({ uni_code: "A", pack_size: 1, bd_can_restock: "yes" }).bd_can_restock === null, "");
   t("⑪ in_warehouse ไม่ใช่ true ⇒ false (มีแถวในคลังไหม เป็นคำถามสองทาง)",
     cleanRow({ uni_code: "A", pack_size: 1 }).in_warehouse === false, "");
   t("⑪ REASONS แยก not_in_order_round กับ no_order_round_uploaded เป็นสองค่า ⛔ ห้ามยุบ",
     REASONS.indexOf("not_in_order_round") >= 0 && REASONS.indexOf("no_order_round_uploaded") >= 0 &&
     REASONS.length === 5, REASONS.join(","));
-  const un = cleanRow({ uni_code: "A", pack_size: 1, orderable: false,
-    orderable_reason: "something_new_from_poWhy" });
+  const un = cleanRow({ uni_code: "A", pack_size: 1, bd_can_restock: false,
+    bd_can_restock_reason: "something_new_from_poWhy" });
   t("⑪ เหตุผลที่ยังไม่รู้จัก **เก็บไว้ตามเดิม** ไม่ยัดเข้าค่าที่ใกล้เคียง (กฎ poClosedKind)",
-    un.orderable_reason === "something_new_from_poWhy", un.orderable_reason);
-  const [uk] = await post({ rows: [{ uni_code: "A", pack_size: 1, orderable_reason: "weird_one" }] },
+    un.bd_can_restock_reason === "something_new_from_poWhy", un.bd_can_restock_reason);
+  const [uk] = await post({ rows: [{ uni_code: "A", pack_size: 1, bd_can_restock_reason: "weird_one" }] },
     tk("manager"));
   t("⑪ และนับไว้รายงาน ไม่ทิ้งเงียบ ๆ", uk.body.unknown_reasons === 1,
     JSON.stringify(uk.body));
+
+  /* ⑪ 🔤 เปลี่ยนชื่อช่อง 3 ชื่อ 12 ธ.ค. 69 — ด่านที่สำคัญที่สุดคือ **แท็บแอดมินที่เปิดค้างไว้
+     ก่อน deploy ยังส่งชื่อเก่าขึ้นมา** ถ้าไม่รับ payload ทั้งก้อนจะเป็น null ทุกแถวเงียบ ๆ
+     (เคส "แท็บเก่าที่ไม่รู้จักช่องใหม่ ต้องไม่ลบของที่มีอยู่" ที่โปรเจกต์นี้ย้ำที่สุด) */
+  const oldTab = cleanRow({ uni_code: "A", pack_size: 12, in_warehouse: true,
+    available_pieces: 36, in_transit_pieces: 24,
+    on_hand_pieces: 60, orderable: false, orderable_reason: "not_open_this_round" });
+  t("⑪ 🔤 แท็บเก่าส่งชื่อเดิมมา ⇒ ยังอ่านได้ครบ ⛔ ไม่กลายเป็น null ทั้งก้อน",
+    oldTab.bd_can_restock === false &&
+    oldTab.bd_can_restock_reason === "not_open_this_round" &&
+    oldTab.available_plus_transit_pieces === 60, JSON.stringify(oldTab));
+  t("⑪ 🔤 ชื่อใหม่ชนะชื่อเก่าเมื่อส่งมาทั้งคู่ (แท็บครึ่ง ๆ กลาง ๆ)",
+    cleanRow({ uni_code: "A", pack_size: 1, bd_can_restock: true, orderable: false })
+      .bd_can_restock === true, "");
+  t("⑪ 🔤 ส่ง bd_can_restock: null มาอย่างถูกต้อง ต้องไม่ถอยไปอ่านชื่อเก่า",
+    cleanRow({ uni_code: "A", pack_size: 1, bd_can_restock: null, orderable: true })
+      .bd_can_restock === null, "");
+  t("⑪ 🔤 ชื่อเก่าไม่หลุดออกไปในก้อนที่เขียน (allow-list มีแต่ชื่อใหม่)",
+    !("orderable" in oldTab) && !("on_hand_pieces" in oldTab) &&
+    !("orderable_reason" in oldTab), Object.keys(oldTab).join(","));
+  /* 🔢 ข้อที่ฝั่ง Choice ขอให้ยืนยัน: ผลบวกต้องตรงเสมอ — บังคับที่เซิร์ฟเวอร์ ไม่เชื่อไคลเอนต์ */
+  const sumBad = cleanRow({ uni_code: "A", pack_size: 12, available_pieces: 36,
+    in_transit_pieces: 24, available_plus_transit_pieces: 999 });
+  t("⑪ 🔢 ไคลเอนต์ส่งผลบวกเพี้ยนมา ⇒ เซิร์ฟเวอร์แก้ให้ตรงผลบวก (ชื่อช่องประกาศไว้เอง)",
+    sumBad.available_plus_transit_pieces === 60, JSON.stringify(sumBad));
+  const sumNeg = cleanRow({ uni_code: "A", pack_size: 12, available_pieces: -564,
+    in_transit_pieces: 12 });
+  t("⑪ 🔢 ผลบวกติดลบได้ ⛔ ไม่ clamp (−564 + 12 = −552)",
+    sumNeg.available_plus_transit_pieces === -552, JSON.stringify(sumNeg));
+  const sumNull = cleanRow({ uni_code: "A", pack_size: 12, available_pieces: 36,
+    in_transit_pieces: null });
+  t("⑪ 🔢 ข้างใดข้างหนึ่งไม่รู้ ⇒ ผลบวกเป็น null ⛔ ไม่ใช่ 36 (ไม่รู้ ≠ ศูนย์)",
+    sumNull.available_plus_transit_pieces === null, JSON.stringify(sumNull));
 
   if (keepBlob === undefined) delete process.env.BLOB_READ_WRITE_TOKEN;
   else process.env.BLOB_READ_WRITE_TOKEN = keepBlob;
