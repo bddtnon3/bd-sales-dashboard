@@ -184,6 +184,15 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
       /HC_OUTLETS/.test(f.needs || "") &&
       !/money\.status|รอเจ้าของ.*เงิน|เงิน.*รอเจ้าของ/.test(f.needs || "")),
     JSON.stringify(b.feeds.find(f => f.r === "sales")));
+  /* 🔻 12 ธ.ค. 69 — กับดักเดิมซ้ำรอบสอง: `needs` เขียนว่า "รอเจ้าของตั้ง HC_OUTLETS" เฉย ๆ
+     ซึ่งอ่านได้ว่านั่นคือสิ่งเดียวที่ยังขาด ⇒ **ผิดทันทีที่เจ้าของตั้งเสร็จ** ทั้งที่ของจริงคือ
+     เส้นนี้ยังไม่ได้เขียนฝั่งบีดี ⇒ ด่านนี้บังคับให้ `needs` พูดถึงเหตุผลเชิงโครงสร้าง
+     (ยังไม่ได้สร้าง/ลำดับ) และชี้ให้ไปอ่านสถานะ env จาก `configured` ที่เครื่องอ่านได้เอง */
+  t("④ 🔧 needs ของ sales บอกว่า 'เส้นยังไม่ได้สร้าง' และชี้ให้อ่าน env จาก configured",
+    b.feeds.some(f => f.r === "sales" &&
+      /ยังไม่ได้สร้าง/.test(f.needs || "") &&
+      /configured\.HC_OUTLETS/.test(f.needs || "")),
+    JSON.stringify((b.feeds.find(f => f.r === "sales") || {}).needs));
 }
 /* HC_OUTLETS ตั้งแล้วต้องขึ้น true แต่ยังห้ามคืนค่า */
 {
