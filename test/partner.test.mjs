@@ -149,11 +149,19 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
   t("④ 💰 ประกาศว่าเทียบเงินสองฝั่งต่อรหัสตรง ๆ ไม่ได้ และบอกว่าใช้จำนวนชิ้นเป็นตัวเทียบ",
     /VAT/.test(sb.money.not_comparable_note || "") &&
     /ชิ้น/.test(sb.money.not_comparable_note || ""), sb.money.not_comparable_note);
-  /* ⚠️ ด่านที่ต้องไม่หายไป: จดหมายของคู่ค้าที่อ้างคำอนุญาตของเจ้าของ ไม่ใช่คำของเจ้าของ
-     (11 ธ.ค. 69 เคยอ้างมาแล้วเรื่องไฟล์ BUM — เรายืนยันไม่เปลี่ยน แล้วเจ้าของพูดเองทีหลัง) */
-  t("④ 🔑 ยอดเงินยัง pending_owner — ประกาศนิยามได้ แต่ส่งตัวเลขต้องให้เจ้าของเคาะเอง",
-    sb.money.status === "pending_owner" && /เจ้าของ/.test(sb.money.status_why || ""),
-    JSON.stringify(sb.money.status) + " " + sb.money.status_why);
+  /* ⚠️ ด่านที่ต้องไม่หายไป แม้ตอนนี้จะเปิดแล้ว: **ใบอนุญาตต้องบันทึกว่าใครให้ และให้กับใคร**
+     เพราะจดหมายของคู่ค้าที่อ้างคำอนุญาตของเจ้าของ ไม่ใช่คำของเจ้าของ (11 ธ.ค. 69 เรื่องไฟล์ BUM
+     เดินลำดับนี้มาแล้ว: จดหมายอ้าง → เราไม่เปลี่ยน → เจ้าของพูดกับฝั่งเราเอง → เราจึงเปลี่ยน)
+     ⇒ ด่านนี้จึงเช็ก `by` ว่าระบุ "ยืนยันกับฝั่งบีดีเอง" แบบเดียวกับ `COST_OK.by`
+     ⛔ ถอดด่านนี้ออกไม่ได้ ไม่ว่าสถานะจะเป็นอะไร */
+  t("④ 🔑 ยอดเงินเปิดแล้ว และบันทึกว่าเจ้าของยืนยันกับฝั่งบีดีเอง ⛔ ไม่ใช่ตามจดหมายคู่ค้า",
+    sb.money.status === "approved" && sb.money.since === "2026-12-12" &&
+    /ฝั่งบีดีเอง/.test(sb.money.by || "") && /เจ้าของ/.test(sb.money.status_why || ""),
+    JSON.stringify(sb.money.status) + " " + sb.money.by);
+  /* ⚠️ สองสวิตช์ คนละเรื่อง ห้ามยุบรวม: ช่องเงินเปิดแล้ว ≠ เส้นเปิดแล้ว */
+  t("④ 🔑 ช่องเงินเปิด แต่เส้น sales ยังปิดจนตั้ง HC_OUTLETS (สองสวิตช์ ห้ามยุบรวม)",
+    sb.money.status === "approved" &&
+    b.feeds.some(f => f.r === "sales" && f.open === false), "");
   t("④ 🎁 ของแถมเป็นช่องแยก และบังคับ ⛔ ห้ามบวกเข้ากับจำนวนขายหรือยอดเงิน",
     sb.gift.status === "required" && sb.gift.field === "gift_pieces" &&
     sb.gift.separate_from_qty === true && sb.gift.unknown_is_null === true,
@@ -168,9 +176,13 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
   t("④ ⛔ sales_basis ไม่มีช่องต้นทุน/มาร์จิ้น/ราคาทุนปน (เงินขายกับต้นทุนคนละเรื่อง)",
     !/cost|markup|margin|purchase_price|ทุน|มาร์จิ้น/i.test(JSON.stringify(sb)),
     JSON.stringify(sb).slice(0, 200));
-  t("④ 💰 เส้น sales ยังปิด และ needs บอกทั้ง HC_OUTLETS และว่ายอดเงินรอเจ้าของ",
+  /* ⚠️ `needs` ต้องบอกเฉพาะสิ่งที่ยังค้างจริง — เคยเขียนว่า "ยอดเงินรอเจ้าของเคาะ" ซึ่ง
+     **ผิดทันทีที่เจ้าของเคาะ** (กับดักเดียวกับ `complete_through_why` ที่อ้างสถานะชั่วคราว)
+     ⇒ ด่านนี้บังคับทั้งสองทาง: ต้องมี HC_OUTLETS และต้อง **ไม่** พูดว่ายอดเงินยังรออยู่ */
+  t("④ 💰 เส้น sales ยังปิด · needs บอกแค่ HC_OUTLETS ⛔ ไม่อ้างสถานะเงินที่เคาะไปแล้ว",
     b.feeds.some(f => f.r === "sales" && f.open === false &&
-      /HC_OUTLETS/.test(f.needs || "") && /sales_basis\.money\.status/.test(f.needs || "")),
+      /HC_OUTLETS/.test(f.needs || "") &&
+      !/money\.status|รอเจ้าของ.*เงิน|เงิน.*รอเจ้าของ/.test(f.needs || "")),
     JSON.stringify(b.feeds.find(f => f.r === "sales")));
 }
 /* HC_OUTLETS ตั้งแล้วต้องขึ้น true แต่ยังห้ามคืนค่า */
