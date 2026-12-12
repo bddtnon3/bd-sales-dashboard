@@ -24,7 +24,7 @@ const TOK = "test-token-not-real-0000";
 process.env.PARTNER_TOKEN_IN = TOK;
 delete process.env.PARTNER_TOKEN_OUT;
 delete process.env.PARTNER_BASE_CHOICE;
-delete process.env.HC_OUTLET;
+delete process.env.HC_OUTLETS;
 
 const mod = await import("../api/partner.js");
 const handler = mod.default;
@@ -104,7 +104,7 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
     JSON.stringify(b.unit));
   t("④ configured บอกแค่ true/false ⛔ ห้ามคืนค่า env",
     b.configured && b.configured.PARTNER_TOKEN_IN === true &&
-    b.configured.HC_OUTLET === false &&
+    b.configured.HC_OUTLETS === false &&
     Object.values(b.configured).every(v => typeof v === "boolean"),
     JSON.stringify(b.configured));
   t("④ meta ไม่คืนค่า token ไม่ว่าทางใด", JSON.stringify(b).indexOf(TOK) < 0, "");
@@ -120,14 +120,14 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
     /server-to-server/.test(b.cost_sharing.how || "") &&
     /แคตตาล็อก/.test(b.cost_sharing.still_never || ""), JSON.stringify(b.cost_sharing));
 }
-/* HC_OUTLET ตั้งแล้วต้องขึ้น true แต่ยังห้ามคืนค่า */
+/* HC_OUTLETS ตั้งแล้วต้องขึ้น true แต่ยังห้ามคืนค่า */
 {
-  process.env.HC_OUTLET = "ไม่ใช่รหัสจริง";
+  process.env.HC_OUTLETS = "ไม่ใช่รหัสจริง";
   const b = metaBody();
-  t("④ ตั้ง HC_OUTLET แล้ว ⇒ true แต่ค่าต้องไม่หลุดมาใน meta",
-    b.configured.HC_OUTLET === true && JSON.stringify(b).indexOf("ไม่ใช่รหัสจริง") < 0,
+  t("④ ตั้ง HC_OUTLETS แล้ว ⇒ true แต่ค่าต้องไม่หลุดมาใน meta",
+    b.configured.HC_OUTLETS === true && JSON.stringify(b).indexOf("ไม่ใช่รหัสจริง") < 0,
     JSON.stringify(b.configured));
-  delete process.env.HC_OUTLET;
+  delete process.env.HC_OUTLETS;
 }
 
 /* ───────── ⑤ เส้นที่ยังไม่เปิด ⇒ 503 ⛔ ห้าม 200 พร้อม rows ว่าง ─────────

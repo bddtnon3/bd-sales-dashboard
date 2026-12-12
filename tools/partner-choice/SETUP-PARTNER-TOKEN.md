@@ -104,7 +104,7 @@ openssl rand -base64 48 | tr -d '/+=' | cut -c1-48
      เพราะรีโปเป็นสาธารณะ · เอามาจาก **จดหมายของ Choice ข้อ 2** ที่เจ้าของถืออยู่
      (ขึ้นต้น `https://` · ลงท้าย `/api/partner/v1/`)
    * **Environments**: **Production** · **Save**
-   ℹ️ เก็บใน env เหมือนกันเพราะเป็นปลายทางของคู่ค้า (กฎเดียวกับ `HC_OUTLET`)
+   ℹ️ เก็บใน env เหมือนกันเพราะเป็นปลายทางของคู่ค้า (กฎเดียวกับ `HC_OUTLETS`)
    ⛔ ฝั่ง Choice **ไม่มี staging** (Vercel เปลี่ยน URL ทุก commit ใช้เป็นตัวทดสอบไม่ได้)
    ⇒ ใส่ production ได้เลย และตกลงกันแล้วว่าจะทดสอบกับตัวจริงด้วย token ทดสอบที่ยกเลิกได้
 6. **ตัวที่สาม `PARTNER_TOKEN_OUT` — ใส่เมื่อได้ค่าจาก Choice แล้วเท่านั้น**
@@ -145,13 +145,13 @@ curl -s -H "Authorization: Bearer <IN>" \
 
 ```json
 "configured": { "PARTNER_TOKEN_IN": true, "PARTNER_TOKEN_OUT": false,
-                "PARTNER_BASE_CHOICE": true, "HC_OUTLET": false }
+                "PARTNER_BASE_CHOICE": true, "HC_OUTLETS": false }
 ```
 
 * `PARTNER_TOKEN_IN` · `PARTNER_BASE_CHOICE` **ขึ้น `true` = ส่วนที่ทำเองเสร็จแล้ว** 🎉
 * `PARTNER_TOKEN_OUT` เป็น `false` **ถูกต้องแล้วถ้ายังไม่ได้ค่าจาก Choice** →
   ได้มาแล้วใส่ตามขั้นที่ 2 ข้อ 6 แล้ว redeploy อีกครั้ง ก็จะขึ้น `true`
-* `HC_OUTLET` เป็น `false` อยู่ **ถูกต้องแล้ว ยังไม่ต้องตั้ง** — เป็นรหัสร้าน H&C
+* `HC_OUTLETS` เป็น `false` อยู่ **ถูกต้องแล้ว ยังไม่ต้องตั้ง** — เป็นรหัสร้าน H&C
   ซึ่งรอเปิด feed ยอดขาย
 
 ⚠️ ช่องนี้บอกแค่ **"ตั้งแล้วหรือยัง"** ไม่เคยคืนค่า token ออกมา — ออกแบบไว้ตั้งแต่ต้น
