@@ -213,7 +213,7 @@ VAT หารออกได้ **แต่ส่วนลดระดับบ�
 ## 10. พิสูจน์
 
 ```
-node test/partner.test.mjs            # 243 checks — §⑫ ตัวเผยแพร่ · §⑬ ประตู
+node test/partner.test.mjs            # 244 checks — §⑫ ตัวเผยแพร่ · §⑬ ประตู
 node test/browser/ptnsales.test.cjs   # 32 checks — ตัวสร้าง payload ในเบราว์เซอร์
 ```
 

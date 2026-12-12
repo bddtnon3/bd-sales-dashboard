@@ -346,6 +346,14 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
   /* ⑩b ประกอบคำตอบทีละ field — field ที่หลุดเข้าก้อนวันหลังต้องไม่ข้ามไปถึงคู่ค้า */
   t("⑩ OUT มี 11 ช่องตรงกับ FIELDS-STOCK.md", OUT.length === 11 &&
     OUT[0] === "uni_code" && OUT.indexOf("as_of_order_round") === 10, OUT.join(","));
+  /* 🔒 **ล็อกแล้ว 12 ธ.ค. 69 (รอบที่ 10)** — ฝั่ง Choice ยืนยันสามชื่อนี้เป็นตัวหนังสือ และเขียน
+     ตัวอ่านของเขาตามนี้แล้ว ⇒ ⛔ **ห้ามเปลี่ยนชื่อหรือความหมายอีก** (สัญญา `/v1/`: เพิ่มได้ ·
+     ลบหรือเปลี่ยนความหมายไม่ได้) · ด่านนี้มีไว้เพื่อให้การเปลี่ยนชื่อเงียบ ๆ เป็นไปไม่ได้ */
+  t("⑩ 🔒 สามชื่อช่องที่คู่ค้าล็อกแล้วยังอยู่ครบ ⛔ ห้ามเปลี่ยนชื่ออีก (สัญญา /v1/)",
+    OUT.indexOf("available_plus_transit_pieces") >= 0 &&
+    OUT.indexOf("bd_can_restock") >= 0 &&
+    OUT.indexOf("bd_can_restock_reason") >= 0 &&
+    OUT.indexOf("on_hand_pieces") < 0 && OUT.indexOf("orderable") < 0, OUT.join(","));
   const leak = pickRow({ uni_code: "X1", cost_per_piece: 9.5, shop_code: "777", margin: 3 });
   t("⑩ pickRow ไม่ปล่อย field นอก allow-list ออกไป (ต้นทุน/รหัสร้านหลุดไม่ได้)",
     Object.keys(leak).join(",") === OUT.join(","), Object.keys(leak).join(","));

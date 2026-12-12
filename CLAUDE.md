@@ -339,7 +339,7 @@ It does not log out: the token is fine. Proved by reverting each guard (1 / 2 / 
 
 ### 🧪 The data-safety suites now run on every push
 `.github/workflows/test.yml` runs **merge-safety (434) · journal (14) · heal (64) · archive (69) ·
-auth-renew (74) · partner (243)** on every push to `main` and `claude/**` — pure Node, no browser,
+auth-renew (74) · partner (244)** on every push to `main` and `claude/**` — pure Node, no browser,
 so nothing flakes. **`partner` joined on 12 Dec 26** when the outbound `sales` feed shipped: it
 guards the things that would cost money *across companies* if they broke — the `HC_OUTLETS` filter,
 no shop code or cost crossing sides, a closed feed answering 503 rather than an empty list, and §⑨,
@@ -1505,7 +1505,7 @@ Environment Variables ของ Vercel เอง (ชื่อคีย์ตร
 📌 **บทเรียนรอบนี้**: **รูที่ใหญ่ที่สุดไม่ใช่เรื่องเงิน เป็นของแถมที่หายเงียบ** และเขาเจอมันตอนลงไป
 **วัดบิลจริงเพื่อตอบคำถามเรื่องเงิน** ไม่ใช่ตอนออกแบบ ⇒ **คำถามที่บังคับให้ไปวัดของจริง มีค่ามากกว่า
 คำตอบของคำถามนั้นเอง** ซึ่งเป็นเหตุผลที่กติกา "เคาะชื่อช่อง 1 รอบก่อนเปิด" คุ้มทุกครั้งที่ทำ.
-⚠️ พิสูจน์ด่านของรอบนี้ด้วยการถอดออกทีละอัน (`node test/partner.test.mjs` — **243 checks**):
+⚠️ พิสูจน์ด่านของรอบนี้ด้วยการถอดออกทีละอัน (`node test/partner.test.mjs` — **244 checks**):
 ถอด `sales_basis` ออกจาก `meta` **11 checks พัง** · เปลี่ยน `column` เป็น `GSV` **1** · บอกว่ารวม VAT
 **1** · บอกว่าคำนวณเงินเอง **1** · ยุบของแถมเข้ากับยอดขาย **1** · `platform_fee_deducted` เป็น `0`
 **1** · อ้างจดหมายคู่ค้าแทนคำเจ้าของใน `by` **1** · ไม่บันทึก `since` **1** · เปิดเส้น
@@ -1560,9 +1560,57 @@ Environment Variables ของ Vercel เอง (ชื่อคีย์ตร
 เลยสักทาง) ⇒ `FEEDS.promo.needs` ประกาศไว้แล้วว่าจะส่งอะไร — **ตัวตั้งคือของแถมหน้าบิลต่อรหัสต่อรอบ
 ใบสั่งซื้อ (`On-inv nFm`) · ตัวทานคือบล็อก BBF ของ BUM ซึ่งบาง (24 แถว แถมตัวเองทั้งหมด)** และ
 ⛔ ย้ำว่าเป็นโปรที่ **บีดีซื้อจากยูนิลีเวอร์** ไม่ใช่โปรที่บีดีให้ Choice.
-⚠️ พิสูจน์ด่านของรอบนี้ด้วยการถอดออกทีละอัน (`node test/partner.test.mjs` — **243 checks**):
+⚠️ พิสูจน์ด่านของรอบนี้ด้วยการถอดออกทีละอัน (`node test/partner.test.mjs` — **244 checks**):
 ถอด `note` ออกจากแถว `stock` **1 check พัง** · ถอด `note` ออกจาก `.map()` ของ `feeds` **1** ·
 เขียน `needs` ของ `promo` กลับเป็น "เปิดหลัง stock" **1**.
+
+### 📬 รอบที่ 10 — 12 ธ.ค. 69 · เขาถอนกติกา "ไม่ตอบ = ล็อก" · **ล็อกชื่อช่อง `stock` ให้ครบ**
+จดหมายเขาอยู่ใน **`tools/partner-choice/ANSWER-FROM-CHOICE.md` §รอบที่ 10** และคำตอบของเราคือ
+**`ANSWER-TO-CHOICE-7.md`** — อ่านสองไฟล์นั้นก่อนแตะเรื่องคู่ค้าต่อ. กฎใหม่คือ **ข้อ 50–52** ใน
+`PLAN.md` (และ **กฎข้อ 43 ขยายให้ครอบ `discount_pct`**).
+✅ **เขารับกฎข้อ 39 และถอนย่อหน้านั้นเอง** — ⇒ **กฎข้อ 39 ทำงานครบวง**: เราค้าน เขาตรวจ เขาถอน.
+🔴 **และข้อที่เขาวัดเพิ่มเปลี่ยนวิธีทำงานของทั้งสองฝ่าย ⇒ กฎข้อ 50**: **สภาพแวดล้อมที่ทีมโค้ด
+ฝั่ง Choice ทำงานอยู่ก็ต่อออกไปยังโฮสต์ปลายทางไม่ได้เหมือนกัน (403 ตั้งแต่ชั้นพร็อกซี)**
+⇒ **ไม่มีทีมโค้ดฝั่งไหนยิงถึงอีกฝั่งได้เลย** ⇒ ① **ตารางชื่อช่องต้องอยู่ในจดหมาย** ⛔ ไม่ใช่แค่
+แนบไฟล์หรือบอกให้ไปอ่าน `meta` · ② ⛔ **ห้ามเขียนว่า "เชื่อมแล้ว/ตรวจแล้ว" จากจดหมายของอีกฝ่าย**
+· ③ **คนเดียวที่ทดสอบปลายทางได้คือเจ้าของ** เพราะเขาเป็นเจ้าของทั้งสองฝั่ง.
+📌 **และข้อนี้ยกระดับเรื่องเดิมจาก "ข้อจำกัดของเครื่องเรา" เป็น "สภาพปกติของโปรเจกต์"** — รอบ 8
+เราเจอ 403 ของตัวเองแล้วจดว่าเป็นเรื่องฝั่งเดียว ⇒ ตอนนี้รู้ว่าเป็นทั้งสองฝั่ง จึงออกแบบรอบการ
+ทำงานตามนั้น ไม่ใช่รอให้อีกฝ่ายมาตรวจให้.
+✅✅ **เขายืนยันและล็อกชื่อช่อง `stock` ของบีดีครบ 4 ข้อ (ค้างจากรอบที่ 7)**:
+`available_plus_transit_pieces` · `bd_can_restock` · **`bd_can_restock_reason`** (ชื่อที่เรา
+**อนุมานต่อ** — เขาบอกว่าถูกแล้วเพราะ *"มันอธิบายช่องไหนก็ต้องพก `bd_` ของช่องนั้นมา ไม่งั้นความ
+กำกวมที่เพิ่งแก้จะย้ายไปอยู่ที่ช่องเหตุผล"*) · และ `complete_through` ค่าเดียว + `order_round_date`
+แยกที่ระดับบน ⇒ 🔓 **ของค้างข้อนี้ปิดแล้ว · ⛔ ห้ามเปลี่ยนชื่อช่องของ `stock` อีก** ·
+⚠️ **ไม่มีอะไรต้องแก้ในโค้ด** — ทั้งสี่เป็นชื่อที่ shipped ไปแล้วตั้งแต่รอบที่ 7 (ตรวจ `OUT` ของ
+`api/ptnstock.js` แล้ว).
+⛔⛔ **แต่การล็อก `stock` ไม่ได้ยืนยัน `sales` ไปด้วย** — ตาราง `sales` เพิ่งเขียนเสร็จวันเดียวกัน
+และยังไม่ถึงมือเขา ⇒ `FEEDS.sales.open` ยัง `false` และ **ความเงียบของเขาก็ไม่ใช่การยืนยัน**
+(กฎข้อ 39 ใช้สองทาง) · ตารางจึงถูกวางไว้ **ในตัวจดหมาย** `ANSWER-TO-CHOICE-7.md` §2 ตามกฎข้อ 50.
+🔤 **เขาส่งชื่อช่อง `promo` 18 ช่องมาครบ** พร้อมตารางว่า `null`/`""` แปลว่าอะไรต่อช่อง ⇒ จดเป็น
+**กฎข้อ 51** ซึ่งเป็น **6 ข้อที่ `api/partner/pull.js` (ยังไม่เขียน) ต้องบังคับตั้งแต่บรรทัดแรก** ·
+📌 และวิธีที่เขาใช้ตรงกับของเรา: **เขารันตัวสร้างจริงแล้วดัมพ์ชื่อช่องมาเทียบก่อนส่ง (ตรงเป๊ะ 18)**
+⇒ ไม่ได้เขียนจากความจำ — เหมือน `FIELDS-SALES.md` ที่เขียนจากซอร์สที่ผ่านเทสแล้ว.
+⛔⛔ **`0` แปลไม่เหมือนกันสองฝั่ง และทั้งคู่ถูก ⇒ กฎข้อ 52**: ของเขา **`0` ในบริบทโปรไม่มี
+ความหมาย** และหน้ากรอกตั้งค่าเริ่มต้นเป็น `0`/ว่าง ⇒ เขาส่ง **`null`** · ของเรา feed `sales` เป็น
+**ยอดขาย** ⇒ **`0` มีความหมายจริง** (ขายได้ 0 / H&C ไม่ได้ซื้อวันนั้น) และเราแยกไว้แล้วเป็น
+`health.zero` vs `health.missing` ⇒ 🔑 **ชนิดเดียวกับกฎข้อ 42 กลับทิศ: ค่าเริ่มต้นของฝั่งหนึ่ง
+เป็นผลการวัดของอีกฝั่ง** ⇒ ตัวอ่านต้องอ่านกติกาจาก `meta.*_basis` ของ feed นั้น ⛔ ไม่ใช่จากกฎที่
+ตัวเองใช้อยู่.
+🔴 **`PARTNER_TOKEN_IN` ฝั่งเขายังไม่ตั้ง — เขาบอกเอง** ⇒ *"เปิดครบ 5 เส้น"* จริงในโค้ด **แต่ทุกเส้น
+ตอบ 503 ให้บีดีตอนนี้** ⇒ ⚠️ **ถ้าเจ้าของยิงเข้าเส้นของเขาตอนนี้จะได้ 503 และไม่ใช่ความผิดฝั่งเรา**
+และ ⛔ เราจะไม่เขียนว่าเส้นของเขาใช้งานได้จนเจ้าของเห็น 200.
+📌 **และนี่คือเรื่องที่สามในสองวันที่ "สวิตช์เปิด" ≠ "ใช้ได้"** (เรา: `HC_OUTLETS` ตั้งแล้วแต่เส้น
+ยังไม่ได้เขียน · เรา: `stock` เปิดแล้วแต่ยังไม่มีใครอัพไฟล์ · เขา: เปิด 5 เส้นแต่ token ยังไม่ตั้ง)
+⇒ **กฎข้อ 45 ต้องถามสามชั้นเสมอ: เขียนแล้วหรือยัง · เปิดหรือยัง · ตั้งค่าครบและมีข้อมูลหรือยัง**
+⛔ ไม่ใช่สองชั้น.
+⚠️ **หน่วยของ `discount_baht_per_unit` เขายืนยันว่าพิสูจน์จากข้อมูลไม่ได้** (หน้ากรอกไม่แสดง
+ตัวเลือกหน่วยตอนโปรเป็นแบบ "ซื้อลด" ⇒ ค่าที่เก็บเป็นค่าเริ่มต้นหรือค่าค้าง) ⇒ ต้องถามทีมงาน ·
+และเขาเตือนให้ **ระวัง `discount_pct` เท่ากัน** เพราะ **ยังไม่ยืนยันฐานที่มันคิด** ⇒ **กฎข้อ 43
+ขยายให้ครอบทั้งสองช่อง**: เปอร์เซ็นต์ที่ไม่รู้ฐาน กับเงินต่อหน่วยที่ไม่รู้หน่วย ใช้ไม่ได้เท่ากัน.
+📌 **และรอบนี้ไม่มีกฎไหนของเราต้องเปลี่ยนตามจดหมายเลย** — ① เป็นการถอนกฎของเขาเอง · ② ④ เป็นการ
+ยืนยัน · ⑤ ⑥ เป็นการรายงานตัวเอง ⇒ ตรงกับกฎ *"ห้ามเปลี่ยนกฎตามจดหมายของคู่ค้า"* พอดี:
+**รอบที่ไม่มีอะไรให้เปลี่ยน คือรอบที่คำตอบ "ไม่เปลี่ยน" ถูกต้อง** ⛔ ไม่ใช่รอบที่เราอ่านไม่ละเอียด.
 
 ### 💰 ขั้น ④ ของบีดี — feed `sales` **ของบีดี (sell-in)** · เขียนแล้ว 12 ธ.ค. 69 · **สวิตช์ยังปิด**
 เจ้าของสั่ง: **"ไฟล์สต็อค เริ่มขั้น sales"** · ชื่อช่องและผลวัดทุกตัวอยู่ใน
@@ -1641,7 +1689,7 @@ import การตรวจ token/วิธีมาจาก `api/partner.js` 
 *"ยังไม่ได้สร้างเส้นนี้ฝั่งบีดี"* ซึ่ง **ผิดเองทันทีที่เขียนเส้นเสร็จ** และ **ด่านในชุดทดสอบคือสิ่งที่
 จับได้** ⇒ ตอนนี้บังคับสองทาง: ⛔ ห้ามอ้างว่ายังไม่ได้สร้าง และต้องบอกเหตุผลจริงที่ยังปิด
 ⇒ **ทุกครั้งที่สถานะขยับ ต้องกวาดทุกช่องที่เป็นคำอธิบาย ไม่ใช่แค่ช่องที่เพิ่งแก้**.
-พิสูจน์ด้วย **`node test/partner.test.mjs`** (243 checks — §⑫ ตัวเผยแพร่ §⑬ ประตู) และ
+พิสูจน์ด้วย **`node test/partner.test.mjs`** (244 checks — §⑫ ตัวเผยแพร่ §⑬ ประตู) และ
 **`node test/browser/ptnsales.test.cjs`** (32 checks, รหัส/ชื่อ/รหัสร้านสมมติทั้งหมด — รีโปเป็น
 สาธารณะ). ⚠️ พิสูจน์ทุกด่านด้วยการถอดออกทีละอัน — ฝั่งเซิร์ฟเวอร์: ถอดการกรองด้วย `HC_OUTLETS`
 **9 checks พัง** · ไม่มี env แล้วปล่อยผ่าน **1** · ไม่บังคับ `days` **1** · ของแถมที่ไม่มีช่อง
@@ -1718,7 +1766,7 @@ blob ไปใส่ที่นั่นเท่ากับปลดกฎท
 🔢 **เครื่องหมายลบใน `stkParse` คลุมทั้งลังและชิ้น** — `- 46/12` ลังละ 12 ⇒ **−564 ชิ้น ไม่ใช่ −540**
 (หน้าสต็อกใช้กฎนี้อยู่แล้ว feed ต้องตอบเลขเดียวกัน) และ ⛔ **ห้าม clamp ยอดติดลบเป็น 0** ทั้งที่
 เบราว์เซอร์และที่เซิร์ฟเวอร์ (กฎที่ฝั่ง Choice ขอมาเอง ใช้สองทิศ).
-พิสูจน์ด้วย **`node test/partner.test.mjs`** (243 checks — §⑩ ประตูคู่ค้า §⑪ ตัวเผยแพร่) และ
+พิสูจน์ด้วย **`node test/partner.test.mjs`** (244 checks — §⑩ ประตูคู่ค้า §⑪ ตัวเผยแพร่) และ
 **`node test/browser/ptnstock.test.cjs`** (39 checks, รหัส/ชื่อสมมติทั้งหมด — รีโปเป็นสาธารณะ).
 ⚠️ พิสูจน์แล้วด้วยการถอดกฎออกทีละอัน — ฝั่งเซิร์ฟเวอร์: ด่าน "ยังไม่เผยแพร่" **1 check พัง** ·
 "ก้อนว่าง" **1** · `pickRow` allow-list **2** · สวิตช์ `FEEDS` **1** · 501 ตอนไม่ตั้ง token **1** ·
@@ -5357,6 +5405,24 @@ code, never printed.
   the **same `UP_KIND` table**, so a per-category slot and the master button can never read one
   file differently. Retired kinds carry `off:1` and the master button never routes to them.
   Prove it with **`node test/browser/upall.test.cjs`** (58 checks, self-contained).
+  **📏 Measured 12 Dec 26, because dcode reuses one filename for several different reports:**
+  the owner sent `DataExtract_57.xlsx` and `DataExtract_58.xlsx` on consecutive days and they are
+  **two different reports** — 57 is the **Transaction Inquiry** (33 columns, header-level: no
+  product code and no quantity at all) and 58 is the **dcode stock file** (34 columns with
+  `ประเภทสต็อก`). `upSniff` identifies both **from the headers** (`txn` / `stockd`,
+  `how: "หัวตารางในไฟล์"`), so the shared name does not matter — but `UP_FN` maps
+  `/dataextract/i` → `stockd`, so **the filename alone would send the Transaction Inquiry to the
+  stock reader**. That fallback only fires when the headers cannot be read, and the stock reader
+  then throws without storing anything, so no data can be damaged — ⛔ but never make
+  `/dataextract/i` the primary test, and never add another report under that same name pattern
+  without a header test of its own.
+  ⚠️⚠️ **And a measurement script that drives `upSniff` or any parser MUST inject the local
+  Excel library** (`pg.addScriptTag({path: require.resolve('xlsx/dist/xlsx.full.min.js')})`, which
+  `upall.test.cjs` line 29 already does): the page loads `xlsx` from **cdnjs**, which this
+  session's proxy refuses ⇒ `XLSX` is undefined ⇒ `upPeek` throws ⇒ `upSniff` falls back to the
+  filename. Without the inject, the first measurement here read **both** files as `stockd` and
+  **looked exactly like a routing bug that does not exist**. 🔑 A measurement that fails for an
+  environmental reason is not a finding — re-measure before reporting one.
   **A retired slot is hidden, never deleted** (`data-off="1"` + `hidden`, skipped by `upRows`):
   ยอดรายร้าน, แข่งขันเปิด eB2B and the สต็อคกลาง Excel form went on 25 Nov 26, and PJP collapsed to
   one slot because dcode merged Master Outlet and the plan into one file — *"ช่วยปรับเอาปุ่มที่ไม่
