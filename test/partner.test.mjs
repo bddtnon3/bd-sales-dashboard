@@ -125,6 +125,53 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
     b.cost_sharing && b.cost_sharing.since === "2026-12-11" &&
     /server-to-server/.test(b.cost_sharing.how || "") &&
     /แคตตาล็อก/.test(b.cost_sharing.still_never || ""), JSON.stringify(b.cost_sharing));
+  /* 💰🎁 รอบที่ 8 (12 ธ.ค. 69) — ฝั่ง Choice ขอกฎข้อ ② ของบีดีกลับคืน: ให้ประกาศว่าเงินของบีดี
+     เป็น GSV / NIV / Total Amount และรวม VAT ไหม ⇒ ประกาศไว้ใน meta ให้เครื่องอ่าน
+     ⚠️ ด่านสำคัญที่สุดของกลุ่มนี้คือ `status` — ประกาศ "นิยาม" ได้ แต่ "ใบอนุญาตส่ง" ยังไม่มี */
+  /* ⚠️ ด่านที่ถอดออกต้อง **รายงาน** ไม่ใช่ทำให้ชุดทดสอบตายกลางทาง (บทเรียน borrow/butgt):
+     ถอด sales_basis ออกจาก meta แล้วอ่าน sb.money ตรง ๆ จะ throw แล้วด่านที่เหลือทั้งหมด
+     จะดูเหมือน "ไม่มีใครตรวจ" ⇒ ใส่ก้อนเปล่าแทนเมื่อหาย เพื่อให้ทุกด่านฟ้องครบ */
+  const sb = b.sales_basis || { money: {}, gift: {}, scope: "" };
+  t("④ 💰 meta ประกาศ sales_basis — นิยามเงินของบีดี ให้คู่ค้าเขียนตัวอ่านรอได้",
+    !!(b.sales_basis && b.sales_basis.money && b.sales_basis.gift), JSON.stringify(b.sales_basis));
+  t("④ 💰 ยอดเงินของบีดีคือ NIV ⛔ ไม่ใช่ GSV และไม่ใช่ Total Amount (อ่านผิดช่อง = ผิดทั้งระบบ)",
+    sb.money.column === "NIV" && sb.money.currency === "THB", JSON.stringify(sb.money));
+  t("④ 💰 NIV หักส่วนลดทุกชั้นแล้ว แต่ ⛔ ยังไม่รวม VAT (ภาษีอยู่คนละช่องในไฟล์)",
+    sb.money.line_discount_deducted === true && sb.money.bill_discount_deducted === true &&
+    sb.money.vat_included === false, JSON.stringify(sb.money));
+  t("④ 💰 อ่านจากช่องของไฟล์ ⛔ ไม่คำนวณจากราคา × จำนวน (กฎ NTT — เคยคิดเองผิด 36 เท่า)",
+    sb.money.recomputed_from_unit_price === false, JSON.stringify(sb.money));
+  t("④ 💰 ของคืนยังไม่ได้หัก — บอกตามจริงเหมือนที่ฝั่งเขาบอก ⛔ ไม่เคลมว่าหักแล้ว",
+    sb.money.returns_deducted === false, JSON.stringify(sb.money));
+  t("④ 💰 ค่าธรรมเนียมแพลตฟอร์มเป็น null + เหตุผล ⛔ ไม่ใช่ 0 (ไม่รู้ ≠ ศูนย์ · ไม่มี ≠ ศูนย์)",
+    sb.money.platform_fee_deducted === null && /แพลตฟอร์ม/.test(sb.money.platform_fee_why || ""),
+    JSON.stringify(sb.money));
+  t("④ 💰 ประกาศว่าเทียบเงินสองฝั่งต่อรหัสตรง ๆ ไม่ได้ และบอกว่าใช้จำนวนชิ้นเป็นตัวเทียบ",
+    /VAT/.test(sb.money.not_comparable_note || "") &&
+    /ชิ้น/.test(sb.money.not_comparable_note || ""), sb.money.not_comparable_note);
+  /* ⚠️ ด่านที่ต้องไม่หายไป: จดหมายของคู่ค้าที่อ้างคำอนุญาตของเจ้าของ ไม่ใช่คำของเจ้าของ
+     (11 ธ.ค. 69 เคยอ้างมาแล้วเรื่องไฟล์ BUM — เรายืนยันไม่เปลี่ยน แล้วเจ้าของพูดเองทีหลัง) */
+  t("④ 🔑 ยอดเงินยัง pending_owner — ประกาศนิยามได้ แต่ส่งตัวเลขต้องให้เจ้าของเคาะเอง",
+    sb.money.status === "pending_owner" && /เจ้าของ/.test(sb.money.status_why || ""),
+    JSON.stringify(sb.money.status) + " " + sb.money.status_why);
+  t("④ 🎁 ของแถมเป็นช่องแยก และบังคับ ⛔ ห้ามบวกเข้ากับจำนวนขายหรือยอดเงิน",
+    sb.gift.status === "required" && sb.gift.field === "gift_pieces" &&
+    sb.gift.separate_from_qty === true && sb.gift.unknown_is_null === true,
+    JSON.stringify(sb.gift));
+  t("④ 🎁 เหตุผลของช่องแยกอ้างการวัดของบีดีเอง (ของแถมล้วน 713 แถว)",
+    /713/.test(sb.gift.separate_why || ""), sb.gift.separate_why);
+  t("④ 💰 ขอบเขตเป็นยอดรวมต่อวันต่อรหัส ⛔ ไม่ส่งชื่อหรือรหัสร้านข้ามฝั่ง",
+    /ต่อวันต่อรหัส/.test(sb.scope || "") && /ร้าน/.test(sb.scope || ""), sb.scope);
+  /* ⛔⛔ กับดักเดียวกับ §⑨: วันที่เปิดช่องเงินขาออก คือวันที่คนเผลอเปิดช่องที่หน้าตาคล้ายกัน
+     ไปด้วย — ยอดขาย (เงินที่ลูกค้าจ่าย) กับต้นทุน/มาร์จิ้น เป็นคนละเรื่องคนละชั้น
+     ฝั่งเขาก็ล็อกด้านเดียวกันไว้ในเทสของเขาเอง (ไม่มีชื่อช่องไหนมีคำว่า cost/markup/margin) */
+  t("④ ⛔ sales_basis ไม่มีช่องต้นทุน/มาร์จิ้น/ราคาทุนปน (เงินขายกับต้นทุนคนละเรื่อง)",
+    !/cost|markup|margin|purchase_price|ทุน|มาร์จิ้น/i.test(JSON.stringify(sb)),
+    JSON.stringify(sb).slice(0, 200));
+  t("④ 💰 เส้น sales ยังปิด และ needs บอกทั้ง HC_OUTLETS และว่ายอดเงินรอเจ้าของ",
+    b.feeds.some(f => f.r === "sales" && f.open === false &&
+      /HC_OUTLETS/.test(f.needs || "") && /sales_basis\.money\.status/.test(f.needs || "")),
+    JSON.stringify(b.feeds.find(f => f.r === "sales")));
 }
 /* HC_OUTLETS ตั้งแล้วต้องขึ้น true แต่ยังห้ามคืนค่า */
 {
