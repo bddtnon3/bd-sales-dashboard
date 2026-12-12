@@ -146,7 +146,8 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
   /* ⚠️ ด่านที่ถอดออกต้อง **รายงาน** ไม่ใช่ทำให้ชุดทดสอบตายกลางทาง (บทเรียน borrow/butgt):
      ถอด sales_basis ออกจาก meta แล้วอ่าน sb.money ตรง ๆ จะ throw แล้วด่านที่เหลือทั้งหมด
      จะดูเหมือน "ไม่มีใครตรวจ" ⇒ ใส่ก้อนเปล่าแทนเมื่อหาย เพื่อให้ทุกด่านฟ้องครบ */
-  const sb = b.sales_basis || { money: {}, gift: {}, scope: "" };
+  const sb = b.sales_basis || { money: {}, gift: {}, returns: {}, scope: "" };
+  if (!sb.returns) sb.returns = {};
   t("④ 💰 meta ประกาศ sales_basis — นิยามเงินของบีดี ให้คู่ค้าเขียนตัวอ่านรอได้",
     !!(b.sales_basis && b.sales_basis.money && b.sales_basis.gift), JSON.stringify(b.sales_basis));
   t("④ 💰 ยอดเงินของบีดีคือ NIV ⛔ ไม่ใช่ GSV และไม่ใช่ Total Amount (อ่านผิดช่อง = ผิดทั้งระบบ)",
@@ -156,8 +157,35 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
     sb.money.vat_included === false, JSON.stringify(sb.money));
   t("④ 💰 อ่านจากช่องของไฟล์ ⛔ ไม่คำนวณจากราคา × จำนวน (กฎ NTT — เคยคิดเองผิด 36 เท่า)",
     sb.money.recomputed_from_unit_price === false, JSON.stringify(sb.money));
+  /* 📏 วัดแล้วว่าไฟล์ลงค่ามาแบบ 175.33000008 ⇒ ปัดเป็นสตางค์ ⛔ ห้ามเคลมว่า "ไม่ปัด" */
+  t("④ 💰 บอกการปัดตามที่โค้ดทำจริง (สตางค์) ⛔ ไม่เคลมว่า 'ไม่ปัด'",
+    /สตางค์/.test(sb.money.rounding || "") && !/^ไม่ปัด/.test(sb.money.rounding || ""),
+    sb.money.rounding);
   t("④ 💰 ของคืนยังไม่ได้หัก — บอกตามจริงเหมือนที่ฝั่งเขาบอก ⛔ ไม่เคลมว่าหักแล้ว",
     sb.money.returns_deducted === false, JSON.stringify(sb.money));
+  /* 🔻 **กองที่สาม** — เจอตอนวัดไฟล์ยอดขายจริงใบแรก 12 ธ.ค. 69 ว่ารอบแรกทำผิดข้อนี้:
+     ตัวอ่านบวกทุกแถวโดยไม่ดูประเภทเอกสาร ⇒ ใบคืนของ (ทุกช่องติดลบ) ถูกหักเข้ายอดเงียบ ๆ
+     **ทั้งที่ช่องข้างบนประกาศว่า returns_deducted:false** ⇒ สัญญาบอกตรงข้ามกับของจริง
+     ⇒ ด่านนี้บังคับว่าช่องแยกต้องมีอยู่จริง ไม่ใช่มีแต่คำประกาศ */
+  t("④ 🔻 ใบคืนของเป็นกองที่สาม มีช่องของตัวเอง ⛔ ห้ามหักเข้ายอดขายเงียบ ๆ",
+    sb.returns.status === "required" && sb.returns.separate_from_qty === true &&
+    (sb.returns.fields || []).join(",") === "return_pieces,return_baht" &&
+    sb.returns.unknown_is_null === true, JSON.stringify(sb.returns));
+  t("④ 🔻 บอกวิธีแยก (ประเภทเอกสาร) และผลวัดที่ทานกับ BDD04 แล้ว 91/91",
+    /Document Type/.test(sb.returns.detect || "") && /91/.test(sb.returns.detect || ""),
+    sb.returns.detect);
+  t("④ 🔻 เครื่องหมายตามที่ไฟล์ระบุ ⛔ ห้ามแปลงเป็นค่าสัมบูรณ์ (19 แถวเป็นบวกจริง)",
+    /ห้ามแปลงเครื่องหมาย/.test(sb.returns.sign || "") && /19/.test(sb.returns.sign || ""),
+    sb.returns.sign);
+  t("④ 🔻 ประเภทเอกสารที่ไม่รู้จัก ⇒ นับเป็นยอดขายไว้ก่อนและรายงาน ⛔ ไม่เดาว่าเป็นใบคืนของ",
+    /ไม่เดา/.test(sb.returns.unknown_doc_type || "") &&
+    /รายงาน/.test(sb.returns.unknown_doc_type || ""), sb.returns.unknown_doc_type);
+  t("④ 🔻 null = ไม่รู้ และชี้ไปที่ health.returns_unsplit ⛔ ไม่ใช่ 'ไม่มีการคืนของ'",
+    /health\.returns_unsplit/.test(sb.returns.unknown_why || "") &&
+    /ไม่ใช่/.test(sb.returns.unknown_why || ""), sb.returns.unknown_why);
+  t("④ 🔻 และ returns_note ของบล็อกเงินชี้มาที่บล็อก returns ⛔ ไม่เคลมว่า 'นับแต่ไม่หัก'",
+    /return_baht/.test(sb.money.returns_note || "") &&
+    !/นับและรายงานไว้ แต่ไม่หัก/.test(sb.money.returns_note || ""), sb.money.returns_note);
   t("④ 💰 ค่าธรรมเนียมแพลตฟอร์มเป็น null + เหตุผล ⛔ ไม่ใช่ 0 (ไม่รู้ ≠ ศูนย์ · ไม่มี ≠ ศูนย์)",
     sb.money.platform_fee_deducted === null && /แพลตฟอร์ม/.test(sb.money.platform_fee_why || ""),
     JSON.stringify(sb.money));
@@ -741,17 +769,20 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
 
   const BODY = () => ({
     feed: "sales", file: "Sales_01-02122026.xlsx",
-    days: ["2026-12-01", "2026-12-02"], gift_known: true,
+    days: ["2026-12-01", "2026-12-02"], gift_known: true, ret_split: true,
+    /* แถว = [วัน, ร้าน, รหัส, ชิ้น, แถม, บาท, คืน(ชิ้น), คืน(บาท)] */
     rows: [
-      ["2026-12-01", "9000001", "99990001", 24, 2, 1200],
-      ["2026-12-01", "9000002", "99990001", 12, 0, 600],
-      ["2026-12-01", "9000001", "99990002", 6, 0, 300],
+      ["2026-12-01", "9000001", "99990001", 24, 2, 1200, 0, 0],
+      ["2026-12-01", "9000002", "99990001", 12, 0, 600, 0, 0],
+      ["2026-12-01", "9000001", "99990002", 6, 0, 300, 0, 0],
+      /* 🔻 ใบคืนของล้วน — ไม่มีแถวขายของรหัสนี้เลย (90 จาก 91 แถวในไฟล์จริงเป็นแบบนี้) */
+      ["2026-12-01", "9000001", "99990004", 0, 0, 0, -6, -53.84],
       /* ⛔ ร้านของลูกค้ารายอื่น — ต้องไม่เคยถูกเขียนลงก้อน */
-      ["2026-12-01", "8888888", "99990001", 999, 99, 99999],
-      ["2026-12-02", "8888888", "99990003", 500, 0, 5000],
+      ["2026-12-01", "8888888", "99990001", 999, 99, 99999, 0, 0],
+      ["2026-12-02", "8888888", "99990003", 500, 0, 5000, 0, 0],
     ],
     prod: { "99990001": ["สินค้าทดสอบ ก", 12, "master"], "99990002": ["สินค้าทดสอบ ข", 6, "file"],
-      "99990003": ["ของร้านอื่น", 24, "master"] },
+      "99990003": ["ของร้านอื่น", 24, "master"], "99990004": ["สินค้าทดสอบ ค", 6, "master"] },
   });
 
   const [anon] = await post(BODY());
@@ -798,6 +829,31 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
   t("⑫ รายงานว่าตัดยอดของร้านอื่นออกไปกี่แถว (ไม่ทิ้งเงียบ ๆ)",
     ok1.body.skipped === 2 && ok1.body.shops_configured === 2,
     JSON.stringify({ skipped: ok1.body.skipped, cfg: ok1.body.shops_configured }));
+  /* 🔻 ใบคืนของ — กองที่สาม (เจอตอนวัดไฟล์ยอดขายจริงใบแรก 12 ธ.ค. 69) */
+  const R1 = D1.p["99990004"] || [];
+  t("⑫ 🔻 ใบคืนของอยู่สองช่องท้าย ⛔ ไม่หักออกจากจำนวนขายหรือยอดเงิน",
+    R1[0] === 0 && R1[2] === 0 && R1[4] === -6 && R1[5] === -53.84, JSON.stringify(R1));
+  t("⑫ 🔻 แถวที่เป็นใบคืนของล้วน **ไม่ถูกตัดหาย** (90 จาก 91 แถวในไฟล์จริงเป็นแบบนี้)",
+    !!D1.p["99990004"], Object.keys(D1.p || {}).join(","));
+  t("⑫ 🔻 เครื่องหมายส่งตามที่ไฟล์ระบุ ⛔ ไม่แปลงเป็นค่าสัมบูรณ์ (19 แถวในไฟล์จริงเป็นบวก)",
+    R1[4] < 0 && R1[5] < 0, JSON.stringify(R1));
+  t("⑫ 🔻 แถวที่ขายปกติ ⇒ ยอดคืนเป็น 0 ไม่ใช่ null (ก้อนนี้แยกใบคืนของแล้ว)",
+    P1[4] === 0 && P1[5] === 0, JSON.stringify(P1));
+  t("⑫ 🔻 เรคอร์ดวันพกธงว่าแยกใบคืนของแล้ว (ประตูคู่ค้าอ่านธงนี้)", D1.rs === true, D1.rs);
+  {
+    /* 🔻 แท็บเก่าก่อน deploy ส่งแถว 6 ช่องและไม่มีธง ⇒ **ไม่รู้** ⛔ ไม่ใช่ 0
+       (ไม่ใช่แค่ "ไม่รู้ว่าคืนเท่าไหร่" แต่ตัวเลขนั้นรวมใบคืนของอยู่ ⇒ ต้องรายงานต่างกัน) */
+    const b = BODY(); delete b.ret_split;
+    b.rows = [["2026-12-01", "9000001", "99990001", 24, 2, 1200]];
+    const [r, st] = await post(b, tk("manager"));
+    const rec = st.bodies[0] || { days: {} }, dd = rec.days["2026-12-01"] || { p: {} };
+    const a = dd.p["99990001"] || [];
+    t("⑫ 🔻 แท็บเก่า (แถว 6 ช่อง ไม่มีธง) ⇒ ยังรับได้ และยอดขายยังถูก",
+      r.code === 0 && a[0] === 24 && a[2] === 1200, r.code + " " + JSON.stringify(a));
+    t("⑫ 🔻 และยอดคืนเป็น null ⛔ ไม่ใช่ 0 (ไม่รู้ ≠ ศูนย์) · ธงของวันเป็นเท็จ",
+      a[4] === null && a[5] === null && dd.rs === false,
+      JSON.stringify({ a4: a[4], a5: a[5], rs: dd.rs }));
+  }
 
   /* ⛔ ไม่มี env = ปฏิเสธ และ **ไม่เขียนอะไรเลย** — ถ้าปล่อยผ่าน ก้อนจะเป็นยอดของทุกร้าน */
   {
@@ -858,7 +914,8 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
     t("⑫ `prod` โตได้ ไม่หายไป — รหัสที่ไฟล์ใหม่ไม่ได้พูดถึงยังมีชื่อและขนาดบรรจุอยู่",
       ((rec.prod || {})["99990009"] || [])[1] === 24 &&
       ((rec.prod || {})["99990001"] || [])[1] === 12, Object.keys(rec.prod || {}).join(","));
-    t("⑫ ตอบจำนวนแถวและจำนวนวันที่เขียนไป", r.body.n === 2 && r.body.days === 2,
+    /* n = 3 แถวที่เก็บไว้จริง (รหัส ก สองร้านรวมเป็นหนึ่ง · ข · และแถวใบคืนของล้วน) */
+    t("⑫ ตอบจำนวนแถวและจำนวนวันที่เขียนไป", r.body.n === 3 && r.body.days === 2,
       JSON.stringify({ n: r.body.n, days: r.body.days }));
   }
   /* ⛔ อ่านก้อนเดิมไม่ได้ ⇒ 503 และ **ไม่เขียนทับ** — เขียนทับจะลบวันเก่าทิ้ง */
@@ -981,11 +1038,15 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
   const MREC = {
     "2026-12": { feed: "sales", ym: "2026-12",
       days: {
-        "2026-12-01": { gk: true, sh: 2, p: { "99990001": [36, 2, 1800, 2], "99990002": [6, 0, 300, 1] } },
-        "2026-12-02": { gk: true, sh: 0, p: {} },
+        /* 🔻 `rs:true` = วันนี้แยกใบคืนของแล้ว · `99990004` เป็นแถวใบคืนของล้วน
+           ⚠️ 4 ธ.ค. จงใจเป็นเรคอร์ดรุ่นก่อน (ไม่มี `rs` · แถวมี 4 ช่อง) เพื่อขับกิ่ง "ไม่รู้" */
+        "2026-12-01": { gk: true, rs: true, sh: 2, p: { "99990001": [36, 2, 1800, 2, 0, 0],
+          "99990002": [6, 0, 300, 1, 0, 0], "99990004": [0, 0, 0, 1, -6, -53.84] } },
+        "2026-12-02": { gk: true, rs: true, sh: 0, p: {} },
         "2026-12-04": { gk: false, sh: 1, p: { "99990001": [12, null, 600, 1] } },
       },
-      prod: { "99990001": ["สินค้าทดสอบ ก", 12, "master"], "99990002": ["สินค้าทดสอบ ข", null, null] },
+      prod: { "99990001": ["สินค้าทดสอบ ก", 12, "master"], "99990002": ["สินค้าทดสอบ ข", null, null],
+        "99990004": ["สินค้าทดสอบ ค", 6, "master"] },
       up: 1765000000000, by: "แอดมิน 2", file: "Sales_x.xlsx" },
   };
   const store = (recs, opt) => {
@@ -1103,14 +1164,14 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
   const ok = await hit(rng("2026-12-01", "2026-12-05"));
   t("⑬ เปิดแล้วและมีข้อมูล ⇒ 200", ok.code === 200 && ok.body.ok === true,
     ok.code + " " + JSON.stringify(ok.body && ok.body.error));
-  t("⑬ ส่งแถวครบตามช่วง (1 ธ.ค. 2 รหัส + 4 ธ.ค. 1 รหัส = 3 แถว)",
-    ok.body.row_count === 3 && ok.body.rows.length === 3, JSON.stringify(ok.body.row_count));
+  t("⑬ ส่งแถวครบตามช่วง (1 ธ.ค. 3 รหัส + 4 ธ.ค. 1 รหัส = 4 แถว)",
+    ok.body.row_count === 4 && ok.body.rows.length === 4, JSON.stringify(ok.body.row_count));
   t("⑬ echo from/to กลับมา (คู่ค้าตรวจได้ว่าถามช่วงไหนไป)",
     ok.body.from === "2026-12-01" && ok.body.to === "2026-12-05", "");
   {
     const r0 = ok.body.rows[0] || {};
     t("⑬ ⑧ หนึ่งแถว = หนึ่งวัน × หนึ่งรหัส และมีช่องครบตามตาราง",
-      Object.keys(r0).join(",") === "date,uni_code,name,pack_size,pack_size_src,qty_pieces,gift_pieces,amount_baht",
+      Object.keys(r0).join(",") === "date,uni_code,name,pack_size,pack_size_src,qty_pieces,gift_pieces,amount_baht,return_pieces,return_baht",
       Object.keys(r0).join(","));
     /* ⚠️ ด่านนี้ต้องวัดที่ **คีย์ของแถว** ⛔ ไม่ใช่ค้นคำว่า qty_cases ในคำตอบทั้งก้อน —
        `unit.pack_size_rule` พูดถึงคำนั้นอยู่แล้วโดยเจตนา (บอกสูตรให้คู่ค้าหารเอง)
@@ -1135,6 +1196,23 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
     const r4 = ok.body.rows.filter(r => r.date === "2026-12-04")[0] || {};
     t("⑬ ③ วันที่ไฟล์ไม่มีช่องของแถม ⇒ gift_pieces null ⛔ ไม่ใช่ 0",
       r4.gift_pieces === null && r4.qty_pieces === 12, JSON.stringify(r4));
+    /* 🔻 ใบคืนของ — กองที่สาม (เจอตอนวัดไฟล์ยอดขายจริงใบแรก 12 ธ.ค. 69) */
+    const rr = ok.body.rows.filter(r => r.uni_code === "99990004")[0] || {};
+    t("⑬ 🔻 แถวใบคืนของล้วนยังส่งออกไป ⛔ ไม่หายจาก feed",
+      !!rr.date && rr.qty_pieces === 0 && rr.amount_baht === 0, JSON.stringify(rr));
+    t("⑬ 🔻 ใบคืนของอยู่สองช่องของตัวเอง และ **ไม่ถูกหักออกจากยอดขาย**",
+      rr.return_pieces === -6 && rr.return_baht === -53.84 &&
+      r0.return_pieces === 0 && r0.return_baht === 0, JSON.stringify(rr));
+    t("⑬ 🔻 วันที่เรคอร์ดยังไม่ได้แยกใบคืนของ ⇒ return_* เป็น null ⛔ ไม่ใช่ 0",
+      r4.return_pieces === null && r4.return_baht === null, JSON.stringify(r4));
+    const d1 = (ok.body.days || []).filter(d => d.date === "2026-12-01")[0] || {};
+    const d4 = (ok.body.days || []).filter(d => d.date === "2026-12-04")[0] || {};
+    t("⑬ 🔻 สรุปรายวันก็มียอดคืนแยกไว้ และวันที่ยังไม่แยก ⇒ null",
+      d1.return_pieces === -6 && d1.return_baht === -53.84 &&
+      d4.return_pieces === null && d4.return_baht === null,
+      JSON.stringify({ d1: d1.return_pieces, d4: d4.return_pieces }));
+    t("⑬ 🔻 และยอดขายรายวันไม่ถูกใบคืนของกวน (36+6+0 = 42 ชิ้น · 2,100 บาท)",
+      d1.qty_pieces === 42 && d1.amount_baht === 2100, JSON.stringify(d1));
   }
   /* ⑤ สามสถานะ ห้ามยุบเป็นสอง — กฎข้อ 23 ที่บีดีขอจากฝั่ง Choice เอง */
   t("⑬ ⑤ วันที่บีดียังไม่ได้อัพไฟล์ ⇒ health.missing ⛔ ไม่ใช่ 'ขายได้ 0'",
@@ -1153,6 +1231,11 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
     ok.body.health.ok_means);
   t("⑬ นับแถวที่ไม่รู้ขนาดบรรจุไว้ ไม่ทิ้งเงียบ ๆ",
     ok.body.health.pack_size_unknown_rows === 1, JSON.stringify(ok.body.health.pack_size_unknown_rows));
+  t("⑬ 🔻 วันที่ยอดยังรวมใบคืนของอยู่ ⇒ health.returns_unsplit ⛔ ไม่ใช่ 'วันนั้นไม่มีการคืนของ'",
+    (ok.body.health.returns_unsplit || []).join(",") === "2026-12-04" &&
+    ok.body.health.returns_unsplit_count === 1 &&
+    /ไม่ใช่/.test(ok.body.health.returns_unsplit_means || ""),
+    JSON.stringify(ok.body.health.returns_unsplit));
   /* ⑥ ซองของ feed ต้องมีรูปเดียวทั้งสองฝั่ง — ข้อความวันที่หรือ null ⛔ ไม่ใช่ object */
   t("⑬ ⑥ complete_through เป็นข้อความวันที่ค่าเดียว ⛔ ไม่ใช่ object (กฎข้อ 30)",
     typeof ok.body.complete_through === "string", typeof ok.body.complete_through);

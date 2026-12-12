@@ -12426,7 +12426,7 @@ function ptnPublish(){ptnStockPublish();ptnSalesPublish();}
 const PTNSAL_MAX=60000;         
 let PTNSAL=null;                
  
-function ptnSalesStage(file,days,buf,prodAgg,hasProd,hasFp,hasFc){
+function ptnSalesStage(file,days,buf,prodAgg,hasProd,hasFp,hasFc,hasDoc,nRet,nUnk,unkV){
   try{
     PTNSAL=null;
     if(!hasProd){
@@ -12438,9 +12438,11 @@ function ptnSalesStage(file,days,buf,prodAgg,hasProd,hasFp,hasFc){
     Object.keys(buf).forEach(k=>{
       const a=k.split("\u0001"),e=buf[k];
        
-      if(!e.p&&!e.g&&!e.v)return;
+      if(!e.p&&!e.g&&!e.v&&!e.r&&!e.rv)return;
       rows.push([a[0],a[1],a[2],Math.round(e.p*100)/100,
-        Math.round(e.g*100)/100,Math.round(e.v*100)/100]);
+        Math.round(e.g*100)/100,Math.round(e.v*100)/100,
+         
+        Math.round((e.r||0)*100)/100,Math.round((e.rv||0)*100)/100]);
     });
     if(rows.length>PTNSAL_MAX){
       ulog("&nbsp;&nbsp;↳ ⚠️ ยอดรายสินค้าของไฟล์นี้มี "+rows.length.toLocaleString()+" ชุด เกิน "+
@@ -12467,11 +12469,21 @@ function ptnSalesStage(file,days,buf,prodAgg,hasProd,hasFp,hasFc){
     });
      
     PTNSAL={feed:"sales",file:String(file||"").slice(0,120),days:days||[],
+       
+      ret_split:!!hasDoc,
       gift_known:!!hasFp,rows:rows,prod:prod};
     if(!hasFp)ulog("&nbsp;&nbsp;↳ ⚠️ ไฟล์นี้ไม่มีคอลัมน์ของแถมเป็นชิ้น (Free Quantity in Aggr.PC)"+
       (hasFc?" มีแต่ช่องลัง":"")+" — ยอดของแถมที่ส่งให้คู่ค้าจะเป็น \"ไม่รู้\" <b>ไม่ใช่ 0</b>");
     if(nNo)ulog("&nbsp;&nbsp;↳ ℹ️ ขนาดบรรจุ: จากมาสเตอร์ "+nPs+" รหัส · อ่านจากไฟล์นี้เองได้อีก "+nFile+
       " รหัส · <b>ยังไม่รู้ "+nNo+" รหัส</b> (ส่งจำนวนเป็นชิ้นตามจริง ไม่เดาขนาดลัง)");
+     
+    if(!hasDoc)ulog("&nbsp;&nbsp;↳ ⚠️ ไฟล์นี้ไม่มีคอลัมน์ (Document Type) — <b>แยกใบคืนของออกจากยอดขายไม่ได้</b> "+
+      "ยอดที่ส่งให้คู่ค้าของวันเหล่านี้จะรวมใบคืนของอยู่ (ระบบแจ้งคู่ค้าไว้ให้แล้ว)");
+    else if(nRet)ulog("&nbsp;&nbsp;↳ 🔻 ใบคืนของ "+nRet+" แถว — <b>แยกเป็นช่องของตัวเอง ไม่หักออกจากยอดขาย</b> "+
+      "ที่ส่งให้คู่ค้า (คู่ค้าหักเองได้)");
+    if(nUnk)ulog("&nbsp;&nbsp;↳ ⚠️ พบประเภทเอกสารที่ยังไม่รู้จัก "+nUnk+" แถว: "+
+      Object.keys(unkV||{}).map(k=>anaEsc(k)+" ("+unkV[k]+")").join(" · ")+
+      " — <b>นับรวมเป็นยอดขาย</b> ไว้ก่อน ยังไม่ได้แยกเป็นใบคืนของ");
   }catch(e){PTNSAL=null;}
 }
  
@@ -27071,7 +27083,7 @@ function parseDailyDcode(name,rows,hdr,H){
   const agg={},seenD={},dset=new Set(),unkLine={},docs={},ords={},nameDiff={},remap={},
         shops={},prods={},fresh={},ordx={};    
    
-  const salBuf={},salProd={};
+  const salBuf={},salProd={};let salRet=0,salUnk=0;const salUnkV={};
    
   const pmWant=(typeof pmCodeSet==="function")?pmCodeSet():{};
   const pmAny=Object.keys(pmWant).length>0;
@@ -27088,6 +27100,10 @@ function parseDailyDcode(name,rows,hdr,H){
     if(!FOCUS_MAP[code])unkLine[pj]=(unkLine[pj]||0)+1;
     if(!seenD[dkey]){seenD[dkey]=1;dset.add(dkey);}
     const niv=N(r,cNiv);
+     
+    const dtyp=cDoc>=0?S(r,cDoc):"";
+    const isRet=/return/i.test(dtyp)||(cDoc<0&&/^BDD04/i.test(S(r,cNo)));
+    if(cDoc>=0&&dtyp&&!isRet&&!/^sales$/i.test(dtyp)){salUnk++;salUnkV[dtyp]=(salUnkV[dtyp]||0)+1;}
     (agg[dkey]=agg[dkey]||{});agg[dkey][code]=(agg[dkey][code]||0)+niv;
     const rep=S(r,cRep),emp=S(r,cEmp);
     if(!DATA.lines[code])addLine(code,rep||code,emp);
@@ -27109,10 +27125,12 @@ function parseDailyDcode(name,rows,hdr,H){
     if(cProd>=0){const pc=S(r,cProd);if(pc)prods[pc]=1;
        
       if(pc&&sc){
-        const k=dkey+"\u0001"+sc+"\u0001"+pc,e=salBuf[k]||(salBuf[k]={p:0,g:0,v:0,c:0});
-        e.p+=N(r,cPc);e.g+=(cFp>=0?N(r,cFp):0);e.v+=niv;e.c+=N(r,cCs);
+        const k=dkey+"\u0001"+sc+"\u0001"+pc,e=salBuf[k]||(salBuf[k]={p:0,g:0,v:0,c:0,r:0,rv:0});
          
-        const sp=salProd[pc]||(salProd[pc]={p:0,c:0});sp.p+=N(r,cPc);sp.c+=N(r,cCs);
+        if(isRet){e.r+=N(r,cPc);e.rv+=niv;salRet++;}
+        else{e.p+=N(r,cPc);e.g+=(cFp>=0?N(r,cFp):0);e.v+=niv;e.c+=N(r,cCs);}
+         
+        const sp=salProd[pc]||(salProd[pc]={p:0,c:0});sp.p+=Math.abs(N(r,cPc));sp.c+=Math.abs(N(r,cCs));
       }
       if(pmAny&&pc&&pmWant[pc]){
         const k=dkey+"|"+code,b2=pmBuf[k]||(pmBuf[k]={}),e=b2[pc]||(b2[pc]={cs:0,pc:0,fc:0,fp:0,niv:0,sh:{}});
@@ -27201,8 +27219,10 @@ function parseDailyDcode(name,rows,hdr,H){
     kept.join(" · ")+" — ถ้าไฟล์นี้ตั้งใจดึงมาแค่บางสาย ถือว่าถูกแล้ว");
   const dk2=Object.keys(docs);
   if(dk2.length>1||(dk2.length===1&&dk2[0].toLowerCase()!=="sales"))
+     
     ulog("&nbsp;&nbsp;↳ ⚠️ ไฟล์มีเอกสารมากกว่าประเภท Sales: "+dk2.map(k=>k+" ("+docs[k]+" บรรทัด)").join(" · ")+
-      " — ตอนนี้นับรวมหมดตามที่ไฟล์ให้มา ถ้ามีใบลดหนี้/คืนของ บอกด้วยจะได้แยกให้");
+      " — แถวพวกนี้ลงตัวเลข<b>ติดลบ</b>มาในไฟล์ ⇒ <b>ยอดในเว็บเป็นยอดหลังหักคืนของแล้ว</b>"+
+      (salRet?" (ใบคืนของ "+salRet+" แถว)":"")+" ส่วนยอดที่ส่งให้คู่ค้าแยกช่องคืนของไว้ ไม่หัก");
   const ok2=Object.keys(ords);
   if(ok2.length>1)ulog("&nbsp;&nbsp;↳ ℹ️ แยกตามช่องทางสั่ง: "+ok2.map(k=>k.replace(/\s*\(.*\)\s*/,"")+" "+THB(ords[k])).join(" · "));
   const last=[...dset].sort().pop();
@@ -27211,7 +27231,7 @@ function parseDailyDcode(name,rows,hdr,H){
   if(skip)ulog("&nbsp;&nbsp;↳ ⚠️ ข้ามไป "+skip+" บรรทัดที่ไม่มีรหัสสายหรือวันที่ — เช็กไฟล์ด้วย");
   if(foot)ulog("&nbsp;&nbsp;↳ ℹ️ เงื่อนไขที่ dcode กรองไฟล์นี้มา: "+foot.replace(/^Applied filters:\s*/i,""));
    
-  ptnSalesStage(name,[...dset].sort(),salBuf,salProd,cProd>=0,cFp>=0,cFc>=0);
+  ptnSalesStage(name,[...dset].sort(),salBuf,salProd,cProd>=0,cFp>=0,cFc>=0,cDoc>=0,salRet,salUnk,salUnkV);
   syncBig("sd");    
   upDone();
 }

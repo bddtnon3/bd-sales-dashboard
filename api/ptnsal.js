@@ -100,6 +100,11 @@ function rowOf(date, code, a, prod) {
     qty_pieces: a[0] == null ? null : a[0],
     gift_pieces: a[1] == null ? null : a[1],
     amount_baht: a[2] == null ? null : a[2],
+    /* 🔻 ใบคืนของ — **กองที่สาม ⛔ ไม่ได้หักออกจากสองช่องบน** (`SALES_BASIS.returns`)
+       เครื่องหมายตามที่ไฟล์ของบีดีระบุ: ปกติติดลบ (เงินคืนออก) และบางแถวเป็นบวกจริง
+       ⇒ ⛔ ห้ามแปลงเครื่องหมาย และ `null` = **ไม่รู้** (ไฟล์วันนั้นไม่มีช่องประเภทเอกสาร) */
+    return_pieces: a[4] == null ? null : a[4],
+    return_baht: a[5] == null ? null : a[5],
   };
 }
 
@@ -196,7 +201,7 @@ export async function run(req, res, listFn, fetchFn) {
     }
 
     const rows = [];
-    const dayOut = [], missing = [], zero = [], giftUnknown = [];
+    const dayOut = [], missing = [], zero = [], giftUnknown = [], retMixed = [];
     let nRows = 0, psUnknown = 0, maxShops = 0;
     for (const d of days) {
       const r = recs[ymOf(d)];
@@ -205,20 +210,28 @@ export async function run(req, res, listFn, fetchFn) {
       const codes = Object.keys(rec.p || {}).sort();
       if (!codes.length) zero.push(d);                   /* ⑤ 0 จริง — คนละเรื่องกับข้างบน */
       if (rec.gk === false) giftUnknown.push(d);
+      /* 🔻 วันที่ก้อนยังไม่ได้แยกใบคืนของ (เผยแพร่จากแท็บเก่า หรือไฟล์ไม่มีช่องประเภทเอกสาร)
+         ⇒ ตัวเลขของวันนั้น **รวมใบคืนของอยู่** และ `return_*` เป็น `null` ⛔ ไม่ใช่ 0
+            คนละเรื่องกับ "วันนั้นไม่มีการคืนของ" (สามสถานะห้ามยุบเป็นสอง) */
+      if (rec.rs !== true) retMixed.push(d);
       if ((rec.sh || 0) > maxShops) maxShops = rec.sh || 0;
-      let qp = 0, gp = 0, ab = 0;
+      let qp = 0, gp = 0, ab = 0, rp = 0, rb = 0;
       for (const c of codes) {
         const a = rec.p[c] || [];
         const row = rowOf(d, c, a, r.prod);
         if (row.pack_size === null) psUnknown++;
         rows.push(row);
         qp += row.qty_pieces || 0; gp += row.gift_pieces || 0; ab += row.amount_baht || 0;
+        rp += row.return_pieces || 0; rb += row.return_baht || 0;
         nRows++;
       }
       dayOut.push({ date: d, rows: codes.length, shops: rec.sh || 0,
         qty_pieces: Math.round(qp * 100) / 100,
         gift_pieces: rec.gk === false ? null : Math.round(gp * 100) / 100,
-        amount_baht: Math.round(ab * 100) / 100 });
+        amount_baht: Math.round(ab * 100) / 100,
+        /* 🔻 ยอดคืนของวันนั้น — `null` ทั้งคู่เมื่อก้อนยังไม่ได้แยก (ไม่รู้ ≠ ศูนย์) */
+        return_pieces: rec.rs === true ? Math.round(rp * 100) / 100 : null,
+        return_baht: rec.rs === true ? Math.round(rb * 100) / 100 : null });
     }
 
     /* ⑨ เกินเพดาน ⇒ บอกให้ย่อช่วง ⛔ ไม่ตัดแถวทิ้งแล้วตอบ 200 */
@@ -271,6 +284,10 @@ export async function run(req, res, listFn, fetchFn) {
         gift_unknown_count: giftUnknown.length,
         gift_unknown: giftUnknown.slice(0, DAYLIST),
         gift_unknown_means: "วันที่ไฟล์ของบีดีไม่มีคอลัมน์ของแถม ⇒ gift_pieces เป็น null ⛔ ไม่ใช่ 0",
+        /* 🔻 วันที่ยอดยังรวมใบคืนของอยู่ — ถ้าลิสต์นี้ว่าง แปลว่าทุกวันในช่วงแยกแล้ว */
+        returns_unsplit_count: retMixed.length,
+        returns_unsplit: retMixed.slice(0, DAYLIST),
+        returns_unsplit_means: "วันที่ยอดของบีดี **ยังรวมใบคืนของอยู่** และ return_pieces/return_baht เป็น null ⛔ ไม่ใช่ 'วันนั้นไม่มีการคืนของ' — เกิดจากไฟล์วันนั้นไม่มีคอลัมน์ประเภทเอกสาร หรือเผยแพร่จากแท็บรุ่นก่อน · แอดมินอัพไฟล์วันนั้นซ้ำหนึ่งครั้งแล้วค่าจะแยกเอง",
         pack_size_unknown_rows: psUnknown,
         pack_size_unknown_means: "แถวที่บีดียังไม่รู้ขนาดบรรจุ ⇒ pack_size null · qty_pieces ยังถูกเสมอ",
       },
