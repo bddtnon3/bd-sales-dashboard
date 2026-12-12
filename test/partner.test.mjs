@@ -99,6 +99,21 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
   t("④ เส้นที่เปิดแล้วไม่ต้องมี needs ค้างอยู่ (อ่านว่ายังรออะไรอยู่)",
     b.feeds.filter(f => f.open).every(f => !f.needs),
     JSON.stringify(b.feeds.filter(f => f.open)));
+  /* 🔻 รอบ 9 — "สวิตช์เปิด" ≠ "มีข้อมูล": จดหมายของ Choice ลิสต์ให้บีดี "พลิก stock เป็น open"
+     ทั้งที่เปิดมาตั้งแต่รอบ 7 ⇒ สิ่งที่เขาเห็นคือ 503 "ยังไม่เคยเผยแพร่" ของ `api/ptnstock.js`
+     ⇒ เส้นที่เปิดแล้วแต่ก้อนข้อมูลมาจากการอัพไฟล์ ต้องประกาศความต่างนี้ให้เครื่องอ่าน */
+  t("④ 📦 เส้น stock เปิดแล้ว · มี note บอกว่า 503 อาจแปลว่า 'ยังไม่มีใครอัพไฟล์' ⛔ ไม่ใช่ 'ปิด'",
+    b.feeds.some(f => f.r === "stock" && f.open === true &&
+      /503/.test(f.note || "") && /อัพไฟล์สต็อก/.test(f.note || "") &&
+      /ไม่ใช่ 'เส้นปิด'|ไม่ใช่ 'บีดีไม่มีของ'/.test(f.note || "")),
+    JSON.stringify((b.feeds.find(f => f.r === "stock") || {}).note));
+  /* ⚠️ กฎข้อ 30 ซ้ำอีกช่อง: `needs` ของ promo เคยเขียนว่า "เปิดหลัง stock" ซึ่งอ่านได้ว่า
+     stock ยังไม่เปิด — ผิดตั้งแต่รอบ 7 ⇒ ต้องเป็นเหตุผลเชิงโครงสร้าง + บอกว่าจะส่งอะไร */
+  t("④ 🔑 needs ของ promo บอกว่ายังไม่ได้สร้าง + ตัวตั้งคือใบสั่งซื้อ ⛔ ไม่ใช่ 'เปิดหลัง stock'",
+    b.feeds.some(f => f.r === "promo" && f.open === false &&
+      /ยังไม่ได้สร้าง/.test(f.needs || "") && /On-inv/.test(f.needs || "") &&
+      !/^เปิดหลัง stock/.test(f.needs || "")),
+    JSON.stringify((b.feeds.find(f => f.r === "promo") || {}).needs));
   t("④ complete_through เป็นหลายค่า และยังเป็น null ทุกตัว + มีเหตุผล",
     b.complete_through && Object.keys(b.complete_through).length >= 3 &&
     Object.values(b.complete_through).every(v => v === null) && !!b.complete_through_why,
