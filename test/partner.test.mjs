@@ -9,6 +9,21 @@
 const A = [];
 const t = (n, c, x) => A.push([!!c, n, x === undefined ? "" : String(x)]);
 
+/* 📏 ด่านรูปของ "ซอง" (กฎข้อ 54) — ช่องระดับบนสุดที่ชื่อฟังดูเป็น **ค่าเดียว** ต้องไม่เป็น object
+   ⛔ ตัวอ่านที่เดาว่าเป็นข้อความจะได้ `[object Object]` ซึ่ง **ดูเหมือนค่าจริง** จึงไม่มีใครเห็นว่าพลาด
+   ⚠️ ด่านนี้กวาด **ทั้งซอง** ไม่ใช่ช่องที่เพิ่งถูกทัก — ตอนแก้ `complete_through` (รอบ 7) เรากวาด
+   แค่ช่องเดียว แล้ว `unit` ก็หลุดมาอีกรอบในรอบ 11 · ช่องที่เป็น object ได้ต้อง **ชื่อบอกรูปไว้เอง**
+   และต้องลิสต์ตรงนี้ทีละชื่อ ⇒ ช่อง object ใหม่ที่ไม่ได้ตั้งใจจะทำให้ด่านนี้พังทันที */
+const OBJ_OK = ["rows", "days", "health", "basis", "unit_rules", "feeds", "configured",
+  "never_send", "cost_sharing", "sales_basis"];
+function envShape(label, body, extraObjOk) {
+  const okSet = OBJ_OK.concat(extraObjOk || []);
+  const bad = Object.keys(body || {}).filter(k =>
+    body[k] !== null && typeof body[k] === "object" && okSet.indexOf(k) < 0);
+  t(label + " ⛔ ช่องระดับซองที่ชื่อฟังดูเป็นค่าเดียว ต้องไม่เป็น object (กฎข้อ 54)",
+    bad.length === 0, bad.join(","));
+}
+
 /* ---- ของปลอมแทน req/res ของ Vercel ---- */
 function mkRes() {
   const r = { code: 0, body: null, hdr: {}, ended: false };
@@ -121,8 +136,15 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
   t("④ ⛔ complete_through ห้ามเป็น 0 (ไม่รู้ ≠ ศูนย์)",
     !Object.values(b.complete_through).some(v => v === 0), "");
   t("④ หน่วยอยู่ต่อแถว ไม่ใช่หน่วยรวมระดับไฟล์",
-    b.unit && b.unit.primary === "qty_pieces" && /ต่อแถว|ไม่มีหน่วยรวม/.test(b.unit.note || ""),
-    JSON.stringify(b.unit));
+    b.unit_rules && (b.unit_rules||{}).primary === "qty_pieces" &&
+    /ต่อแถว|ไม่มีหน่วยรวม/.test((b.unit_rules||{}).note || ""),
+    JSON.stringify(b.unit_rules));
+  /* 📏 รอบ 11 — `unit` ต้องเป็นข้อความค่าเดียว ⛔ ไม่ใช่ object (กฎข้อ 54) */
+  t("④ unit เป็นข้อความค่าเดียว ⛔ ไม่ใช่ object (ตัวอ่านคู่ค้าจะได้ [object Object])",
+    typeof b.unit === "string" && b.unit === "piece", JSON.stringify(b.unit));
+  t("④ ⛔ ใบสัญญาต้องไม่อ้างว่าทุกแถวมี qty_cases (เส้น sales ไม่ส่งช่องนั้น)",
+    !/qty_cases/.test((b.unit_rules||{}).note || ""), (b.unit_rules||{}).note);
+  envShape("④", b, ["complete_through"]);
   t("④ configured บอกแค่ true/false ⛔ ห้ามคืนค่า env",
     b.configured && b.configured.PARTNER_TOKEN_IN === true &&
     b.configured.HC_OUTLETS === false &&
@@ -472,9 +494,16 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
     ok.body.row_count === 1 && ok.body.rows.length === 1 &&
     Object.keys(ok.body.rows[0]).join(",") === OUT.join(","), JSON.stringify(ok.body.rows));
   t("⑩ บอกหน่วยว่าเป็นชิ้น และบอกว่า pack_size อยู่ต่อแถว ⛔ null ไม่ใช่ 1",
-    ok.body.unit && ok.body.unit.quantity === "piece" &&
-    /pack_size/.test(ok.body.unit.note || "") && /ไม่ใช่ 1/.test(ok.body.unit.note || ""),
-    JSON.stringify(ok.body.unit));
+    ok.body.unit === "piece" && ok.body.unit_rules &&
+    /pack_size/.test((ok.body.unit_rules||{}).note || "") && /ไม่ใช่ 1/.test((ok.body.unit_rules||{}).note || ""),
+    JSON.stringify(ok.body.unit_rules));
+  /* 📏 รอบ 11 — ฝั่ง Choice ทักมาตอนเขียนตัวอ่าน และเขาถูก (กฎข้อ 54) */
+  t("⑩ unit เป็นข้อความค่าเดียว ⛔ ไม่ใช่ object · กฎย้ายไป unit_rules ครบ",
+    typeof ok.body.unit === "string" && typeof ok.body.unit_rules === "object" &&
+    ok.body.unit_rules !== null, JSON.stringify(ok.body.unit));
+  t("⑩ ⛔ หน่วยไม่ซ้ำสองที่ — unit_rules ไม่มีช่อง quantity ซ้ำกับ unit",
+    (ok.body.unit_rules||{}).quantity === undefined, JSON.stringify((ok.body.unit_rules||{}).quantity));
+  envShape("⑩", ok.body);
   t("⑩ บอกว่าเป็นคลังขายเท่านั้น (01-Sound) ⛔ ไม่รวมคลังของแถม/ของเสีย",
     ok.body.warehouse === "01-Sound" && /Free/.test(ok.body.warehouse_note || "") &&
     /Damaged|ของเสีย/.test(ok.body.warehouse_note || ""), ok.body.warehouse_note);
@@ -491,10 +520,11 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
     /order_round_date/.test(ok.body.complete_through_note || ""), ok.body.complete_through_note);
   /* 🔑 สามข้อที่ฝั่ง Choice ขอให้ยืนยัน และต้องอยู่ในคำตอบให้ **เครื่อง** อ่าน ไม่ใช่แค่ในเอกสาร */
   t("⑩ ประกาศว่า 'ซื้อได้ตอนนี้ไหม' = available_pieces > 0 ⛔ ไม่ใช่ bd_can_restock",
-    /available_pieces > 0/.test(ok.body.unit.buy_now_rule || "") &&
-    /bd_can_restock/.test(ok.body.unit.buy_now_rule || ""), ok.body.unit.buy_now_rule);
+    /available_pieces > 0/.test((ok.body.unit_rules||{}).buy_now_rule || "") &&
+    /bd_can_restock/.test((ok.body.unit_rules||{}).buy_now_rule || ""), (ok.body.unit_rules||{}).buy_now_rule);
   t("⑩ ประกาศกฎผลบวกของ available_plus_transit_pieces",
-    /available_pieces \+ in_transit_pieces/.test(ok.body.unit.sum_rule || ""), ok.body.unit.sum_rule);
+    /available_pieces \+ in_transit_pieces/.test((ok.body.unit_rules||{}).sum_rule || ""),
+    (ok.body.unit_rules||{}).sum_rule);
   t("⑩ ประกาศขอบเขต: รหัสที่ไม่อยู่ใน feed = บีดีไม่ได้ขาย ⛔ ไม่ใช่ของหมด/ตกหล่น",
     !!ok.body.scope && /ไม่ใช่ของหมด/.test(ok.body.scope_note || "") &&
     /ตกหล่น/.test(ok.body.scope_note || ""), ok.body.scope_note);
@@ -1178,9 +1208,14 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
        ⇒ การค้นทั้งก้อนจะพังทั้งที่ไม่มีแถวไหนส่ง qty_cases เลย */
     t("⑬ ⑧ ⛔ ไม่มีแถวไหนส่ง qty_cases (กฎข้ามฝั่ง: หน่วยเป็นชิ้นเสมอ ห้ามส่งเศษลัง)",
       ok.body.rows.every(r => !("qty_cases" in r)) &&
-      /ตัวหาร/.test(ok.body.unit.pack_size_rule || "") &&
-      /ห้ามคูณ/.test(ok.body.unit.pack_size_rule || "") &&
-      /ห้ามส่งเศษลัง/.test(ok.body.unit.no_cases_why || ""), ok.body.unit.pack_size_rule);
+      /ตัวหาร/.test((ok.body.unit_rules||{}).pack_size_rule || "") &&
+      /ห้ามคูณ/.test((ok.body.unit_rules||{}).pack_size_rule || "") &&
+      /ห้ามส่งเศษลัง/.test((ok.body.unit_rules||{}).no_cases_why || ""), (ok.body.unit_rules||{}).pack_size_rule);
+    /* 📏 รอบ 11 — ซองของเส้นนี้ต้องผ่านด่านรูปเหมือนกัน (กฎข้อ 54) */
+    t("⑬ unit เป็นข้อความค่าเดียว ⛔ ไม่ใช่ object · กฎอยู่ใน unit_rules",
+      ok.body.unit === "piece" && !!ok.body.unit_rules &&
+      (ok.body.unit_rules||{}).quantity === undefined, JSON.stringify(ok.body.unit));
+    envShape("⑬", ok.body);
     t("⑬ จำนวนและเงินตรงกับที่เก็บไว้ (36 ชิ้น · แถม 2 · 1,800 บาท)",
       r0.qty_pieces === 36 && r0.gift_pieces === 2 && r0.amount_baht === 1800, JSON.stringify(r0));
     t("⑬ ⑦ ⛔ ไม่มีรหัสหรือชื่อร้านใด ๆ ในคำตอบ (รหัสร้านคือข้อมูลลูกค้า)",
@@ -1261,8 +1296,9 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
     ok.body.basis && ok.body.basis.money && ok.body.basis.money.column === SALES_BASIS.money.column &&
     ok.body.basis.money.vat_included === false, JSON.stringify(ok.body.basis && ok.body.basis.money && ok.body.basis.money.column));
   t("⑬ ประกาศว่าของแถมห้ามบวกเข้ากับจำนวนขายและยอดเงิน",
-    /ห้ามบวกเข้ากับ qty_pieces/.test(ok.body.unit.gift_rule || "") &&
-    /ห้ามบวกเข้ากับ amount_baht/.test(ok.body.unit.gift_rule || ""), ok.body.unit.gift_rule);
+    /ห้ามบวกเข้ากับ qty_pieces/.test((ok.body.unit_rules||{}).gift_rule || "") &&
+    /ห้ามบวกเข้ากับ amount_baht/.test((ok.body.unit_rules||{}).gift_rule || ""),
+    (ok.body.unit_rules||{}).gift_rule);
   t("⑬ ประกาศว่าเส้นนี้เป็น sell-in ของบีดี ⛔ ไม่ใช่ sell-out (กฎข้อ 16 ให้เครื่องอ่าน)",
     ok.body.side === "bd_sell_in" && /ไม่ใช่ sell-out/.test(ok.body.side_note || ""), ok.body.side);
   t("⑬ as_of เป็นเวลาศูนย์ (+07:00) ไม่ใช่ UTC", /\+07:00$/.test(ok.body.as_of || ""), ok.body.as_of);

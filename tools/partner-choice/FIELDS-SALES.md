@@ -56,7 +56,8 @@ Authorization: Bearer <PARTNER_TOKEN_OUT ของ Choice = PARTNER_TOKEN_IN ข
 | `side` = `"bd_sell_in"` · `side_note` | ⚠️ ประกาศว่าเส้นนี้เป็นฝั่งไหน **ให้เครื่องอ่าน** ไม่ใช่เขียนไว้แต่ในเอกสาร |
 | `from` · `to` | ช่วงที่ถามมา ส่งกลับให้ตรวจได้ |
 | `basis` | **นิยามยอดเงินและของแถม** — ก้อนเดียวกับ `meta.sales_basis` (one rulebook) |
-| `unit` | `quantity:"piece"` · `pack_size_rule` (ตัวหาร) · `no_cases_why` · `gift_rule` |
+| `unit` | **`"piece"` — ข้อความค่าเดียว ⛔ ไม่ใช่ object** (กฎข้อ 54) · มาจาก `UNIT_QTY` ใน `api/partner.js` ที่เดียว |
+| `unit_rules` | กฎการอ่านหน่วย: `primary:"qty_pieces"` · `pack_size_rule` (ตัวหาร) · `no_cases_why` · `gift_rule` · ⛔ **ไม่มี `quantity` ซ้ำกับ `unit`** |
 | `shops_configured` | **จำนวน** รหัสร้านที่บีดีตั้งไว้ว่าเป็นของ H&C |
 | `shops_max_in_a_day` | ในช่วงนี้ วันที่มีร้านซื้อมากสุดมีกี่ร้าน |
 | `scope` | `"ยอดรวมต่อวันต่อรหัสสินค้า เฉพาะร้านของ H&C ⛔ ไม่แยกรายร้าน"` |

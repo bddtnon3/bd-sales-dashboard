@@ -1,6 +1,6 @@
 import { list } from "@vercel/blob";
 import { FORSAL_PREFIX, newestUnder } from "../lib/snapshot.js";
-import { CONTRACT, FEEDS, SALES_BASIS, bearerOf, tokenOk, nowBkk } from "./partner.js";
+import { CONTRACT, FEEDS, SALES_BASIS, UNIT_QTY, bearerOf, tokenOk, nowBkk } from "./partner.js";
 import { hcCount } from "./ptnpub.js";
 
 /* ============================================================================
@@ -253,7 +253,11 @@ export async function run(req, res, listFn, fetchFn) {
       /* 🔑 นิยามของยอดเงินและของแถม — มาจาก `SALES_BASIS` ที่เดียว ซึ่ง `meta` ก็ส่งตัวเดียวกัน
          ⇒ ประตูกับใบสัญญาเถียงกันเองไม่ได้ (บทเรียนรอบที่ 4: กฎต้องอยู่ในเอกสารที่เครื่องอ่าน) */
       basis: SALES_BASIS,
-      unit: { quantity: "piece", primary: "qty_pieces",
+      /* ⚠️⚠️ `unit` เป็น **ข้อความค่าเดียว ⛔ ไม่ใช่ object** (แก้ 13 ธ.ค. 69) และมาจาก `UNIT_QTY`
+         ที่ `api/partner.js` ที่เดียว — เหตุผลทั้งหมดอยู่ที่คอมเมนต์ของค่านั้น (กฎข้อ 30/54)
+         ⛔ หน่วยไม่ซ้ำอยู่สองที่: `unit` คือคำตอบเดียวของ "หน่วยคืออะไร" ส่วน `unit_rules` มีแต่ *กฎ* */
+      unit: UNIT_QTY,
+      unit_rules: { primary: "qty_pieces",
         note: "ทุกจำนวนเป็นชิ้น · ทุกแถวมี pack_size ของตัวเอง · pack_size null = บีดียังไม่รู้ขนาดบรรจุ ⛔ ไม่ใช่ 1 (จำนวนชิ้นยังถูกเสมอ ขาดแต่ตัวหาร)",
         pack_size_rule: "pack_size = ชิ้นต่อลัง = **ตัวหาร** ⇒ qty_cases = qty_pieces ÷ pack_size ⛔ ห้ามคูณกับ qty_pieces",
         no_cases_why: "เส้นนี้ไม่ส่ง qty_cases เพราะข้อตกลงข้ามฝั่งของบีดีคือ 'หน่วยเป็นชิ้นเสมอ + pack_size ห้ามส่งเศษลัง' ⇒ ใครต้องการลังให้หารเอง",

@@ -1,6 +1,6 @@
 import { list } from "@vercel/blob";
 import { FORPTN_PREFIX, newestUnder } from "../lib/snapshot.js";
-import { CONTRACT, FEEDS, bearerOf, tokenOk, nowBkk, stockField } from "./partner.js";
+import { CONTRACT, FEEDS, UNIT_QTY, bearerOf, tokenOk, nowBkk, stockField } from "./partner.js";
 
 /* ============================================================================
  * 📦 feed `stock` **ของบีดี** — ประตูข้อมูลของคู่ค้า (GET เท่านั้น อ่านเท่านั้น)
@@ -121,7 +121,11 @@ export async function run(req, res, listFn, fetchFn) {
       service: "bd-distribution",
       /* หน่วยอยู่ต่อแถว ไม่ใช่ต่อไฟล์ — ทุกแถวมี pack_size ของตัวเอง
          (เคสจริงของฝั่ง Choice: 160 ลัง ถูกอ่านเป็น 160 ชิ้น ⇒ ใบสั่งซื้อเกินจริง 13 เท่า) */
-      unit: { quantity: "piece", primary: "available_pieces",
+      /* ⚠️⚠️ `unit` เป็น **ข้อความค่าเดียว ⛔ ไม่ใช่ object** (แก้ 13 ธ.ค. 69) และมาจาก `UNIT_QTY`
+         ที่ `api/partner.js` ที่เดียว — เหตุผลทั้งหมดอยู่ที่คอมเมนต์ของค่านั้น (กฎข้อ 30/54)
+         ⛔ หน่วยไม่ซ้ำอยู่สองที่: `unit` คือคำตอบเดียวของ "หน่วยคืออะไร" ส่วน `unit_rules` มีแต่ *กฎ* */
+      unit: UNIT_QTY,
+      unit_rules: { primary: "available_pieces",
               note: "ทุกจำนวนเป็นชิ้น · ทุกแถวมี pack_size ของตัวเอง · pack_size null = บีดียังไม่รู้ ⛔ ไม่ใช่ 1",
               /* 🔑 ยืนยันกับฝั่ง Choice 12 ธ.ค. 69 — "ซื้อจากบีดีได้ตอนนี้ไหม" ตอบด้วยช่องนี้เสมอ
                  ⛔ ไม่ใช่ `bd_can_restock` ซึ่งเป็นคำถามของอีกฝั่ง (บีดีสั่งเติมได้ไหม) */
