@@ -11276,6 +11276,7 @@ async function parseOrderForm(name,buf,kind){
   const wb=XLSX.read(fix.bytes,{type:"array",cellStyles:true});
   const unk={};   /* สีที่ช่องสั่งแต่ไม่ใช่สีสถานะที่รู้จัก — ต้องรายงาน ไม่ใช่เดาว่าปิดช่อง */
   const pmUnk={}; /* ข้อความที่ "ดูเหมือนโปร" แต่ตัวแปลอ่านไม่ออก — เก็บไว้ที่ `pmu` และรายงาน */
+  const pmBand=[]; /* 🟨 แถวที่ **ใบระบายสีเหลืองเอง** ว่ามีของแถมหน้าบิล แต่ตัวแปลอ่านเงื่อนไขไม่ออก */
   let inside=null;const items={},onames={},cats={},catN={};let ov=0,cv=0;
   const flags={};   /* code -> {p,b,f,q,x,s,k} for the product-status tab */
   const allCodes={}; /* every code the form offered that round — lets us tell "not on the form"
@@ -11342,13 +11343,21 @@ async function parseOrderForm(name,buf,kind){
                 เปล่า ๆ อาจไปตรงกับชื่อสินค้า ⇒ ต้องวัดกับใบจริงก่อน (กฎ `poClosedKind`:
                 **ไม่เดา ไม่บล็อก แต่บอก**) ⇒ ล็อกการอัพไฟล์รายงานคำที่เจอ ⇒ **การอัพใบจริง
                 ครั้งแรกคือการวัด** ว่า 8 แบบนั้นแบบไหนเกิดจริง ⛔ ไม่เดาตัวเลขลงเอกสาร */
+          const pp=ptx?poPromo(ptx):null;
           if(ptx){
-            if(poPromo(ptx))fl.pm=ptx;
+            if(pp)fl.pm=ptx;
             else if(ORD_PROMO.test(ptx)){fl.pmu=ptx;pmUnk[ptx]=(pmUnk[ptx]||0)+1;}
           }
           if(nf===PO_GREY)fl.s=1;
           if(nf===PO_YEL){const t=ptx;
-            const m=t.match(PO_F);if(m){fl.p=m[1]+"F"+m[2];fl.b=+m[1];fl.f=+m[2];}else fl.p="?";}
+            const m=t.match(PO_F);if(m){fl.p=m[1]+"F"+m[2];fl.b=+m[1];fl.f=+m[2];}else fl.p="?";
+            /* 🟨 **ใบระบายสีช่องชื่อเอง = ใบบอกว่าแถวนี้มีของแถมหน้าบิล** (วัดบนใบ 25 พ.ย. 69:
+               34 รหัสที่ระบายสี ทั้ง 34 เขียน `On-inv nFm` ครบ) ⇒ ถ้าระบายสีแต่ `poPromo`
+               อ่านเงื่อนไขไม่ออก แถวนั้นจะออกไปหาคู่ค้าว่า `has_promo:false` **ทั้งที่ใบบอกเองว่ามี**
+               ⇒ นับไว้รายงาน (ฝั่ง Choice ทักเรื่องข้อความที่สองตัวตรวจไม่รู้จักเลย 14 ธ.ค. 69 —
+                  คำตอบคือด่านนี้ ไม่ใช่การนับทุกข้อความ ดูเหตุผลที่ `form_marked_unexplained_rows`)
+               ⛔ ไม่ได้เดาตัวเลขจากสี และ ⛔ ไม่ได้ยัดเป็นโปร — รายงานอย่างเดียว (กฎ `fl.xu`) */
+            if(!(pp&&pp.on&&pp.on.some(x=>x.k==="F")))pmBand.push(code);}
           if(poIsYel(kf))fl.k=1;else if(poIsPalePink(kf))fl.k=2;
           /* The cap is the LEFT cell (VMI Order, cc+6) per the owner's rule. cc+7 (Order Confirm)
              holds the centre's own quantity and is what ORDERS reads, so taking the cap from cc+7
@@ -11413,6 +11422,12 @@ async function parseOrderForm(name,buf,kind){
     if(pk.length)ulog("&nbsp;&nbsp;↳ 🏷 <b>ใบเขียนเงื่อนไขที่ระบบยังแปลไม่ออก "+pk.length+" แบบ</b> → "+
       pk.slice(0,6).map(x=>"“"+String(x).slice(0,48)+"” ("+pmUnk[x]+")").join(" · ")+(pk.length>6?" …":"")+
       " — <b>เก็บข้อความไว้ครบ ไม่ได้ทิ้ง</b> และส่งให้คู่ค้าเห็นว่าใบเขียนอะไร ⛔ ไม่ได้นับเป็นโปร ถ้าแบบไหนควรนับ บอกผมได้");
+    /* 🟨 **ใบระบายสีว่ามีของแถม แต่อ่านเงื่อนไขไม่ออก** — ด่านนี้ไม่มีการเดาเลย เพราะสีเป็นของใบเอง
+       ⇒ บอกผลที่ตามมาฝั่งคู่ค้าด้วย ไม่ใช่แค่ "อ่านไม่ออก" (บทเรียน: คำเตือนที่ไม่บอกผลคือคำเตือน
+          ที่ไม่มีใครทำอะไรต่อ) · วัดบนใบ 25 พ.ย. 69 ได้ 0 รหัส ⇒ นี่คือ **ตาข่าย ไม่ใช่การซ่อม** */
+    if(pmBand.length)ulog("&nbsp;&nbsp;↳ 🟨 <b>ใบระบายสีว่าแถมในบิล แต่ระบบอ่านเงื่อนไขไม่ออก "+pmBand.length+" รหัส</b> → "+
+      pmBand.slice(0,6).join(" · ")+(pmBand.length>6?" …":"")+
+      " — แถวพวกนี้ส่งออกไปว่า <b>ไม่มีโปร</b> ทั้งที่ใบบอกเองว่ามี ⇒ ช่วยส่งใบให้ผมดูว่าเขียนเงื่อนไขไว้แบบไหน");
     if(!document.getElementById("posView").classList.contains("hidden")){PS2.date=date;renderPOS();}
     return Object.keys(flags).length;
   };
@@ -14283,7 +14298,7 @@ function ptnPromoRows(round){
      ⛔ ถ้ายัง `terms_unreadable:false` **แปลว่าไม่รู้ ไม่ใช่ไม่มี** ⇒ ต้องบอกคู่ค้าตรง ๆ */
   const kept=!!day.pmr;
   const H={multi_term_rows:0,no_name_rows:0,no_pack_size_rows:0,bbf_rows:0,bbf_assumed_rows:0,
-           terms_unreadable_rows:0};
+           terms_unreadable_rows:0,form_marked_unexplained_rows:0};
   const K={on_free:0,on_discount:0,off_rebate:0,off_free:0,rebate_flag:0,free_price:0,
            fighting_rate:0,twin_pack:0};
   const rows=[];let nPm=0;
@@ -14333,6 +14348,15 @@ function ptnPromoRows(round){
        ⇒ `terms_unreadable` เป็นจริงเฉพาะเมื่อเก็บข้อความไว้แล้ว **และ** แปลไม่ออก */
     const unread=!p&&!!(it&&it.pmu);
     if(unread)H.terms_unreadable_rows++;
+    /* 🟨 **ใบระบายสีช่องชื่อเองว่าแถวนี้แถมในบิล แต่เราผลิตเงื่อนไขของแถมออกมาไม่ได้**
+       (`it.p` เขียนเฉพาะตอนช่องชื่อเป็นสีเหลือง — วัดบนใบ 25 พ.ย. 69: ระบายสี 34 รหัส
+        ทั้ง 34 เขียน `On-inv nFm` ครบ ⇒ **วันนี้นับได้ 0** นี่คือตาข่าย ไม่ใช่การซ่อม)
+       ⛔ **ไม่ใช่ธงรายแถว** เพราะใบไม่ได้ระบายทุกแถวที่มีของแถม (36 รหัสมีข้อความ · 34 ระบายสี)
+          ⇒ ธง `false` รายแถวจะอ่านว่า "ไม่มีของแถม" ซึ่งไม่จริง ⇒ **นับไว้ที่ health เท่านั้น**
+          และรายชื่อรหัสอยู่ในล็อกการอัพไฟล์ของแอดมิน ซึ่งเป็นฝั่งที่แก้ได้ (หลักเดียวกับ `fl.xu`)
+       ⛔ และ **ไม่เอา `it.b`/`it.f` จากแถบสีมาเติมเป็นโปร** — ใบระบายสีแต่เขียนเงื่อนไขคนละรูป
+          แปลว่ารูปนั้นเรายังไม่เคยเห็น ⇒ กฎ `poClosedKind`: ไม่เดา ไม่บล็อก แต่บอก */
+    if(it&&it.p&&!oF.length)H.form_marked_unexplained_rows++;
     /* --- ตัวทานจากไฟล์ BUM --- ⚠️ ช่วงวันของมันอาจไม่ใช่รอบของใบสั่งซื้อ (ดู PROMO_BASIS) */
     let bb=null,bq=null,bfc=null,bsrc=null;
     if(bumOn){

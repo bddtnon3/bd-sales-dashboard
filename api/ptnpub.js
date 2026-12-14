@@ -556,6 +556,12 @@ async function runPromo(req, res, io, claims, body) {
       /* ⚠️ **นับจากแถวที่เซิร์ฟเวอร์ประกอบเองจริง ๆ ⛔ ไม่เชื่อตัวเลขจากไคลเอนต์**
          (หลักเดียวกับ `promo_rows` ข้างบน) */
       terms_unreadable_rows: rows.filter(r => r.terms_unreadable).length,
+      /* 🟨 แถวที่ **ใบระบายสีเองว่าแถมในบิล** แต่บีดีผลิตเงื่อนไขไม่ได้ (14 ธ.ค. 69)
+         ⚠️ **นับที่ไคลเอนต์ไม่ได้นับที่นี่ โดยตั้งใจ** — แถบสีอยู่บน `POSTATUS` ของเบราว์เซอร์
+            ⛔ ไม่ได้อยู่ในแถวที่ส่งขึ้นมา (ไม่มีช่องรายแถว เพราะใบไม่ได้ระบายทุกแถวที่มีของแถม
+            ⇒ ธง `false` รายแถวจะอ่านว่า "ไม่มีของแถม" ซึ่งไม่จริง) ⇒ เป็นตัวเลขจากไคลเอนต์
+            แบบเดียวกับ `multi_term_rows`/`bbf_rows` ข้างบน ⛔ ไม่ใช่ตัวเลขที่ใครคิดเงินจากมัน */
+      form_marked_unexplained_rows: NI(h.form_marked_unexplained_rows),
     },
     kinds: {
       on_free: NI(k.on_free), on_discount: NI(k.on_discount),

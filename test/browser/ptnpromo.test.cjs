@@ -54,6 +54,10 @@ const C = {
   twin:  '99990016',   /* "Twin Pack" ล้วน ⇒ ไม่มีโปร แต่ธงแพ็คคู่ต้องเป็น true */
   bare:  '99990017',   /* "(6+1)" — **โปรแถมจริง** ที่ตัวแปลอ่านไม่ออก ⇒ ต้องไม่เงียบ */
   winOnly:'99990018',  /* ช่วงวันล้วน ⇒ ไม่มีโปร แต่ต้องได้ช่วงวันต้น–ปลาย      */
+  /* 🟨 เพิ่ม 14 ธ.ค. 69 — **ใบระบายสีช่องชื่อเองว่าแถมในบิล (`p`) แต่ไม่มีข้อความให้แปลเลย**
+     ⇒ ออกไปว่า has_promo:false + terms_unreadable:false ซึ่งอ่านว่า "ไม่มีโปรจริง ๆ"
+     ⇒ ต้องถูกนับไว้ที่ health ⛔ ไม่ใช่เงียบ · ตัวคุมคือ `onF` ซึ่งมีทั้งแถบสีและข้อความที่อ่านออก */
+  band:  '99990019',
 };
 const DAY = '2026-12-08';     /* รอบใบสั่งซื้อ          */
 const OLD = '2026-11-25';     /* รอบก่อน — ต้องไม่ถูกเลือกเมื่อไม่ได้ระบุ */
@@ -94,7 +98,9 @@ function setup(a) {
     [a.DAY]: {
       all: Object.keys(C).map(k => C[k]).join(','), allSeq: 1, file: 'Confirm_081226.xlsm',
       items: {
-        [C.onF]:   pm('สินค้าทดสอบ onF 12X500ML On-inv 6F1'),
+        /* ⚠️ `p`/`b`/`f` = อัตราส่วนที่อ่านได้จาก **แถบสีเหลืองของใบเอง** — แถวนี้คือ **ตัวคุม**:
+           มีทั้งแถบสีและข้อความที่อ่านออก ⇒ ⛔ ห้ามถูกนับใน form_marked_unexplained_rows */
+        [C.onF]:   { pm: 'สินค้าทดสอบ onF 12X500ML On-inv 6F1', p: '6F1', b: 6, f: 1 },
         [C.onW]:   pm('สินค้าทดสอบ onW 6X1000ML On-inv W% 152.64'),
         [C.fo]:    pm('สินค้าทดสอบ fo 6X2600G F/O 45B.'),
         [C.reb]:   pm('สินค้าทดสอบ reb 12X400ML Rebate'),
@@ -112,6 +118,8 @@ function setup(a) {
         [C.twin]:    { pmu: 'สินค้าทดสอบ twin 2X6X200ML Twin Pack' },
         [C.bare]:    { pmu: 'สินค้าทดสอบ bare 6X750ML (6+1)' },
         [C.winOnly]: { pmu: 'สินค้าทดสอบ winOnly 12X90G (25ธค-24มค)' },
+        /* 🟨 ใบระบายสีเองว่าแถมในบิล แต่อ่านอัตราส่วนไม่ออกและไม่มีข้อความเก็บไว้เลย */
+        [C.band]:    { p: '?' },
         /* ⚠️ `C.none` **ไม่อยู่ในนี้** โดยตั้งใจ */
       },
       /* 🏷 `pmr:1` = รอบนี้อ่านด้วยกฎที่เก็บข้อความที่แปลไม่ออกไว้ด้วย
@@ -165,10 +173,11 @@ const byCode = (d) => { const m = {}; ((d && d.rows) || []).forEach(r => { m[r.u
       JSON.stringify(R[C.none] && R[C.none].has_promo));
     t('① รหัสที่มีธงของขาดแต่ไม่มีข้อความโปร ⇒ has_promo:false เช่นกัน',
       !!R[C.grey] && R[C.grey].has_promo === false, JSON.stringify(R[C.grey] && R[C.grey].has_promo));
-    /* ⚠️ 5 แถวที่ไม่มีโปร: `none` · `grey` · และสามแถวที่ **ใบเขียนไว้แต่แปลไม่ออก**
-       (`twin` · `bare` · `winOnly`) ⇒ แถวพวกนี้ต้องอยู่ในก้อน แต่ไม่นับเป็นโปร */
+    /* ⚠️ 6 แถวที่ไม่มีโปร: `none` · `grey` · สามแถวที่ **ใบเขียนไว้แต่แปลไม่ออก**
+       (`twin` · `bare` · `winOnly`) · และ `band` ที่ **ใบระบายสีไว้แต่ไม่มีข้อความเลย**
+       ⇒ แถวพวกนี้ต้องอยู่ในก้อน แต่ไม่นับเป็นโปร */
     t('① promo_rows นับเฉพาะรหัสที่มีโปรจริง ⛔ ไม่ใช่จำนวนแถว',
-      d.promo_rows === d.rows.length - 5, d.promo_rows + '/' + d.rows.length);
+      d.promo_rows === d.rows.length - 6, d.promo_rows + '/' + d.rows.length);
     t('① ทุกแถวพก as_of_order_round ของรอบนั้น',
       d.rows.every(r => r.as_of_order_round === DAY), '');
     t('① เรียงตามรหัส ⇒ คำตอบคงที่ เทียบรอบต่อรอบได้',
@@ -321,7 +330,7 @@ const byCode = (d) => { const m = {}; ((d && d.rows) || []).forEach(r => { m[r.u
         r.posted.length === 1 && r.posted[0].u === '/api/ptnpub' && r.posted[0].b.feed === 'promo',
         JSON.stringify(r.posted.map(p => p.u + ':' + (p.b && p.b.feed))));
       t('⑪ ส่ง order_round · rows · health · kinds · bum_loaded ครบ',
-        r.posted[0].b.order_round === DAY && (r.posted[0].b.rows || []).length === 18 &&
+        r.posted[0].b.order_round === DAY && (r.posted[0].b.rows || []).length === 19 &&
         !!r.posted[0].b.health && !!r.posted[0].b.kinds && r.posted[0].b.bum_loaded === true,
         JSON.stringify(Object.keys(r.posted[0].b)));
       t('⑪ 🏷 ส่ง terms_kept ขึ้นไปด้วย ⇒ เซิร์ฟเวอร์รู้ว่าเลข "แปลไม่ออก" เชื่อถือได้ไหม',
@@ -427,6 +436,15 @@ const byCode = (d) => { const m = {}; ((d && d.rows) || []).forEach(r => { m[r.u
       const old = await load('', false, true);
       t('⑬ ⚠️ รอบที่อ่านด้วยกฎเก่า ⇒ terms_kept:false = **ไม่รู้** ⛔ ไม่ใช่ "ใบสะอาดทั้งใบ"',
         old.terms_kept === false, String(old.terms_kept));
+      /* 🟨 **สถานะที่ห้า** — ใบระบายสีเองว่าแถมในบิล แต่ไม่มีข้อความให้แปลเลย ⇒ ไม่เข้าแม้แต่
+         `terms_unreadable` ⇒ ถ้าไม่นับไว้ แถวนี้จะอ่านว่า "ยูนิลีเวอร์ไม่ให้โปร" เงียบ ๆ
+         ⚠️ `onF` เป็น **ตัวคุม**: มีแถบสี + ข้อความที่อ่านออก ⇒ ต้องไม่ถูกนับ ⇒ เลขจึงเป็น 1 ไม่ใช่ 2 */
+      t('⑬ 🟨 ใบระบายสีว่าแถม แต่ไม่มีข้อความเลย ⇒ has_promo:false + terms_unreadable:false',
+        !!R[C.band] && R[C.band].has_promo === false &&
+        R[C.band].terms_unreadable === false && R[C.band].terms_text === null,
+        JSON.stringify(R[C.band]));
+      t('⑬ 🟨 และ health นับไว้ **1 รหัส** ⛔ ไม่เงียบ · ตัวคุม (แถบสี + อ่านออก) ไม่ถูกนับ',
+        d.health.form_marked_unexplained_rows === 1, d.health.form_marked_unexplained_rows);
     }
 
     /* ───────── ⑭ 📅 ช่วงวันของโปร — ต้นช่วง และปีที่ยึดจาก **รอบ** ไม่ใช่นาฬิกา ───────── */
@@ -487,6 +505,12 @@ const byCode = (d) => { const m = {}; ((d && d.rows) || []).forEach(r => { m[r.u
       t('⑮ 🏷 รายงานคำที่แปลไม่ออกในล็อกการอัพไฟล์ ⇒ **การอัพใบจริงคือการวัด**',
         /pmUnk\[ptx\]/.test(src.order) && /Object\.keys\(pmUnk\)/.test(src.order) &&
         /แปลไม่ออก/.test(src.order), '');
+      /* 🟨 ด่านของสถานะที่ห้าฝั่งตัวเขียน — เก็บรหัสไว้ **และ** รายงานในล็อก
+         ⚠️ ล็อกต้องบอก **ผลที่ตามมาฝั่งคู่ค้า** ไม่ใช่แค่ "อ่านไม่ออก" (คำเตือนที่ไม่บอกผล
+            คือคำเตือนที่ไม่มีใครทำอะไรต่อ) ⇒ เช็กว่าพูดถึง "ใบบอกเองว่ามี" ด้วย */
+      t('⑮ 🟨 ตัวเขียนเก็บรหัสที่ใบระบายสีแต่แปลเงื่อนไขไม่ออก และรายงานในล็อก',
+        /pmBand\.push\(code\)/.test(src.order) && /pmBand\.length/.test(src.order) &&
+        /ใบบอกเองว่ามี/.test(src.order), '');
       t('⑮ 🔑 `pmFlags` เป็น **ที่เดียว** ที่อ่าน regex แพ็คคู่/ช่วงวัน และ `poPromo` เรียกมัน',
         /PM_RX\.twin/.test(src.flags) && /PM_RX\.win/.test(src.flags) &&
         /pmFlags\(/.test(src.promo) && !/PM_RX\.twin/.test(src.promo), '');

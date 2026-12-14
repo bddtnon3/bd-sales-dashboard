@@ -124,16 +124,20 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
       /503/.test(f.note || "") && /อัพไฟล์สต็อก/.test(f.note || "") &&
       /ไม่ใช่ 'เส้นปิด'|ไม่ใช่ 'บีดีไม่มีของ'/.test(f.note || "")),
     JSON.stringify((b.feeds.find(f => f.r === "stock") || {}).note));
-  /* ⚠️⚠️ กฎข้อ 30 ซ้ำอีกช่อง และ **ด่านนี้เองก็เคยค้าง** — มันเคยบังคับว่า `needs` ของ promo
-     ต้องเขียนว่า *"ยังไม่ได้สร้างเส้นนี้"* ซึ่งกลายเป็นเท็จทันทีที่เขียนเส้นเสร็จ (13 ธ.ค. 69)
-     🔑 บทเรียน: **ชุดทดสอบก็อ้างสถานะชั่วคราวได้เหมือนกัน** ⇒ ด่านต้องบังคับ *เหตุผลเชิงโครงสร้าง*
-        ⛔ ไม่ใช่บังคับข้อความที่จะผิดเองวันหนึ่ง ⇒ ตอนนี้บังคับสองทาง: ห้ามอ้างว่ายังไม่ได้สร้าง
-        และต้องบอกเหตุผลจริงที่ยังปิด (ชื่อช่องต้องเคาะ) + ตัวตั้งคือใบสั่งซื้อ */
-  t("④ 🔑 needs ของ promo บอกเหตุผลจริงที่ยังปิด + ตัวตั้งคือใบสั่งซื้อ ⛔ ไม่อ้างว่ายังไม่ได้สร้าง",
-    b.feeds.some(f => f.r === "promo" && f.open === false &&
-      !/ยังไม่ได้สร้าง/.test(f.needs || "") && /ชื่อช่องต้องเคาะ/.test(f.needs || "") &&
-      /On-inv/.test(f.needs || "") && !/^เปิดหลัง stock/.test(f.needs || "")),
-    JSON.stringify((b.feeds.find(f => f.r === "promo") || {}).needs));
+  /* ⚠️⚠️ กฎข้อ 30 ซ้ำอีกช่อง และ **ด่านนี้เองก็ค้างมาแล้วสองรอบ** — เคยบังคับว่า `needs` ของ
+     promo ต้องเขียนว่า *"ยังไม่ได้สร้างเส้นนี้"* (ผิดทันทีที่เขียนเส้นเสร็จ 13 ธ.ค. 69) แล้วเคย
+     บังคับว่าต้องเขียนว่า *"ชื่อช่องต้องเคาะ"* (ผิดทันทีที่ Choice เคาะมา 14 ธ.ค. 69)
+     🔑 บทเรียนเดิมซ้ำสองรอบ: **ชุดทดสอบก็อ้างสถานะชั่วคราวได้เหมือนกัน** ⇒ ด่านต้องบังคับ
+        *เหตุผลเชิงโครงสร้าง* ⛔ ไม่ใช่ข้อความที่จะผิดเองวันหนึ่ง ⇒ ตอนนี้บังคับสิ่งที่จริงตลอด:
+        เปิดแล้ว `needs` ต้องว่าง (ด่านข้างบน) และ `note` ต้องแยก "สวิตช์เปิด" กับ "มีข้อมูลแล้ว" */
+  /* ⚠️ เช็ก **ประโยคที่รับน้ำหนักจริง** (วิธีแก้) ⛔ ไม่ใช่แค่คำว่า "ใบสั่งซื้อ" ซึ่งโผล่ในประโยคอื่น
+     ของ note อยู่แล้ว ⇒ ถอดวิธีแก้ออกแล้วด่านยังผ่าน (บทเรียนรอบ 12: ด่านต้องอ่านบรรทัดที่ขับมัน) */
+  t("④ 🔑 note ของ promo แยกสองสวิตช์ + บอกวิธีแก้ (อัพใบ) ⛔ ไม่ใช่ 'เส้นปิด' ⛔ ไม่ใช่ 'ไม่มีโปร'",
+    b.feeds.some(f => f.r === "promo" &&
+      /not_published_yet/.test(f.note || "") && /ให้แอดมินอัพใบ/.test(f.note || "") &&
+      /ไม่ใช่ 'เส้นปิด'/.test(f.note || "") && /ไม่ใช่ 'ยูนิลีเวอร์ไม่ให้โปร'/.test(f.note || "") &&
+      !/ยังไม่ได้สร้าง/.test(f.note || "")),
+    JSON.stringify((b.feeds.find(f => f.r === "promo") || {}).note));
   t("④ complete_through เป็นหลายค่า และยังเป็น null ทุกตัว + มีเหตุผล",
     b.complete_through && Object.keys(b.complete_through).length >= 3 &&
     Object.values(b.complete_through).every(v => v === null) && !!b.complete_through_why,
@@ -228,10 +232,16 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
     sb.money.status === "approved" && sb.money.since === "2026-12-12" &&
     /ฝั่งบีดีเอง/.test(sb.money.by || "") && /เจ้าของ/.test(sb.money.status_why || ""),
     JSON.stringify(sb.money.status) + " " + sb.money.by);
-  /* ⚠️ สองสวิตช์ คนละเรื่อง ห้ามยุบรวม: ช่องเงินเปิดแล้ว ≠ เส้นเปิดแล้ว */
-  t("④ 🔑 ช่องเงินเปิด แต่เส้น sales ยังปิดจนตั้ง HC_OUTLETS (สองสวิตช์ ห้ามยุบรวม)",
+  /* ⚠️ สองสวิตช์ คนละเรื่อง ห้ามยุบรวม: ช่องเงินเปิดแล้ว ≠ เส้นเปิดแล้ว ≠ ตั้ง env แล้ว
+     🔻 ด่านนี้เคยบังคับว่า `FEEDS.sales.open === false` ซึ่ง **ผิดเองทันทีที่เปิดเส้น**
+        (14 ธ.ค. 69 — กับดักเดียวกับที่ไฟล์นี้บันทึกไว้เองสองรอบ) ⇒ บังคับสิ่งที่จริงตลอดแทน:
+        สามสถานะนี้ถูกรายงาน **คนละช่อง** และ `configured` ต้องเป็น boolean ล้วนเสมอ */
+  t("④ 🔑 สามสวิตช์อยู่คนละช่อง ห้ามยุบรวม (ช่องเงิน · สวิตช์เส้น · env ของตัวกรองร้าน)",
     sb.money.status === "approved" &&
-    b.feeds.some(f => f.r === "sales" && f.open === false), "");
+    typeof (b.feeds.find(f => f.r === "sales") || {}).open === "boolean" &&
+    typeof b.configured.HC_OUTLETS === "boolean",
+    JSON.stringify({ money: sb.money.status, open: (b.feeds.find(f => f.r === "sales") || {}).open,
+      env: b.configured.HC_OUTLETS }));
   t("④ 🎁 ของแถมเป็นช่องแยก และบังคับ ⛔ ห้ามบวกเข้ากับจำนวนขายหรือยอดเงิน",
     sb.gift.status === "required" && sb.gift.field === "gift_pieces" &&
     sb.gift.separate_from_qty === true && sb.gift.unknown_is_null === true,
@@ -249,10 +259,9 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
   /* ⚠️ `needs` ต้องบอกเฉพาะสิ่งที่ยังค้างจริง — เคยเขียนว่า "ยอดเงินรอเจ้าของเคาะ" ซึ่ง
      **ผิดทันทีที่เจ้าของเคาะ** (กับดักเดียวกับ `complete_through_why` ที่อ้างสถานะชั่วคราว)
      ⇒ ด่านนี้บังคับทั้งสองทาง: ต้องมี HC_OUTLETS และต้อง **ไม่** พูดว่ายอดเงินยังรออยู่ */
-  t("④ 💰 เส้น sales ยังปิด · needs บอกแค่ HC_OUTLETS ⛔ ไม่อ้างสถานะเงินที่เคาะไปแล้ว",
-    b.feeds.some(f => f.r === "sales" && f.open === false &&
-      /HC_OUTLETS/.test(f.needs || "") &&
-      !/money\.status|รอเจ้าของ.*เงิน|เงิน.*รอเจ้าของ/.test(f.needs || "")),
+  t("④ 💰 คำอธิบายของ sales ⛔ ไม่อ้างสถานะเงินที่เคาะไปแล้ว (ที่ไหนก็ตามในแถวนั้น)",
+    b.feeds.some(f => f.r === "sales" &&
+      !/money\.status|รอเจ้าของ.*เงิน|เงิน.*รอเจ้าของ/.test(JSON.stringify(f))),
     JSON.stringify(b.feeds.find(f => f.r === "sales")));
   /* 🔻 12 ธ.ค. 69 — กับดักเดิมซ้ำรอบสอง: `needs` เขียนว่า "รอเจ้าของตั้ง HC_OUTLETS" เฉย ๆ
      ซึ่งอ่านได้ว่านั่นคือสิ่งเดียวที่ยังขาด ⇒ **ผิดทันทีที่เจ้าของตั้งเสร็จ** ทั้งที่ของจริงคือ
@@ -260,15 +269,17 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
      และชี้ให้ไปอ่านสถานะ env จาก `configured` ที่เครื่องอ่านได้เอง
      🔻 **และกับดักเดิมก็ดักซ้ำทันทีในวันเดียวกัน**: พอเขียนเส้นเสร็จ (12 ธ.ค. 69 ตามคำสั่ง
         เจ้าของ *"เริ่มขั้น sales"*) ข้อความ "ยังไม่ได้สร้างเส้นนี้" ก็ผิดเองอีกรอบ และ
-        **ด่านนี้คือสิ่งที่จับได้** ⇒ ตอนนี้บังคับสองทาง: ⛔ ห้ามอ้างว่ายังไม่ได้สร้าง และ
-        ต้องบอกเหตุผลจริงที่ยังปิด (ชื่อช่องรอเคาะ — กฎข้อ 21) พร้อมชี้ไปที่ `configured` */
-  t("④ 🔧 needs ของ sales บอกเหตุผลที่ยังปิด (ชื่อช่องรอเคาะ) และชี้ให้อ่าน env จาก configured",
+        **ด่านนี้คือสิ่งที่จับได้** · 🔻 **รอบที่สาม 14 ธ.ค. 69** — พอเปิดเส้น ข้อความ
+        "ชื่อช่องรอเคาะ" ก็ผิดเองอีก ⇒ ด่านย้ายไปบังคับสิ่งที่จริงตลอด: ไม่ว่าเปิดหรือปิด
+        **ต้องชี้ให้อ่านสถานะ env จาก `configured.HC_OUTLETS` ที่เครื่องอ่านได้เอง**
+        ⛔ ห้ามเขียนในข้อความว่าตั้งแล้วหรือยัง — ที่นั่นไม่มีทางรู้ */
+  t("④ 🔧 คำอธิบายของ sales ชี้ให้อ่าน env จาก configured.HC_OUTLETS ⛔ ไม่เคลมเองว่าตั้งหรือยัง",
     b.feeds.some(f => f.r === "sales" &&
-      /ชื่อช่อง/.test(f.needs || "") &&
-      /configured\.HC_OUTLETS/.test(f.needs || "")),
-    JSON.stringify((b.feeds.find(f => f.r === "sales") || {}).needs));
+      /configured\.HC_OUTLETS/.test(JSON.stringify(f)) &&
+      !/(ตั้งแล้ว|ยังไม่ได้ตั้ง)\s*(env\s*)?HC_OUTLETS/.test(JSON.stringify(f))),
+    JSON.stringify(b.feeds.find(f => f.r === "sales")));
   t("④ 🔧 ⛔ และห้ามอ้างว่า 'ยังไม่ได้สร้างเส้นนี้' อีก — เส้นสร้างแล้ว (กฎข้อ 30)",
-    b.feeds.some(f => f.r === "sales" && !/ยังไม่ได้สร้าง/.test(f.needs || "")),
+    b.feeds.some(f => f.r === "sales" && !/ยังไม่ได้สร้าง/.test(JSON.stringify(f))),
     JSON.stringify((b.feeds.find(f => f.r === "sales") || {}).needs));
 }
 /* HC_OUTLETS ตั้งแล้วต้องขึ้น true แต่ยังห้ามคืนค่า */
@@ -1118,15 +1129,19 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
   const fd = FEEDS.filter(x => x.r === "sales")[0];
   t("⑬ FEEDS มีเส้น sales และคำอธิบายระบุว่าเป็น sell-in ของบีดี (กฎข้อ 16)",
     !!fd && /sell-in/.test(fd.what || "") && /ไม่ใช่ sell-out/.test(fd.what || ""), fd && fd.what);
-  t("⑬ ✅ ยังปิดอยู่ รอฝั่ง Choice เคาะชื่อช่องหนึ่งรอบ (กฎข้อ 21) และ `needs` บอกเหตุผลนั้น",
-    fd.open === false && /ชื่อช่อง/.test(fd.needs || "") &&
-    /ความเงียบไม่ใช่การยืนยัน/.test(fd.needs || ""), String(fd.open) + " " + (fd.needs || ""));
-  t("⑬ ⛔ `needs` ห้ามเขียนว่า 'ยังไม่ได้สร้างเส้นนี้' อีก — เส้นสร้างแล้ว (กฎข้อ 30)",
-    !/ยังไม่ได้สร้างเส้นนี้/.test(fd.needs || ""), fd.needs);
+  /* 🔻 14 ธ.ค. 69 — ฝั่ง Choice ยืนยันชื่อช่องครบ 10 ช่องเป็นตัวหนังสือ **สองฉบับติดกัน**
+     ⇒ เปิดเส้น ⇒ ด่านที่เคยบังคับ `open === false` + ข้อความ "ชื่อช่อง" ผิดเองทั้งคู่
+     ⇒ บังคับสิ่งที่จริงตลอดแทน: **เปิดแล้วต้องไม่มี `needs` ค้าง** และ `note` ต้องแยกสองสวิตช์ */
+  t("⑬ ✅ เปิดแล้ว และ `needs` ต้องว่าง ⛔ ไม่มีของค้างค้างอยู่ให้คู่ค้าอ่านว่ายังรออะไร",
+    fd.open === true && !fd.needs, String(fd.open) + " " + (fd.needs || ""));
+  t("⑬ ⛔ คำอธิบายห้ามเขียนว่า 'ยังไม่ได้สร้างเส้นนี้' อีก — เส้นสร้างแล้ว (กฎข้อ 30)",
+    !/ยังไม่ได้สร้างเส้นนี้/.test(JSON.stringify(fd)), fd.needs);
   t("⑬ `note` แยกสองสวิตช์: เปิดเส้น vs มีข้อมูลเผยแพร่แล้ว (กฎข้อ 45)",
     /not_published_yet/.test(fd.note || "") && /ไม่ใช่ 'เส้นปิด'/.test(fd.note || ""), fd.note);
-  t("⑬ `needs` ชี้ให้อ่าน env จาก configured.HC_OUTLETS ⛔ ไม่อ้างในข้อความว่าตั้งแล้วหรือยัง",
-    /configured\.HC_OUTLETS/.test(fd.needs || ""), "");
+  /* ⚠️ `needs` ว่างแล้ว ⇒ ตัวชี้ไปที่ env ต้องย้ายมาอยู่ที่ `note` ⛔ ไม่ใช่หายไปเฉย ๆ —
+     503 `not_published_yet` แยกสองสาเหตุด้วยตัวมันเองไม่ได้ (ยังไม่มีใครอัพไฟล์ / ยังไม่ตั้ง env) */
+  t("⑬ `note` ชี้ให้อ่าน env จาก configured.HC_OUTLETS ⛔ ไม่อ้างในข้อความว่าตั้งแล้วหรือยัง",
+    /configured\.HC_OUTLETS/.test(fd.note || "") && /HC_OUTLETS/.test(fd.note || ""), fd.note);
 
   {
     const m405 = await hit(auth({ method: "POST", query: { from: "2026-12-01", to: "2026-12-04" } }));
@@ -1556,6 +1571,24 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
       st1.bodies[0].terms_kept + "/" + st2.bodies[0].terms_kept);
   }
 
+  /* ⑭f6 🟨 **ใบระบายสีเองว่าแถมในบิล แต่บีดีอ่านเงื่อนไขไม่ออกเลย** (14 ธ.ค. 69)
+     ⚠️ นับที่ไคลเอนต์ **โดยตั้งใจ** — แถบสีอยู่บน POSTATUS ของเบราว์เซอร์ ⛔ ไม่ได้อยู่ในแถว
+        ที่ส่งขึ้นมา (ไม่มีช่องรายแถว เพราะใบไม่ได้ระบายทุกแถวที่มีของแถม ⇒ ธงรายแถวจะโกหก
+        ในทางกลับกัน) ⇒ ด่านนี้บังคับว่า **ตัวเลขต้องเดินทางมาถึงก้อน และต้องเป็นจำนวนเต็มบวก** */
+  {
+    const [, s1] = await post({ feed: "promo", order_round: "2026-12-08",
+      rows: [PR()], health: { form_marked_unexplained_rows: 3 } }, MGR, {});
+    const [, s2] = await post({ feed: "promo", order_round: "2026-12-08",
+      rows: [PR()], health: { form_marked_unexplained_rows: -9 } }, MGR, {});
+    const [, s3] = await post({ feed: "promo", order_round: "2026-12-08",
+      rows: [PR()] }, MGR, {});
+    t("⑭ 🟨 form_marked_unexplained_rows เดินทางมาถึงก้อน · ค่าเพี้ยน ⇒ 0 · แท็บเก่าไม่ส่ง ⇒ 0",
+      s1.bodies[0].health.form_marked_unexplained_rows === 3 &&
+      s2.bodies[0].health.form_marked_unexplained_rows === 0 &&
+      s3.bodies[0].health.form_marked_unexplained_rows === 0,
+      [s1, s2, s3].map(s => s.bodies[0].health.form_marked_unexplained_rows).join("/"));
+  }
+
   /* ⑭g อัตราส่วนต้องมาเป็นคู่ · เงิน/จำนวนที่ไม่รู้ ⇒ null ⛔ ไม่ใช่ 0 */
   {
     const a = cleanPromoRow(PR({ on_invoice_free_get: null }), "2026-12-08");
@@ -1777,22 +1810,31 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
     (await hit(mkReq({ query: {} }), RECS)).code === 401 &&
     (await hit(mkReq({ query: {}, headers: { authorization: "Bearer wrong" } }), RECS)).code === 401, "");
 
-  /* ⑮d สวิตช์เดียวคือ FEEDS — ตอนนี้ยังปิด รอ Choice เคาะชื่อช่อง (กฎข้อ 21) */
+  /* ⑮d สวิตช์เดียวคือ FEEDS — **เปิดแล้ว 14 ธ.ค. 69** หลัง Choice เคาะชื่อช่อง 26 ช่อง (กฎข้อ 21)
+     ⇒ ทุกด่านข้างล่างต้องไม่ผูกกับค่าของสวิตช์ แต่ผูกกับกฎที่จริงไม่ว่าสวิตช์จะอยู่สถานะไหน */
   const fp = FEEDS.filter(x => x.r === "promo")[0];
   t("⑮ FEEDS มีเส้น promo และคำอธิบายระบุฝั่งไว้เอง (กฎข้อ 16)",
     !!fp && /บีดีซื้อจากยูนิลีเวอร์/.test(fp.what) && /ไม่ใช่โปรที่บีดีให้ Choice/.test(fp.what),
     JSON.stringify(fp && fp.what));
-  t("⑮ `needs` ⛔ ห้ามอ้างว่า 'ยังไม่ได้สร้างเส้นนี้' (ผิดทันทีที่เขียนเส้นเสร็จ — กฎข้อ 30)",
-    !!fp && !/ยังไม่ได้สร้าง/.test(fp.needs || "") && /ชื่อช่องต้องเคาะ/.test(fp.needs || ""),
+  t("⑮ ✅ เปิดแล้ว (Choice ยืนยัน 26 ช่อง 14 ธ.ค. 69) และ `needs` ต้องว่าง ⛔ ไม่มีของค้าง",
+    !!fp && fp.open === true && !fp.needs, JSON.stringify(fp && { o: fp.open, n: fp.needs }));
+  t("⑮ คำอธิบาย ⛔ ห้ามอ้างว่า 'ยังไม่ได้สร้างเส้นนี้' (ผิดทันทีที่เขียนเส้นเสร็จ — กฎข้อ 30)",
+    !!fp && !/ยังไม่ได้สร้าง/.test(JSON.stringify(fp)),
     JSON.stringify(fp && fp.needs));
   t("⑮ `note` บอกความต่างของสองสวิตช์ (เปิดแล้ว ≠ มีข้อมูลแล้ว — กฎข้อ 45)",
     !!fp && /not_published_yet/.test(fp.note || "") && /ใบสั่งซื้อ/.test(fp.note || ""),
     JSON.stringify(fp && fp.note));
+  /* ⚠️⚠️ **ปิดชั่วคราวเพื่อขับกิ่ง "ยังไม่เปิด" ไม่ว่าสวิตช์จริงจะเปิดอยู่หรือไม่**
+     🔻 ด่านนี้เคยเขียนว่า `!fp.open ? (...) : true` ⇒ **เงียบไปเองทันทีที่เปิดเส้น** ซึ่งเป็น
+        บทเรียนที่ §⑩ และ §⑬ แก้ไปแล้วทั้งคู่ แต่ §⑮ ยังค้างอยู่ — เจอตอนตรวจก่อนพลิกสวิตช์
+        14 ธ.ค. 69 ⇒ **ด่านที่ผูกกับสวิตช์จริงคือด่านที่ไม่มีใครตรวจในวันที่สถานะเปลี่ยน** */
   {
+    const was = fp.open; fp.open = false;
     const r = await hit(auth({ query: {} }), RECS);
-    t("⑮ ยังไม่เปิดสวิตช์ ⇒ 503 พร้อมเหตุผล ⛔ ไม่ใช่ 200 พร้อม rows ว่าง",
-      !fp.open ? (r.code === 503 && r.body.error === "feed_not_open" && !r.body.rows) : true,
+    t("⑮ ปิดสวิตช์ ⇒ 503 พร้อมเหตุผล ⛔ ไม่ใช่ 200 พร้อม rows ว่าง",
+      r.code === 503 && r.body.error === "feed_not_open" && !r.body.rows && !!r.body.why,
       r.code + " " + JSON.stringify(r.body && r.body.error));
+    fp.open = was;
   }
 
   /* ⑮e เปิดสวิตช์ชั่วคราวเพื่อขับกิ่งข้อมูล แล้วคืนค่าเดิม
@@ -1839,6 +1881,14 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
       (ok.body.health || {}).terms_unreadable_rows === 0 &&
       typeof (ok.body.health || {}).terms_unreadable_known === "boolean",
       JSON.stringify((ok.body.health || {}).terms_unreadable_known));
+    /* 🟨 14 ธ.ค. 69 — สถานะที่ห้า: ใบระบายสีเองว่าแถมในบิล แต่บีดีอ่านเงื่อนไขไม่ออกเลย
+       ⇒ แถวพวกนั้นออกไปว่า has_promo:false + terms_unreadable:false ซึ่งอ่านว่า "ไม่มีโปรจริง"
+       ⇒ ประตูต้องส่งตัวเลขนี้ **และ** `scope_note` ต้องยกเว้นไว้ ไม่งั้นตารางสถานะโกหก */
+    t("⑮ 🟨 health ส่ง form_marked_unexplained_rows (ใบบอกเองว่ามีโปร แต่เราอ่านไม่ออก)",
+      typeof (ok.body.health || {}).form_marked_unexplained_rows === "number",
+      JSON.stringify((ok.body.health || {}).form_marked_unexplained_rows));
+    t("⑮ 🟨 scope_note ยกเว้นไว้ว่าเลขนั้น > 0 ⇒ ห้ามอ่านรอบนั้นว่า 'ไม่มีโปร' แบบเหมารวม",
+      /form_marked_unexplained_rows/.test(ok.body.scope_note || ""), "");
     t("⑮ side/side_note ประกาศฝั่งให้เครื่องอ่าน ⛔ ไม่ใช่เขียนแต่ในเอกสาร",
       ok.body.side === "bd_buys_from_unilever" && /ไม่ใช่โปรที่บีดีให้ Choice/.test(ok.body.side_note || ""),
       ok.body.side);
@@ -1902,6 +1952,13 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
     t("⑮ 🔴 และเตือนว่า terms_unreadable_rows:0 ของรอบเก่า **แปลว่าไม่รู้**",
       /ไม่รู้/.test(stt.unreadable_count_caveat || "") &&
       /terms_unreadable_known/.test(stt.unreadable_count_caveat || ""), "");
+    /* 🟨 สถานะที่ห้า — ด่านนี้บังคับสามอย่างที่คู่ค้าต้องอ่านได้เอง: เลขนี้ > 0 แปลว่าอะไร ·
+       ทำไมถึง **ไม่มีธงรายแถว** · และผลการวัดวันนี้คือ 0 (ตาข่าย ⛔ ไม่ใช่การซ่อม) */
+    t("⑮ 🟨 basis ประกาศสถานะที่ห้า: ใบระบายสีเองว่ามีโปร แต่บีดีอ่านเงื่อนไขไม่ออก",
+      /form_marked_unexplained_rows/.test(stt.form_marked_unexplained || "") &&
+      /ห้ามอ่านแบบนั้น/.test(stt.form_marked_unexplained || "") &&
+      /ไม่มีธงรายแถว/.test(stt.form_marked_unexplained || ""),
+      JSON.stringify(Object.keys(stt)));
     t("⑮ 🔤 basis บอกความหมายของ promo_is_twin_pack และว่า ⛔ ไม่ใช่เรื่องบรรจุภัณฑ์",
       /ไม่ใช่/.test(pb.twin_pack_meaning || "") && /pack_size/.test(pb.twin_pack_meaning || ""), "");
     t("⑮ 🙏 basis บอกตรง ๆ ว่า **ใบไม่เขียนรหัสของแถมฝั่ง on-invoice** ⛔ ไม่ให้เขาอนุมานเอง",
