@@ -14,8 +14,10 @@ const t = (n, c, x) => A.push([!!c, n, x === undefined ? "" : String(x)]);
    ⚠️ ด่านนี้กวาด **ทั้งซอง** ไม่ใช่ช่องที่เพิ่งถูกทัก — ตอนแก้ `complete_through` (รอบ 7) เรากวาด
    แค่ช่องเดียว แล้ว `unit` ก็หลุดมาอีกรอบในรอบ 11 · ช่องที่เป็น object ได้ต้อง **ชื่อบอกรูปไว้เอง**
    และต้องลิสต์ตรงนี้ทีละชื่อ ⇒ ช่อง object ใหม่ที่ไม่ได้ตั้งใจจะทำให้ด่านนี้พังทันที */
+/* ⚠️ ชื่อที่ "บอกรูปของค่า" ได้เองเท่านั้นที่เป็น object ได้ (กฎข้อ 54) — `row_caps` เป็นพหูพจน์
+   และหมายถึงตารางเพดานต่อเส้น ⇒ อ่านจากชื่อได้ว่าเป็นก้อน ไม่ใช่เลขตัวเดียว */
 const OBJ_OK = ["rows", "days", "health", "basis", "unit_rules", "promo_basis", "feeds", "configured",
-  "never_send", "cost_sharing", "sales_basis"];
+  "never_send", "cost_sharing", "sales_basis", "row_caps"];
 function envShape(label, body, extraObjOk) {
   const okSet = OBJ_OK.concat(extraObjOk || []);
   const bad = Object.keys(body || {}).filter(k =>
@@ -1478,7 +1480,11 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
       st.bodies[0].rows[0].as_of_order_round === "2026-12-08", st.bodies[0].rows[0].as_of_order_round);
   }
 
-  /* ⑭f ⛔ "ไม่มีโปร" ต้องว่างทุกช่อง — สัญญาที่ขัดกับตัวเองคือสิ่งที่ห้ามส่ง */
+  /* ⑭f ⛔ "ไม่มีโปร" ต้องว่างทุกช่อง **เงื่อนไขโปร** — สัญญาที่ขัดกับตัวเองคือสิ่งที่ห้ามส่ง
+     🔻 **แต่ด่านนี้เคยกว้างเกินไป และนั่นคือตัวที่เข้ารหัสบั๊กเอาไว้** (แก้ 14 ธ.ค. 69):
+        มันเคยบังคับให้ล้าง `terms_text` ด้วย ⇒ แถวที่ "ใบเขียนไว้แต่แปลไม่ออก" จะเงียบสนิท
+        ทั้งที่ `terms_text` **มีอยู่เพื่อกรณีนี้โดยเฉพาะ** ⇒ ตอนนี้บังคับสองทาง:
+        เลขเงื่อนไขต้องถูกล้าง **และ** ข้อความ/ธงที่เป็น "ใบเขียนอะไรไว้" ต้องรอด */
   {
     const [, st] = await post({ feed: "promo", order_round: "2026-12-08", rows: [
       PR({ uni_code: "99990009", has_promo: false, on_invoice_free_buy: 6, on_invoice_free_get: 1,
@@ -1486,12 +1492,68 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
       PR(),
     ] }, MGR, {});
     const no = (st.bodies[0].rows || []).filter(r => r.uni_code === "99990009")[0] || {};
-    t("⑭ has_promo:false ⇒ ทุกช่องเงื่อนไขถูกล้างเป็นว่าง (ไม่ส่งตัวเลขที่ขัดกับตัวเอง)",
+    t("⑭ has_promo:false ⇒ ช่องตัวเลขเงื่อนไขถูกล้างเป็นว่าง (ไม่ส่งตัวเลขที่ขัดกับตัวเอง)",
       no.on_invoice_free_buy === null && no.is_fighting_rate === false &&
-      no.terms_text === null && no.extra_terms === 0, JSON.stringify(no));
+      no.extra_terms === 0, JSON.stringify(no));
+    t("⑭ 🔴 แต่ `terms_text` **ต้องรอด** — ตาข่ายนิรภัยที่มีไว้เพื่อกรณีนี้พอดี ห้ามล้าง",
+      no.terms_text === "ไม่ควรมี", String(no.terms_text));
     t("⑭ แต่แถวนั้น **ยังอยู่ในก้อน** — 'ไม่มีโปร' เป็นข้อเท็จจริง ⛔ ไม่ใช่แถวที่หายไป",
       (st.bodies[0].rows || []).length === 2 && st.bodies[0].promo_rows === 1,
       (st.bodies[0].rows || []).length + " promo=" + st.bodies[0].promo_rows);
+  }
+
+  /* ⑭f2 🔴 **สามสถานะ ห้ามยุบเป็นสอง** — ฝั่ง Choice จับได้ 14 ธ.ค. 69 ว่า `has_promo:false`
+     รวม "ไม่มีโปรจริง" เข้ากับ "แปลไม่ออก" · ตัวเขียนใช้ `poPromo` เป็นด่าน ⇒ ข้อความที่
+     แปลไม่ออกไม่เคยถูกเก็บ ⇒ วัดแล้ว 8 แบบ และสองแบบคือโปรแถมจริง */
+  {
+    const [, st] = await post({ feed: "promo", order_round: "2026-12-08", rows: [
+      PR({ uni_code: "99990011", has_promo: false, terms_unreadable: true,
+           terms_text: "สินค้าทดสอบ ข (6+1)", promo_is_twin_pack: true,
+           promo_window_start: "2026-11-25", promo_window_end: "2026-12-24" }),
+      PR({ uni_code: "99990012", has_promo: false, terms_unreadable: false, terms_text: null }),
+      PR(),
+    ] }, MGR, {});
+    const rs = st.bodies[0].rows || [];
+    const u = rs.filter(r => r.uni_code === "99990011")[0] || {};
+    const n = rs.filter(r => r.uni_code === "99990012")[0] || {};
+    t("⑭ แปลไม่ออก ⇒ has_promo:false **+ terms_unreadable:true + terms_text มีค่า**",
+      u.has_promo === false && u.terms_unreadable === true && !!u.terms_text, JSON.stringify(u));
+    t("⑭ ไม่มีโปรจริง ⇒ has_promo:false + terms_unreadable:false ⇒ สองสถานะนี้แยกจากกันได้",
+      n.has_promo === false && n.terms_unreadable === false, JSON.stringify(n));
+    t("⑭ 🏷 แพ็คคู่ + ช่วงวัน **รอดบนแถวที่ไม่มีโปร** — ใบเขียนได้โดยไม่มีเงื่อนไขโปรเลย",
+      u.promo_is_twin_pack === true && u.promo_window_start === "2026-11-25" &&
+      u.promo_window_end === "2026-12-24", JSON.stringify(u));
+    t("⑭ นับ terms_unreadable_rows **จากแถวที่เซิร์ฟเวอร์ประกอบเอง** ⛔ ไม่เชื่อไคลเอนต์",
+      st.bodies[0].health.terms_unreadable_rows === 1, st.bodies[0].health.terms_unreadable_rows);
+  }
+
+  /* ⑭f3 🔤 แท็บแอดมินที่เปิดค้างไว้ก่อน deploy ยังส่งชื่อเดิม `is_twin_pack` */
+  {
+    const [, st] = await post({ feed: "promo", order_round: "2026-12-08",
+      rows: [{ uni_code: "99990013", has_promo: true, is_twin_pack: true }] }, MGR, {});
+    t("⑭ 🔤 รับชื่อช่องเดิม `is_twin_pack` ด้วย ⛔ ไม่งั้นธงเป็น false ทุกแถวเงียบ ๆ",
+      (st.bodies[0].rows || [])[0].promo_is_twin_pack === true,
+      JSON.stringify((st.bodies[0].rows || [])[0]));
+  }
+
+  /* ⑭f4 ⛔ ช่วงวันกลับหัว ⇒ null ทั้งคู่ (ด่านชั้นที่สอง กันไคลเอนต์เพี้ยน/แท็บเก่า) */
+  {
+    const [, st] = await post({ feed: "promo", order_round: "2026-12-08",
+      rows: [PR({ promo_window_start: "2026-12-25", promo_window_end: "2026-01-24" })] }, MGR, {});
+    const r0 = (st.bodies[0].rows || [])[0] || {};
+    t("⑭ ปลายช่วงอยู่ก่อนต้นช่วง ⇒ **null ทั้งคู่** ⛔ ไม่ส่งช่วงกลับหัว",
+      r0.promo_window_start === null && r0.promo_window_end === null, JSON.stringify(r0));
+  }
+
+  /* ⑭f5 🏷 `terms_kept` — รอบที่อ่านด้วยกฎเก่าต้องอ่านว่า "ไม่รู้" ⛔ ไม่ใช่ "สะอาดทั้งใบ" */
+  {
+    const [, st1] = await post({ feed: "promo", order_round: "2026-12-08",
+      rows: [PR()], terms_kept: true }, MGR, {});
+    const [, st2] = await post({ feed: "promo", order_round: "2026-12-08",
+      rows: [PR()] }, MGR, {});
+    t("⑭ 🏷 terms_kept เดินทางมาถึงก้อนที่เก็บ · แท็บเก่าที่ไม่ส่งมา ⇒ false = ไม่รู้",
+      st1.bodies[0].terms_kept === true && st2.bodies[0].terms_kept === false,
+      st1.bodies[0].terms_kept + "/" + st2.bodies[0].terms_kept);
   }
 
   /* ⑭g อัตราส่วนต้องมาเป็นคู่ · เงิน/จำนวนที่ไม่รู้ ⇒ null ⛔ ไม่ใช่ 0 */
@@ -1648,8 +1710,14 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
         .replace(/\/\*[\s\S]*?\*\//g, "")), "");
 
   /* ⑮b allow-list */
-  t("⑮ OUT มี 24 ช่องตรงกับ FIELDS-PROMO.md", OUT.length === 24 &&
-    OUT[0] === "uni_code" && OUT.indexOf("as_of_order_round") === 23, OUT.length);
+  /* ⚠️ 24 → **26** เมื่อ 14 ธ.ค. 69: เพิ่ม `promo_window_start` + `terms_unreadable`
+     และเปลี่ยนชื่อ `is_twin_pack` → `promo_is_twin_pack` (ทำได้เพราะสวิตช์ยังไม่เปิด) */
+  t("⑮ OUT มี 26 ช่องตรงกับ FIELDS-PROMO.md", OUT.length === 26 &&
+    OUT[0] === "uni_code" && OUT.indexOf("as_of_order_round") === 25, OUT.length);
+  t("⑮ 🔤 ไม่มีชื่อเดิม `is_twin_pack` ในคำตอบแล้ว · มี `promo_is_twin_pack` แทน",
+    OUT.indexOf("is_twin_pack") < 0 && OUT.indexOf("promo_is_twin_pack") >= 0, OUT.join(","));
+  t("⑮ มีช่องที่แยก 'แปลไม่ออก' ออกจาก 'ไม่มีโปร' และช่องต้นช่วงวัน",
+    OUT.indexOf("terms_unreadable") >= 0 && OUT.indexOf("promo_window_start") >= 0, "");
   t("⑮ pickRow ไม่ปล่อย field นอก allow-list ออกไป",
     Object.keys(pickRow({ uni_code: "1", cost: 9, shop: "x" })).indexOf("cost") < 0, "");
   t("⑮ pickRow เติม null ให้ช่องที่ก้อนเก่าไม่มี (ไม่ใช่ undefined ที่หายไปจาก JSON)",
@@ -1759,6 +1827,18 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
       /has_promo:false/.test(ok.body.scope_note || "") &&
       /ไม่มีแถวเลย/.test(ok.body.scope_note || "") &&
       /ไม่ใช่ข้อมูลตกหล่น/.test(ok.body.scope_note || ""), "");
+    /* 🔴 14 ธ.ค. 69 — สามสถานะกลายเป็นสี่ และ `scope_note` ต้องพูดถึง `terms_unreadable` ด้วย
+       ไม่งั้นคู่ค้าอ่าน `has_promo:false` เป็นข้อเท็จจริงทั้งที่บางแถวแปลว่า "แปลไม่ออก" */
+    t("⑮ 🔴 scope_note แยก 'ไม่มีโปรจริง' ออกจาก 'ใบเขียนไว้แต่แปลไม่ออก' ด้วย",
+      /terms_unreadable:true/.test(ok.body.scope_note || "") &&
+      /terms_unreadable:false/.test(ok.body.scope_note || ""), "");
+    t("⑮ 📦 ประกาศเพดานแถวไว้ให้เครื่องอ่าน ⛔ ไม่ใช่ให้ไปโดน 413 ก่อนถึงจะรู้",
+      ok.body.row_cap === 5000 && /ไม่ส่งครึ่งเดียว/.test(ok.body.row_cap_note || ""),
+      String(ok.body.row_cap));
+    t("⑮ 🏷 health แยก 'แปลไม่ออกกี่รหัส' ออกจาก 'รู้ไหมว่ากี่รหัส' (กฎ peHasPm)",
+      (ok.body.health || {}).terms_unreadable_rows === 0 &&
+      typeof (ok.body.health || {}).terms_unreadable_known === "boolean",
+      JSON.stringify((ok.body.health || {}).terms_unreadable_known));
     t("⑮ side/side_note ประกาศฝั่งให้เครื่องอ่าน ⛔ ไม่ใช่เขียนแต่ในเอกสาร",
       ok.body.side === "bd_buys_from_unilever" && /ไม่ใช่โปรที่บีดีให้ Choice/.test(ok.body.side_note || ""),
       ok.body.side);
@@ -1811,6 +1891,33 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
   const mb = metaBody();
   t("⑮ meta ส่ง promo_basis (กฎอยู่ในเอกสารที่เครื่องอ่าน ⛔ ไม่ใช่ในจดหมาย)",
     !!mb.promo_basis && mb.promo_basis.side === "bd_buys_from_unilever", "");
+  /* ---- 🔴 14 ธ.ค. 69: สี่ข้อที่ต้องประกาศไว้ให้ **เครื่องอ่าน** ไม่ใช่เขียนแต่ในจดหมาย ---- */
+  {
+    const pb = mb.promo_basis || {};
+    const stt = pb.states || {};
+    t("⑮ 🔴 basis ประกาศสี่สถานะ และแยก 'ไม่มีโปรจริง' ออกจาก 'แปลไม่ออก'",
+      /terms_unreadable:false/.test(stt.has_promo_false_readable || "") &&
+      /terms_unreadable:true/.test(stt.has_promo_false_unreadable || "") &&
+      !!stt.no_row_at_all, JSON.stringify(Object.keys(stt)));
+    t("⑮ 🔴 และเตือนว่า terms_unreadable_rows:0 ของรอบเก่า **แปลว่าไม่รู้**",
+      /ไม่รู้/.test(stt.unreadable_count_caveat || "") &&
+      /terms_unreadable_known/.test(stt.unreadable_count_caveat || ""), "");
+    t("⑮ 🔤 basis บอกความหมายของ promo_is_twin_pack และว่า ⛔ ไม่ใช่เรื่องบรรจุภัณฑ์",
+      /ไม่ใช่/.test(pb.twin_pack_meaning || "") && /pack_size/.test(pb.twin_pack_meaning || ""), "");
+    t("⑮ 🙏 basis บอกตรง ๆ ว่า **ใบไม่เขียนรหัสของแถมฝั่ง on-invoice** ⛔ ไม่ให้เขาอนุมานเอง",
+      /ไม่เคยเขียนรหัสของแถม/.test(pb.on_invoice_free_code || "") &&
+      /ห้ามอนุมานว่าแถมตัวเอง/.test(pb.on_invoice_free_code || ""), "");
+    t("⑮ 📅 basis บอกว่าเดาปีของช่วงวันจาก **รอบ** ⛔ ไม่ใช่จากนาฬิกา (กฎ lib/archive.js ③)",
+      /as_of_order_round/.test((pb.promo_window || {}).year_rule || "") &&
+      /ไม่ใช่จากวันที่ประกอบก้อน/.test((pb.promo_window || {}).year_rule || ""), "");
+    t("⑮ 📅 และห้ามส่งช่วงกลับหัว — ส่ง null ทั้งคู่",
+      /null ทั้งคู่/.test((pb.promo_window || {}).reversed_rule || ""), "");
+  }
+  t("⑮ 📦 meta ประกาศเพดานแถวของทุกเส้น (ฝั่ง Choice ขอหลักข้อนี้กับเส้น sales เอง)",
+    (mb.row_caps || {}).values && mb.row_caps.values.promo_publish === 5000 &&
+    mb.row_caps.values.sales_answer === 20000 &&
+    /413/.test(mb.row_caps.answer_note || "") &&
+    /หายไปจาก feed/.test(mb.row_caps.publish_note || ""), JSON.stringify(mb.row_caps));
   t("⑮ meta.complete_through มี promo ด้วย และยังเป็น null ทุกตัว (meta ไม่อ่านฐานข้อมูล)",
     Object.prototype.hasOwnProperty.call(mb.complete_through, "promo") &&
     mb.complete_through.promo === null, JSON.stringify(mb.complete_through));

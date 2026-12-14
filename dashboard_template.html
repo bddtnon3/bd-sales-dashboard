@@ -11014,8 +11014,9 @@ const PM_RX={
 const PM_MON={"มค":1,"กพ":2,"มีค":3,"เมย":4,"พค":5,"มิย":6,"กค":7,"สค":8,"กย":9,"ตค":10,"พย":11,"ธค":12};
 function pmHits(t,rx){rx.lastIndex=0;const o=[];let m,guard=0;while((m=rx.exec(t))&&guard++<40)o.push(m);return o;}
 function pmNum(v){const n=parseFloat(String(v==null?"":v).replace(/,/g,""));return isFinite(n)?n:0;}
-/* ข้อความโปร → โครงสร้าง · ไม่เจออะไรเลยคืน null (ไม่ใช่ออบเจ็กต์ว่าง) */
-function poPromo(txt){
+/* ข้อความโปร → โครงสร้าง · ไม่เจออะไรเลยคืน null (ไม่ใช่ออบเจ็กต์ว่าง)
+   📅 `ref` = หมุดเดาปีของช่วงวัน ส่งต่อให้ `pmFlags` · ไม่ส่ง = วันนี้ (เหมือนเดิมทุกตัวอักษร) */
+function poPromo(txt,ref){
   const t=String(txt||"");
   if(!t)return null;
   const on=[],off=[];
@@ -11028,21 +11029,48 @@ function poPromo(txt){
   if(pmHits(t,PM_RX.reb).length)off.push({k:"REB"});
   if(pmHits(t,PM_RX.fp).length)off.push({k:"FP"});
   const ftr=pmHits(t,PM_RX.ftr).length?1:0;
-  const twin=pmHits(t,PM_RX.twin).length?1:0;
   if(!on.length&&!off.length&&!ftr)return null;
-  const w=pmHits(t,PM_RX.win)[0]||null;
-  return {on:on,off:off,ftr:ftr,twin:twin,win:w?w[0]:"",
-          wEnd:w?pmWinEnd(+w[3],w[4]):null,tx:t};
+  const f=pmFlags(t,ref);
+  return {on:on,off:off,ftr:ftr,twin:f.twin,win:f.win,
+          wStart:f.wStart,wEnd:f.wEnd,tx:t};
 }
-/* "(25ตค-24พย)" → วันสิ้นสุดเป็น YYYY-MM-DD · ใบไม่ได้เขียนปีมา จึงเดาปีจากเดือนที่ใกล้ที่สุด
-   ⚠️ คืน null เมื่ออ่านเดือนไม่ออก ห้ามเดาเป็นวันนี้ */
-function pmWinEnd(d,mo){
+/* 🏷 ธงที่อ่านได้ **โดยไม่ต้องมีโปร** — แพ็คคู่ และช่วงวันในวงเล็บ
+   ⚠️ ต้องแยกออกมา เพราะ `poPromo` คืน `null` เมื่อไม่มี on/off/FTR เลย (ตั้งใจ) ⇒ แถวที่ใบเขียน
+      แค่ "Twin Pack" หรือเขียนแค่ช่วงวัน จะอ่านธงไม่ได้เลยถ้าอ่านผ่าน `p` — ฝั่ง Choice
+      จับได้ 14 ธ.ค. 69 จากการอ่านซอร์สของเราเอง และตรวจแล้วว่าจริง
+   🔑 **ที่เดียวที่อ่าน `PM_RX.twin` และ `PM_RX.win`** — `poPromo` ก็เรียกตัวนี้ ⇒ ตัวแปลกับ feed
+      ใช้กฎเดียวกันเสมอ (one rulebook, never two) ⛔ ห้ามเขียน regex ซ้ำที่ปลายทาง */
+function pmFlags(txt,ref){
+  const t=String(txt||"");
+  const twin=pmHits(t,PM_RX.twin).length?1:0;
+  const w=pmHits(t,PM_RX.win)[0]||null;
+  let s=w?pmWinEnd(+w[1],w[2],ref):null,e=w?pmWinEnd(+w[3],w[4],ref):null;
+  /* 📅 **ปลายช่วงอยู่ก่อนต้นช่วง ⇒ คืน null ทั้งคู่** (ไม่รู้ ≠ ช่วงกลับหัว)
+     📏 วัดก่อนเขียน: **0 จาก 60 กรณี** (12 เดือน × 5 วันที่อัพใบ รวมช่วงคร่อมปี `(25ธค-24มค)`
+        ครบ 5) ที่กลับหัวเมื่อยึดปีจากรอบ ⇒ หมุดรอบจัดการการคร่อมปีได้เองอยู่แล้ว
+     🔻 **ฝั่ง Choice เสนอให้ "ขยับปีของปลายขึ้น 1 ก่อน แล้วค่อย null ถ้ายังไม่เข้าท่า"**
+        ⇒ ตรวจเองก่อนรับ แล้ววัดได้ว่า **แย่กว่า null**: กิ่งขยับปียิงได้เฉพาะรูปที่หมุดรอบ
+        ไม่มีทางสร้าง (เช่น `(24ธค-25พย)` ที่ใบเขียนสลับเอง) และเมื่อยิงจะได้ช่วง
+        **336–364 วัน** สำหรับรอบที่ยาว ~30 วัน = ตัวเลขที่เดาขึ้นมาแล้วดูเหมือนค่าจริง
+        ⇒ เอากิ่งนั้นออก เหลือกฎเดียว อ่านง่าย และตรงกับด่านชั้นสองที่ `api/ptnpub.js` */
+  if(s&&e&&e<s){s=null;e=null;}
+  return {twin:twin,win:w?w[0]:"",wStart:s,wEnd:e};
+}
+/* "(25ตค-24พย)" → วันเป็น YYYY-MM-DD · ใบไม่ได้เขียนปีมา จึงเดาปีจากเดือนที่ใกล้ `ref` ที่สุด
+   ⚠️ คืน null เมื่ออ่านเดือนไม่ออก ห้ามเดาเป็นวันนี้
+   📅 **`ref` คือหมุดที่ใช้เดาปี — ไม่ส่งมา = วันนี้** (พฤติกรรมเดิมทุกตัวอักษรสำหรับหน้าเว็บ)
+      🔴 feed `promo` **ต้องส่งวันของรอบนั้นมา** เพราะเก็บย้อนหลัง 40 รอบและคู่ค้าขอรอบเก่าได้:
+         วัดแล้ว เผยแพร่รอบเก่าซ้ำตอนวันนี้ 14 ธ.ค. 69 ⇒ **ปีเพี้ยน 4 จาก 12 เดือน** (รอบ ม.ค.–เม.ย.
+         ได้ช่วงวันเป็นปี 2027) — กฎข้อ ③ ของ `lib/archive.js` เป๊ะ ๆ: **นับจากข้อมูลเอง ไม่ใช่นาฬิกา**
+      ⚠️ หน้า 📅 รายการสั่งก่อนหมดโปร ยังยึดวันนี้อยู่ เพราะมันดูรอบปัจจุบัน/รอบก่อนหน้าเท่านั้น
+         (ย้ายไปยึดรอบคือการขยับตัวเลขที่เจ้าของเห็นแล้ว ⇒ ต้องวัดและบอกก่อน ไม่ทำเงียบ ๆ) */
+function pmWinEnd(d,mo,ref){
   const key=String(mo||"").replace(/\./g,"").trim();
   const m=PM_MON[key];if(!m||!d||d>31)return null;
-  const now=new Date(),y=now.getFullYear();
+  const t=(ref&&/^\d{4}-\d{2}-\d{2}$/.test(String(ref)))?Date.parse(String(ref)+"T00:00:00Z"):Date.now();
+  const y=new Date(t).getUTCFullYear();
   const pick=[y-1,y,y+1].map(yy=>yy+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0"));
-  const t=now.getTime();
-  return pick.sort((a,b)=>Math.abs(new Date(a).getTime()-t)-Math.abs(new Date(b).getTime()-t))[0];
+  return pick.sort((a,b)=>Math.abs(Date.parse(a+"T00:00:00Z")-t)-Math.abs(Date.parse(b+"T00:00:00Z")-t))[0];
 }
 /* โปรของรหัสหนึ่งในรอบหนึ่ง (อ่านจาก POSTATUS ที่เก็บข้อความดิบไว้) */
 function psPromoOf(day,code){
@@ -11247,6 +11275,7 @@ async function parseOrderForm(name,buf,kind){
   if(fix.fixed)ulog("&nbsp;&nbsp;↳ 🎨 ไฟล์นี้เก็บสีแบบ indexed — แปลงให้อ่านได้ "+fix.fixed+" สี");
   const wb=XLSX.read(fix.bytes,{type:"array",cellStyles:true});
   const unk={};   /* สีที่ช่องสั่งแต่ไม่ใช่สีสถานะที่รู้จัก — ต้องรายงาน ไม่ใช่เดาว่าปิดช่อง */
+  const pmUnk={}; /* ข้อความที่ "ดูเหมือนโปร" แต่ตัวแปลอ่านไม่ออก — เก็บไว้ที่ `pmu` และรายงาน */
   let inside=null;const items={},onames={},cats={},catN={};let ov=0,cv=0;
   const flags={};   /* code -> {p,b,f,q,x,s,k} for the product-status tab */
   const allCodes={}; /* every code the form offered that round — lets us tell "not on the form"
@@ -11300,7 +11329,23 @@ async function parseOrderForm(name,buf,kind){
              เก็บดิบไว้เฉพาะแถวที่ "มีโปรจริง" — ตัวแปลทำตอนอ่าน แก้ทีหลังรอบเก่าได้ตาม */
           const ptx=[cc>=3?r[cc-3]:"",cc>=2?r[cc-2]:""].map(x=>String(x==null?"":x)).join(" ")
             .replace(/\s+/g," ").trim().slice(0,160);
-          if(ptx&&poPromo(ptx))fl.pm=ptx;
+          /* 🔴 ด่านนี้เคยเป็น `poPromo` เพียงอย่างเดียว ⇒ **ข้อความที่ตัวแปลอ่านไม่ออกไม่เคยถูกเก็บ**
+             📏 วัดแล้ว: `ORD_PROMO` (ตัวตัดเงื่อนไขออกจากชื่อสินค้า ในไฟล์เดียวกันนี้) รับ **8 แบบ**
+                ที่ `poPromo` อ่านไม่ออก — `Twin Pack` · `(6+1)` · `6F1`/`12F1` ที่ไม่มี `On-inv`
+                นำหน้า · `W% 152.64` เปล่า ๆ · `Franchise` · `WashXpress` · ช่วงวันในวงเล็บล้วน
+             ⛔ **สองแบบแรกคือโปรแถมจริง** ⇒ รายงานออกไปว่า "ยูนิลีเวอร์ไม่ให้โปร" ทั้งที่ใบเขียนไว้
+                ซึ่งเป็น *ไม่รู้ = ไม่มี* ที่โปรเจกต์นี้ห้ามไว้เอง
+             ⇒ เก็บไว้ที่ **`pmu` ช่องพี่น้อง ⛔ ไม่ใช่ `pm`**: `pm` ถูกอ่านทั้งเว็บ (`psPromoOf` ·
+                `renderPromoEnd` · `peHasPm`) การยัดข้อความที่ไม่ใช่โปรลงไปจะทำให้หน้ารายการสั่ง
+                ก่อนหมดโปรนับมันเป็นโปร และทำให้แบนเนอร์ "อัพรอบนี้ซ้ำหนึ่งครั้ง" หายไปเงียบ ๆ
+             🔑 **ไม่ขยาย `poPromo` เอง** — จะขยับตัวเลขที่เจ้าของเห็นแล้ว (51→36 ฯลฯ) และ `\d+F1`
+                เปล่า ๆ อาจไปตรงกับชื่อสินค้า ⇒ ต้องวัดกับใบจริงก่อน (กฎ `poClosedKind`:
+                **ไม่เดา ไม่บล็อก แต่บอก**) ⇒ ล็อกการอัพไฟล์รายงานคำที่เจอ ⇒ **การอัพใบจริง
+                ครั้งแรกคือการวัด** ว่า 8 แบบนั้นแบบไหนเกิดจริง ⛔ ไม่เดาตัวเลขลงเอกสาร */
+          if(ptx){
+            if(poPromo(ptx))fl.pm=ptx;
+            else if(ORD_PROMO.test(ptx)){fl.pmu=ptx;pmUnk[ptx]=(pmUnk[ptx]||0)+1;}
+          }
           if(nf===PO_GREY)fl.s=1;
           if(nf===PO_YEL){const t=ptx;
             const m=t.match(PO_F);if(m){fl.p=m[1]+"F"+m[2];fl.b=+m[1];fl.f=+m[2];}else fl.p="?";}
@@ -11342,7 +11387,11 @@ async function parseOrderForm(name,buf,kind){
       if(y===undefined)return -1;
       return x-y;
     });
-    POSTATUS.data[date]={up:Date.now(),file:name,items:flags,all:ordered.join(","),allSeq:1};
+    /* 🏷 `pmr:1` = **รอบนี้ถูกอ่านด้วยกฎที่เก็บข้อความโปรที่อ่านไม่ออกไว้ด้วย** (`pmu`)
+       ⚠️ จำเป็น เพราะถ้าไม่มีหมุดนี้ รอบเก่าที่อ่านด้วยกฎเดิมจะรายงาน "อ่านไม่ออก 0 รายการ"
+          ซึ่งอ่านได้ว่า "ใบสะอาดทั้งใบ" ทั้งที่ของจริงคือ **ไม่เคยเก็บไว้ให้นับ** (กฎ `peHasPm`
+          เป๊ะ ๆ: รอบที่อัพก่อนตัวอ่านจะมีอยู่ ต้อง "บอกว่าไม่รู้" ไม่ใช่ตอบ 0) */
+    POSTATUS.data[date]={up:Date.now(),file:name,items:flags,all:ordered.join(","),allSeq:1,pmr:1};
     PO_SEQ=null;                                  /* ลำดับเปลี่ยนแล้ว ล้างแคช */
     if(!POSTATUS.dates.includes(date))POSTATUS.dates.push(date);POSTATUS.dates.sort();
     const cnt=k=>Object.keys(flags).filter(c=>flags[c][k]).length;
@@ -11357,6 +11406,13 @@ async function parseOrderForm(name,buf,kind){
     if(uk.length)ulog("&nbsp;&nbsp;↳ ⚠️ <b>ช่องสั่งมีสีที่ระบบไม่รู้จัก</b> "+uk.map(h=>
       '<span style="background:#'+h+';padding:0 7px;border:1px solid #999">&nbsp;</span> #'+h+" ("+unk[h].length+" รายการ)").join(" · ")+
       " — <b>ยังถือว่าเปิดให้สั่ง ไม่ได้เดาว่าปิด</b> ถ้านี่คือสีสถานะใหม่ของ Unilever บอกผมได้");
+    /* 🏷 **คำโปรที่ระบบอ่านไม่ออก** — เก็บข้อความไว้แล้ว (`pmu`) และรายงานคำที่เจอตรง ๆ
+       ⇒ การอัพใบจริงครั้งนี้เองคือการวัดว่า 8 แบบที่คาดไว้แบบไหนเกิดจริง (กฎ `fl.xu` เป๊ะ ๆ)
+       ⛔ ไม่เดาความหมาย ไม่เอาไปนับเป็นโปร แต่ส่งข้อความดิบให้คู่ค้าเห็นว่าใบเขียนอะไรไว้ */
+    const pk=Object.keys(pmUnk);
+    if(pk.length)ulog("&nbsp;&nbsp;↳ 🏷 <b>ใบเขียนเงื่อนไขที่ระบบยังแปลไม่ออก "+pk.length+" แบบ</b> → "+
+      pk.slice(0,6).map(x=>"“"+String(x).slice(0,48)+"” ("+pmUnk[x]+")").join(" · ")+(pk.length>6?" …":"")+
+      " — <b>เก็บข้อความไว้ครบ ไม่ได้ทิ้ง</b> และส่งให้คู่ค้าเห็นว่าใบเขียนอะไร ⛔ ไม่ได้นับเป็นโปร ถ้าแบบไหนควรนับ บอกผมได้");
     if(!document.getElementById("posView").classList.contains("hidden")){PS2.date=date;renderPOS();}
     return Object.keys(flags).length;
   };
@@ -14223,13 +14279,31 @@ function ptnPromoRows(round){
   const list=Object.keys(codes).sort();
   if(!list.length)return null;
   const bumOn=!!(typeof PRICE!=="undefined"&&PRICE&&PRICE.bum&&PRICE.bum.items);
-  const H={multi_term_rows:0,no_name_rows:0,no_pack_size_rows:0,bbf_rows:0,bbf_assumed_rows:0};
+  /* 🏷 รอบนี้ถูกอ่านด้วยกฎที่เก็บข้อความที่แปลไม่ออกไว้หรือยัง (`pmr` บนเรคอร์ดวัน)
+     ⛔ ถ้ายัง `terms_unreadable:false` **แปลว่าไม่รู้ ไม่ใช่ไม่มี** ⇒ ต้องบอกคู่ค้าตรง ๆ */
+  const kept=!!day.pmr;
+  const H={multi_term_rows:0,no_name_rows:0,no_pack_size_rows:0,bbf_rows:0,bbf_assumed_rows:0,
+           terms_unreadable_rows:0};
   const K={on_free:0,on_discount:0,off_rebate:0,off_free:0,rebate_flag:0,free_price:0,
            fighting_rate:0,twin_pack:0};
   const rows=[];let nPm=0;
   list.forEach(c=>{
     const it=fl[c]||null;
-    const p=(typeof poPromo==="function")?poPromo((it&&it.pm)||""):null;
+    /* 📅 **ยึดปีของช่วงวันจาก "รอบ" ไม่ใช่จากนาฬิกา** — ฝั่ง Choice จับได้ และวัดแล้วจริง:
+       เผยแพร่รอบเก่าซ้ำตอนวันนี้ 14 ธ.ค. 69 ⇒ ปีเพี้ยน 4 จาก 12 เดือน (กฎ `lib/archive.js` ③)
+       🔴 **ข้อความดิบมาจาก `pm` หรือ `pmu`** — `pm` คือที่ตัวแปลอ่านออก `pmu` คือที่อ่านไม่ออก
+          แต่ใบเขียนไว้ ⇒ `terms_text` ต้องมาจากทั้งสองที่ ไม่งั้นตาข่ายนิรภัยจะเงียบพอดีใน
+          กรณีเดียวที่มันถูกสร้างมาเพื่อกัน (ฝั่ง Choice ชี้จุดนี้ถูก 14 ธ.ค. 69) */
+    const raw=String((it&&(it.pm||it.pmu))||"");
+    /* ⚠️ ส่ง `r` ให้ `poPromo` ด้วยเพื่อให้ `p.wStart`/`p.wEnd` ของมันเองสอดคล้องกัน
+       ⛔ **แต่ไม่ใช่ด่าน** — ช่วงวันที่ feed ส่งออกไปอ่านจาก `F` ข้างล่าง ไม่ใช่จาก `p`
+       (ถอด `,r` ออกแล้วไม่มีอะไรพัง · เขียนกำกับไว้ไม่ให้คนอ่านคิดว่ามีกันสองชั้น
+        — กฎเดิม: โค้ดตายที่หน้าตาเหมือนด่าน แย่กว่าไม่มีด่าน) */
+    const p=(typeof poPromo==="function")?poPromo(raw,r):null;
+    /* 🏷 ธงแพ็คคู่ + ช่วงวัน อ่านจาก **ข้อความดิบ** ⛔ ไม่ใช่จาก `p` — `p` เป็น null เมื่อใบเขียน
+       แค่ "Twin Pack" หรือเขียนแค่ช่วงวัน (กฎ return-null ของ `poPromo` ตั้งใจไม่นับสองอย่างนี้
+       เป็นโปร) ⇒ อ่านผ่าน `p` แล้วธงจะเป็น false ทั้งที่ใบเขียนไว้ = ไม่รู้ ไม่ใช่ไม่ใช่ */
+    const F=(typeof pmFlags==="function")?pmFlags(raw,r):{twin:0,win:"",wStart:null,wEnd:null};
     const ps=ptnPsSrc(c);
     const nm=String(((typeof oname==="function")?oname(c):"")||"").slice(0,120);
     if(!nm)H.no_name_rows++;
@@ -14253,8 +14327,12 @@ function ptnPromoRows(round){
     if(reb)K.rebate_flag++;
     if(off.some(x=>x.k==="FP"))K.free_price++;
     if(p&&p.ftr)K.fighting_rate++;
-    if(p&&p.twin)K.twin_pack++;
+    if(F.twin)K.twin_pack++;               /* ⚠️ จาก `F` ไม่ใช่ `p` — ดูเหตุผลข้างบน */
     if(p)nPm++;
+    /* 🔴 **สามสถานะ ห้ามยุบเป็นสอง**: มีโปร / ไม่มีโปรจริง ๆ / **ใบเขียนไว้แต่แปลไม่ออก**
+       ⇒ `terms_unreadable` เป็นจริงเฉพาะเมื่อเก็บข้อความไว้แล้ว **และ** แปลไม่ออก */
+    const unread=!p&&!!(it&&it.pmu);
+    if(unread)H.terms_unreadable_rows++;
     /* --- ตัวทานจากไฟล์ BUM --- ⚠️ ช่วงวันของมันอาจไม่ใช่รอบของใบสั่งซื้อ (ดู PROMO_BASIS) */
     let bb=null,bq=null,bfc=null,bsrc=null;
     if(bumOn){
@@ -14283,16 +14361,25 @@ function ptnPromoRows(round){
       has_rebate:!!reb,
       has_free_price:off.some(x=>x.k==="FP"),
       is_fighting_rate:!!(p&&p.ftr),
-      is_twin_pack:!!(p&&p.twin),
-      promo_window_text:(p&&p.win)||null,
-      promo_window_end:(p&&p.wEnd)||null,
+      /* 🔤 ชื่อนี้เคยเป็น `is_twin_pack` — เปลี่ยนก่อนเปิดสวิตช์ เพราะฝั่ง Choice **อ่านผิดเอง**
+         ในจดหมาย 14 ธ.ค. 69 (คิดว่ามันตอบเรื่องบรรจุภัณฑ์ของสินค้า แล้วจะเอาไปอธิบายส่วนต่าง
+         "ลังละกี่ชิ้น" 2 เท่า) ⇒ ชื่อเดิมอ่านได้ว่า "สินค้าตัวนี้เป็นแพ็คคู่" ทั้งที่มันตอบว่า
+         **เงื่อนไขโปรของรอบนี้เขียนคำว่า Twin Pack ไว้** — คนละคำถาม
+         🔑 ลำดับเดียวกับรอบ 7 (`on_hand_pieces` → `available_plus_transit_pieces`):
+            ตรวจเองก่อน แล้วจึงเปลี่ยน ⛔ ไม่ใช่เปลี่ยนเพราะจดหมายขอ — และเปลี่ยนได้เพราะ
+            **สวิตช์ยังไม่เปิด** (กฎ `/v1/`: เปิดแล้วเปลี่ยนความหมายไม่ได้อีก) */
+      promo_is_twin_pack:!!F.twin,
+      promo_window_text:F.win||null,
+      promo_window_start:F.wStart||null,
+      promo_window_end:F.wEnd||null,
       extra_terms:extra,
-      terms_text:(p&&p.tx)?String(p.tx).slice(0,200):null,
+      terms_text:raw?raw.slice(0,200):null,
+      terms_unreadable:unread,
       bbf_buy_cases:bb,bbf_free_cases:bq,
       bbf_free_code:bfc,bbf_free_code_source:bsrc,
       as_of_order_round:r});
   });
-  return {rows:rows,round:r,promo_rows:nPm,health:H,kinds:K,bum:bumOn};
+  return {rows:rows,round:r,promo_rows:nPm,health:H,kinds:K,bum:bumOn,terms_kept:kept};
 }
 /* ส่งขึ้นเซิร์ฟเวอร์ — ⚠️ **รายงานลงล็อกการอัพไฟล์** แบบเส้นยอดขาย ไม่เงียบแบบเส้นสต็อก
    เพราะก้อนนี้ผูกกับ "รอบไหน": ส่งไม่สำเร็จ = รอบนั้นหายไปจาก feed ซึ่งคู่ค้าอ่านว่า
@@ -14319,12 +14406,16 @@ async function ptnPromoPublish(){
           ⇒ ชุดทดสอบจึงถอด **ทั้งคู่พร้อมกัน** เป็นเคสของตัวเอง */
     if(!d||!d.rows.length)return;
     if(d.rows.length>PTNPRO_MAX){
+      /* ⚠️ ต้องบอก **ผลที่ตามมาฝั่งคู่ค้า** ไม่ใช่แค่ "ยังไม่ส่ง" — ฝั่ง Choice ทักมาเอง 14 ธ.ค. 69
+         ว่าเขาจะเห็นแค่ "รอบนี้ไม่อยู่ใน rounds_available" แล้วอ่านว่า *ยูนิลีเวอร์ไม่ได้ให้โปร*
+         และ **เขาอ่านล็อกของแอดมินเราไม่ได้** ⇒ ความเงียบนั้นตกไปอยู่ฝั่งเขา */
       ulog("&nbsp;&nbsp;↳ ⚠️ เงื่อนไขโปรของรอบนี้มี "+d.rows.length.toLocaleString()+" แถว เกิน "+
-        PTNPRO_MAX.toLocaleString()+" ⇒ <b>ยังไม่ส่งให้คู่ค้า</b> (ข้อมูลในเว็บครบปกติ)");
+        PTNPRO_MAX.toLocaleString()+" ⇒ <b>ยังไม่ส่งให้คู่ค้า</b> (ข้อมูลในเว็บครบปกติ) — "+
+        "⛔ คู่ค้าจะไม่เห็นรอบ <b>"+d.round+"</b> เลย ซึ่งเขาอ่านว่า \"ยูนิลีเวอร์ไม่ได้ให้โปรรอบนั้น\" บอกผมด้วย");
       return;
     }
     const body={feed:"promo",order_round:d.round,rows:d.rows,promo_rows:d.promo_rows,
-      health:d.health,kinds:d.kinds,bum_loaded:!!d.bum,
+      health:d.health,kinds:d.kinds,bum_loaded:!!d.bum,terms_kept:!!d.terms_kept,
       file:String((psDay(d.round)||{}).file||"").slice(0,120)};
     if(typeof bdPost!=="function")return;
     let r=null,j=null;
@@ -14336,6 +14427,7 @@ async function ptnPromoPublish(){
     if(r.ok&&j&&j.ok){
       ulog("&nbsp;&nbsp;↳ 🎁 ส่งเงื่อนไขโปรรอบ <b>"+d.round+"</b> ให้คู่ค้าแล้ว "+
         d.rows.length.toLocaleString()+" รหัส (มีโปร "+d.promo_rows.toLocaleString()+")"+
+        (d.health&&d.health.terms_unreadable_rows?" · 🏷 แปลไม่ออก "+d.health.terms_unreadable_rows+" รหัส (<b>ส่งข้อความดิบไปให้ด้วย</b>)":"")+
         (d.bum?"":" · <b class='down'>ยังไม่ได้โหลดไฟล์ BUM ⇒ ช่องตัวทานส่งเป็น \"ไม่รู้\"</b>"));
     } else {
       ulog("&nbsp;&nbsp;↳ ⚠️ ส่งเงื่อนไขโปรให้คู่ค้าไม่สำเร็จ ("+((r&&r.status)||"?")+

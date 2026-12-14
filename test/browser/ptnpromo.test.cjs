@@ -49,9 +49,18 @@ const C = {
   fo0:   '99990013',   /* F/O แบบไม่บอกจำนวน ⇒ ธง has_rebate ⛔ ไม่มีตัวเลข   */
   bumF:  '99990014',   /* BUM ระบุรหัสของแถม ⇒ bbf_free_code_source bum_file  */
   bumS:  '99990015',   /* BUM ไม่ระบุรหัส ⇒ assumed_self (เป็นการอนุมาน)      */
+  /* 🔴 สามรหัสนี้เพิ่ม 14 ธ.ค. 69 — ข้อความที่ `ORD_PROMO` รับ แต่ `poPromo` **แปลไม่ออก**
+     ⇒ เก็บไว้ที่ `pmu` (ช่องพี่น้องของ `pm`) ⛔ ไม่ใช่ `pm` ซึ่งหน้าเว็บทั้งเว็บอ่าน */
+  twin:  '99990016',   /* "Twin Pack" ล้วน ⇒ ไม่มีโปร แต่ธงแพ็คคู่ต้องเป็น true */
+  bare:  '99990017',   /* "(6+1)" — **โปรแถมจริง** ที่ตัวแปลอ่านไม่ออก ⇒ ต้องไม่เงียบ */
+  winOnly:'99990018',  /* ช่วงวันล้วน ⇒ ไม่มีโปร แต่ต้องได้ช่วงวันต้น–ปลาย      */
 };
 const DAY = '2026-12-08';     /* รอบใบสั่งซื้อ          */
 const OLD = '2026-11-25';     /* รอบก่อน — ต้องไม่ถูกเลือกเมื่อไม่ได้ระบุ */
+/* 🔴 รอบที่อยู่ **ไกลจากวันนี้** — จำเป็นเพื่อแยก "ยึดปีจากรอบ" ออกจาก "ยึดปีจากนาฬิกา"
+   ⚠️ ถ้ารอบอยู่ใกล้วันนี้ สองกฎให้คำตอบเดียวกัน แล้วด่านจะผ่านทั้งสองแบบโดยไม่ได้ตรวจอะไร
+      (บทเรียน `salesOldMonths` เป๊ะ ๆ: fixture ที่ใช้เดือนปัจจุบันพิสูจน์อะไรไม่ได้) */
+const FAR = '2026-02-25';
 
 function setup(a) {
   const C = a.C;
@@ -77,7 +86,10 @@ function setup(a) {
   /* ใบสั่งซื้อสองรอบ — `all` = ทุกรหัสในใบ · `items` = แมป **ธง** เท่านั้น
      ⚠️ `C.none` อยู่ใน `all` แต่ไม่อยู่ใน `items` เลย = รหัสเปิดปกติที่ไม่มีโปร */
   const pm = (t) => ({ pm: t });
-  POSTATUS = { dates: [a.OLD, a.DAY], data: {
+  POSTATUS = { dates: [a.FAR, a.OLD, a.DAY], data: {
+    /* 🔴 รอบไกล — ช่วงวันของมันต้องได้ปีของ **รอบ** ไม่ใช่ปีที่ใกล้นาฬิกา */
+    [a.FAR]: { all: [C.onF].join(','), allSeq: 1, pmr: 1,
+      items: { [C.onF]: pm('สินค้าเก่า onF On-inv 6F1 (25กพ-24มีค)') } },
     [a.OLD]: { all: [C.onF].join(','), allSeq: 1, items: { [C.onF]: pm('สินค้าเก่า On-inv 9F1') } },
     [a.DAY]: {
       all: Object.keys(C).map(k => C[k]).join(','), allSeq: 1, file: 'Confirm_081226.xlsm',
@@ -96,8 +108,16 @@ function setup(a) {
         [C.fo0]:   pm('สินค้าทดสอบ fo0 F/O'),
         [C.bumF]:  pm('สินค้าทดสอบ bumF On-inv 6F1'),
         [C.bumS]:  pm('สินค้าทดสอบ bumS On-inv 6F1'),
+        /* 🔴 สามแถวที่ `poPromo` แปลไม่ออก ⇒ ตัวเขียนเก็บไว้ที่ `pmu` ไม่ใช่ `pm` */
+        [C.twin]:    { pmu: 'สินค้าทดสอบ twin 2X6X200ML Twin Pack' },
+        [C.bare]:    { pmu: 'สินค้าทดสอบ bare 6X750ML (6+1)' },
+        [C.winOnly]: { pmu: 'สินค้าทดสอบ winOnly 12X90G (25ธค-24มค)' },
         /* ⚠️ `C.none` **ไม่อยู่ในนี้** โดยตั้งใจ */
-      } } } };
+      },
+      /* 🏷 `pmr:1` = รอบนี้อ่านด้วยกฎที่เก็บข้อความที่แปลไม่ออกไว้ด้วย
+         ⚠️ รอบ `a.OLD` **จงใจไม่มี** ⇒ ต้องอ่านว่า "ไม่รู้" ⛔ ไม่ใช่ "สะอาดทั้งใบ" */
+      pmr: a.noPmr ? 0 : 1,
+      } } };
 }
 const byCode = (d) => { const m = {}; ((d && d.rows) || []).forEach(r => { m[r.uni_code] = r; }); return m; };
 
@@ -128,10 +148,10 @@ const byCode = (d) => { const m = {}; ((d && d.rows) || []).forEach(r => { m[r.u
       const _ul=window.ulog;window.ulog=function(s){window.__log.push(String(s));if(_ul)try{_ul(s);}catch(e){}};
       S.user={id:'manager',role:'manager',name:'ผู้จัดการ'};
     `);
-    const load = (extra, noBum) => pg.evaluate(`(()=>{
-      (${setup.toString()})({C:${JSON.stringify(C)},DAY:${JSON.stringify(DAY)},OLD:${JSON.stringify(OLD)},noBum:${!!noBum}});
+    const load = (extra, noBum, noPmr, round) => pg.evaluate(`(()=>{
+      (${setup.toString()})({C:${JSON.stringify(C)},DAY:${JSON.stringify(DAY)},OLD:${JSON.stringify(OLD)},FAR:${JSON.stringify(FAR)},noBum:${!!noBum},noPmr:${!!noPmr}});
       ${extra || ''}
-      return ptnPromoRows();
+      return ptnPromoRows(${round ? JSON.stringify(round) : ''});
     })()`);
 
     /* ───────── ① ขอบเขต: ทุกรหัสในใบรอบนั้น **รวมรหัสที่ไม่มีโปร** ───────── */
@@ -145,8 +165,10 @@ const byCode = (d) => { const m = {}; ((d && d.rows) || []).forEach(r => { m[r.u
       JSON.stringify(R[C.none] && R[C.none].has_promo));
     t('① รหัสที่มีธงของขาดแต่ไม่มีข้อความโปร ⇒ has_promo:false เช่นกัน',
       !!R[C.grey] && R[C.grey].has_promo === false, JSON.stringify(R[C.grey] && R[C.grey].has_promo));
+    /* ⚠️ 5 แถวที่ไม่มีโปร: `none` · `grey` · และสามแถวที่ **ใบเขียนไว้แต่แปลไม่ออก**
+       (`twin` · `bare` · `winOnly`) ⇒ แถวพวกนี้ต้องอยู่ในก้อน แต่ไม่นับเป็นโปร */
     t('① promo_rows นับเฉพาะรหัสที่มีโปรจริง ⛔ ไม่ใช่จำนวนแถว',
-      d.promo_rows === d.rows.length - 2, d.promo_rows + '/' + d.rows.length);
+      d.promo_rows === d.rows.length - 5, d.promo_rows + '/' + d.rows.length);
     t('① ทุกแถวพก as_of_order_round ของรอบนั้น',
       d.rows.every(r => r.as_of_order_round === DAY), '');
     t('① เรียงตามรหัส ⇒ คำตอบคงที่ เทียบรอบต่อรอบได้',
@@ -249,15 +271,15 @@ const byCode = (d) => { const m = {}; ((d && d.rows) || []).forEach(r => { m[r.u
       t('⑧ 🔒 ไม่มีรหัส/ชื่อร้าน · ไม่มีต้นทุน/มาร์จิ้น · ไม่มีข้อมูลพนักงาน ในแถว',
         !/outlet|shop_|ร้าน|cost|margin|markup|salesman|พนักงาน/i.test(j), '');
       const keys = [...new Set(d.rows.flatMap(r => Object.keys(r)))].sort();
-      t('⑧ ทุกแถวมีชุดช่องเดียวกันเป๊ะ ๆ 24 ช่อง (ซองรูปเดียว — กฎข้อ 54)',
-        keys.length === 24 && d.rows.every(r => Object.keys(r).length === 24),
+      t('⑧ ทุกแถวมีชุดช่องเดียวกันเป๊ะ ๆ 26 ช่อง (ซองรูปเดียว — กฎข้อ 54)',
+        keys.length === 26 && d.rows.every(r => Object.keys(r).length === 26),
         keys.length + ' ' + keys.join(','));
     }
 
     /* ───────── ⑨ อ่านอย่างเดียว — สร้าง payload ต้องไม่แตะข้อมูลเลย ───────── */
     {
       const same = await pg.evaluate(`(()=>{
-        (${setup.toString()})({C:${JSON.stringify(C)},DAY:${JSON.stringify(DAY)},OLD:${JSON.stringify(OLD)}});
+        (${setup.toString()})({C:${JSON.stringify(C)},DAY:${JSON.stringify(DAY)},OLD:${JSON.stringify(OLD)},FAR:${JSON.stringify(FAR)}});
         const a=JSON.stringify(POSTATUS), b=JSON.stringify(PRICE), c=JSON.stringify(MASTER);
         ptnPromoRows(); ptnPromoRows(${JSON.stringify(OLD)});
         return [a===JSON.stringify(POSTATUS), b===JSON.stringify(PRICE), c===JSON.stringify(MASTER)];
@@ -269,7 +291,7 @@ const byCode = (d) => { const m = {}; ((d && d.rows) || []).forEach(r => { m[r.u
     /* ───────── ⑩ ขอรอบเก่าได้ตรง ๆ และไม่ปนรอบ ───────── */
     {
       const o = await pg.evaluate(`(()=>{
-        (${setup.toString()})({C:${JSON.stringify(C)},DAY:${JSON.stringify(DAY)},OLD:${JSON.stringify(OLD)}});
+        (${setup.toString()})({C:${JSON.stringify(C)},DAY:${JSON.stringify(DAY)},OLD:${JSON.stringify(OLD)},FAR:${JSON.stringify(FAR)}});
         return ptnPromoRows(${JSON.stringify(OLD)});
       })()`);
       t('⑩ ระบุรอบได้ ⇒ ตอบรอบนั้น และทุกแถวเป็นรอบนั้น ⛔ ไม่ปนรอบล่าสุด',
@@ -286,7 +308,7 @@ const byCode = (d) => { const m = {}; ((d && d.rows) || []).forEach(r => { m[r.u
        (เจอจริงรอบแรก: 2 ด่านพัง 1 ด่านผ่านทั้งที่ไม่ได้ตรวจอะไร)
        🔑 **ชุดทดสอบที่พังเพราะชุดทดสอบอีกอัน คือบั๊กของชุดทดสอบ** — กฎเดิมของโปรเจกต์ (dtd §⑧.5) */
     const pub = (extra) => pg.evaluate(`(async()=>{
-      (${setup.toString()})({C:${JSON.stringify(C)},DAY:${JSON.stringify(DAY)},OLD:${JSON.stringify(OLD)}});
+      (${setup.toString()})({C:${JSON.stringify(C)},DAY:${JSON.stringify(DAY)},OLD:${JSON.stringify(OLD)},FAR:${JSON.stringify(FAR)}});
       S.user={id:'manager',role:'manager',name:'ผู้จัดการ'};
       window.__posted=[];window.__log=[];window.__postOk=true;
       ${extra || ''}
@@ -299,9 +321,11 @@ const byCode = (d) => { const m = {}; ((d && d.rows) || []).forEach(r => { m[r.u
         r.posted.length === 1 && r.posted[0].u === '/api/ptnpub' && r.posted[0].b.feed === 'promo',
         JSON.stringify(r.posted.map(p => p.u + ':' + (p.b && p.b.feed))));
       t('⑪ ส่ง order_round · rows · health · kinds · bum_loaded ครบ',
-        r.posted[0].b.order_round === DAY && (r.posted[0].b.rows || []).length === 15 &&
+        r.posted[0].b.order_round === DAY && (r.posted[0].b.rows || []).length === 18 &&
         !!r.posted[0].b.health && !!r.posted[0].b.kinds && r.posted[0].b.bum_loaded === true,
         JSON.stringify(Object.keys(r.posted[0].b)));
+      t('⑪ 🏷 ส่ง terms_kept ขึ้นไปด้วย ⇒ เซิร์ฟเวอร์รู้ว่าเลข "แปลไม่ออก" เชื่อถือได้ไหม',
+        r.posted[0].b.terms_kept === true, String(r.posted[0].b.terms_kept));
       t('⑪ รายงานผลสำเร็จลงล็อกการอัพไฟล์ ⛔ ไม่เงียบ',
         r.log.some(s => /ส่งเงื่อนไขโปร/.test(s) && /2026-12-08/.test(s)), r.log.join(' | ').slice(0, 120));
     }
@@ -337,7 +361,7 @@ const byCode = (d) => { const m = {}; ((d && d.rows) || []).forEach(r => { m[r.u
     {
       /* ⚠️ ด่านสำคัญ: `ptnPublish` (หางของตัวอ่าน *ยอดขาย*) ต้อง **ไม่** ยิงเส้นโปร */
       const r = await pg.evaluate(`(()=>{
-        (${setup.toString()})({C:${JSON.stringify(C)},DAY:${JSON.stringify(DAY)},OLD:${JSON.stringify(OLD)}});
+        (${setup.toString()})({C:${JSON.stringify(C)},DAY:${JSON.stringify(DAY)},OLD:${JSON.stringify(OLD)},FAR:${JSON.stringify(FAR)}});
         window.__posted=[];
         ptnPublish();
         return window.__posted.map(p=>String((p.b&&p.b.feed)||'stock'));
@@ -371,6 +395,101 @@ const byCode = (d) => { const m = {}; ((d && d.rows) || []).forEach(r => { m[r.u
         hits(src.push) === 1 && /kind==="bum"/.test(src.push), hits(src.push));
       t('⑫ ⛔ ptnPublish / upDone ไม่เรียก — โปรไม่ได้มากับไฟล์ยอดขาย',
         hits(src.pub) === 0 && hits(src.done) === 0, hits(src.pub) + '/' + hits(src.done));
+    }
+
+    /* ───────── ⑬ 🔴 **ใบเขียนไว้แต่แปลไม่ออก** — สามสถานะ ห้ามยุบเป็นสอง ─────────
+       ฝั่ง Choice จับได้ 14 ธ.ค. 69 จากการอ่านซอร์สของเราเอง: ตัวเขียนใช้ `poPromo` เป็นด่าน
+       ⇒ ข้อความที่แปลไม่ออก **ไม่เคยถูกเก็บ** ⇒ `has_promo:false` + `terms_text:null` พร้อมกัน
+       = ตาข่ายนิรภัยเงียบในกรณีเดียวที่มันถูกสร้างมาเพื่อกัน
+       📏 วัดแล้ว `ORD_PROMO` รับ **8 แบบ** ที่ `poPromo` อ่านไม่ออก และ **สองแบบคือโปรแถมจริง** */
+    {
+      const d = await load();
+      const R = byCode(d);
+      t('⑬ 🔴 "Twin Pack" ล้วน ⇒ has_promo:false **แต่ terms_unreadable:true และมี terms_text**',
+        !!R[C.twin] && R[C.twin].has_promo === false && R[C.twin].terms_unreadable === true &&
+        /Twin Pack/.test(R[C.twin].terms_text || ''), JSON.stringify(R[C.twin]));
+      t('⑬ 🏷 และ **ธงแพ็คคู่ต้องเป็น true** ทั้งที่ไม่มีโปร (อ่านจากข้อความดิบ ⛔ ไม่ใช่จาก p)',
+        !!R[C.twin] && R[C.twin].promo_is_twin_pack === true,
+        JSON.stringify(R[C.twin] && R[C.twin].promo_is_twin_pack));
+      t('⑬ 🔴 "(6+1)" = โปรแถมจริงที่แปลไม่ออก ⇒ ต้องส่งข้อความดิบไปให้คู่ค้าอ่านเอง',
+        !!R[C.bare] && R[C.bare].terms_unreadable === true &&
+        /\(6\+1\)/.test(R[C.bare].terms_text || ''), JSON.stringify(R[C.bare]));
+      t('⑬ รหัสที่ไม่มีโปรจริง ๆ ⇒ terms_unreadable:false ⇒ **สองสถานะนี้แยกจากกันได้**',
+        !!R[C.none] && R[C.none].terms_unreadable === false && R[C.none].terms_text === null,
+        JSON.stringify(R[C.none]));
+      t('⑬ health นับรหัสที่แปลไม่ออกไว้ ⛔ ไม่เงียบ',
+        d.health.terms_unreadable_rows === 3, d.health.terms_unreadable_rows);
+      t('⑬ 🏷 `pmr` บนเรคอร์ดวัน ⇒ terms_kept:true = เลขข้างบนเชื่อถือได้',
+        d.terms_kept === true, String(d.terms_kept));
+      t('⑬ 🔑 นับแพ็คคู่ใน promo_kinds จากข้อความดิบด้วย ⛔ ไม่ใช่จาก p',
+        d.kinds.twin_pack === 1, d.kinds.twin_pack);
+      /* ⚠️ รอบที่อ่านด้วยกฎเก่า: `terms_unreadable_rows:0` **แปลว่าไม่รู้** ⛔ ไม่ใช่สะอาด */
+      const old = await load('', false, true);
+      t('⑬ ⚠️ รอบที่อ่านด้วยกฎเก่า ⇒ terms_kept:false = **ไม่รู้** ⛔ ไม่ใช่ "ใบสะอาดทั้งใบ"',
+        old.terms_kept === false, String(old.terms_kept));
+    }
+
+    /* ───────── ⑭ 📅 ช่วงวันของโปร — ต้นช่วง และปีที่ยึดจาก **รอบ** ไม่ใช่นาฬิกา ───────── */
+    {
+      const d = await load();
+      const R = byCode(d);
+      t('⑭ 📅 ส่งต้นช่วงด้วย — `PM_RX.win` จับไว้ 4 กลุ่มอยู่แล้ว แต่เดิมทิ้งวันเริ่มไป',
+        !!R[C.multi] && R[C.multi].promo_window_start === '2026-11-25' &&
+        R[C.multi].promo_window_end === '2026-12-24',
+        JSON.stringify([R[C.multi] && R[C.multi].promo_window_start,
+          R[C.multi] && R[C.multi].promo_window_end]));
+      t('⑭ 📅 ช่วงที่คร่อมปี `(25ธค-24มค)` ⇒ ปลายช่วงข้ามไปปีถัดไป ⛔ ไม่กลับหัว',
+        !!R[C.winOnly] && R[C.winOnly].promo_window_start === '2026-12-25' &&
+        R[C.winOnly].promo_window_end === '2027-01-24',
+        JSON.stringify([R[C.winOnly] && R[C.winOnly].promo_window_start,
+          R[C.winOnly] && R[C.winOnly].promo_window_end]));
+      t('⑭ 📅 และช่วงวันอยู่บนแถวที่ **ไม่มีโปร** ได้ ถ้าใบเขียนไว้',
+        !!R[C.winOnly] && R[C.winOnly].has_promo === false, '');
+      /* 🔴 ด่านของปี: เรียก `pmFlags` ตรง ๆ ด้วยหมุดสองแบบ — ยึดรอบเก่า vs ยึดวันนี้
+         📏 วัดแล้ว ยึดนาฬิกาเพี้ยนปี **4 จาก 12 เดือน** ตอนเผยแพร่รอบเก่าซ้ำ */
+      const yr = await pg.evaluate(`(()=>({
+        byRound: pmFlags('ของเก่า (25กพ-24มีค)','2026-02-25').wEnd,
+        byClock: pmFlags('ของเก่า (25กพ-24มีค)').wEnd,
+      }))()`);
+      t('⑭ 🔴 ยึดปีจาก **รอบ** ⇒ รอบ ก.พ. 69 ได้ปลายช่วง 2026 ⛔ ไม่ใช่ปีของนาฬิกา',
+        yr.byRound === '2026-03-24' && yr.byClock !== yr.byRound,
+        yr.byRound + ' (นาฬิกา=' + yr.byClock + ')');
+      /* 🔴 และต้องขับผ่าน **ทางเดินจริง** ด้วย ไม่ใช่เรียก pmFlags ตรง ๆ อย่างเดียว */
+      const far = byCode(await load('', false, false, FAR));
+      t('⑭ 🔴 ขอรอบไกล (ก.พ. 69) ⇒ ช่วงวันได้ปีของรอบนั้น ⛔ ไม่ใช่ปีที่ใกล้วันนี้',
+        !!far[C.onF] && far[C.onF].promo_window_start === '2026-02-25' &&
+        far[C.onF].promo_window_end === '2026-03-24',
+        JSON.stringify([far[C.onF] && far[C.onF].promo_window_start,
+          far[C.onF] && far[C.onF].promo_window_end]));
+      /* ⛔ ช่วงกลับหัว ⇒ null ทั้งคู่ · กฎขยับปีที่คู่ค้าเสนอถูกตัดออกเพราะวัดแล้วให้ช่วง 336 วัน */
+      const rv = await pg.evaluate(`(()=>{const f=pmFlags('x (24ธค-25พย)','2026-12-08');
+        return {s:f.wStart,e:f.wEnd};})()`);
+      t('⑭ ⛔ ใบเขียนช่วงกลับหัว ⇒ **null ทั้งคู่** ⛔ ไม่เดาด้วยการขยับปี (ได้ช่วง 336 วัน)',
+        rv.s === null && rv.e === null, JSON.stringify(rv));
+    }
+
+    /* ───────── ⑮ 🔑 **ตัวเขียนต้องเก็บข้อความที่แปลไม่ออกไว้** — ไม่มีเคสขับ ก็ไม่มีด่าน ─────────
+       ⚠️ อ่าน **ซอร์สของ `parseOrderForm` เอง** แบบเดียวกับที่ `savesize.test.cjs` อ่านทุกตัวเขียน
+          เพื่อหา `syncBig(` — เพราะชุดทดสอบนี้เรียก `ptnPromoRows` ตรง ๆ จึงไม่ได้ขับตัวเขียนเลย */
+    {
+      const src = await pg.evaluate(`(()=>({
+        order: String(parseOrderForm),
+        flags: String(pmFlags),
+        promo: String(poPromo),
+      }))()`);
+      t('⑮ 🔑 ตัวเขียนเก็บข้อความที่แปลไม่ออกไว้ที่ `pmu` ⛔ ไม่ใช่ `pm`',
+        /fl\.pmu\s*=\s*ptx/.test(src.order) && /fl\.pm\s*=\s*ptx/.test(src.order),
+        '');
+      t('⑮ และด่านของมันคือ `ORD_PROMO` — ตัวตัดชื่อสินค้าในไฟล์เดียวกัน (one rulebook)',
+        /ORD_PROMO\.test\(ptx\)/.test(src.order), '');
+      t('⑮ 🏷 เขียนหมุด `pmr` ลงเรคอร์ดวัน ⇒ รอบเก่าอ่านว่า "ไม่รู้" ได้',
+        /pmr:\s*1/.test(src.order), '');
+      t('⑮ 🏷 รายงานคำที่แปลไม่ออกในล็อกการอัพไฟล์ ⇒ **การอัพใบจริงคือการวัด**',
+        /pmUnk\[ptx\]/.test(src.order) && /Object\.keys\(pmUnk\)/.test(src.order) &&
+        /แปลไม่ออก/.test(src.order), '');
+      t('⑮ 🔑 `pmFlags` เป็น **ที่เดียว** ที่อ่าน regex แพ็คคู่/ช่วงวัน และ `poPromo` เรียกมัน',
+        /PM_RX\.twin/.test(src.flags) && /PM_RX\.win/.test(src.flags) &&
+        /pmFlags\(/.test(src.promo) && !/PM_RX\.twin/.test(src.promo), '');
     }
   } catch (e) {
     t('⚠️ ชุดทดสอบหยุดกลางทาง: ' + String((e && e.message) || e), false, '');

@@ -1,6 +1,6 @@
 import { list } from "@vercel/blob";
 import { FORPRO_PREFIX, newestUnder } from "../lib/snapshot.js";
-import { CONTRACT, FEEDS, UNIT_TERMS, PROMO_BASIS, bearerOf, tokenOk, nowBkk } from "./partner.js";
+import { CONTRACT, FEEDS, UNIT_TERMS, PROMO_BASIS, ROW_CAPS, bearerOf, tokenOk, nowBkk } from "./partner.js";
 
 /* ============================================================================
  * 🎁 feed `promo` **ของบีดี** — ประตูข้อมูลของคู่ค้า (GET เท่านั้น อ่านเท่านั้น)
@@ -42,8 +42,16 @@ import { CONTRACT, FEEDS, UNIT_TERMS, PROMO_BASIS, bearerOf, tokenOk, nowBkk } f
 export const OUT = ["uni_code", "name", "pack_size", "pack_size_src", "has_promo",
   "on_invoice_free_buy", "on_invoice_free_get", "on_invoice_discount_baht_per_case",
   "off_invoice_rebate_baht_per_case", "off_invoice_free_buy", "off_invoice_free_get",
-  "has_rebate", "has_free_price", "is_fighting_rate", "is_twin_pack",
-  "promo_window_text", "promo_window_end", "extra_terms", "terms_text",
+  "has_rebate", "has_free_price", "is_fighting_rate",
+  /* 🔤 14 ธ.ค. 69: `is_twin_pack` → `promo_is_twin_pack` (ก่อนเปิดสวิตช์) — ชื่อเดิมอ่านได้ว่า
+     "สินค้าตัวนี้เป็นแพ็คคู่" ทั้งที่ตอบว่า **เงื่อนไขโปรรอบนี้เขียนคำว่า Twin Pack ไว้**
+     ⚠️ ⛔ สิ่งที่อธิบาย "ลังละกี่ชิ้นต่างกัน 2 เท่า" คือ `pack_size` + ชื่อสินค้า ⛔ ไม่ใช่ช่องนี้ */
+  "promo_is_twin_pack",
+  "promo_window_text", "promo_window_start", "promo_window_end", "extra_terms",
+  /* 🔴 `terms_text` มาจาก `pm` **หรือ** `pmu` (ข้อความที่ตัวแปลอ่านไม่ออกแต่ใบเขียนไว้)
+     ⇒ `has_promo:false` + `terms_unreadable:true` = *ใบเขียนไว้ แต่บีดีแปลไม่ออก*
+     ⛔ ไม่ใช่ "ยูนิลีเวอร์ไม่ให้โปร" — สามสถานะ ห้ามยุบเป็นสอง */
+  "terms_text", "terms_unreadable",
   "bbf_buy_cases", "bbf_free_cases", "bbf_free_code", "bbf_free_code_source",
   "as_of_order_round"];
 
@@ -176,7 +184,11 @@ export async function run(req, res, listFn, fetchFn) {
       },
       /* 🔑 สถานะที่ต้องแยกให้ครบสาม — ประกาศให้เครื่องอ่าน ⛔ ไม่ใช่เขียนแต่ในเอกสาร */
       scope: "order_form_codes_of_that_round",
-      scope_note: "ขอบเขต = **ทุกรหัสในใบสั่งซื้อของบีดีรอบนั้น รวมรหัสที่ไม่มีโปร** · has_promo:false = ยูนิลีเวอร์ไม่ให้โปรรหัสนี้รอบนี้ **จริง ๆ** ⛔ ไม่ใช่ข้อมูลขาด · **ไม่มีแถวเลย** = รหัสนั้นไม่อยู่ในใบรอบนั้น ⇒ บีดีสั่งไม่ได้รอบนี้ ⛔ ไม่ใช่ 'ไม่มีโปร' ⛔ ไม่ใช่ข้อมูลตกหล่น · ⚠️ ไม่ใช่คำพูดถาวร รหัสกลับมาอยู่ในรอบหน้าได้ · feed นี้ไม่มีการแบ่งหน้า row_count คือทั้งหมด",
+      scope_note: "ขอบเขต = **ทุกรหัสในใบสั่งซื้อของบีดีรอบนั้น รวมรหัสที่ไม่มีโปร** · has_promo:false **+ terms_unreadable:false** = ยูนิลีเวอร์ไม่ให้โปรรหัสนี้รอบนี้ **จริง ๆ** ⛔ ไม่ใช่ข้อมูลขาด · has_promo:false **+ terms_unreadable:true** = ใบเขียนเงื่อนไขไว้ แต่บีดีแปลข้อความนั้นไม่ออก ⇒ อ่าน terms_text เอาเอง ⛔ ห้ามอ่านว่าไม่มีโปร · **ไม่มีแถวเลย** = รหัสนั้นไม่อยู่ในใบรอบนั้น ⇒ บีดีสั่งไม่ได้รอบนี้ ⛔ ไม่ใช่ 'ไม่มีโปร' ⛔ ไม่ใช่ข้อมูลตกหล่น · ⚠️ ไม่ใช่คำพูดถาวร รหัสกลับมาอยู่ในรอบหน้าได้ · feed นี้ไม่มีการแบ่งหน้า row_count คือทั้งหมด",
+      /* 📦 เพดานแถวต่อรอบ — ประกาศไว้ให้เครื่องอ่าน ⛔ ไม่ใช่ให้ไปโดน 413 ก่อนถึงจะรู้
+         (ฝั่ง Choice ขอหลักข้อนี้กับเส้น `sales` ของเราเอง ⇒ ใช้กับทุกเส้นของบีดี) */
+      row_cap: ROW_CAPS.promo_publish,
+      row_cap_note: "เกินเพดานนี้ ตัวเผยแพร่จะ **ไม่ส่งรอบนั้นเลย** ⛔ ไม่ส่งครึ่งเดียว ⇒ รอบนั้นจะหายไปจาก rounds_available · วัดจริง 1,254 แถว/รอบ",
       order_round_date: round,
       /* complete_through มาคู่กับคำตอบของ feed นี้เอง ⛔ ไม่ใช่จาก meta (กฎข้อ 17)
          ⚠️ **เป็นข้อความวันที่หรือ null เท่านั้น ⛔ ไม่ใช่ object** (กฎข้อ 30) */
@@ -204,6 +216,15 @@ export async function run(req, res, listFn, fetchFn) {
         no_pack_size_rows: Number(hd.no_pack_size_rows) || 0,
         bbf_rows: Number(hd.bbf_rows) || 0,
         bbf_assumed_rows: Number(hd.bbf_assumed_rows) || 0,
+        /* 🔴 **รหัสที่ใบเขียนเงื่อนไขไว้ แต่บีดีแปลข้อความนั้นไม่ออก** (`terms_unreadable:true`)
+           ⇒ อ่าน `terms_text` ของแถวนั้นเอง ⛔ ห้ามอ่านว่า "ยูนิลีเวอร์ไม่ให้โปร" */
+        terms_unreadable_rows: Number(hd.terms_unreadable_rows) || 0,
+        /* ⚠️⚠️ **ธงนี้สำคัญกว่าตัวเลขข้างบน** — `false` แปลว่า *รอบนี้อ่านด้วยกฎเก่าที่ยังไม่
+           เก็บข้อความที่แปลไม่ออก* ⇒ `terms_unreadable_rows: 0` ของรอบนั้น = **ไม่รู้**
+           ⛔ ไม่ใช่ "ใบสะอาดทั้งใบ" · `true` ⇒ เลขนั้นเชื่อถือได้
+           🔑 กฎเดียวกับ `peHasPm` ของบีดีเอง: รอบที่อัพก่อนตัวอ่านจะมีอยู่ **ต้องบอกว่าไม่รู้**
+              และวิธีแก้คือ **แอดมินอัพใบสั่งซื้อรอบนั้นซ้ำหนึ่งครั้ง** ⛔ ไม่ใช่แก้โค้ด */
+        terms_unreadable_known: d.terms_kept === true,
         promo_kinds: {
           on_free: Number(kd.on_free) || 0, on_discount: Number(kd.on_discount) || 0,
           off_rebate: Number(kd.off_rebate) || 0, off_free: Number(kd.off_free) || 0,

@@ -9749,7 +9749,7 @@ const PM_MON={"มค":1,"กพ":2,"มีค":3,"เมย":4,"พค":5,"ม�
 function pmHits(t,rx){rx.lastIndex=0;const o=[];let m,guard=0;while((m=rx.exec(t))&&guard++<40)o.push(m);return o;}
 function pmNum(v){const n=parseFloat(String(v==null?"":v).replace(/,/g,""));return isFinite(n)?n:0;}
  
-function poPromo(txt){
+function poPromo(txt,ref){
   const t=String(txt||"");
   if(!t)return null;
   const on=[],off=[];
@@ -9762,20 +9762,29 @@ function poPromo(txt){
   if(pmHits(t,PM_RX.reb).length)off.push({k:"REB"});
   if(pmHits(t,PM_RX.fp).length)off.push({k:"FP"});
   const ftr=pmHits(t,PM_RX.ftr).length?1:0;
-  const twin=pmHits(t,PM_RX.twin).length?1:0;
   if(!on.length&&!off.length&&!ftr)return null;
-  const w=pmHits(t,PM_RX.win)[0]||null;
-  return {on:on,off:off,ftr:ftr,twin:twin,win:w?w[0]:"",
-          wEnd:w?pmWinEnd(+w[3],w[4]):null,tx:t};
+  const f=pmFlags(t,ref);
+  return {on:on,off:off,ftr:ftr,twin:f.twin,win:f.win,
+          wStart:f.wStart,wEnd:f.wEnd,tx:t};
 }
  
-function pmWinEnd(d,mo){
+function pmFlags(txt,ref){
+  const t=String(txt||"");
+  const twin=pmHits(t,PM_RX.twin).length?1:0;
+  const w=pmHits(t,PM_RX.win)[0]||null;
+  let s=w?pmWinEnd(+w[1],w[2],ref):null,e=w?pmWinEnd(+w[3],w[4],ref):null;
+   
+  if(s&&e&&e<s){s=null;e=null;}
+  return {twin:twin,win:w?w[0]:"",wStart:s,wEnd:e};
+}
+ 
+function pmWinEnd(d,mo,ref){
   const key=String(mo||"").replace(/\./g,"").trim();
   const m=PM_MON[key];if(!m||!d||d>31)return null;
-  const now=new Date(),y=now.getFullYear();
+  const t=(ref&&/^\d{4}-\d{2}-\d{2}$/.test(String(ref)))?Date.parse(String(ref)+"T00:00:00Z"):Date.now();
+  const y=new Date(t).getUTCFullYear();
   const pick=[y-1,y,y+1].map(yy=>yy+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0"));
-  const t=now.getTime();
-  return pick.sort((a,b)=>Math.abs(new Date(a).getTime()-t)-Math.abs(new Date(b).getTime()-t))[0];
+  return pick.sort((a,b)=>Math.abs(Date.parse(a+"T00:00:00Z")-t)-Math.abs(Date.parse(b+"T00:00:00Z")-t))[0];
 }
  
 function psPromoOf(day,code){
@@ -9942,6 +9951,7 @@ async function parseOrderForm(name,buf,kind){
   if(fix.fixed)ulog("&nbsp;&nbsp;↳ 🎨 ไฟล์นี้เก็บสีแบบ indexed — แปลงให้อ่านได้ "+fix.fixed+" สี");
   const wb=XLSX.read(fix.bytes,{type:"array",cellStyles:true});
   const unk={};    
+  const pmUnk={};  
   let inside=null;const items={},onames={},cats={},catN={};let ov=0,cv=0;
   const flags={};    
   const allCodes={};  
@@ -9987,7 +9997,11 @@ async function parseOrderForm(name,buf,kind){
            
           const ptx=[cc>=3?r[cc-3]:"",cc>=2?r[cc-2]:""].map(x=>String(x==null?"":x)).join(" ")
             .replace(/\s+/g," ").trim().slice(0,160);
-          if(ptx&&poPromo(ptx))fl.pm=ptx;
+           
+          if(ptx){
+            if(poPromo(ptx))fl.pm=ptx;
+            else if(ORD_PROMO.test(ptx)){fl.pmu=ptx;pmUnk[ptx]=(pmUnk[ptx]||0)+1;}
+          }
           if(nf===PO_GREY)fl.s=1;
           if(nf===PO_YEL){const t=ptx;
             const m=t.match(PO_F);if(m){fl.p=m[1]+"F"+m[2];fl.b=+m[1];fl.f=+m[2];}else fl.p="?";}
@@ -10024,7 +10038,8 @@ async function parseOrderForm(name,buf,kind){
       if(y===undefined)return -1;
       return x-y;
     });
-    POSTATUS.data[date]={up:Date.now(),file:name,items:flags,all:ordered.join(","),allSeq:1};
+     
+    POSTATUS.data[date]={up:Date.now(),file:name,items:flags,all:ordered.join(","),allSeq:1,pmr:1};
     PO_SEQ=null;                                   
     if(!POSTATUS.dates.includes(date))POSTATUS.dates.push(date);POSTATUS.dates.sort();
     const cnt=k=>Object.keys(flags).filter(c=>flags[c][k]).length;
@@ -10039,6 +10054,11 @@ async function parseOrderForm(name,buf,kind){
     if(uk.length)ulog("&nbsp;&nbsp;↳ ⚠️ <b>ช่องสั่งมีสีที่ระบบไม่รู้จัก</b> "+uk.map(h=>
       '<span style="background:#'+h+';padding:0 7px;border:1px solid #999">&nbsp;</span> #'+h+" ("+unk[h].length+" รายการ)").join(" · ")+
       " — <b>ยังถือว่าเปิดให้สั่ง ไม่ได้เดาว่าปิด</b> ถ้านี่คือสีสถานะใหม่ของ Unilever บอกผมได้");
+     
+    const pk=Object.keys(pmUnk);
+    if(pk.length)ulog("&nbsp;&nbsp;↳ 🏷 <b>ใบเขียนเงื่อนไขที่ระบบยังแปลไม่ออก "+pk.length+" แบบ</b> → "+
+      pk.slice(0,6).map(x=>"“"+String(x).slice(0,48)+"” ("+pmUnk[x]+")").join(" · ")+(pk.length>6?" …":"")+
+      " — <b>เก็บข้อความไว้ครบ ไม่ได้ทิ้ง</b> และส่งให้คู่ค้าเห็นว่าใบเขียนอะไร ⛔ ไม่ได้นับเป็นโปร ถ้าแบบไหนควรนับ บอกผมได้");
     if(!document.getElementById("posView").classList.contains("hidden")){PS2.date=date;renderPOS();}
     return Object.keys(flags).length;
   };
@@ -12451,13 +12471,21 @@ function ptnPromoRows(round){
   const list=Object.keys(codes).sort();
   if(!list.length)return null;
   const bumOn=!!(typeof PRICE!=="undefined"&&PRICE&&PRICE.bum&&PRICE.bum.items);
-  const H={multi_term_rows:0,no_name_rows:0,no_pack_size_rows:0,bbf_rows:0,bbf_assumed_rows:0};
+   
+  const kept=!!day.pmr;
+  const H={multi_term_rows:0,no_name_rows:0,no_pack_size_rows:0,bbf_rows:0,bbf_assumed_rows:0,
+           terms_unreadable_rows:0};
   const K={on_free:0,on_discount:0,off_rebate:0,off_free:0,rebate_flag:0,free_price:0,
            fighting_rate:0,twin_pack:0};
   const rows=[];let nPm=0;
   list.forEach(c=>{
     const it=fl[c]||null;
-    const p=(typeof poPromo==="function")?poPromo((it&&it.pm)||""):null;
+     
+    const raw=String((it&&(it.pm||it.pmu))||"");
+     
+    const p=(typeof poPromo==="function")?poPromo(raw,r):null;
+     
+    const F=(typeof pmFlags==="function")?pmFlags(raw,r):{twin:0,win:"",wStart:null,wEnd:null};
     const ps=ptnPsSrc(c);
     const nm=String(((typeof oname==="function")?oname(c):"")||"").slice(0,120);
     if(!nm)H.no_name_rows++;
@@ -12479,8 +12507,11 @@ function ptnPromoRows(round){
     if(reb)K.rebate_flag++;
     if(off.some(x=>x.k==="FP"))K.free_price++;
     if(p&&p.ftr)K.fighting_rate++;
-    if(p&&p.twin)K.twin_pack++;
+    if(F.twin)K.twin_pack++;                
     if(p)nPm++;
+     
+    const unread=!p&&!!(it&&it.pmu);
+    if(unread)H.terms_unreadable_rows++;
      
     let bb=null,bq=null,bfc=null,bsrc=null;
     if(bumOn){
@@ -12507,16 +12538,19 @@ function ptnPromoRows(round){
       has_rebate:!!reb,
       has_free_price:off.some(x=>x.k==="FP"),
       is_fighting_rate:!!(p&&p.ftr),
-      is_twin_pack:!!(p&&p.twin),
-      promo_window_text:(p&&p.win)||null,
-      promo_window_end:(p&&p.wEnd)||null,
+       
+      promo_is_twin_pack:!!F.twin,
+      promo_window_text:F.win||null,
+      promo_window_start:F.wStart||null,
+      promo_window_end:F.wEnd||null,
       extra_terms:extra,
-      terms_text:(p&&p.tx)?String(p.tx).slice(0,200):null,
+      terms_text:raw?raw.slice(0,200):null,
+      terms_unreadable:unread,
       bbf_buy_cases:bb,bbf_free_cases:bq,
       bbf_free_code:bfc,bbf_free_code_source:bsrc,
       as_of_order_round:r});
   });
-  return {rows:rows,round:r,promo_rows:nPm,health:H,kinds:K,bum:bumOn};
+  return {rows:rows,round:r,promo_rows:nPm,health:H,kinds:K,bum:bumOn,terms_kept:kept};
 }
  
 async function ptnPromoPublish(){
@@ -12530,12 +12564,14 @@ async function ptnPromoPublish(){
      
     if(!d||!d.rows.length)return;
     if(d.rows.length>PTNPRO_MAX){
+       
       ulog("&nbsp;&nbsp;↳ ⚠️ เงื่อนไขโปรของรอบนี้มี "+d.rows.length.toLocaleString()+" แถว เกิน "+
-        PTNPRO_MAX.toLocaleString()+" ⇒ <b>ยังไม่ส่งให้คู่ค้า</b> (ข้อมูลในเว็บครบปกติ)");
+        PTNPRO_MAX.toLocaleString()+" ⇒ <b>ยังไม่ส่งให้คู่ค้า</b> (ข้อมูลในเว็บครบปกติ) — "+
+        "⛔ คู่ค้าจะไม่เห็นรอบ <b>"+d.round+"</b> เลย ซึ่งเขาอ่านว่า \"ยูนิลีเวอร์ไม่ได้ให้โปรรอบนั้น\" บอกผมด้วย");
       return;
     }
     const body={feed:"promo",order_round:d.round,rows:d.rows,promo_rows:d.promo_rows,
-      health:d.health,kinds:d.kinds,bum_loaded:!!d.bum,
+      health:d.health,kinds:d.kinds,bum_loaded:!!d.bum,terms_kept:!!d.terms_kept,
       file:String((psDay(d.round)||{}).file||"").slice(0,120)};
     if(typeof bdPost!=="function")return;
     let r=null,j=null;
@@ -12547,6 +12583,7 @@ async function ptnPromoPublish(){
     if(r.ok&&j&&j.ok){
       ulog("&nbsp;&nbsp;↳ 🎁 ส่งเงื่อนไขโปรรอบ <b>"+d.round+"</b> ให้คู่ค้าแล้ว "+
         d.rows.length.toLocaleString()+" รหัส (มีโปร "+d.promo_rows.toLocaleString()+")"+
+        (d.health&&d.health.terms_unreadable_rows?" · 🏷 แปลไม่ออก "+d.health.terms_unreadable_rows+" รหัส (<b>ส่งข้อความดิบไปให้ด้วย</b>)":"")+
         (d.bum?"":" · <b class='down'>ยังไม่ได้โหลดไฟล์ BUM ⇒ ช่องตัวทานส่งเป็น \"ไม่รู้\"</b>"));
     } else {
       ulog("&nbsp;&nbsp;↳ ⚠️ ส่งเงื่อนไขโปรให้คู่ค้าไม่สำเร็จ ("+((r&&r.status)||"?")+

@@ -1,6 +1,6 @@
 import { list } from "@vercel/blob";
 import { FORSAL_PREFIX, newestUnder } from "../lib/snapshot.js";
-import { CONTRACT, FEEDS, SALES_BASIS, UNIT_QTY, bearerOf, tokenOk, nowBkk } from "./partner.js";
+import { CONTRACT, FEEDS, SALES_BASIS, UNIT_QTY, ROW_CAPS, bearerOf, tokenOk, nowBkk } from "./partner.js";
 import { hcCount } from "./ptnpub.js";
 
 /* ============================================================================
@@ -44,7 +44,8 @@ import { hcCount } from "./ptnpub.js";
  * ==========================================================================*/
 
 export const MAXDAYS = 400;      /* เพดานช่วงวันที่ — เท่ากับ feed `sales` ฝั่ง Choice */
-export const QROWMAX = 20000;    /* เพดานแถวในคำตอบเดียว — เกินแล้วบอกให้ย่อช่วง ⛔ ไม่ตัดทิ้ง */
+export const QROWMAX = ROW_CAPS.sales_answer; /* เพดานแถวต่อคำตอบ — เกินแล้วบอกให้ย่อช่วง ⛔ ไม่ตัดทิ้ง
+                                                 ตัวเลขอยู่ที่ api/partner.js ที่เดียว และประกาศใน meta */
 export const DAYLIST = 60;       /* ลิสต์วันสูงสุดใน meta — ⚠️ แต่ `*_count` จริงเสมอ */
 
 const DRE = /^\d{4}-\d{2}-\d{2}$/;

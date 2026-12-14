@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 import { put, list, del } from "@vercel/blob";
 import { verify, bearer } from "../lib/auth.js";
 import { FORPTN_PREFIX, FORSAL_PREFIX, FORPRO_PREFIX, newestUnder } from "../lib/snapshot.js";
-/* ⚠️ ตารางชื่อช่องเดิม/ใหม่ของ feed `stock` อยู่ใน `api/partner.js` ที่เดียว (one rulebook) */
-import { stockField } from "./partner.js";
+/* ⚠️ ตารางชื่อช่องเดิม/ใหม่ของทุก feed อยู่ใน `api/partner.js` ที่เดียว (one rulebook) */
+import { stockField, promoField, ROW_CAPS } from "./partner.js";
 
 /* ============================================================================
  * 📤 เผยแพร่ข้อมูลให้คู่ค้า (ขาออก) — สองก้อน: feed `stock` และ feed `sales` ของบีดี
@@ -38,7 +38,7 @@ import { stockField } from "./partner.js";
  * ==========================================================================*/
 
 export const KEEP = 4;                 /* สำเนาหมุนเวียน — ก้อนละ ~50 KB gzip เท่านั้น */
-export const ROWMAX = 20000;           /* วัดจริง 2,141 แถว — เพดานกันไคลเอนต์เพี้ยน */
+export const ROWMAX = ROW_CAPS.stock_publish;  /* วัดจริง 2,141 แถว · ตัวเลขอยู่ที่ api/partner.js */
 export const MIN_ROWS = 1;             /* ว่าง = ปฏิเสธ ไม่ใช่เขียนทับ */
 
 /* ค่าที่ยอมรับใน bd_can_restock_reason — คำศัพท์มาจาก `poWhy` ของเทมเพลตเอง (one rulebook)
@@ -120,7 +120,7 @@ export function cleanRow(src) {
  * ⚠️ **อายุข้อมูลนับถอยจาก "วันที่ใหม่สุดที่เก็บไว้" ⛔ ไม่ใช่นาฬิกาวันนี้** — กฎข้อ ③ ของ
  *   `lib/archive.js`: ถ้านับจากนาฬิกา เดือนที่ไม่มีใครอัพจะถูกล้างทิ้งทั้งก้อน ซึ่งตรงข้ามกับงาน
  * ==========================================================================*/
-export const SROWMAX = 60000;   /* วัดจริง ~976 ชุด (วัน·ร้าน·รหัส) ต่อวัน ⇒ ~61 วันในไฟล์เดียว */
+export const SROWMAX = ROW_CAPS.sales_publish; /* วัดจริง ~976 ชุด (วัน·ร้าน·รหัส)/วัน ⇒ ~61 วัน/ไฟล์ */
 export const SKEEP = 3;         /* สำเนาหมุนเวียน **ต่อเดือน** */
 export const SMONTHS = 14;      /* เก็บกี่เดือน นับถอยจากเดือนใหม่สุดที่มีอยู่จริงในที่เก็บ */
 
@@ -344,7 +344,7 @@ async function runSales(req, res, io, claims, body) {
  *   ไฟล์อื่น (มาสเตอร์ / สต็อก / BUM) และเปลี่ยนเองได้โดยที่เงื่อนไขของยูนิลีเวอร์ไม่ได้เปลี่ยน
  *   ⇒ `same_as_previous_round` ต้องตอบว่า **"เงื่อนไขเปลี่ยนไหม"** ⛔ ไม่ใช่ "ไฟล์ของเราเปลี่ยนไหม"
  * ==========================================================================*/
-export const PROWMAX = 5000;    /* วัดจริง 1,254 แถว/รอบ — เพดานกันไคลเอนต์เพี้ยน */
+export const PROWMAX = ROW_CAPS.promo_publish; /* วัดจริง 1,254 แถว/รอบ · ประกาศใน meta ด้วย */
 export const PKEEP = 2;         /* สำเนาหมุนเวียน **ต่อรอบ** */
 export const PROUNDS = 40;      /* เก็บกี่รอบ นับถอยจากรอบใหม่สุดที่มีอยู่จริง ⛔ ไม่ใช่นาฬิกา */
 
@@ -394,11 +394,15 @@ export function cleanPromoRow(src, round) {
     has_rebate: r.has_rebate === true,
     has_free_price: r.has_free_price === true,
     is_fighting_rate: r.is_fighting_rate === true,
-    is_twin_pack: r.is_twin_pack === true,
+    /* 🔤 ชื่อใหม่ (14 ธ.ค. 69) · `promoField` รับชื่อเดิม `is_twin_pack` ด้วย เพราะแท็บแอดมินที่
+       เปิดค้างไว้ก่อน deploy ยังส่งชื่อเดิม ⇒ ไม่รับ = ธงเป็น false ทุกแถวเงียบ ๆ */
+    promo_is_twin_pack: promoField(r, "promo_is_twin_pack") === true,
     promo_window_text: S(r.promo_window_text, 40).trim() || null,
+    promo_window_start: ymd(r.promo_window_start),
     promo_window_end: ymd(r.promo_window_end),
     extra_terms: Math.max(0, Math.round(Number(r.extra_terms) || 0)),
     terms_text: S(r.terms_text, 200).trim() || null,
+    terms_unreadable: r.terms_unreadable === true,
     bbf_buy_cases: NP(r.bbf_buy_cases),
     bbf_free_cases: NP(r.bbf_free_cases),
     bbf_free_code: S(r.bbf_free_code, 40).trim() || null,
@@ -420,17 +424,27 @@ export function cleanPromoRow(src, round) {
     out.bbf_free_code = null; out.bbf_free_code_source = null;
   }
   if (!out.bbf_free_code) out.bbf_free_code_source = null;
-  /* ⛔ **ไม่มีโปร ⇒ ทุกช่องเงื่อนไขต้องว่าง** — บังคับที่เซิร์ฟเวอร์ เพราะแถวที่บอกว่า
-     "ไม่มีโปร" แต่พาตัวเลขมาด้วย คือสัญญาที่ขัดกับตัวเอง และคู่ค้าจะอ่านตัวเลขนั้น */
+  /* ⛔ **ไม่มีโปร ⇒ ทุกช่อง "เงื่อนไขโปร" ต้องว่าง** — บังคับที่เซิร์ฟเวอร์ เพราะแถวที่บอกว่า
+     "ไม่มีโปร" แต่พาตัวเลขมาด้วย คือสัญญาที่ขัดกับตัวเอง และคู่ค้าจะอ่านตัวเลขนั้น
+     🔴 **แต่สามอย่างนี้ไม่ใช่เงื่อนไขโปร มันคือ "ใบเขียนอะไรไว้" ⇒ ห้ามล้าง** (แก้ 14 ธ.ค. 69):
+        ① `terms_text` + `terms_unreadable` — ตาข่ายนิรภัยที่มีอยู่เพื่อกรณีนี้พอดี ล้างแล้วเงียบ
+        ② `promo_is_twin_pack` — ใบเขียนคำว่า Twin Pack ได้โดยไม่มีเงื่อนไขโปรเลย
+        ③ `promo_window_*` — ใบเขียนช่วงวันในวงเล็บได้โดยไม่มีเงื่อนไขโปรเลย
+        ⇒ ทั้งสามอ่านคู่กับ `terms_unreadable` แล้วได้ความจริงครบ: *ใบเขียนไว้ แต่เราแปลไม่ออก* */
   if (!out.has_promo) {
     out.on_invoice_free_buy = null; out.on_invoice_free_get = null;
     out.on_invoice_discount_baht_per_case = null;
     out.off_invoice_rebate_baht_per_case = null;
     out.off_invoice_free_buy = null; out.off_invoice_free_get = null;
     out.has_rebate = false; out.has_free_price = false;
-    out.is_fighting_rate = false; out.is_twin_pack = false;
-    out.promo_window_text = null; out.promo_window_end = null;
-    out.extra_terms = 0; out.terms_text = null;
+    out.is_fighting_rate = false;
+    out.extra_terms = 0;
+  }
+  /* ⛔ ปลายช่วงอยู่ก่อนต้นช่วง = ช่วงกลับหัว ⇒ **คืน null ทั้งคู่** (ไม่รู้ ≠ ช่วงกลับหัว)
+     ⚠️ ไคลเอนต์กันไว้แล้วชั้นหนึ่ง (`pmFlags`) — ชั้นนี้กันไคลเอนต์เพี้ยน/แท็บเก่า */
+  if (out.promo_window_start && out.promo_window_end &&
+      out.promo_window_end < out.promo_window_start) {
+    out.promo_window_start = null; out.promo_window_end = null;
   }
   return out;
 }
@@ -444,7 +458,11 @@ export function promoFp(rows) {
     r.on_invoice_free_buy, r.on_invoice_free_get, r.on_invoice_discount_baht_per_case,
     r.off_invoice_rebate_baht_per_case, r.off_invoice_free_buy, r.off_invoice_free_get,
     r.has_rebate ? 1 : 0, r.has_free_price ? 1 : 0, r.is_fighting_rate ? 1 : 0,
-    r.is_twin_pack ? 1 : 0, r.promo_window_end].join("\u0001"))
+    /* ⛔ **ไม่นับ `terms_unreadable`** ด้วยเหตุผลเดียวกับ `terms_text`: วันที่เราปรับตัวแปลให้
+       อ่านคำเพิ่มได้ ธงนี้จะพลิกทั้งรอบ ทั้งที่ยูนิลีเวอร์ไม่ได้เปลี่ยนเงื่อนไขอะไรเลย
+       ⇒ ช่องนี้ต้องตอบว่า "เงื่อนไขเปลี่ยนไหม" ⛔ ไม่ใช่ "ตัวแปลของเราเปลี่ยนไหม" */
+    r.promo_is_twin_pack ? 1 : 0,
+    r.promo_window_start, r.promo_window_end].join("\u0001"))
     .sort().forEach(line => h.update(line + "\n"));
   return h.digest("hex").slice(0, 16);
 }
@@ -524,12 +542,20 @@ async function runPromo(req, res, io, claims, body) {
     /* ⚠️ `bum_loaded:false` = ตอนสร้าง payload ยังไม่ได้โหลดไฟล์ BUM ⇒ ช่อง `bbf_*` เป็น
        **"ไม่รู้" ⛔ ไม่ใช่ "ไม่มีโปรแถมนอกบิล"** — ประตูคู่ค้าต้องบอกความต่างนี้ */
     bum_loaded: body.bum_loaded === true,
+    /* 🏷 รอบนี้อ่านด้วยกฎที่ **เก็บข้อความโปรที่แปลไม่ออกไว้ด้วย** หรือยัง (`POSTATUS.data[d].pmr`)
+       ⚠️ แท็บเก่าไม่ส่งช่องนี้มา ⇒ `false` = **ไม่รู้ว่ามีคำที่แปลไม่ออกกี่รหัส** ซึ่งถูกแล้ว
+          ⛔ ไม่ใช่ "รอบนี้ไม่มีคำที่แปลไม่ออก" — ถ้าไม่แยกสองอย่างนี้ รอบเก่าจะรายงาน 0
+             แล้วคู่ค้าอ่านว่า "ใบสะอาดทั้งใบ" (กฎ `peHasPm` เป๊ะ ๆ) */
+    terms_kept: body.terms_kept === true,
     health: {
       multi_term_rows: NI(h.multi_term_rows),
       no_name_rows: NI(h.no_name_rows),
       no_pack_size_rows: NI(h.no_pack_size_rows),
       bbf_rows: NI(h.bbf_rows),
       bbf_assumed_rows: NI(h.bbf_assumed_rows),
+      /* ⚠️ **นับจากแถวที่เซิร์ฟเวอร์ประกอบเองจริง ๆ ⛔ ไม่เชื่อตัวเลขจากไคลเอนต์**
+         (หลักเดียวกับ `promo_rows` ข้างบน) */
+      terms_unreadable_rows: rows.filter(r => r.terms_unreadable).length,
     },
     kinds: {
       on_free: NI(k.on_free), on_discount: NI(k.on_discount),
