@@ -1,6 +1,7 @@
+import { createHash } from "node:crypto";
 import { put, list, del } from "@vercel/blob";
 import { verify, bearer } from "../lib/auth.js";
-import { FORPTN_PREFIX, FORSAL_PREFIX, newestUnder } from "../lib/snapshot.js";
+import { FORPTN_PREFIX, FORSAL_PREFIX, FORPRO_PREFIX, newestUnder } from "../lib/snapshot.js";
 /* ⚠️ ตารางชื่อช่องเดิม/ใหม่ของ feed `stock` อยู่ใน `api/partner.js` ที่เดียว (one rulebook) */
 import { stockField } from "./partner.js";
 
@@ -322,6 +323,258 @@ async function runSales(req, res, io, claims, body) {
     no_date: g.nodate, kept_rows: g.kept });
 }
 
+/* ============================================================================
+ * 🎁 feed `promo` ของบีดี — เงื่อนไขโปรที่ **บีดีซื้อจากยูนิลีเวอร์** ต่อรหัสต่อรอบใบสั่งซื้อ
+ *
+ * เจ้าของสั่ง 13 ธ.ค. 69: *"เริ่มทำ promo ของบีดีต่อเลย"*
+ * ชื่อช่องและผลวัดทั้งหมดอยู่ใน `tools/partner-choice/FIELDS-PROMO.md` — อ่านก่อนแก้
+ * นิยามอยู่ที่ `PROMO_BASIS` ของ `api/partner.js` ที่เดียว และส่งไปในคำตอบของ feed ด้วย
+ *
+ * ⚠️⚠️ **แบ่งก้อน "รายรอบ" ⛔ ไม่ใช่รายเดือนแบบ `sales`** — และนั่นเปลี่ยนกฎหนึ่งข้อ:
+ *   • ก้อนของ `sales` เก็บ **หลายวัน** ⇒ อ่านก้อนเดิมไม่ได้ **ต้องไม่เขียน** (ไม่งั้นวันเก่าหาย)
+ *   • ก้อนนี้เก็บ **รอบเดียว** ⇒ เขียนรอบใหม่ไม่ทับรอบเก่าเลย **จึงเขียนต่อได้**
+ *     แล้วรายงานความไม่รู้ที่ `same_as_previous_round: null` (ไม่รู้ ⛔ ไม่ใช่ "เหมือนเดิม")
+ *   ⇒ **กฎตระกูลเดียวกัน คำตอบตรงข้าม เพราะโครงก้อนไม่เหมือนกัน** ⛔ ห้ามลอกกฎข้ามมาเฉย ๆ
+ *
+ * ⚠️ **รอบต้องเป็น `YYYY-MM-DD` เท่านั้น ⛔ ไม่เดาเป็นวันนี้** — ชื่อก้อนคือ
+ *   `bd-forpro-<รอบ>-<ts>.json` และการหมุนสำเนาลิสต์ด้วย `prefix + รอบ + "-"`
+ *   ⇒ รูปแบบเพี้ยนแม้ตัวเดียวจะทำให้ prefix ของรอบหนึ่งกลืนอีกรอบ (กับดัก `LEADIMG_PREFIX`)
+ *
+ * ⚠️ **ลายนิ้วมือ (`fp`) ไม่นับ `name`/`pack_size`/`terms_text`/`bbf_*`** เพราะค่าพวกนั้นมาจาก
+ *   ไฟล์อื่น (มาสเตอร์ / สต็อก / BUM) และเปลี่ยนเองได้โดยที่เงื่อนไขของยูนิลีเวอร์ไม่ได้เปลี่ยน
+ *   ⇒ `same_as_previous_round` ต้องตอบว่า **"เงื่อนไขเปลี่ยนไหม"** ⛔ ไม่ใช่ "ไฟล์ของเราเปลี่ยนไหม"
+ * ==========================================================================*/
+export const PROWMAX = 5000;    /* วัดจริง 1,254 แถว/รอบ — เพดานกันไคลเอนต์เพี้ยน */
+export const PKEEP = 2;         /* สำเนาหมุนเวียน **ต่อรอบ** */
+export const PROUNDS = 40;      /* เก็บกี่รอบ นับถอยจากรอบใหม่สุดที่มีอยู่จริง ⛔ ไม่ใช่นาฬิกา */
+
+/* ⚠️⚠️ **ต้องเป็นวันที่จริง ไม่ใช่แค่รูปร่างถูก** — `2026-13-40` ผ่านการเช็กรูปแบบได้สบาย
+   แล้วจะกลายเป็น **ชื่อก้อนและชื่อรอบที่ไม่มีใครขอได้** (ข้อมูลถูกเก็บ แต่เก็บใต้วันที่ไม่มีจริง)
+   🔑 นี่คือบั๊กตัวเดียวกับที่ `parseDrop` เคยเจอและแก้ด้วย `ymdReal` ของเทมเพลต (3 ธ.ค. 69):
+      "ไฟล์ถูกบันทึก แต่บันทึกใต้วันที่ไม่มีใครไปดู ส่วนวันจริงอ่านว่ายังไม่มีผลตลอดไป"
+   ⇒ กฎเดียวกัน เขียนไว้ฝั่งเซิร์ฟเวอร์ด้วย ⛔ ห้ามถอยกลับไปเช็กแค่รูปแบบ
+   ⚠️ ด่านนี้ถูกพบโดย **ชุดทดสอบ** ไม่ใช่จากการอ่านโค้ด — เคสนี้ชุดทดสอบจึงต้องมีทุกตัว */
+const ymd = v => {
+  const s = String(v || "");
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return null;
+  const y = +m[1], mo = +m[2], d = +m[3];
+  if (y < 2000 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  const t = new Date(Date.UTC(y, mo - 1, d));
+  return (t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d) ? s : null;
+};
+/* จำนวนเต็มบวก: null = ไม่รู้ ⛔ ไม่ใช่ 0 */
+const NP = v => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : null; };
+/* จำนวนเงิน: บวกเท่านั้น ปัดสตางค์ · null = ใบไม่ได้เขียนจำนวนมา ⛔ ไม่ใช่ 0 */
+const NM = v => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null; };
+const PS_SRC = ["master", "price_file", "picking_file", "isl_file"];
+const BBF_SRC = ["bum_file", "assumed_self"];
+
+/* ประกอบหนึ่งแถวใหม่จาก allow-list — คืน null ถ้าไม่มีรหัสสินค้า (แถวนั้นไร้ความหมาย) */
+export function cleanPromoRow(src, round) {
+  const r = src && typeof src === "object" ? src : {};
+  const code = S(r.uni_code, 40).trim();
+  if (!code) return null;
+  const ps = NP(r.pack_size);
+  const psrc = S(r.pack_size_src, 20).trim();
+  const bsrc = S(r.bbf_free_code_source, 20).trim();
+  const out = {
+    uni_code: code,
+    name: S(r.name, 120),
+    pack_size: ps,
+    /* ⛔ ไม่รู้ขนาดบรรจุ ⇒ ที่มาต้องเป็น null ด้วย — ที่มาของค่าที่ไม่มีอยู่ ไม่มีความหมาย */
+    pack_size_src: ps !== null && PS_SRC.indexOf(psrc) >= 0 ? psrc : null,
+    has_promo: r.has_promo === true,
+    on_invoice_free_buy: NP(r.on_invoice_free_buy),
+    on_invoice_free_get: NP(r.on_invoice_free_get),
+    on_invoice_discount_baht_per_case: NM(r.on_invoice_discount_baht_per_case),
+    off_invoice_rebate_baht_per_case: NM(r.off_invoice_rebate_baht_per_case),
+    off_invoice_free_buy: NP(r.off_invoice_free_buy),
+    off_invoice_free_get: NP(r.off_invoice_free_get),
+    has_rebate: r.has_rebate === true,
+    has_free_price: r.has_free_price === true,
+    is_fighting_rate: r.is_fighting_rate === true,
+    is_twin_pack: r.is_twin_pack === true,
+    promo_window_text: S(r.promo_window_text, 40).trim() || null,
+    promo_window_end: ymd(r.promo_window_end),
+    extra_terms: Math.max(0, Math.round(Number(r.extra_terms) || 0)),
+    terms_text: S(r.terms_text, 200).trim() || null,
+    bbf_buy_cases: NP(r.bbf_buy_cases),
+    bbf_free_cases: NP(r.bbf_free_cases),
+    bbf_free_code: S(r.bbf_free_code, 40).trim() || null,
+    bbf_free_code_source: BBF_SRC.indexOf(bsrc) >= 0 ? bsrc : null,
+    /* ⚠️ รอบมาจาก **เซิร์ฟเวอร์** ไม่ใช่จากแถว — ทุกแถวของก้อนเดียวต้องเป็นรอบเดียวกันเสมอ
+       ⇒ ไคลเอนต์เพี้ยนปนรอบอื่นเข้ามาในก้อนเดียวไม่ได้ */
+    as_of_order_round: round,
+  };
+  /* ⛔ **"ซื้อเท่าไหร่ แถมเท่าไหร่" ต้องมาเป็นคู่** — ข้างเดียวคืออัตราส่วนที่อ่านไม่ได้
+     ⇒ ขาดข้างใดข้างหนึ่ง ⇒ null ทั้งคู่ (ไม่รู้ ⛔ ไม่ใช่ครึ่งเดียว) */
+  if (out.on_invoice_free_buy === null || out.on_invoice_free_get === null) {
+    out.on_invoice_free_buy = null; out.on_invoice_free_get = null;
+  }
+  if (out.off_invoice_free_buy === null || out.off_invoice_free_get === null) {
+    out.off_invoice_free_buy = null; out.off_invoice_free_get = null;
+  }
+  /* ⛔ ไม่มีบล็อก BBF ⇒ ที่มาต้องเป็น null · มีที่มา ⇒ ต้องมีรหัส (ไม่งั้นที่มาไม่มีความหมาย) */
+  if (out.bbf_buy_cases === null && out.bbf_free_cases === null) {
+    out.bbf_free_code = null; out.bbf_free_code_source = null;
+  }
+  if (!out.bbf_free_code) out.bbf_free_code_source = null;
+  /* ⛔ **ไม่มีโปร ⇒ ทุกช่องเงื่อนไขต้องว่าง** — บังคับที่เซิร์ฟเวอร์ เพราะแถวที่บอกว่า
+     "ไม่มีโปร" แต่พาตัวเลขมาด้วย คือสัญญาที่ขัดกับตัวเอง และคู่ค้าจะอ่านตัวเลขนั้น */
+  if (!out.has_promo) {
+    out.on_invoice_free_buy = null; out.on_invoice_free_get = null;
+    out.on_invoice_discount_baht_per_case = null;
+    out.off_invoice_rebate_baht_per_case = null;
+    out.off_invoice_free_buy = null; out.off_invoice_free_get = null;
+    out.has_rebate = false; out.has_free_price = false;
+    out.is_fighting_rate = false; out.is_twin_pack = false;
+    out.promo_window_text = null; out.promo_window_end = null;
+    out.extra_terms = 0; out.terms_text = null;
+  }
+  return out;
+}
+
+/* ลายนิ้วมือของ "เงื่อนไขทั้งรอบ" — ใช้ตอบ `same_as_previous_round` เท่านั้น
+   ⚠️ จงใจไม่นับ name/pack_size/terms_text/bbf_* (ดูหัวบล็อก) · เรียงตามรหัสก่อนเสมอ
+      ⇒ ลำดับแถวที่ไคลเอนต์ส่งมาเปลี่ยนไม่ทำให้ลายนิ้วมือเปลี่ยน */
+export function promoFp(rows) {
+  const h = createHash("sha1");
+  rows.map(r => [r.uni_code, r.has_promo ? 1 : 0,
+    r.on_invoice_free_buy, r.on_invoice_free_get, r.on_invoice_discount_baht_per_case,
+    r.off_invoice_rebate_baht_per_case, r.off_invoice_free_buy, r.off_invoice_free_get,
+    r.has_rebate ? 1 : 0, r.has_free_price ? 1 : 0, r.is_fighting_rate ? 1 : 0,
+    r.is_twin_pack ? 1 : 0, r.promo_window_end].join("\u0001"))
+    .sort().forEach(line => h.update(line + "\n"));
+  return h.digest("hex").slice(0, 16);
+}
+
+/* รอบที่เก่าเกิน `keep` รอบ **นับถอยจากรอบใหม่สุดที่มีอยู่จริง ⛔ ไม่ใช่จากนาฬิกา**
+   ④ ชื่อก้อนที่อ่านไม่ออก = **เก็บไว้และนับ ⛔ ไม่ลบ** (ไม่รู้ ≠ ทิ้งได้)
+   ② **รอบใหม่สุดไม่ถูกลบไม่ว่ากฎจะว่าอะไร** — และสิ่งที่รับประกันข้อนี้คือ `Math.max(1, keep)`
+      เพียงอย่างเดียว: `slice(-n)` ที่ `n >= 1` กินตัวท้ายของอาร์เรย์ที่เรียงแล้วเสมอ
+      ⚠️ เคยเขียน `keepSet.add(newest)` ไว้ด้วยเป็นเข็มขัดนิรภัย **แต่ถอดออกแล้ว** เพราะ
+         พิสูจน์ด้วยการถอดแล้วไม่มีด่านไหนพัง = มันเป็นโค้ดที่ไม่ทำอะไรเลย และ
+         **โค้ดตายที่หน้าตาเหมือนด่าน แย่กว่าไม่มีด่าน** — คนอ่านจะคิดว่ามีกันไว้สองชั้น
+      ⇒ ⛔ ถ้าวันหนึ่งแก้ `Math.max(1, keep)` ต้องเอาด่านนั้นกลับมาพร้อมกัน
+      (ต่างจาก `lib/archive.js` ข้อ ② ที่ "ใบใหม่สุด" คิดจาก **เวลาอัพ** ส่วนการตัดคิดจาก
+       **วันในชื่อไฟล์** ⇒ นาฬิกาเพี้ยนทำให้สองอย่างไม่ตรงกันได้ ด่านนั้นจึงจำเป็นจริง) */
+export function promoOldRounds(names, keep) {
+  const rs = [], bad = [];
+  names.forEach(n => {
+    const m = String(n).match(/(\d{4}-\d{2}-\d{2})-/);
+    if (m) rs.push(m[1]); else bad.push(n);
+  });
+  if (!rs.length) return { drop: [], bad };
+  const uniq = [...new Set(rs)].sort();
+  const keepSet = new Set(uniq.slice(-Math.max(1, keep)));
+  return { drop: uniq.filter(x => !keepSet.has(x)), bad, newest: uniq[uniq.length - 1] };
+}
+
+async function runPromo(req, res, io, claims, body) {
+  const round = ymd(body.order_round);
+  /* ⛔ ไม่มีรอบ = ปฏิเสธ ไม่เดาเป็นวันนี้ — รอบผิดหนึ่งวันทำให้เงื่อนไขไปอยู่รอบที่ไม่มีใครถาม
+     ซึ่ง **แยกไม่ออกจากคำตอบที่ถูก** (เหตุผลเดียวกับกฎข้อ 22 ที่บีดีขอจากฝั่ง Choice เอง) */
+  if (!round)
+    return res.status(400).json({ ok: false, error: "bad_order_round",
+      why: "ต้องมี order_round เป็น YYYY-MM-DD (รอบใบสั่งซื้อ) — ระบบไม่เดาวันให้" });
+  const src = Array.isArray(body.rows) ? body.rows : null;
+  if (!src) return res.status(400).json({ ok: false, error: "ต้องมี rows เป็น array" });
+  if (src.length > PROWMAX)
+    return res.status(413).json({ ok: false, error: "แถวเกิน " + PROWMAX + " — ตรวจตัวสร้าง payload" });
+
+  const rows = [];
+  for (const r of src) { const c = cleanPromoRow(r, round); if (c) rows.push(c); }
+  /* ⑥ ว่าง = ปฏิเสธ ห้ามเขียนทับของดี */
+  if (!rows.length)
+    return res.status(409).json({ ok: false, error: "ไม่มีแถวที่อ่านได้ — ไม่เขียนทับข้อมูลเดิม" });
+  rows.sort((a, b) => a.uni_code.localeCompare(b.uni_code));
+  const fp = promoFp(rows);
+
+  /* เทียบกับ **รอบก่อนหน้าที่คนละวันกับรอบนี้** ⛔ ไม่ใช่ก้อนใหม่สุดเฉย ๆ — เผยแพร่รอบเดิมซ้ำ
+     (ซึ่งเกิดได้ทุกครั้งที่อัพใบเดิมใหม่) จะกลายเป็นการเทียบรอบกับตัวเอง = "เหมือนเดิม" เสมอ
+     ⚠️ อ่านไม่ได้ ⇒ `null` **แต่ยังเขียนต่อ** (ดูหัวบล็อก: ก้อนนี้เป็นรอบเดียว ไม่มีอะไรเสี่ยง) */
+  let same = null, prevRound = null;
+  try {
+    const { blobs } = await io.list({ prefix: FORPRO_PREFIX });
+    const prev = (blobs || []).map(b => {
+      const n = String(b.pathname || b.url || "");
+      const m = n.match(/(\d{4}-\d{2}-\d{2})-/);
+      return m ? { d: m[1], b } : null;
+    }).filter(x => x && x.d < round).sort((a, b) => (a.d < b.d ? 1 : -1))[0];
+    if (prev) {
+      prevRound = prev.d;
+      const cur = await newestUnder(FORPRO_PREFIX + prev.d + "-", io.list, io.fetch || fetch);
+      if (cur && cur.data && cur.data.fp) same = cur.data.fp === fp;
+    }
+  } catch { /* อ่านรอบก่อนไม่ได้ ⇒ same คงเป็น null = ไม่รู้ */ }
+
+  const h = (body.health && typeof body.health === "object") ? body.health : {};
+  const k = (body.kinds && typeof body.kinds === "object") ? body.kinds : {};
+  const NI = v => Math.max(0, Math.round(Number(v) || 0));
+  const rec = {
+    feed: "promo",
+    order_round: round,
+    rows,
+    n: rows.length,
+    promo_rows: rows.filter(r => r.has_promo).length,
+    fp,
+    same_as_previous_round: same,
+    previous_round: prevRound,
+    /* ⚠️ `bum_loaded:false` = ตอนสร้าง payload ยังไม่ได้โหลดไฟล์ BUM ⇒ ช่อง `bbf_*` เป็น
+       **"ไม่รู้" ⛔ ไม่ใช่ "ไม่มีโปรแถมนอกบิล"** — ประตูคู่ค้าต้องบอกความต่างนี้ */
+    bum_loaded: body.bum_loaded === true,
+    health: {
+      multi_term_rows: NI(h.multi_term_rows),
+      no_name_rows: NI(h.no_name_rows),
+      no_pack_size_rows: NI(h.no_pack_size_rows),
+      bbf_rows: NI(h.bbf_rows),
+      bbf_assumed_rows: NI(h.bbf_assumed_rows),
+    },
+    kinds: {
+      on_free: NI(k.on_free), on_discount: NI(k.on_discount),
+      off_rebate: NI(k.off_rebate), off_free: NI(k.off_free),
+      rebate_flag: NI(k.rebate_flag), free_price: NI(k.free_price),
+      fighting_rate: NI(k.fighting_rate), twin_pack: NI(k.twin_pack),
+    },
+    by: S(claims && claims.name, 60),
+    file: S(body.file, 120),
+    up: Date.now(),
+  };
+
+  const pre = FORPRO_PREFIX + round + "-";
+  try {
+    await io.put(pre + Date.now() + ".json", JSON.stringify(rec),
+      { access: "public", contentType: "application/json", addRandomSuffix: true });
+  } catch (e) {
+    return res.status(500).json({ ok: false, error: String((e && e.message) || e) });
+  }
+  /* หมุนสำเนา **ภายในรอบนี้** — ลิสต์ด้วย prefix ของรอบเอง ⇒ รอบอื่นไม่ถูกแตะ */
+  try {
+    const { blobs } = await io.list({ prefix: pre });
+    blobs.sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));
+    for (const b of blobs.slice(PKEEP)) await io.del(b.url);
+  } catch { /* เก็บกวาด best-effort — ห้ามทำให้การเผยแพร่ล้มเพราะเรื่องนี้ */ }
+  /* ตัดรอบที่เก่าเกิน — best-effort และ **ไม่แตะ prefix ของ feed อื่น** */
+  let dropped = 0;
+  try {
+    const { blobs } = await io.list({ prefix: FORPRO_PREFIX });
+    const names = blobs.map(b => String(b.pathname || b.url || ""));
+    const { drop } = promoOldRounds(
+      names.map(n => n.slice(n.lastIndexOf(FORPRO_PREFIX) + FORPRO_PREFIX.length)), PROUNDS);
+    const dset = new Set(drop);
+    for (const b of blobs) {
+      const n = String(b.pathname || b.url || "");
+      const m = n.match(/(\d{4}-\d{2}-\d{2})-/);
+      if (m && dset.has(m[1])) { await io.del(b.url); dropped++; }
+    }
+  } catch { /* best-effort */ }
+
+  return res.json({ ok: true, feed: "promo", round, n: rows.length,
+    promo_rows: rec.promo_rows, same_as_previous_round: same, previous_round: prevRound,
+    bum_loaded: rec.bum_loaded, dropped_rounds: dropped });
+}
+
 /* ⚠️ `run` รับ put/list/del เข้ามาเพื่อให้ชุดทดสอบขับได้ทุกกิ่ง รวมทั้งการหมุนสำเนา
    ⛔ ห้ามเปลี่ยนให้เรียกของจริงตรง ๆ — กิ่ง "ว่าง = ปฏิเสธ" และการหมุนเหลือ KEEP ใบ
    จะไม่มีด่านไหนพิสูจน์ได้ (แบบเดียวกับ `api/ptnstock.js`) */
@@ -348,6 +601,10 @@ export async function run(req, res, io) {
      (payload ที่ไม่บอกชื่อ feed = ของเส้นสต็อก ซึ่งเป็นพฤติกรรมเดิมทุกตัวอักษร
      ⇒ แท็บแอดมินที่เปิดค้างไว้ก่อน deploy ยังเผยแพร่สต็อกได้เหมือนเดิม) */
   if (String(body.feed || "") === "sales") return runSales(req, res, io, claims, body);
+  /* 🎁 เส้นที่สาม — ต้องระบุ `feed:"promo"` มาตรง ๆ ⛔ ไม่เดาจากรูปของ payload ด้วยเหตุผล
+     เดียวกับเส้นยอดขาย: payload ที่ไม่บอกชื่อ feed = ของเส้นสต็อก ซึ่งเป็นพฤติกรรมเดิม
+     ทุกตัวอักษร ⇒ แท็บแอดมินที่เปิดค้างไว้ก่อน deploy ยังเผยแพร่สต็อกได้เหมือนเดิม */
+  if (String(body.feed || "") === "promo") return runPromo(req, res, io, claims, body);
 
   const src = Array.isArray(body.rows) ? body.rows : null;
   if (!src) return res.status(400).json({ error: "ต้องมี rows เป็น array" });

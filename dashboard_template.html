@@ -11373,7 +11373,13 @@ async function parseOrderForm(name,buf,kind){
        ⚠️ ไม่ย้าย ORD.date และไม่แตะ ORDERS เลย — ใบเปล่าคือ "สถานะสินค้า" ไม่ใช่ใบสั่ง */
     ulog("&nbsp;&nbsp;↳ 🔄 หน้าคำขอสินค้า / การสั่งของ อัพเดตสถานะรอบ "+fmtDate(date)+" ให้แล้ว เซลล์เห็นทันทีที่รีเฟรช");
     if(typeof psRefresh==="function")psRefresh();
-    pgBust();syncToServer();return;
+    /* 🎁 เผยแพร่เงื่อนไขโปรให้คู่ค้า — **hook อยู่ที่นี่ ไม่ใช่ที่ `upDone()`** เพราะไฟล์ที่พา
+       เงื่อนไขโปรเข้ามาคือใบสั่งซื้อใบนี้เอง ⇒ ถ้าไป hook ที่หางของตัวอ่านยอดขาย เส้นนี้จะ
+       "เปิดสวิตช์แล้วแต่ไม่มีข้อมูล" ตลอดไป (กับดักที่ feed `stock` เจอมาแล้ว — กฎข้อ 45)
+       ⚠️ fire-and-forget: ห้ามทำให้การอ่านไฟล์ล้มเพราะงานเสริม */
+    pgBust();syncToServer();
+    if(typeof ptnPromoGo==="function")ptnPromoGo();
+    return;
   }
   const day=ORDERS.data[date]||(ORDERS.data[date]={rounds:{},dropped:null,hasResult:false});
   if(!day.rounds)day.rounds={};
@@ -11387,6 +11393,10 @@ async function parseOrderForm(name,buf,kind){
   initOrder();ORD.date=date;{const t=document.getElementById("orderDateTxt");if(t)t.textContent=fmtDate(date);}
   if(!document.getElementById("orderView").classList.contains("hidden"))renderOrder();
   pgBust();syncToServer();
+  /* 🎁 ใบสั่งของก็เรียก `saveFlags()` คือเขียน `POSTATUS` ด้วย ⇒ เผยแพร่เงื่อนไขโปรเหมือนกัน
+     ⛔ ยกเว้นใบ Drop ซึ่งไม่ได้อ่านสีและไม่ได้เขียน `pm` เลย ⇒ ไม่มีอะไรใหม่ให้ส่ง
+     (`parseDrop` เป็นคนละฟังก์ชัน และไม่มีบรรทัดนี้ — ตั้งใจ) */
+  if(kind!=="drop"&&typeof ptnPromoGo==="function")ptnPromoGo();
 }
 
 /* ====================== UNILEVER PRODUCT STATUS (จากสีในใบสั่ง) ====================== */
@@ -14155,10 +14165,198 @@ function ptnStockPublish(){
     if(typeof bdPost==="function")bdPost("/api/ptnpub",body).catch(()=>{});
   }catch(e){/* เงียบได้ — เป็นงานเสริม ไม่ใช่เส้นทางข้อมูลของผู้ใช้ */}
 }
-/* ⚠️⚠️ **สองเส้นต้องเรียกแยกกัน และห้ามให้เส้นหนึ่งคั่นอีกเส้น** — ตอนแรกเขียน `return` ของ
+/* ============================================================================
+ * 🎁 feed `promo` ของบีดี — โปรที่ **บีดีซื้อจากยูนิลีเวอร์** ต่อรหัสต่อรอบใบสั่งซื้อ
+ *
+ * เจ้าของสั่ง 13 ธ.ค. 69: *"เริ่มทำ promo ของบีดีต่อเลย"* — ฝั่ง Choice เรียกเส้นนี้ว่าด่วนที่สุด
+ * ของทั้งโปรเจกต์ เพราะไม่มีมัน = คิดทุนจริงต่อชิ้นไม่ได้เลยสักทาง
+ * ชื่อช่องและผลวัดทุกตัวอยู่ใน `tools/partner-choice/FIELDS-PROMO.md` — **อ่านก่อนแก้**
+ * นิยามอยู่ที่ `PROMO_BASIS` ของ `api/partner.js` ที่เดียว และส่งไปในคำตอบของ feed ด้วย
+ *
+ * ⛔⛔ นี่คือโปรที่บีดี **ซื้อ** ⛔ ไม่ใช่โปรที่บีดีให้ Choice ⇒ เอาไปคิดทุนของ Choice ตรง ๆ ไม่ได้
+ *
+ * ⚠️⚠️ **ทำไมสร้างในเบราว์เซอร์** — เงื่อนไขโปรเขียนปนอยู่ใน *ช่องชื่อสินค้า* ของใบสั่งซื้อ และ
+ *   ตัวแปลคือ `poPromo` ซึ่งอยู่ในไฟล์นี้ · `POSTATUS` เก็บ **ข้อความดิบ** ไว้ แล้วแปลตอนอ่าน
+ *   ⇒ เขียนตัวแปลซ้ำฝั่งเซิร์ฟเวอร์ = **สองรูลบุ๊ก** แล้ววันหนึ่งหน้า 📅 รายการสั่งก่อนหมดโปร
+ *   กับ feed จะบอกเงื่อนไขไม่ตรงกันเงียบ ๆ (กฎ *one rulebook, never two*)
+ *
+ * ⚠️ **`day.items` คือแมป "ธง" ไม่ใช่รายชื่อรหัสทั้งใบ** — มีเฉพาะรหัสที่มีธงอย่างน้อยหนึ่งอัน
+ *   รายชื่อทั้งใบอยู่ที่ `day.all` ⇒ **รหัสที่อยู่ใน `all` แต่ไม่อยู่ใน `items` = รหัสเปิดปกติ
+ *   ที่ยูนิลีเวอร์ไม่ให้โปรรอบนี้** ⇒ ต้องส่งเป็นแถว `has_promo:false` ⛔ ไม่ใช่ไม่ส่ง
+ *   📏 วัดใบจริง 24 → 25 พ.ย. 69: **113 รหัสหมดโปรทุกช่อง · 31 ได้โปรใหม่ · 91 เงื่อนไขเปลี่ยน**
+ *   ⇒ ถ้าส่งเฉพาะรหัสที่ *มี* โปร คู่ค้าจะแยก "หมดโปรแล้ว" ออกจาก "ไม่อยู่ในใบ" ไม่ได้เลย
+ *   (กฎ *สามสถานะห้ามยุบเป็นสอง*)
+ *
+ * ⚠️ **หนึ่งรหัสมีได้หลายช่องทางพร้อมกัน** — วัดจริงด้วยตัวอ่านเอง: `On-inv 6F1 F/O 30B. FTR`
+ *   ให้ on + off + ftr ในแถวเดียว ⇒ ช่องต้องแยกตามช่องทาง ⛔ ไม่ใช่ช่อง "โปร" ช่องเดียว
+ *   และถ้าใบเขียนชนิดเดียวกันซ้ำ ช่องสเกลาร์เก็บอันแรก **`extra_terms` นับที่เหลือ** ⛔ ไม่ตัดเงียบ
+ *
+ * ⚠️ **ไฟล์ BUM เป็นตัวทาน ไม่ใช่ตัวตั้ง** (วัดจริง: บล็อก BBF มี 24 แถว และแถมตัวเองทั้งหมด)
+ *   และถ้า `PRICE.bum` ยังไม่โหลด ⇒ ช่อง `bbf_*` เป็น `null` ซึ่ง **อ่านว่า "ไม่รู้" ไม่ใช่ "ไม่มี"**
+ *   ⇒ payload จึงพก `bum_loaded` มาบอกความต่างนี้ (ไม่รู้ ≠ ไม่มี)
+ * ==========================================================================*/
+const PTNPRO_MAX=5000;         /* วัดจริง 1,254 แถว/รอบ — เพดานกันไคลเอนต์เพี้ยน */
+/* ขนาดบรรจุ + **ที่มาของมัน** (กฎข้อ 32: ชื่อช่องต้องบอกความจริงเรื่องที่มาของค่า)
+   ⚠️ ตัวเลขมาจาก `stkPs` เสมอ — ฟังก์ชันเดียวกับ feed `stock` (one rulebook) · ที่นี่เพียง
+      ไล่ถามแต่ละแหล่งว่าใครให้ค่าเท่ากัน เพื่อตอบว่า "มาจากไฟล์ไหน"
+   ⛔ ถ้าไม่มีแหล่งไหนตรง คืน `src:null` = **ไม่รู้ที่มา** ⛔ ไม่เดาว่าเป็นมาสเตอร์ */
+function ptnPsSrc(code){
+  const ps=(typeof stkPs==="function")?(+stkPs(code,"sale")||0):0;
+  if(!(ps>0))return {ps:0,src:null};
+  const m=((typeof MASTER!=="undefined"&&MASTER&&MASTER.det)||{})[code];
+  if(+((m&&m.ps)||0)===ps)return {ps:ps,src:"master"};
+  if((typeof prPkOf==="function")&&(+prPkOf(code)||0)===ps)return {ps:ps,src:"price_file"};
+  if((typeof spPsMap==="function")&&(+((spPsMap()||{})[code])||0)===ps)return {ps:ps,src:"picking_file"};
+  if((typeof islPs==="function")&&(+islPs(code,"sale")||0)===ps)return {ps:ps,src:"isl_file"};
+  return {ps:ps,src:null};
+}
+function ptnPromoRows(round){
+  const ds=(typeof psDates==="function")?psDates():[];
+  const r=round||(ds.length?ds[ds.length-1]:"");
+  if(!r)return null;
+  const day=(typeof psDay==="function")?psDay(r):null;
+  if(!day)return null;
+  const fl=(day.items&&typeof day.items==="object")?day.items:{};
+  const codes={};
+  String(day.all||"").split(",").forEach(c=>{c=String(c||"").trim();if(c)codes[c]=1;});
+  Object.keys(fl).forEach(c=>{codes[c]=1;});
+  const list=Object.keys(codes).sort();
+  if(!list.length)return null;
+  const bumOn=!!(typeof PRICE!=="undefined"&&PRICE&&PRICE.bum&&PRICE.bum.items);
+  const H={multi_term_rows:0,no_name_rows:0,no_pack_size_rows:0,bbf_rows:0,bbf_assumed_rows:0};
+  const K={on_free:0,on_discount:0,off_rebate:0,off_free:0,rebate_flag:0,free_price:0,
+           fighting_rate:0,twin_pack:0};
+  const rows=[];let nPm=0;
+  list.forEach(c=>{
+    const it=fl[c]||null;
+    const p=(typeof poPromo==="function")?poPromo((it&&it.pm)||""):null;
+    const ps=ptnPsSrc(c);
+    const nm=String(((typeof oname==="function")?oname(c):"")||"").slice(0,120);
+    if(!nm)H.no_name_rows++;
+    if(!(ps.ps>0))H.no_pack_size_rows++;
+    /* --- เงื่อนไขจากใบสั่งซื้อ (ตัวตั้ง) --- */
+    const on=(p&&p.on)||[],off=(p&&p.off)||[];
+    const oF=on.filter(x=>x.k==="F"),oW=on.filter(x=>x.k==="W");
+    const fFO=off.filter(x=>x.k==="FO"&&x.v>0),fBB=off.filter(x=>x.k==="BBF");
+    /* ⚠️ `F/O` แบบไม่บอกจำนวน กับคำว่า `Rebate` **เป็นเรื่องเดียวกัน**: เงินคืนหลังบิลที่ใบ
+       ไม่ได้เขียนจำนวนมา ⇒ ยุบเป็นธง `has_rebate` ตัวเดียว ⛔ ไม่เดาตัวเลข (กฎข้อ 43 กลับทิศ) */
+    const reb=off.some(x=>x.k==="REB")||off.some(x=>x.k==="FO"&&!(x.v>0));
+    /* **เงื่อนไขที่เกินมาจากอันแรกของชนิดเดียวกัน** — เฉพาะชนิดที่มีช่องสเกลาร์ให้เก็บ
+       (ธงซ้ำไม่มีความหมาย: `Rebate` สองครั้งก็ยังเป็นธงเดียว) */
+    const extra=Math.max(0,oF.length-1)+Math.max(0,oW.length-1)
+               +Math.max(0,fFO.length-1)+Math.max(0,fBB.length-1);
+    if(extra)H.multi_term_rows++;
+    if(oF.length)K.on_free++;
+    if(oW.length)K.on_discount++;
+    if(fFO.length)K.off_rebate++;
+    if(fBB.length)K.off_free++;
+    if(reb)K.rebate_flag++;
+    if(off.some(x=>x.k==="FP"))K.free_price++;
+    if(p&&p.ftr)K.fighting_rate++;
+    if(p&&p.twin)K.twin_pack++;
+    if(p)nPm++;
+    /* --- ตัวทานจากไฟล์ BUM --- ⚠️ ช่วงวันของมันอาจไม่ใช่รอบของใบสั่งซื้อ (ดู PROMO_BASIS) */
+    let bb=null,bq=null,bfc=null,bsrc=null;
+    if(bumOn){
+      const b=(typeof prB==="function")?prB(c):null;
+      const ex=b?b.ex:null;
+      const fb=+((ex&&ex.fb)||0),fq=+((ex&&ex.fq)||0);
+      if(fb>0||fq>0){
+        bb=fb||null;bq=fq||null;H.bbf_rows++;
+        const fc=String((ex&&ex.fc)||"").trim();
+        /* ⚠️⚠️ ช่องรหัสของแถมที่ว่าง บีดี *อ่านว่า* แถมตัวเอง **แต่ไฟล์ไม่ได้พูดแบบนั้น**
+           ⇒ ต้องติดป้ายว่าเป็นการอนุมาน (กฎข้อ 42 กลับทิศ: ค่าเริ่มต้นของฝั่งหนึ่ง
+           เป็นผลการวัดของอีกฝั่ง — ของ Choice `free_codes:[]` = ไม่ได้กรอก ไม่ใช่แถมตัวเอง) */
+        if(fc){bfc=fc.slice(0,40);bsrc="bum_file";}
+        else{bfc=c;bsrc="assumed_self";H.bbf_assumed_rows++;}
+      }
+    }
+    rows.push({uni_code:c,name:nm,
+      pack_size:ps.ps>0?ps.ps:null,pack_size_src:ps.src,
+      has_promo:!!p,
+      on_invoice_free_buy:oF.length?+oF[0].b||null:null,
+      on_invoice_free_get:oF.length?+oF[0].f||null:null,
+      on_invoice_discount_baht_per_case:oW.length?+oW[0].v||null:null,
+      off_invoice_rebate_baht_per_case:fFO.length?+fFO[0].v||null:null,
+      off_invoice_free_buy:fBB.length?+fBB[0].b||null:null,
+      off_invoice_free_get:fBB.length?+fBB[0].f||null:null,
+      has_rebate:!!reb,
+      has_free_price:off.some(x=>x.k==="FP"),
+      is_fighting_rate:!!(p&&p.ftr),
+      is_twin_pack:!!(p&&p.twin),
+      promo_window_text:(p&&p.win)||null,
+      promo_window_end:(p&&p.wEnd)||null,
+      extra_terms:extra,
+      terms_text:(p&&p.tx)?String(p.tx).slice(0,200):null,
+      bbf_buy_cases:bb,bbf_free_cases:bq,
+      bbf_free_code:bfc,bbf_free_code_source:bsrc,
+      as_of_order_round:r});
+  });
+  return {rows:rows,round:r,promo_rows:nPm,health:H,kinds:K,bum:bumOn};
+}
+/* ส่งขึ้นเซิร์ฟเวอร์ — ⚠️ **รายงานลงล็อกการอัพไฟล์** แบบเส้นยอดขาย ไม่เงียบแบบเส้นสต็อก
+   เพราะก้อนนี้ผูกกับ "รอบไหน": ส่งไม่สำเร็จ = รอบนั้นหายไปจาก feed ซึ่งคู่ค้าอ่านว่า
+   "ยูนิลีเวอร์ไม่ได้ให้โปรรอบนั้น" (กฎ *a failed save must never be silent*)
+   ⚠️ โหลดไฟล์ BUM ก่อนถ้ายังไม่โหลด — ไม่งั้นช่องตัวทานจะเป็น null ทั้งที่ข้อมูลมีอยู่
+      แต่ **โหลดไม่ได้ก็ส่งต่อ** พร้อมบอกว่าตัวทานไม่มา (ไม่รู้ ≠ ไม่มี) */
+async function ptnPromoPublish(){
+  try{
+    if(typeof cstMgr==="function"&&!cstMgr())return;
+    /* ⚠️ ด่านจริงที่กัน "เขียนทับด้วยลิสต์ว่าง" คือ `if(!d||!d.rows.length)return;` ข้างล่าง
+       (`ptnPromoRows` คืน `null` เองเมื่อไม่มีรอบ) · บรรทัดนี้เป็นแค่ทางลัดไม่ให้เสียค่า
+       `prLoad()` ฟรี ๆ บนเครื่องที่ยังไม่มีใบสั่งซื้อเลย ⛔ อย่านับเป็นด่าน */
+    const ds=(typeof psDates==="function")?psDates():[];
+    if(!ds.length)return;
+    try{if(typeof prLoad==="function"&&!(typeof PRICE!=="undefined"&&PRICE&&PRICE.loaded))await prLoad();}catch(e){}
+    const d=ptnPromoRows();
+    /* ⚠️⚠️ **ด่านที่กัน "เขียนทับด้วยลิสต์ว่าง" มีสามชั้น และสองชั้นแรกกันกันเอง**
+       ① `ptnPromoRows` คืน `null` เมื่อไม่มีรอบ หรือใบไม่มีรหัสเลย
+       ② `!d.rows.length` บรรทัดนี้
+       ③ `api/ptnpub.js` ตอบ **409 ไม่เขียนทับ** เมื่อไม่มีแถวที่อ่านได้ (ด่านฝั่งเซิร์ฟเวอร์)
+       🔑 **ถอด ① หรือ ② อันใดอันหนึ่ง ชุดทดสอบยังผ่าน** เพราะอีกอันรับไว้ — พิสูจน์แล้วด้วยการ
+          ถอดทีละอัน ⇒ ⛔ **ห้ามถอดอันไหนโดยคิดว่า "อีกอันก็มีอยู่"** (กับดักเดียวกับ `tokenOk`
+          ที่เช็กความยาวคู่กับ try/catch และ `cur.fail` คู่กับ try/catch ของ `api/ptnstock.js`)
+          ⇒ ชุดทดสอบจึงถอด **ทั้งคู่พร้อมกัน** เป็นเคสของตัวเอง */
+    if(!d||!d.rows.length)return;
+    if(d.rows.length>PTNPRO_MAX){
+      ulog("&nbsp;&nbsp;↳ ⚠️ เงื่อนไขโปรของรอบนี้มี "+d.rows.length.toLocaleString()+" แถว เกิน "+
+        PTNPRO_MAX.toLocaleString()+" ⇒ <b>ยังไม่ส่งให้คู่ค้า</b> (ข้อมูลในเว็บครบปกติ)");
+      return;
+    }
+    const body={feed:"promo",order_round:d.round,rows:d.rows,promo_rows:d.promo_rows,
+      health:d.health,kinds:d.kinds,bum_loaded:!!d.bum,
+      file:String((psDay(d.round)||{}).file||"").slice(0,120)};
+    if(typeof bdPost!=="function")return;
+    let r=null,j=null;
+    try{r=await bdPost("/api/ptnpub",body);j=await r.json().catch(()=>null);}
+    catch(e){
+      ulog("&nbsp;&nbsp;↳ ⚠️ ส่งเงื่อนไขโปรให้คู่ค้าไม่สำเร็จ (เครือข่าย) — <b>ข้อมูลในเว็บครบปกติ ไม่ได้หาย</b> อัพใบสั่งซื้อรอบนี้ซ้ำได้เลย");
+      return;
+    }
+    if(r.ok&&j&&j.ok){
+      ulog("&nbsp;&nbsp;↳ 🎁 ส่งเงื่อนไขโปรรอบ <b>"+d.round+"</b> ให้คู่ค้าแล้ว "+
+        d.rows.length.toLocaleString()+" รหัส (มีโปร "+d.promo_rows.toLocaleString()+")"+
+        (d.bum?"":" · <b class='down'>ยังไม่ได้โหลดไฟล์ BUM ⇒ ช่องตัวทานส่งเป็น \"ไม่รู้\"</b>"));
+    } else {
+      ulog("&nbsp;&nbsp;↳ ⚠️ ส่งเงื่อนไขโปรให้คู่ค้าไม่สำเร็จ ("+((r&&r.status)||"?")+
+        (j&&j.error?" · "+anaEsc(String(j.error)):"")+
+        ") — <b>ข้อมูลในเว็บครบปกติ ไม่ได้หาย</b> อัพใบสั่งซื้อรอบนี้ซ้ำอีกครั้งเพื่อส่งใหม่");
+    }
+  }catch(e){/* งานเสริม ห้ามทำให้การอัพไฟล์ล้ม */}
+}
+/* เรียก `ptnPromoPublish` แบบไม่ให้ rejection หลุด — มันเป็น async ต่างจากอีกสองเส้น */
+function ptnPromoGo(){try{const q=ptnPromoPublish();if(q&&q.catch)q.catch(()=>{});}catch(e){}}
+/* ⚠️⚠️ **ทุกเส้นต้องเรียกแยกกัน และห้ามให้เส้นหนึ่งคั่นอีกเส้น** — ตอนแรกเขียน `return` ของ
    เส้นสต็อกไว้ในฟังก์ชันเดียวกัน ผลคือเครื่องที่ยังไม่มีไฟล์สต็อก (หรืออัพไฟล์ยอดขายเฉย ๆ)
-   จะไม่เคยส่งยอดขายเลยแบบเงียบ ๆ ⇒ แยกเป็นสองฟังก์ชัน */
-function ptnPublish(){ptnStockPublish();ptnSalesPublish();}
+   จะไม่เคยส่งยอดขายเลยแบบเงียบ ๆ ⇒ แยกเป็นคนละฟังก์ชัน
+   ⚠️⚠️ **เส้น `promo` ไม่ได้อยู่ในนี้ และนั่นตั้งใจ** — `upDone()` เป็นหางของตัวอ่าน *ยอดขาย*
+   ส่วนเงื่อนไขโปรมากับ **ใบสั่งซื้อ** ⇒ hook อยู่ที่ `parseOrderForm` เอง (ทั้งใบเปล่าและใบสั่ง
+   ซึ่งทั้งคู่เรียก `saveFlags()` คือทั้งคู่เขียน `POSTATUS`) บวกที่ `prPush` ตอนไฟล์ BUM เข้ามาใหม่
+   เพื่อเติมช่องตัวทาน ⇒ **ไม่ส่งซ้ำ 727 KB ทุกครั้งที่อัพไฟล์ยอดขาย** ซึ่งไม่เกี่ยวกับโปรเลย */
+function ptnPublish(){
+  ptnStockPublish();
+  ptnSalesPublish();
+}
 /* ============================================================================
  * 💰 feed `sales` ของบีดี — ยอดที่บีดีออกบิลให้ร้านของ H&C (sell-in)
  *
@@ -30168,6 +30366,12 @@ async function prPush(payload,label){
     const j=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(j.error||("HTTP "+r.status));
     ulog("✅ บันทึก "+label+" ขึ้นเซิร์ฟเวอร์แล้ว ("+j.n+" รายการ)");
+    /* 🎁 ไฟล์ BUM ใหม่ = **ช่องตัวทานของ feed `promo` เปลี่ยน** ⇒ เผยแพร่รอบล่าสุดซ้ำให้เอง
+       ⚠️ จำเป็นเพราะปุ่มอัพรวมอ่านไฟล์ตามลำดับ `UP_KIND[].o`: ใบสั่งซื้อ (o:4/5) ถูกอ่าน
+          **ก่อน** ไฟล์ BUM (o:13) ⇒ ตอนเผยแพร่โปรยังไม่เห็น BBF ของไฟล์ที่เพิ่งมาในชุดเดียวกัน
+          ถ้าไม่ยิงซ้ำตรงนี้ ต้องให้แอดมินอัพใบสั่งซื้อใหม่อีกรอบ ซึ่งเป็นขั้นตอนมือที่ไม่ควรมี
+       ⛔ เฉพาะไฟล์ BUM — ไฟล์หัวเสือไม่มีบล็อก BBF จึงไม่เกี่ยว */
+    if(payload.kind==="bum"&&typeof ptnPromoGo==="function")ptnPromoGo();
     return true;
   }catch(ex){
     ulog("❌ บันทึก "+label+" ไม่สำเร็จ: "+ex.message+" — ข้อมูลเดิมบนเซิร์ฟเวอร์ยังอยู่ครบ");

@@ -6,6 +6,7 @@
     { "source": "/admin", "destination": "/admin.html" },
     { "source": "/api/partner/v1/stock", "destination": "/api/ptnstock" },
     { "source": "/api/partner/v1/sales", "destination": "/api/ptnsal" },
+    { "source": "/api/partner/v1/promo", "destination": "/api/ptnpromo" },
     { "source": "/api/partner/v1/:r", "destination": "/api/partner?r=:r" }
   ],
   "crons": [

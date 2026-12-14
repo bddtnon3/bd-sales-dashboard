@@ -14,7 +14,7 @@ const t = (n, c, x) => A.push([!!c, n, x === undefined ? "" : String(x)]);
    ⚠️ ด่านนี้กวาด **ทั้งซอง** ไม่ใช่ช่องที่เพิ่งถูกทัก — ตอนแก้ `complete_through` (รอบ 7) เรากวาด
    แค่ช่องเดียว แล้ว `unit` ก็หลุดมาอีกรอบในรอบ 11 · ช่องที่เป็น object ได้ต้อง **ชื่อบอกรูปไว้เอง**
    และต้องลิสต์ตรงนี้ทีละชื่อ ⇒ ช่อง object ใหม่ที่ไม่ได้ตั้งใจจะทำให้ด่านนี้พังทันที */
-const OBJ_OK = ["rows", "days", "health", "basis", "unit_rules", "feeds", "configured",
+const OBJ_OK = ["rows", "days", "health", "basis", "unit_rules", "promo_basis", "feeds", "configured",
   "never_send", "cost_sharing", "sales_basis"];
 function envShape(label, body, extraObjOk) {
   const okSet = OBJ_OK.concat(extraObjOk || []);
@@ -122,12 +122,15 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
       /503/.test(f.note || "") && /อัพไฟล์สต็อก/.test(f.note || "") &&
       /ไม่ใช่ 'เส้นปิด'|ไม่ใช่ 'บีดีไม่มีของ'/.test(f.note || "")),
     JSON.stringify((b.feeds.find(f => f.r === "stock") || {}).note));
-  /* ⚠️ กฎข้อ 30 ซ้ำอีกช่อง: `needs` ของ promo เคยเขียนว่า "เปิดหลัง stock" ซึ่งอ่านได้ว่า
-     stock ยังไม่เปิด — ผิดตั้งแต่รอบ 7 ⇒ ต้องเป็นเหตุผลเชิงโครงสร้าง + บอกว่าจะส่งอะไร */
-  t("④ 🔑 needs ของ promo บอกว่ายังไม่ได้สร้าง + ตัวตั้งคือใบสั่งซื้อ ⛔ ไม่ใช่ 'เปิดหลัง stock'",
+  /* ⚠️⚠️ กฎข้อ 30 ซ้ำอีกช่อง และ **ด่านนี้เองก็เคยค้าง** — มันเคยบังคับว่า `needs` ของ promo
+     ต้องเขียนว่า *"ยังไม่ได้สร้างเส้นนี้"* ซึ่งกลายเป็นเท็จทันทีที่เขียนเส้นเสร็จ (13 ธ.ค. 69)
+     🔑 บทเรียน: **ชุดทดสอบก็อ้างสถานะชั่วคราวได้เหมือนกัน** ⇒ ด่านต้องบังคับ *เหตุผลเชิงโครงสร้าง*
+        ⛔ ไม่ใช่บังคับข้อความที่จะผิดเองวันหนึ่ง ⇒ ตอนนี้บังคับสองทาง: ห้ามอ้างว่ายังไม่ได้สร้าง
+        และต้องบอกเหตุผลจริงที่ยังปิด (ชื่อช่องต้องเคาะ) + ตัวตั้งคือใบสั่งซื้อ */
+  t("④ 🔑 needs ของ promo บอกเหตุผลจริงที่ยังปิด + ตัวตั้งคือใบสั่งซื้อ ⛔ ไม่อ้างว่ายังไม่ได้สร้าง",
     b.feeds.some(f => f.r === "promo" && f.open === false &&
-      /ยังไม่ได้สร้าง/.test(f.needs || "") && /On-inv/.test(f.needs || "") &&
-      !/^เปิดหลัง stock/.test(f.needs || "")),
+      !/ยังไม่ได้สร้าง/.test(f.needs || "") && /ชื่อช่องต้องเคาะ/.test(f.needs || "") &&
+      /On-inv/.test(f.needs || "") && !/^เปิดหลัง stock/.test(f.needs || "")),
     JSON.stringify((b.feeds.find(f => f.r === "promo") || {}).needs));
   t("④ complete_through เป็นหลายค่า และยังเป็น null ทุกตัว + มีเหตุผล",
     b.complete_through && Object.keys(b.complete_through).length >= 3 &&
@@ -1364,6 +1367,472 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
   t("⑬ และ path ของ sales ใน meta ชี้ไปไฟล์ของมันเอง ไม่ใช่ประตูรวม",
     (feeds2.filter(r => r.r === "sales")[0] || {}).path === "/api/partner/v1/sales",
     JSON.stringify(feeds2.filter(r => r.r === "sales")));
+}
+
+/* ───────── ⑭ ตัวเผยแพร่ feed `promo` — `api/ptnpub.js` กิ่ง feed:"promo" ──────────────
+   เจ้าของสั่ง 13 ธ.ค. 69: *"เริ่มทำ promo ของบีดีต่อเลย"*
+   ⚠️ ด่านสำคัญของบล็อกนี้คือ **"ไม่มีโปร" ต้องเป็นแถวจริง** และ **รอบต้องไม่ถูกเดา** */
+{
+  process.env.AUTH_SECRET = "test-secret-for-partner-only";
+  const { sign, expiry } = await import("../lib/auth.js");
+  const pub = await import("../api/ptnpub.js");
+  const { run, cleanPromoRow, promoFp, promoOldRounds, PROWMAX, PKEEP, PROUNDS } = pub;
+  const tk = (role, name) => sign({ u: name || role, role, name: name || role, exp: expiry() });
+
+  /* รหัสและชื่อสมมติทั้งหมด — รีโปเป็นสาธารณะ */
+  const PR = (o) => Object.assign({
+    uni_code: "99990001", name: "สินค้าทดสอบ ก", pack_size: 12, pack_size_src: "master",
+    has_promo: true, on_invoice_free_buy: 6, on_invoice_free_get: 1,
+    on_invoice_discount_baht_per_case: null, off_invoice_rebate_baht_per_case: null,
+    off_invoice_free_buy: null, off_invoice_free_get: null,
+    has_rebate: false, has_free_price: false, is_fighting_rate: false, is_twin_pack: false,
+    promo_window_text: null, promo_window_end: null, extra_terms: 0,
+    terms_text: "สินค้าทดสอบ ก 12X500ML On-inv 6F1",
+    bbf_buy_cases: null, bbf_free_cases: null, bbf_free_code: null, bbf_free_code_source: null,
+  }, o || {});
+
+  const io = (recs, opt) => {
+    const o = opt || {};
+    const st = { puts: [], dels: [], bodies: [] };
+    const blobs = Object.keys(recs || {}).map(d => ({
+      pathname: "bd-forpro-" + d + "-1765000000000-aa.json",
+      url: "https://x/" + d + ".json", uploadedAt: "2026-12-12T00:00:00Z",
+    })).concat(o.extra || []);
+    return [st, {
+      put: async (k, b) => { st.puts.push(k); st.bodies.push(JSON.parse(b)); return { url: "https://x/new" + st.puts.length }; },
+      list: async (q) => ({ blobs: blobs.filter(b => b.pathname.indexOf((q && q.prefix) || "") === 0) }),
+      del: async (u) => { st.dels.push(u); },
+      fetch: async (u) => {
+        if (o.unreadable) return { ok: false };
+        const d = String(u).replace("https://x/", "").replace(".json", "");
+        return { ok: true, json: async () => (recs || {})[d] || { feed: "promo", rows: [] } };
+      },
+    }];
+  };
+  const post = async (body, token, recs, opt) => {
+    const res = mkRes(); const [st, i] = io(recs, opt);
+    try {
+      await run(mkReq({ method: "POST", body,
+        headers: token ? { authorization: "Bearer " + token } : {} }), res, i);
+    } catch (e) { res.code = 500; res.body = { error: "crashed", why: String(e && e.message) }; }
+    return [res, st];
+  };
+  const keepBlob = process.env.BLOB_READ_WRITE_TOKEN;
+  process.env.BLOB_READ_WRITE_TOKEN = "test-blob-token-not-real";
+  const MGR = tk("manager", "ผู้จัดการ");
+
+  /* ⑭a สิทธิ์ — แอดมิน/ผู้จัดการเท่านั้น (role manager ครอบ admin1-4 ตามกฎ 🧑) */
+  {
+    const [anon] = await post({ feed: "promo", order_round: "2026-12-08", rows: [PR()] }, null, {});
+    t("⑭ ไม่มี token ⇒ 401", anon.code === 401, anon.code);
+    const [rep] = await post({ feed: "promo", order_round: "2026-12-08", rows: [PR()] }, tk("sales", "CT11"), {});
+    t("⑭ บัญชีเซลล์ ⇒ 403", rep.code === 403, rep.code);
+  }
+
+  /* ⑭b ต้องระบุ feed มาตรง ๆ — payload ที่ไม่บอกชื่อ = ของเส้นสต็อก (พฤติกรรมเดิม) */
+  {
+    const [r, st] = await post({ order_round: "2026-12-08", rows: [PR()] }, MGR, {});
+    t("⑭ payload ที่ไม่ระบุ feed ⇒ ยังเป็นของเส้นสต็อก (แท็บเก่าทำงานได้เหมือนเดิม)",
+      (st.puts[0] || "").indexOf("bd-forptn-") === 0 || r.code === 409,
+      (st.puts[0] || "") + " " + r.code);
+    const [r2, st2] = await post({ feed: "promo", order_round: "2026-12-08", rows: [PR()] }, MGR, {});
+    t("⑭ feed:\"promo\" ⇒ เขียนลง prefix ของตัวเอง bd-forpro- ⛔ ไม่ใช่ของสองเส้นนั้น",
+      r2.body.ok === true && (st2.puts[0] || "").indexOf("bd-forpro-2026-12-08-") === 0,
+      (st2.puts[0] || "") + " " + JSON.stringify(r2.body && r2.body.error));
+  }
+
+  /* ⑭c ⛔ รอบต้องมาจริง ไม่เดาเป็นวันนี้ (กฎข้อ 22 ใช้กับเส้นของบีดีเอง) */
+  for (const bad of [undefined, "", "2026-12-8", "08/12/2026", "2026-13-40"]) {
+    const [r, st] = await post({ feed: "promo", order_round: bad, rows: [PR()] }, MGR, {});
+    t("⑭ order_round ที่อ่านไม่ได้ (" + JSON.stringify(bad) + ") ⇒ 400 และไม่เขียนอะไรเลย",
+      r.code === 400 && r.body.error === "bad_order_round" && st.puts.length === 0,
+      r.code + " puts=" + st.puts.length);
+  }
+
+  /* ⑭d ว่าง = ปฏิเสธ ⛔ ห้ามเขียนทับของดีด้วยลิสต์ว่าง */
+  {
+    const [r, st] = await post({ feed: "promo", order_round: "2026-12-08", rows: [] }, MGR, {});
+    t("⑭ rows ว่าง ⇒ 409 และไม่เขียนทับ", r.code === 409 && st.puts.length === 0, r.code);
+    const [r2, st2] = await post({ feed: "promo", order_round: "2026-12-08", rows: [{ name: "ไม่มีรหัส" }] }, MGR, {});
+    t("⑭ แถวที่ไม่มีรหัสสินค้าถูกตัด ⇒ เหลือศูนย์แถว ⇒ 409", r2.code === 409 && st2.puts.length === 0, r2.code);
+    const [r3, st3] = await post({ feed: "promo", order_round: "2026-12-08",
+      rows: new Array(PROWMAX + 1).fill(PR()) }, MGR, {});
+    t("⑭ เกินเพดานแถว ⇒ 413 และไม่เขียน", r3.code === 413 && st3.puts.length === 0, r3.code);
+  }
+
+  /* ⑭e allow-list — field แปลกปลอมต้องไม่ข้ามไปถึงคู่ค้า */
+  {
+    const [, st] = await post({ feed: "promo", order_round: "2026-12-08",
+      rows: [PR({ cost_per_piece: 9.99, shop_code: "1234567", margin: 0.31 })] }, MGR, {});
+    const j = JSON.stringify(st.bodies[0] || {});
+    t("⑭ 🔒 field นอก allow-list (ต้นทุน/รหัสร้าน/มาร์จิ้น) ไม่เข้าก้อนเลย",
+      j.indexOf("cost_per_piece") < 0 && j.indexOf("shop_code") < 0 && j.indexOf("1234567") < 0, "");
+    t("⑭ as_of_order_round มาจากเซิร์ฟเวอร์ ⇒ ทุกแถวเป็นรอบเดียวกันเสมอ",
+      (st.bodies[0].rows || []).every(r => r.as_of_order_round === "2026-12-08"), "");
+  }
+  {
+    /* ไคลเอนต์เพี้ยนส่งรอบอื่นมาในแถว — เซิร์ฟเวอร์ต้องเขียนทับด้วยรอบของก้อน */
+    const [, st] = await post({ feed: "promo", order_round: "2026-12-08",
+      rows: [PR({ as_of_order_round: "2020-01-01" })] }, MGR, {});
+    t("⑭ แถวที่พกรอบอื่นมา ถูกเขียนทับด้วยรอบของก้อน ⛔ ไม่ปนรอบ",
+      st.bodies[0].rows[0].as_of_order_round === "2026-12-08", st.bodies[0].rows[0].as_of_order_round);
+  }
+
+  /* ⑭f ⛔ "ไม่มีโปร" ต้องว่างทุกช่อง — สัญญาที่ขัดกับตัวเองคือสิ่งที่ห้ามส่ง */
+  {
+    const [, st] = await post({ feed: "promo", order_round: "2026-12-08", rows: [
+      PR({ uni_code: "99990009", has_promo: false, on_invoice_free_buy: 6, on_invoice_free_get: 1,
+           is_fighting_rate: true, terms_text: "ไม่ควรมี", extra_terms: 3 }),
+      PR(),
+    ] }, MGR, {});
+    const no = (st.bodies[0].rows || []).filter(r => r.uni_code === "99990009")[0] || {};
+    t("⑭ has_promo:false ⇒ ทุกช่องเงื่อนไขถูกล้างเป็นว่าง (ไม่ส่งตัวเลขที่ขัดกับตัวเอง)",
+      no.on_invoice_free_buy === null && no.is_fighting_rate === false &&
+      no.terms_text === null && no.extra_terms === 0, JSON.stringify(no));
+    t("⑭ แต่แถวนั้น **ยังอยู่ในก้อน** — 'ไม่มีโปร' เป็นข้อเท็จจริง ⛔ ไม่ใช่แถวที่หายไป",
+      (st.bodies[0].rows || []).length === 2 && st.bodies[0].promo_rows === 1,
+      (st.bodies[0].rows || []).length + " promo=" + st.bodies[0].promo_rows);
+  }
+
+  /* ⑭g อัตราส่วนต้องมาเป็นคู่ · เงิน/จำนวนที่ไม่รู้ ⇒ null ⛔ ไม่ใช่ 0 */
+  {
+    const a = cleanPromoRow(PR({ on_invoice_free_get: null }), "2026-12-08");
+    t("⑭ ซื้อเท่าไหร่/แถมเท่าไหร่ ขาดข้างใดข้างหนึ่ง ⇒ null ทั้งคู่ (อัตราส่วนครึ่งเดียวอ่านไม่ได้)",
+      a.on_invoice_free_buy === null && a.on_invoice_free_get === null, JSON.stringify([a.on_invoice_free_buy, a.on_invoice_free_get]));
+    const b = cleanPromoRow(PR({ pack_size: 0, pack_size_src: "master" }), "2026-12-08");
+    t("⑭ ไม่รู้ขนาดบรรจุ ⇒ pack_size null **และ** pack_size_src null (ที่มาของค่าที่ไม่มี ไม่มีความหมาย)",
+      b.pack_size === null && b.pack_size_src === null, JSON.stringify([b.pack_size, b.pack_size_src]));
+    const c = cleanPromoRow(PR({ pack_size: 12, pack_size_src: "เดามั่ว" }), "2026-12-08");
+    t("⑭ pack_size_src ที่ไม่รู้จัก ⇒ null ⛔ ไม่ยัดเข้าค่าที่ใกล้เคียงที่สุด",
+      c.pack_size_src === null, c.pack_size_src);
+    const d = cleanPromoRow(PR({ on_invoice_discount_baht_per_case: 0 }), "2026-12-08");
+    t("⑭ เงินเป็น 0 ⇒ null (ใบไม่ได้เขียนจำนวนมา ⛔ ไม่ใช่ 'ลด 0 บาท')",
+      d.on_invoice_discount_baht_per_case === null, String(d.on_invoice_discount_baht_per_case));
+  }
+
+  /* ⑭h ตัวทานจาก BUM — การอนุมานต้องติดป้าย (กฎข้อ 42 กลับทิศ) */
+  {
+    const a = cleanPromoRow(PR({ bbf_buy_cases: 12, bbf_free_cases: 1, bbf_free_code: "",
+      bbf_free_code_source: "assumed_self" }), "2026-12-08");
+    t("⑭ BBF ที่ไฟล์ไม่ได้ระบุรหัสของแถม ⇒ ไม่มีรหัส ⇒ ที่มาเป็น null (ไม่ปล่อยป้ายลอย)",
+      a.bbf_free_code === null && a.bbf_free_code_source === null,
+      JSON.stringify([a.bbf_free_code, a.bbf_free_code_source]));
+    const b = cleanPromoRow(PR({ bbf_buy_cases: 12, bbf_free_cases: 1, bbf_free_code: "99990001",
+      bbf_free_code_source: "assumed_self" }), "2026-12-08");
+    t("⑭ BBF ที่บีดีอนุมานว่าแถมตัวเอง ⇒ ติดป้าย assumed_self ⛔ ไม่ใช่ bum_file",
+      b.bbf_free_code_source === "assumed_self", b.bbf_free_code_source);
+    const c = cleanPromoRow(PR({ bbf_free_code: "99990002", bbf_free_code_source: "bum_file" }), "2026-12-08");
+    t("⑭ ไม่มีบล็อก BBF เลย ⇒ รหัส/ที่มาเป็น null (ไม่รู้ ⛔ ไม่ใช่ 'ไม่มีของแถม')",
+      c.bbf_free_code === null && c.bbf_free_code_source === null,
+      JSON.stringify([c.bbf_free_code, c.bbf_free_code_source]));
+  }
+
+  /* ⑭i ลายนิ้วมือ — เทียบเฉพาะ *เงื่อนไข* ⛔ ไม่นับชื่อ/ขนาดบรรจุ/ตัวทาน */
+  {
+    const base = [cleanPromoRow(PR(), "2026-12-08")];
+    const sameTerms = [cleanPromoRow(PR({ name: "ชื่อเปลี่ยน", pack_size: 24,
+      terms_text: "ข้อความต่างออกไป", bbf_buy_cases: 12, bbf_free_cases: 1,
+      bbf_free_code: "99990001", bbf_free_code_source: "bum_file" }), "2026-12-08")];
+    const diff = [cleanPromoRow(PR({ on_invoice_free_get: 2 }), "2026-12-08")];
+    t("⑭ ชื่อ/ขนาดบรรจุ/ตัวทานเปลี่ยน แต่เงื่อนไขเท่าเดิม ⇒ ลายนิ้วมือไม่เปลี่ยน",
+      promoFp(base) === promoFp(sameTerms), promoFp(base) + " vs " + promoFp(sameTerms));
+    t("⑭ เงื่อนไขเปลี่ยนจริง ⇒ ลายนิ้วมือเปลี่ยน", promoFp(base) !== promoFp(diff), "");
+    const two = [cleanPromoRow(PR({ uni_code: "99990002" }), "2026-12-08"), base[0]];
+    t("⑭ ลำดับแถวไม่ทำให้ลายนิ้วมือเปลี่ยน (เรียงก่อนเสมอ)",
+      promoFp(two) === promoFp([two[1], two[0]]), "");
+  }
+
+  /* ⑭j เทียบกับ **รอบก่อนที่คนละวัน** ⛔ ไม่ใช่ก้อนใหม่สุด — ไม่งั้นเผยแพร่รอบเดิมซ้ำ
+     จะกลายเป็น "เหมือนเดิม" เสมอ */
+  {
+    const prevRec = { feed: "promo", order_round: "2026-11-25",
+      rows: [cleanPromoRow(PR(), "2026-11-25")], fp: promoFp([cleanPromoRow(PR(), "2026-11-25")]) };
+    const [r1] = await post({ feed: "promo", order_round: "2026-12-08", rows: [PR()] }, MGR,
+      { "2026-11-25": prevRec });
+    t("⑭ เงื่อนไขเหมือนรอบก่อน ⇒ same_as_previous_round:true พร้อมบอกว่ารอบไหน",
+      r1.body.same_as_previous_round === true && r1.body.previous_round === "2026-11-25",
+      JSON.stringify([r1.body.same_as_previous_round, r1.body.previous_round]));
+    const [r2] = await post({ feed: "promo", order_round: "2026-12-08",
+      rows: [PR({ on_invoice_free_get: 3 })] }, MGR, { "2026-11-25": prevRec });
+    t("⑭ เงื่อนไขเปลี่ยน ⇒ same_as_previous_round:false", r2.body.same_as_previous_round === false,
+      String(r2.body.same_as_previous_round));
+    /* เผยแพร่ **รอบเดิมซ้ำ** — ก้อนใหม่สุดคือรอบเดียวกัน ต้องไม่ถูกเอามาเทียบ */
+    const selfRec = { feed: "promo", order_round: "2026-12-08",
+      rows: [cleanPromoRow(PR({ on_invoice_free_get: 9 }), "2026-12-08")], fp: "ffffffffffffffff" };
+    const [r3] = await post({ feed: "promo", order_round: "2026-12-08", rows: [PR()] }, MGR,
+      { "2026-12-08": selfRec });
+    t("⑭ เผยแพร่รอบเดิมซ้ำ ⇒ ไม่เอารอบตัวเองมาเทียบ ⇒ ไม่มีรอบก่อน ⇒ null",
+      r3.body.same_as_previous_round === null && r3.body.previous_round === null,
+      JSON.stringify([r3.body.same_as_previous_round, r3.body.previous_round]));
+    /* อ่านรอบก่อนไม่ได้ ⇒ null **แต่ยังเขียน** (ก้อนนี้เป็นรอบเดียว ไม่มีอะไรเสี่ยง)
+       ⚠️ สองทางที่ "อ่านไม่ได้" เกิดได้จริง และต้องขับทั้งคู่:
+         ① ดาวน์โหลดก้อนไม่ได้ ⇒ `newestUnder` **กลืน exception เองแล้วคืน `{fail:true}`**
+         ② ลิสต์ที่เก็บข้อมูลเองพัง ⇒ **โยน exception ออกมาจริง** ⇒ ต้องมี try/catch รับ
+       🔑 ถ้าขับแต่ทาง ① ด่าน try/catch จะเป็นโค้ดที่ไม่มีใครตรวจ แล้ววันหนึ่งมีคนถอดทิ้ง
+          (เจอจริงตอนถอดด่านทีละอัน: ถอด catch แล้วชุดทดสอบยังผ่านหมด) */
+    const [r4, st4] = await post({ feed: "promo", order_round: "2026-12-08", rows: [PR()] }, MGR,
+      { "2026-11-25": prevRec }, { unreadable: true });
+    t("⑭ ① ดาวน์โหลดรอบก่อนไม่ได้ ⇒ same_as_previous_round:null **และยังเขียนรอบใหม่ต่อ**",
+      r4.body.ok === true && r4.body.same_as_previous_round === null && st4.puts.length === 1,
+      JSON.stringify([r4.body.ok, r4.body.same_as_previous_round, st4.puts.length]));
+    {
+      /* ② ลิสต์พังจริง — ต้อง **ยังเขียน** ⛔ ห้ามตอบ 503 แบบที่เส้น `sales` ทำ
+         (กฎตระกูลเดียวกัน คำตอบตรงข้าม เพราะก้อนนี้เป็นรอบเดียว ไม่มีวันเก่าให้เสีย) */
+      const res = mkRes();
+      const st = { puts: [], dels: [], bodies: [] };
+      let first = true;
+      const i = {
+        put: async (k, b) => { st.puts.push(k); st.bodies.push(JSON.parse(b)); return { url: "https://x/n" }; },
+        list: async () => { if (first) { first = false; throw new Error("ลิสต์พัง"); } return { blobs: [] }; },
+        del: async () => {}, fetch: async () => ({ ok: true, json: async () => ({}) }),
+      };
+      try {
+        await run(mkReq({ method: "POST", body: { feed: "promo", order_round: "2026-12-08", rows: [PR()] },
+          headers: { authorization: "Bearer " + MGR } }), res, i);
+      } catch (e) { res.code = 500; res.body = { error: "crashed", why: String(e && e.message) }; }
+      t("⑭ ② ลิสต์ที่เก็บข้อมูลพัง (โยน exception) ⇒ **ยังเขียนรอบใหม่** และตอบ null ⛔ ไม่ใช่ 503",
+        res.body && res.body.ok === true && res.body.same_as_previous_round === null && st.puts.length === 1,
+        (res.code || 0) + " " + JSON.stringify(res.body && (res.body.error || res.body.same_as_previous_round)) +
+        " puts=" + st.puts.length);
+    }
+  }
+
+  /* ⑭k หมุนสำเนาภายในรอบ และตัดรอบเก่า — นับถอยจากรอบใหม่สุดที่มีอยู่ ⛔ ไม่ใช่นาฬิกา */
+  {
+    const many = {}; for (let i = 1; i <= 6; i++) many["2026-10-0" + i] = { feed: "promo", rows: [], fp: "x" };
+    const o = promoOldRounds(Object.keys(many).map(d => d + "-1765000000000-aa.json"), 3);
+    t("⑭ promoOldRounds เก็บ 3 รอบใหม่สุด ⇒ ตัด 3 รอบเก่า",
+      o.drop.join(",") === "2026-10-01,2026-10-02,2026-10-03", o.drop.join(","));
+    t("⑭ ⛔ รอบใหม่สุดไม่ถูกตัดไม่ว่ากฎจะว่าอะไร (keep = 0)",
+      promoOldRounds(Object.keys(many).map(d => d + "-1.json"), 0).drop.indexOf("2026-10-06") < 0, "");
+    t("⑭ ชื่อก้อนที่อ่านไม่ออก ⇒ เก็บไว้และนับ ⛔ ไม่ลบ",
+      promoOldRounds(["ขยะ.json", "2026-10-01-1.json", "2026-10-02-1.json"], 1).bad.join(",") === "ขยะ.json",
+      JSON.stringify(promoOldRounds(["ขยะ.json", "2026-10-01-1.json"], 1).bad));
+    /* ⚠️ fixture ต้องไม่ใช้เดือนปัจจุบัน ไม่งั้น "นับจากรอบใหม่สุด" กับ "นับจากนาฬิกา"
+       ให้คำตอบเดียวกัน แล้วด่านจะผ่านทั้งสองแบบโดยไม่ได้ตรวจอะไร (บทเรียน spord) */
+    t("⑭ และกฎนับถอยจากรอบใหม่สุด ไม่อ้างอิงนาฬิกา (fixture เป็นเดือน ต.ค. 69)",
+      promoOldRounds(["2026-10-05-1.json", "2026-10-06-1.json"], 1).drop.join(",") === "2026-10-05", "");
+    const extra = [];
+    for (let i = 1; i <= PKEEP + 2; i++) extra.push({
+      pathname: "bd-forpro-2026-12-08-" + i + "-aa.json", url: "https://x/c" + i + ".json",
+      uploadedAt: "2026-12-0" + i + "T00:00:00Z" });
+    const [, st] = await post({ feed: "promo", order_round: "2026-12-08", rows: [PR()] }, MGR, {}, { extra });
+    t("⑭ หมุนสำเนาเหลือ PKEEP ใบ **ภายในรอบนี้เท่านั้น**",
+      st.dels.length > 0 && st.dels.every(u => /c\d/.test(u)), st.dels.join(","));
+  }
+  if (keepBlob === undefined) delete process.env.BLOB_READ_WRITE_TOKEN;
+  else process.env.BLOB_READ_WRITE_TOKEN = keepBlob;
+}
+
+/* ───────── ⑮ ประตูคู่ค้าของ feed `promo` — `api/ptnpromo.js` ─────────────────────────── */
+{
+  const fs = await import("node:fs");
+  const pm = await import("../api/ptnpromo.js");
+  const { run, OUT, pickRow, roundsOf } = pm;
+
+  /* ⑮a เอื้อมไม่ถึง ไม่ใช่การกรอง */
+  const code = fs.readFileSync(new URL("../api/ptnpromo.js", import.meta.url), "utf8")
+    .replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  t("⑮ api/ptnpromo.js ไม่แตะ bd-data-* เลย แม้แค่อ่าน", code.indexOf("bd-data-") < 0, "");
+  t("⑮ api/ptnpromo.js ไม่ import newestReal / snapPut / jrnPut",
+    !/newestReal|snapPut|jrnPut/.test(code), "");
+  t("⑮ ลิสต์ FORPRO_PREFIX เส้นเดียว (ไม่มี prefix อื่นในไฟล์)",
+    /FORPRO_PREFIX/.test(code) && !/FORPTN_PREFIX|FORSAL_PREFIX|PRICE(HS|BUM)_PREFIX|ORDTRK_PREFIX/.test(code), "");
+  t("⑮ ⛔ ไม่ส่ง header CORS (server-to-server เท่านั้น)",
+    !/access-control-allow/i.test(code) && /no-store/.test(code), "");
+  t("⑮ การตรวจ token import มาจาก api/partner.js ไม่เขียนซ้ำ (one rulebook)",
+    /from\s+"\.\/partner\.js"/.test(code) && !/timingSafeEqual/.test(code), "");
+  t("⑮ และ api/partner.js ยังไม่ import @vercel/blob / lib/snapshot.js (กฎข้อ ① ไม่ถูกปลด)",
+    !/@vercel\/blob|lib\/snapshot/.test(
+      fs.readFileSync(new URL("../api/partner.js", import.meta.url), "utf8")
+        .replace(/\/\*[\s\S]*?\*\//g, "")), "");
+
+  /* ⑮b allow-list */
+  t("⑮ OUT มี 24 ช่องตรงกับ FIELDS-PROMO.md", OUT.length === 24 &&
+    OUT[0] === "uni_code" && OUT.indexOf("as_of_order_round") === 23, OUT.length);
+  t("⑮ pickRow ไม่ปล่อย field นอก allow-list ออกไป",
+    Object.keys(pickRow({ uni_code: "1", cost: 9, shop: "x" })).indexOf("cost") < 0, "");
+  t("⑮ pickRow เติม null ให้ช่องที่ก้อนเก่าไม่มี (ไม่ใช่ undefined ที่หายไปจาก JSON)",
+    pickRow({ uni_code: "1" }).bbf_free_code === null, "");
+  t("⑮ roundsOf อ่านรอบจาก **ชื่อก้อน** ⇒ ไม่ต้องดาวน์โหลดอะไรเลย",
+    roundsOf([{ pathname: "bd-forpro-2026-12-08-1.json" },
+      { pathname: "bd-forpro-2026-11-25-1.json" },
+      { pathname: "bd-forpro-2026-12-08-2.json" },
+      { pathname: "ขยะ.json" }], "bd-forpro-").join(",") === "2026-11-25,2026-12-08",
+    roundsOf([{ pathname: "bd-forpro-2026-12-08-1.json" }], "bd-forpro-").join(","));
+
+  /* ⑮c ของปลอมแทนที่เก็บข้อมูล */
+  const ROW = { uni_code: "99990001", name: "สินค้าทดสอบ ก", pack_size: 12,
+    pack_size_src: "master", has_promo: true, on_invoice_free_buy: 6, on_invoice_free_get: 1,
+    on_invoice_discount_baht_per_case: null, off_invoice_rebate_baht_per_case: null,
+    off_invoice_free_buy: null, off_invoice_free_get: null, has_rebate: false,
+    has_free_price: false, is_fighting_rate: false, is_twin_pack: false,
+    promo_window_text: null, promo_window_end: null, extra_terms: 0,
+    terms_text: "สินค้าทดสอบ ก 12X500ML On-inv 6F1", bbf_buy_cases: null, bbf_free_cases: null,
+    bbf_free_code: null, bbf_free_code_source: null, as_of_order_round: "2026-12-08" };
+  const REC = { feed: "promo", order_round: "2026-12-08", rows: [ROW], n: 1, promo_rows: 1,
+    fp: "aaaa", same_as_previous_round: false, previous_round: "2026-11-25", bum_loaded: true,
+    health: { multi_term_rows: 0, no_name_rows: 0, no_pack_size_rows: 0, bbf_rows: 0, bbf_assumed_rows: 0 },
+    kinds: { on_free: 1, on_discount: 0, off_rebate: 0, off_free: 0, rebate_flag: 0,
+      free_price: 0, fighting_rate: 0, twin_pack: 0 }, up: 1765000000000 };
+  const store = (recs, opt) => {
+    const o = opt || {};
+    const blobs = Object.keys(recs || {}).map(d => ({
+      pathname: "bd-forpro-" + d + "-1765000000000-aa.json",
+      url: "https://x/" + d + ".json", uploadedAt: "2026-12-12T00:00:00Z" }));
+    const listFn = async (q) => ({ blobs: blobs.filter(b => b.pathname.indexOf((q && q.prefix) || "") === 0) });
+    const fetchFn = async (u) => o.unreadable ? { ok: false }
+      : { ok: true, json: async () => (recs || {})[String(u).replace("https://x/", "").replace(".json", "")] };
+    return [listFn, fetchFn];
+  };
+  /* ⚠️ ครอบ try ไว้ เพราะด่านที่ถอดออกแล้วต้อง **รายงาน** ไม่ใช่ทำให้ชุดทดสอบตายกลางทาง */
+  const hit = async (req, recs, opt) => {
+    const res = mkRes(); const [l, g] = store(recs, opt);
+    try { await run(req, res, l, g); }
+    catch (e) { res.code = 500; res.body = { error: "crashed", why: String(e && e.message) }; }
+    return res;
+  };
+  const keepBlob = process.env.BLOB_READ_WRITE_TOKEN;
+  process.env.BLOB_READ_WRITE_TOKEN = "test-blob-token-not-real";
+  const RECS = { "2026-12-08": REC, "2026-11-25": Object.assign({}, REC, { order_round: "2026-11-25" }) };
+
+  const m405 = await hit(auth({ method: "POST", query: {} }), RECS);
+  t("⑮ POST ⇒ 405 (ไม่มีเส้นไหนให้เขียนเข้ามา)", m405.code === 405, m405.code);
+  {
+    const k = process.env.PARTNER_TOKEN_IN; delete process.env.PARTNER_TOKEN_IN;
+    const r = await hit(auth({ query: {} }), RECS);
+    process.env.PARTNER_TOKEN_IN = k;
+    t("⑮ ไม่ตั้ง PARTNER_TOKEN_IN ⇒ 501 (ไม่ใช่ 401 — ไม่ใช่ความผิดคนเรียก)",
+      r.code === 501 && r.body.error === "not_configured", r.code);
+  }
+  t("⑮ ไม่มี token / token ผิด ⇒ 401 ข้อความเดียวกัน",
+    (await hit(mkReq({ query: {} }), RECS)).code === 401 &&
+    (await hit(mkReq({ query: {}, headers: { authorization: "Bearer wrong" } }), RECS)).code === 401, "");
+
+  /* ⑮d สวิตช์เดียวคือ FEEDS — ตอนนี้ยังปิด รอ Choice เคาะชื่อช่อง (กฎข้อ 21) */
+  const fp = FEEDS.filter(x => x.r === "promo")[0];
+  t("⑮ FEEDS มีเส้น promo และคำอธิบายระบุฝั่งไว้เอง (กฎข้อ 16)",
+    !!fp && /บีดีซื้อจากยูนิลีเวอร์/.test(fp.what) && /ไม่ใช่โปรที่บีดีให้ Choice/.test(fp.what),
+    JSON.stringify(fp && fp.what));
+  t("⑮ `needs` ⛔ ห้ามอ้างว่า 'ยังไม่ได้สร้างเส้นนี้' (ผิดทันทีที่เขียนเส้นเสร็จ — กฎข้อ 30)",
+    !!fp && !/ยังไม่ได้สร้าง/.test(fp.needs || "") && /ชื่อช่องต้องเคาะ/.test(fp.needs || ""),
+    JSON.stringify(fp && fp.needs));
+  t("⑮ `note` บอกความต่างของสองสวิตช์ (เปิดแล้ว ≠ มีข้อมูลแล้ว — กฎข้อ 45)",
+    !!fp && /not_published_yet/.test(fp.note || "") && /ใบสั่งซื้อ/.test(fp.note || ""),
+    JSON.stringify(fp && fp.note));
+  {
+    const r = await hit(auth({ query: {} }), RECS);
+    t("⑮ ยังไม่เปิดสวิตช์ ⇒ 503 พร้อมเหตุผล ⛔ ไม่ใช่ 200 พร้อม rows ว่าง",
+      !fp.open ? (r.code === 503 && r.body.error === "feed_not_open" && !r.body.rows) : true,
+      r.code + " " + JSON.stringify(r.body && r.body.error));
+  }
+
+  /* ⑮e เปิดสวิตช์ชั่วคราวเพื่อขับกิ่งข้อมูล แล้วคืนค่าเดิม
+     ⚠️ ด่านที่ผูกกับสวิตช์จริงจะกลายเป็นด่านที่ไม่มีใครตรวจในวันที่เปิดเส้น ⇒ ทำทั้งสองทาง */
+  const wasOpen = fp.open;
+  fp.open = true;
+  try {
+    const ok = await hit(auth({ query: {} }), RECS);
+    t("⑮ เปิดแล้ว ⇒ 200 และตอบรอบล่าสุดเมื่อไม่ได้ระบุ ?round=",
+      ok.code === 200 && ok.body.ok === true && ok.body.order_round_date === "2026-12-08",
+      ok.code + " " + JSON.stringify(ok.body && ok.body.order_round_date));
+    envShape("⑮", ok.body, ["rounds_available"]);
+    t("⑮ unit เป็น **ข้อความ/ค่าเดียว ไม่ใช่ object** และเป็น null ของเส้นนี้ (กฎข้อ 54)",
+      ok.body.unit === null && typeof ok.body.unit !== "object" || ok.body.unit === null,
+      JSON.stringify(ok.body.unit));
+    t("⑮ และบอกเหตุผลของ null ไว้ใน unit_rules ⛔ ห้ามยุบกับเหตุผลของ choice.promo",
+      /ไม่มีจำนวนสินค้า/.test((ok.body.unit_rules || {}).unit_why || "") &&
+      /ห้ามยุบสองเหตุผล/.test((ok.body.unit_rules || {}).unit_why || ""),
+      JSON.stringify((ok.body.unit_rules || {}).unit_why || "").slice(0, 60));
+    t("⑮ unit_rules บอกว่าเงินเป็นบาทต่อลัง และต่อชิ้นต้องหารด้วย pack_size",
+      /บาทต่อลัง/.test((ok.body.unit_rules || {}).money_rule || "") &&
+      /pack_size/.test((ok.body.unit_rules || {}).money_rule || ""), "");
+    t("⑮ unit_rules ห้ามบวก on-invoice กับ off-invoice",
+      /ห้ามบวก/.test((ok.body.unit_rules || {}).on_vs_off_rule || ""), "");
+    t("⑮ complete_through เป็นค่าเดียว (ข้อความวันที่) ⛔ ไม่ใช่ object (กฎข้อ 30)",
+      typeof ok.body.complete_through === "string" && ok.body.complete_through === "2026-12-08",
+      JSON.stringify(ok.body.complete_through));
+    t("⑮ rounds_available บอกทุกรอบที่บีดีมี ⇒ คู่ค้าไม่ต้องเดา",
+      (ok.body.rounds_available || []).join(",") === "2026-11-25,2026-12-08",
+      JSON.stringify(ok.body.rounds_available));
+    t("⑮ scope_note แยกสามสถานะ: มีโปร / ไม่มีโปรจริง / ไม่อยู่ใน feed",
+      /has_promo:false/.test(ok.body.scope_note || "") &&
+      /ไม่มีแถวเลย/.test(ok.body.scope_note || "") &&
+      /ไม่ใช่ข้อมูลตกหล่น/.test(ok.body.scope_note || ""), "");
+    t("⑮ side/side_note ประกาศฝั่งให้เครื่องอ่าน ⛔ ไม่ใช่เขียนแต่ในเอกสาร",
+      ok.body.side === "bd_buys_from_unilever" && /ไม่ใช่โปรที่บีดีให้ Choice/.test(ok.body.side_note || ""),
+      ok.body.side);
+    t("⑮ ส่ง basis (PROMO_BASIS) มากับคำตอบ ⇒ ประตูกับ meta เถียงกันเองไม่ได้",
+      !!ok.body.basis && ok.body.basis.side === "bd_buys_from_unilever" &&
+      /ตัวทาน/.test((ok.body.basis.cross_check || {}).measured || ""), "");
+    t("⑮ cross_check_from_bum บอกว่าตัวทานมาหรือไม่มา (ไม่รู้ ≠ ไม่มี)",
+      ok.body.cross_check_from_bum === true, String(ok.body.cross_check_from_bum));
+    t("⑮ health.ok ตอบแค่ 'ใช้เป็นตัวตั้งได้ไหม' และมี ok_note กำกับ",
+      (ok.body.health || {}).ok === true && /ไม่ได้แปลว่าเงื่อนไขครบ/.test((ok.body.health || {}).ok_note || ""), "");
+    t("⑮ same_as_previous_round สามสถานะ และบอกว่ารอบก่อนคือรอบไหน",
+      ok.body.same_as_previous_round === false && ok.body.previous_round === "2026-11-25",
+      JSON.stringify([ok.body.same_as_previous_round, ok.body.previous_round]));
+    t("⑮ ⛔ ไม่มีรหัสหรือชื่อร้าน และไม่มีคำว่า cost/margin ในคำตอบ",
+      !/shop|outlet|ร้าน|cost|margin|markup/i.test(JSON.stringify(ok.body.rows)), "");
+
+    /* ⑮f ขอรอบที่มี / รอบที่ไม่มี / รูปแบบเพี้ยน */
+    const r2 = await hit(auth({ query: { round: "2026-11-25" } }), RECS);
+    t("⑮ ?round= รอบที่มี ⇒ ตอบรอบนั้นเป๊ะ ๆ",
+      r2.code === 200 && r2.body.order_round_date === "2026-11-25", JSON.stringify(r2.body.order_round_date));
+    const r3 = await hit(auth({ query: { round: "2026-10-01" } }), RECS);
+    t("⑮ ?round= รอบที่ไม่มี ⇒ **404 พร้อมลิสต์รอบที่มี** ⛔ ไม่หยิบรอบใกล้เคียงมาตอบ",
+      r3.code === 404 && r3.body.error === "round_not_found" &&
+      (r3.body.rounds_available || []).length === 2 && !r3.body.rows,
+      r3.code + " " + JSON.stringify(r3.body && r3.body.error));
+    const r4 = await hit(auth({ query: { round: "2026-12-8" } }), RECS);
+    t("⑮ ?round= รูปแบบเพี้ยน ⇒ 400 ⛔ ไม่ซ่อมให้ (prefix เพี้ยนจะกลืนรอบอื่น)",
+      r4.code === 400 && r4.body.error === "bad_round", r4.code);
+    t("⑮ ⛔ ไม่รับ from/to — เส้นนี้ไม่ใช่อนุกรมเวลา",
+      (await hit(auth({ query: { from: "2026-12-01", to: "2026-12-31" } }), RECS)).code === 200, "");
+
+    /* ⑮g ยังไม่เผยแพร่ / อ่านไม่ได้ / ก้อนว่าง — ทั้งสามห้ามตอบ 200 พร้อม rows ว่าง */
+    const e1 = await hit(auth({ query: {} }), {});
+    t("⑮ ยังไม่เคยเผยแพร่ ⇒ 503 not_published_yet และบอกว่าต้องอัพใบสั่งซื้อ",
+      e1.code === 503 && e1.body.error === "not_published_yet" && /ใบสั่งซื้อ/.test(e1.body.why || "") && !e1.body.rows,
+      e1.code + " " + JSON.stringify(e1.body && e1.body.error));
+    const e2 = await hit(auth({ query: {} }), RECS, { unreadable: true });
+    t("⑮ อ่านก้อนไม่ได้ ⇒ 503 read_failed และบอกว่าข้อมูลไม่ได้หาย",
+      e2.code === 503 && e2.body.error === "read_failed" && /ไม่ได้หาย/.test(e2.body.why || "") && !e2.body.rows,
+      e2.code + " " + JSON.stringify(e2.body && e2.body.error));
+    const e3 = await hit(auth({ query: {} }), { "2026-12-08": { feed: "promo", rows: [] } });
+    t("⑮ ก้อนอ่านได้แต่ไม่มีแถว ⇒ 503 published_empty ⛔ ไม่ใช่ 'ยูนิลีเวอร์ไม่ให้โปร'",
+      e3.code === 503 && e3.body.error === "published_empty" && /ไม่ได้หมายความว่า/.test(e3.body.why || ""),
+      e3.code + " " + JSON.stringify(e3.body && e3.body.error));
+  } finally { fp.open = wasOpen; }
+  if (keepBlob === undefined) delete process.env.BLOB_READ_WRITE_TOKEN;
+  else process.env.BLOB_READ_WRITE_TOKEN = keepBlob;
+
+  /* ⑮h meta ต้องประกาศนิยามและที่อยู่ของเส้นนี้ */
+  const mb = metaBody();
+  t("⑮ meta ส่ง promo_basis (กฎอยู่ในเอกสารที่เครื่องอ่าน ⛔ ไม่ใช่ในจดหมาย)",
+    !!mb.promo_basis && mb.promo_basis.side === "bd_buys_from_unilever", "");
+  t("⑮ meta.complete_through มี promo ด้วย และยังเป็น null ทุกตัว (meta ไม่อ่านฐานข้อมูล)",
+    Object.prototype.hasOwnProperty.call(mb.complete_through, "promo") &&
+    mb.complete_through.promo === null, JSON.stringify(mb.complete_through));
+  t("⑮ meta.feeds ชี้ path ของ promo ไปไฟล์ของมันเอง",
+    ((mb.feeds || []).filter(r => r.r === "promo")[0] || {}).path === "/api/partner/v1/promo",
+    JSON.stringify((mb.feeds || []).filter(r => r.r === "promo")));
+  const wp2 = await call(auth({ query: { r: "promo" } }));
+  t("⑮ เรียก api/partner?r=promo ตรง ๆ ⇒ บอกว่าเรียกผิดเส้นทาง พร้อมบอก path",
+    wp2.body && wp2.body.error === "wrong_path" && /v1\/promo/.test(JSON.stringify(wp2.body)),
+    wp2.code + " " + JSON.stringify(wp2.body && wp2.body.error));
+  const vj2 = JSON.parse(fs.readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+  const rw2 = vj2.rewrites || [];
+  const iP = rw2.findIndex(x => x.source === "/api/partner/v1/promo");
+  const iG2 = rw2.findIndex(x => x.source === "/api/partner/v1/:r");
+  t("⑮ vercel.json มี rewrite /api/partner/v1/promo → /api/ptnpromo",
+    iP >= 0 && rw2[iP].destination === "/api/ptnpromo", JSON.stringify(rw2[iP]));
+  t("⑮ และอยู่ก่อนเส้นรวม /api/partner/v1/:r (match ตัวแรกชนะ)", iP >= 0 && iG2 >= 0 && iP < iG2,
+    iP + "<" + iG2);
+  /* ⚠️ จำนวนเส้นที่ปิดอยู่ **นับจาก FEEDS เอง ⛔ ไม่ฝังเลข** */
+  t("⑮ เส้นที่ยังไม่เปิดทุกเส้นมี needs บอกเหตุผล (ไม่มีเส้นไหนปิดเงียบ ๆ)",
+    FEEDS.filter(x => !x.open).every(x => (x.needs || "").length > 20),
+    FEEDS.filter(x => !x.open).map(x => x.r).join(","));
 }
 
 let p = 0, f = 0;

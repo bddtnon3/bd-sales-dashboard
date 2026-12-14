@@ -10053,7 +10053,10 @@ async function parseOrderForm(name,buf,kind){
      
     ulog("&nbsp;&nbsp;↳ 🔄 หน้าคำขอสินค้า / การสั่งของ อัพเดตสถานะรอบ "+fmtDate(date)+" ให้แล้ว เซลล์เห็นทันทีที่รีเฟรช");
     if(typeof psRefresh==="function")psRefresh();
-    pgBust();syncToServer();return;
+     
+    pgBust();syncToServer();
+    if(typeof ptnPromoGo==="function")ptnPromoGo();
+    return;
   }
   const day=ORDERS.data[date]||(ORDERS.data[date]={rounds:{},dropped:null,hasResult:false});
   if(!day.rounds)day.rounds={};
@@ -10067,6 +10070,8 @@ async function parseOrderForm(name,buf,kind){
   initOrder();ORD.date=date;{const t=document.getElementById("orderDateTxt");if(t)t.textContent=fmtDate(date);}
   if(!document.getElementById("orderView").classList.contains("hidden"))renderOrder();
   pgBust();syncToServer();
+   
+  if(kind!=="drop"&&typeof ptnPromoGo==="function")ptnPromoGo();
 }
 
  
@@ -12421,7 +12426,142 @@ function ptnStockPublish(){
   }catch(e){ }
 }
  
-function ptnPublish(){ptnStockPublish();ptnSalesPublish();}
+const PTNPRO_MAX=5000;          
+ 
+function ptnPsSrc(code){
+  const ps=(typeof stkPs==="function")?(+stkPs(code,"sale")||0):0;
+  if(!(ps>0))return {ps:0,src:null};
+  const m=((typeof MASTER!=="undefined"&&MASTER&&MASTER.det)||{})[code];
+  if(+((m&&m.ps)||0)===ps)return {ps:ps,src:"master"};
+  if((typeof prPkOf==="function")&&(+prPkOf(code)||0)===ps)return {ps:ps,src:"price_file"};
+  if((typeof spPsMap==="function")&&(+((spPsMap()||{})[code])||0)===ps)return {ps:ps,src:"picking_file"};
+  if((typeof islPs==="function")&&(+islPs(code,"sale")||0)===ps)return {ps:ps,src:"isl_file"};
+  return {ps:ps,src:null};
+}
+function ptnPromoRows(round){
+  const ds=(typeof psDates==="function")?psDates():[];
+  const r=round||(ds.length?ds[ds.length-1]:"");
+  if(!r)return null;
+  const day=(typeof psDay==="function")?psDay(r):null;
+  if(!day)return null;
+  const fl=(day.items&&typeof day.items==="object")?day.items:{};
+  const codes={};
+  String(day.all||"").split(",").forEach(c=>{c=String(c||"").trim();if(c)codes[c]=1;});
+  Object.keys(fl).forEach(c=>{codes[c]=1;});
+  const list=Object.keys(codes).sort();
+  if(!list.length)return null;
+  const bumOn=!!(typeof PRICE!=="undefined"&&PRICE&&PRICE.bum&&PRICE.bum.items);
+  const H={multi_term_rows:0,no_name_rows:0,no_pack_size_rows:0,bbf_rows:0,bbf_assumed_rows:0};
+  const K={on_free:0,on_discount:0,off_rebate:0,off_free:0,rebate_flag:0,free_price:0,
+           fighting_rate:0,twin_pack:0};
+  const rows=[];let nPm=0;
+  list.forEach(c=>{
+    const it=fl[c]||null;
+    const p=(typeof poPromo==="function")?poPromo((it&&it.pm)||""):null;
+    const ps=ptnPsSrc(c);
+    const nm=String(((typeof oname==="function")?oname(c):"")||"").slice(0,120);
+    if(!nm)H.no_name_rows++;
+    if(!(ps.ps>0))H.no_pack_size_rows++;
+     
+    const on=(p&&p.on)||[],off=(p&&p.off)||[];
+    const oF=on.filter(x=>x.k==="F"),oW=on.filter(x=>x.k==="W");
+    const fFO=off.filter(x=>x.k==="FO"&&x.v>0),fBB=off.filter(x=>x.k==="BBF");
+     
+    const reb=off.some(x=>x.k==="REB")||off.some(x=>x.k==="FO"&&!(x.v>0));
+     
+    const extra=Math.max(0,oF.length-1)+Math.max(0,oW.length-1)
+               +Math.max(0,fFO.length-1)+Math.max(0,fBB.length-1);
+    if(extra)H.multi_term_rows++;
+    if(oF.length)K.on_free++;
+    if(oW.length)K.on_discount++;
+    if(fFO.length)K.off_rebate++;
+    if(fBB.length)K.off_free++;
+    if(reb)K.rebate_flag++;
+    if(off.some(x=>x.k==="FP"))K.free_price++;
+    if(p&&p.ftr)K.fighting_rate++;
+    if(p&&p.twin)K.twin_pack++;
+    if(p)nPm++;
+     
+    let bb=null,bq=null,bfc=null,bsrc=null;
+    if(bumOn){
+      const b=(typeof prB==="function")?prB(c):null;
+      const ex=b?b.ex:null;
+      const fb=+((ex&&ex.fb)||0),fq=+((ex&&ex.fq)||0);
+      if(fb>0||fq>0){
+        bb=fb||null;bq=fq||null;H.bbf_rows++;
+        const fc=String((ex&&ex.fc)||"").trim();
+         
+        if(fc){bfc=fc.slice(0,40);bsrc="bum_file";}
+        else{bfc=c;bsrc="assumed_self";H.bbf_assumed_rows++;}
+      }
+    }
+    rows.push({uni_code:c,name:nm,
+      pack_size:ps.ps>0?ps.ps:null,pack_size_src:ps.src,
+      has_promo:!!p,
+      on_invoice_free_buy:oF.length?+oF[0].b||null:null,
+      on_invoice_free_get:oF.length?+oF[0].f||null:null,
+      on_invoice_discount_baht_per_case:oW.length?+oW[0].v||null:null,
+      off_invoice_rebate_baht_per_case:fFO.length?+fFO[0].v||null:null,
+      off_invoice_free_buy:fBB.length?+fBB[0].b||null:null,
+      off_invoice_free_get:fBB.length?+fBB[0].f||null:null,
+      has_rebate:!!reb,
+      has_free_price:off.some(x=>x.k==="FP"),
+      is_fighting_rate:!!(p&&p.ftr),
+      is_twin_pack:!!(p&&p.twin),
+      promo_window_text:(p&&p.win)||null,
+      promo_window_end:(p&&p.wEnd)||null,
+      extra_terms:extra,
+      terms_text:(p&&p.tx)?String(p.tx).slice(0,200):null,
+      bbf_buy_cases:bb,bbf_free_cases:bq,
+      bbf_free_code:bfc,bbf_free_code_source:bsrc,
+      as_of_order_round:r});
+  });
+  return {rows:rows,round:r,promo_rows:nPm,health:H,kinds:K,bum:bumOn};
+}
+ 
+async function ptnPromoPublish(){
+  try{
+    if(typeof cstMgr==="function"&&!cstMgr())return;
+     
+    const ds=(typeof psDates==="function")?psDates():[];
+    if(!ds.length)return;
+    try{if(typeof prLoad==="function"&&!(typeof PRICE!=="undefined"&&PRICE&&PRICE.loaded))await prLoad();}catch(e){}
+    const d=ptnPromoRows();
+     
+    if(!d||!d.rows.length)return;
+    if(d.rows.length>PTNPRO_MAX){
+      ulog("&nbsp;&nbsp;↳ ⚠️ เงื่อนไขโปรของรอบนี้มี "+d.rows.length.toLocaleString()+" แถว เกิน "+
+        PTNPRO_MAX.toLocaleString()+" ⇒ <b>ยังไม่ส่งให้คู่ค้า</b> (ข้อมูลในเว็บครบปกติ)");
+      return;
+    }
+    const body={feed:"promo",order_round:d.round,rows:d.rows,promo_rows:d.promo_rows,
+      health:d.health,kinds:d.kinds,bum_loaded:!!d.bum,
+      file:String((psDay(d.round)||{}).file||"").slice(0,120)};
+    if(typeof bdPost!=="function")return;
+    let r=null,j=null;
+    try{r=await bdPost("/api/ptnpub",body);j=await r.json().catch(()=>null);}
+    catch(e){
+      ulog("&nbsp;&nbsp;↳ ⚠️ ส่งเงื่อนไขโปรให้คู่ค้าไม่สำเร็จ (เครือข่าย) — <b>ข้อมูลในเว็บครบปกติ ไม่ได้หาย</b> อัพใบสั่งซื้อรอบนี้ซ้ำได้เลย");
+      return;
+    }
+    if(r.ok&&j&&j.ok){
+      ulog("&nbsp;&nbsp;↳ 🎁 ส่งเงื่อนไขโปรรอบ <b>"+d.round+"</b> ให้คู่ค้าแล้ว "+
+        d.rows.length.toLocaleString()+" รหัส (มีโปร "+d.promo_rows.toLocaleString()+")"+
+        (d.bum?"":" · <b class='down'>ยังไม่ได้โหลดไฟล์ BUM ⇒ ช่องตัวทานส่งเป็น \"ไม่รู้\"</b>"));
+    } else {
+      ulog("&nbsp;&nbsp;↳ ⚠️ ส่งเงื่อนไขโปรให้คู่ค้าไม่สำเร็จ ("+((r&&r.status)||"?")+
+        (j&&j.error?" · "+anaEsc(String(j.error)):"")+
+        ") — <b>ข้อมูลในเว็บครบปกติ ไม่ได้หาย</b> อัพใบสั่งซื้อรอบนี้ซ้ำอีกครั้งเพื่อส่งใหม่");
+    }
+  }catch(e){ }
+}
+ 
+function ptnPromoGo(){try{const q=ptnPromoPublish();if(q&&q.catch)q.catch(()=>{});}catch(e){}}
+ 
+function ptnPublish(){
+  ptnStockPublish();
+  ptnSalesPublish();
+}
  
 const PTNSAL_MAX=60000;         
 let PTNSAL=null;                
@@ -25353,6 +25493,8 @@ async function prPush(payload,label){
     const j=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(j.error||("HTTP "+r.status));
     ulog("✅ บันทึก "+label+" ขึ้นเซิร์ฟเวอร์แล้ว ("+j.n+" รายการ)");
+     
+    if(payload.kind==="bum"&&typeof ptnPromoGo==="function")ptnPromoGo();
     return true;
   }catch(ex){
     ulog("❌ บันทึก "+label+" ไม่สำเร็จ: "+ex.message+" — ข้อมูลเดิมบนเซิร์ฟเวอร์ยังอยู่ครบ");
