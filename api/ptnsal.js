@@ -1,6 +1,6 @@
 import { list } from "@vercel/blob";
 import { FORSAL_PREFIX, newestUnder } from "../lib/snapshot.js";
-import { CONTRACT, FEEDS, SALES_BASIS, UNIT_QTY, ROW_CAPS, bearerOf, tokenOk, nowBkk } from "./partner.js";
+import { CONTRACT, FEEDS, SALES_BASIS, UNIT_QTY, ROW_CAPS, YEAR_MIN, YEAR_MAX, bearerOf, tokenOk, nowBkk } from "./partner.js";
 import { hcCount } from "./ptnpub.js";
 
 /* ============================================================================
@@ -51,6 +51,12 @@ export const DAYLIST = 60;       /* ลิสต์วันสูงสุด�
 const DRE = /^\d{4}-\d{2}-\d{2}$/;
 const ymOf = d => String(d).slice(0, 7);
 
+/* 📅 **กำแพงปี เพิ่ม 15 ธ.ค. 69** — ค่าอยู่ที่ `api/partner.js` ที่เดียว (เดิมมีสองที่แล้ว:
+   `ymd` ของ `api/ptnpub.js` และ `realYmd` ของ `api/ptnpromo.js` — ส่วน `dateOk` ตรงนี้ไม่มีเลย)
+   ⚠️ ไม่ใช่ของซ้ำกับการตรวจย้อนกลับข้างล่าง: อันนั้นจับวันที่ **ไม่มีอยู่จริง** (`2026-02-30`)
+      อันนี้จับวันที่ **มีอยู่จริงแต่เป็น พ.ศ.** (`2569-11-25`) ⇒ เหตุผลเต็มอยู่ที่ `YEAR_MIN`
+   ⛔ ห้ามตั้งชื่อย่อซ้ำไว้ที่นี่ (`YMIN`) — ชื่อสองชื่อของค่าเดียวคือจุดเริ่มของการเพี้ยน */
+
 /* ⚠️⚠️ **วันต้องเป็นวันที่มีอยู่จริง ⛔ ไม่ใช่แค่รูปร่างถูก** (เพิ่ม 15 ธ.ค. 69)
    `2026-13-40` ผ่าน `DRE` ได้สบาย แล้ว `Date.UTC(2026,12,40)` **ม้วนไปเป็น 2027-02-09 เงียบ ๆ**
    ⇒ คำตอบจะเป็นตัวเลขของช่วงที่ **ไม่มีใครถาม** ซึ่งเป็นสิ่งเดียวกับที่กฎข้อ 22 มีไว้กัน
@@ -60,6 +66,7 @@ const ymOf = d => String(d).slice(0, 7);
 export function dateOk(s) {
   if (!DRE.test(String(s || ""))) return false;
   const y = +s.slice(0, 4), m = +s.slice(5, 7), d = +s.slice(8, 10);
+  if (y < YEAR_MIN || y > YEAR_MAX) return false;
   if (m < 1 || m > 12 || d < 1 || d > 31) return false;
   const t = new Date(Date.UTC(y, m - 1, d));
   return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
@@ -155,9 +162,9 @@ export async function run(req, res, listFn, fetchFn) {
   const from = one(q.from).trim(), to = one(q.to).trim();
   if (!from || !to || !dateOk(from) || !dateOk(to)) {
     return res.status(400).json({ ok: false, error: "range_required", route: "sales",
-      why: "ต้องส่ง from และ to เป็นวันที่แบบ YYYY-MM-DD ทั้งคู่ และต้องเป็น **วันที่มีอยู่จริง** (2026-13-40 ไม่ผ่าน) — เส้นนี้ไม่มีช่วงเริ่มต้นให้ เพราะการเดาช่วงแล้วตอบ จะได้ตัวเลขของช่วงที่ไม่มีใครถาม ซึ่งแยกไม่ออกจากคำตอบที่ถูก",
+      why: "ต้องส่ง from และ to เป็นวันที่แบบ YYYY-MM-DD ทั้งคู่ และต้องเป็น **วันที่มีอยู่จริง** (2026-13-40 ไม่ผ่าน) ปี ค.ศ. ระหว่าง " + YEAR_MIN + "–" + YEAR_MAX + " (พ.ศ. เช่น 2569-11-25 ไม่ผ่าน — ปีไทยคลาดไป 543 ปี) — เส้นนี้ไม่มีช่วงเริ่มต้นให้ เพราะการเดาช่วงแล้วตอบ จะได้ตัวเลขของช่วงที่ไม่มีใครถาม ซึ่งแยกไม่ออกจากคำตอบที่ถูก",
       example: "/api/partner/v1/sales?from=2026-12-01&to=2026-12-12",
-      max_days: MAXDAYS, contract: CONTRACT, as_of: nowBkk() });
+      max_days: MAXDAYS, year_min: YEAR_MIN, year_max: YEAR_MAX, contract: CONTRACT, as_of: nowBkk() });
   }
   if (from > to) {
     return res.status(400).json({ ok: false, error: "range_reversed", route: "sales",

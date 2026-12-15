@@ -1198,6 +1198,13 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
     const feb30 = await hit(rng("2026-02-30", "2026-03-02"));
     t("⑬ ④ 30 ก.พ. ก็ไม่ผ่าน (ปฏิทินจริง ⛔ ไม่ใช่แค่ 01–31)",
       feb30.code === 400 && feb30.body.error === "range_required", feb30.code + " " + (feb30.body.error || ""));
+    /* 🆕 **กำแพงปี** (15 ธ.ค. 69) — `2569-11-25` เป็นวันที่ **มีอยู่จริง** จึงผ่านการตรวจย้อนกลับ
+       แต่เป็น พ.ศ. ⇒ เดิมตอบ 200 แล้วไปจบที่ "ไม่มีข้อมูล N วัน" ซึ่ง **อ่านว่าบีดีไม่ได้อัพไฟล์**
+       ⛔ คนละเรื่องกับ "พิมพ์ปีผิด" · ค่าอยู่ที่ `YEAR_MIN` ของ `api/partner.js` ที่เดียว */
+    const be = await hit(rng("2569-11-25", "2569-12-15"));
+    t("⑬ ④ ปี พ.ศ. (2569-11-25) ⇒ 400 พร้อมบอกช่วงปีที่รับ ⛔ ไม่ตอบเป็นช่วงที่ไม่มีข้อมูล",
+      be.code === 400 && be.body.error === "range_required" && be.body.year_min === 2000 && be.body.year_max === 2100,
+      be.code + " " + (be.body.error || "") + " " + be.body.year_min);
     const rev = await hit(rng("2026-12-04", "2026-12-01"));
     t("⑬ ④ from หลัง to ⇒ 400 range_reversed",
       rev.code === 400 && rev.body.error === "range_reversed", rev.code);
@@ -1468,7 +1475,9 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
   }
 
   /* ⑭c ⛔ รอบต้องมาจริง ไม่เดาเป็นวันนี้ (กฎข้อ 22 ใช้กับเส้นของบีดีเอง) */
-  for (const bad of [undefined, "", "2026-12-8", "08/12/2026", "2026-13-40"]) {
+  /* ⚠️ `"2569-12-08"` อยู่ในลิสต์เพราะกำแพงปีอยู่ที่ `YEAR_MIN` ของ `api/partner.js` ที่เดียว
+     แล้ว ⇒ ตัวเผยแพร่กับประตูต้องปฏิเสธปี พ.ศ. ด้วยกฎเดียวกัน ⛔ ไม่ใช่คนละชุด */
+  for (const bad of [undefined, "", "2026-12-8", "08/12/2026", "2026-13-40", "2569-12-08"]) {
     const [r, st] = await post({ feed: "promo", order_round: bad, rows: [PR()] }, MGR, {});
     t("⑭ order_round ที่อ่านไม่ได้ (" + JSON.stringify(bad) + ") ⇒ 400 และไม่เขียนอะไรเลย",
       r.code === 400 && r.body.error === "bad_order_round" && st.puts.length === 0,

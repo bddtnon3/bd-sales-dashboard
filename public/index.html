@@ -3856,13 +3856,16 @@ function ptnAgoTxt(ms){
   return Math.round(s/86400)+" วันที่แล้ว";
 }
  
-const PTN_UNIT={qty_pieces:"ชิ้น",gift_pieces:"ชิ้น",buy_pieces:"ชิ้น",free_pieces:"ชิ้น",
-  return_pieces:"ชิ้น",amount_baht:"บาท",pack_size:"ชิ้น/ลัง",discount_pct:"%"};
+const PTN_UNIT={qty_pieces:"ชิ้น",available_pieces:"ชิ้น",gift_pieces:"ชิ้น",buy_pieces:"ชิ้น",
+  free_pieces:"ชิ้น",return_pieces:"ชิ้น",amount_baht:"บาท",pack_size:"ชิ้น/ลัง",discount_pct:"%"};
  
 const PTN_COLS={
-  stock:[["code","รหัสสินค้า"],["name","ชื่อสินค้า"],["stock","คงเหลือในคลังหลัก"],
-    ["availablestock","ขายได้ตอนนี้"],["pack_size","ขนาดบรรจุ"]],
-  promo:[["code","รหัสสินค้า"],["name","ชื่อสินค้า"],["brand","แบรนด์"],["promo_type","ชนิดโปร"],
+   
+  stock:[["code","รหัสสินค้า"],["name","ชื่อสินค้า"],["pack_size","ขนาดบรรจุ"],
+    ["qty_pieces","คงเหลือในคลังหลัก"],["qty_cases","คิดเป็นลัง"],
+    ["available_pieces","ขายได้ตอนนี้ (หักที่จองแล้ว)"],["in_zort","อยู่ในระบบคลัง"],
+    ["qty_unknown_reason","เหตุผลที่ไม่รู้จำนวน"],["brand","แบรนด์ (ตามชีทเขา)"]],
+  promo:[["code","รหัสสินค้า"],["name","ชื่อสินค้า"],["brand","แบรนด์ (ตามชีทเขา)"],["promo_type","ชนิดโปร"],
     ["promo_name","ชื่อโปร (คนพิมพ์)"],["from","เริ่ม"],["to","ถึง"],["qty_unit","หน่วย"],
     ["buy_qty","ซื้อ"],["free_qty","แถม"],["buy_pieces","ซื้อ (ชิ้น)"],["free_pieces","แถม (ชิ้น)"],
     ["free_codes","รหัสของแถม"],["discount_baht_per_unit","ลด (บาท/หน่วย)"],["discount_pct","ลด (%)"],
@@ -3899,6 +3902,14 @@ function ptnCell(k,v){
     return '<span class="ptn-nk" title="ไม่รู้ขนาดบรรจุ ⇒ คิดเป็นลังไม่ได้ ⛔ ห้ามคำนวณเอง (ขนาดบรรจุเป็นตัวหาร)">คิดเป็นลังไม่ได้</span>';
   if(k==="gift_pieces"&&nil)
     return '<span class="ptn-nk" title="แคชของเขาไม่เคยเก็บของแถมไว้ ⛔ ไม่ใช่ “แถม 0”">ไม่เคยเก็บ</span>';
+   
+  if(k==="qty_unknown_reason"){
+    if(v==="")return '<span class="ptn-nk" title="ช่องเหตุผลว่าง = รู้จำนวนอยู่แล้ว (สถานะปกติของแถวนี้) ⛔ ไม่ใช่ “ไม่ได้กรอก” — กติกาค่าว่างของช่องนี้กลับทางกับช่องอื่นใน feed เดียวกัน">—</span>';
+    if(typeof v==="string")
+      return '<span class="ptn-w2" title="เขาไม่รู้จำนวนของรหัสนี้ ⇒ ช่องจำนวนเป็น null ⛔ ไม่ใช่ 0 และ ⛔ ไม่ได้แปลว่าของหมด (ของหมดจริงคือจำนวนเป็น 0) · ค่าดิบตามที่เขาส่งมา ⛔ ไม่แปลให้">'+anaEsc(v)+'</span>';
+  }
+  if(k==="in_zort"&&v===false)
+    return '<span class="ptn-w2" title="อยู่ในชีทสินค้าของเขา แต่หาไม่เจอในระบบคลัง ⇒ จำนวนทุกช่องเป็น null ⛔ ไม่ได้แปลว่าของหมด">ไม่เจอในระบบคลัง</span>';
   return ptnV(v,PTN_UNIT[k]||"");
 }
 function ptnKeys(rows){
@@ -4082,7 +4093,12 @@ function ptnStockHtml(){
   let h=ptnSideBand()+ptnStamp("stock");
   h+='<div class="ptn-note">⛔ <b><code>คงเหลือในคลังหลัก</code> กับ <code>ขายได้ตอนนี้</code> เป็นสองคำถาม</b> — '+
     'ห้ามบวกกัน และห้ามใช้แทนกัน · <b>ค่าติดลบเป็นของจริง</b> ระบบไม่ได้ปัดเป็น 0 ให้ (เขาขอกฎข้อนี้มาเอง) · '+
-    '⚠️ หน่วยของสองช่องนี้<b>ยังไม่เคยเคาะกัน</b> จึงไม่เติมคำว่า "ชิ้น" หรือ "ลัง" ให้เอง</div>';
+    '<b>สองช่องนี้เป็น "ชิ้น" ทั้งคู่</b> (เขาเคาะมาเป็นตาราง 15 ธ.ค. 69 — ช่องเดียวที่เป็นลังคือ "คิดเป็นลัง") · '+
+    '⚠️ <code>ขายได้ตอนนี้</code> คือ<b>ยอดหลังหักที่ลูกค้าจองไว้</b> ⛔ ไม่ใช่ของบนชั้น</div>'+
+    '<div class="ptn-note">⚠️ ช่อง <code>เหตุผลที่ไม่รู้จำนวน</code> <b>กลับทางกับช่องอื่น</b> — '+
+    'ว่าง = <b>รู้จำนวนอยู่แล้ว (ปกติ)</b> ⛔ ไม่ใช่ "ไม่ได้กรอก" · มีข้อความ = เขาไม่รู้จำนวนของรหัสนั้น '+
+    '⛔ ไม่ได้แปลว่าของหมด (ของหมดจริงคือจำนวนเป็น 0) · <b>รหัสที่ไม่มีแถวเลย</b> = ไม่อยู่ในชีทสินค้าของเขา '+
+    '⛔ ไม่ใช่ของหมด และ ⛔ ไม่ใช่ตกหล่น</div>';
   const nd=ptnNoData("stock","สต็อก");
   if(nd)return h+nd;
   return h+ptnSearchBox("ค้นรหัสหรือชื่อสินค้า เช่น โอโม 2600")+'<div id="ptnList">'+ptnTbl("stock")+'</div>';

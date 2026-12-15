@@ -110,7 +110,13 @@ const SALES_OK = () => ({
   /* ⚠️ `list` ถูกตัดที่เพดาน ส่วน `codes`/`order_lines` เป็นจำนวนจริง — fixture จงใจให้ขัดกัน
      เพื่อพิสูจน์ว่าเรา ⛔ ไม่เคยอ่านความยาว `list` เป็นจำนวน (กับดักเดียวกับ DAYLIST) */
   unjoinable: { codes: 3, skus: 3, order_lines: 7, amount_baht: 55, list: [{ codes: ["ZZZ999"], order_lines: 1 }] },
-  health: { missing: [], zero: ["2026-12-13"], gift: { days_missing: 4 } },
+  /* ⚠️⚠️ ฟิกซ์เจอร์จงใจให้ **ความยาวลิสต์ ≠ จำนวนจริง** ทั้งสองทรง (ลิสต์+`_count` และ `{n,list}`)
+     ไม่งั้นกฎเก่า (อ่านความยาว) กับกฎใหม่ (อ่านจำนวนจริง) ตอบเหมือนกัน แล้วด่านพิสูจน์อะไรไม่ได้
+     — บทเรียนเดียวกับ `ptnMissOf` และ `salesOldMonths` · `{n,list}` คือทรงที่ `meta.health` ของ
+     feed `stock` ฝั่งเขาใช้ทั้ง 11 ช่อง */
+  health: { missing: ["2026-12-13", "2026-12-12"], missing_count: 7,
+    zero: ["2026-12-11"], gift: { days_missing: 4 },
+    negative: { n: 512, list: ["AAA111", "BBB222", "CCC333"] } },
   meta: { products: { ok: true, columns_locked: true }, sell_out_scope: "ทุกร้าน" },
 });
 
@@ -457,8 +463,25 @@ const NOW = Date.parse("2026-12-15T10:00:00+07:00");
   const s5 = SALES_OK(); s5.unit = { qty: "piece" };
   t("⑬ `unit` เป็น object ⇒ รายงานว่า object (ตัวอ่านที่เดาจะได้ [object Object])",
     P.pullChecks("sales", s5).unit_shape === "object");
+  /* 🔻 **แก้ 15 ธ.ค. 69** — ด่านนี้เคย "ผ่าน" ทั้งที่โค้ดอ่านความยาวลิสต์ เพราะฟิกซ์เจอร์เดิมมีลิสต์
+     ยาว 1 และไม่มีช่องจำนวนคู่เลย ⇒ สองกฎตอบเหมือนกัน (ฟิกซ์เจอร์ที่ให้คำตอบเดียวกันทั้งสองกฎ
+     พิสูจน์อะไรไม่ได้) · ตอนนี้ฟิกซ์เจอร์แยกสองกฎออกจากกันแล้ว */
   t("⑬ ธงสุขภาพที่ไม่ว่างถูกยกมา ⛔ ไม่สรุปแทน",
-    JSON.stringify((c.health || {})) === JSON.stringify({ zero: 1, gift: 1 }), JSON.stringify(c.health || {}));
+    JSON.stringify((c.health || {})) === JSON.stringify({ missing: 7, zero: 1, gift: 1, negative: 512 }),
+    JSON.stringify(c.health || {}));
+  t("⑬ อ่านจำนวนจริงจากช่องคู่ `<k>_count` ⛔ ไม่ใช่ความยาวลิสต์ที่ถูกตัดที่เพดาน (2 ≠ 7)",
+    (c.health || {}).missing === 7, JSON.stringify(c.health || {}));
+  t("⑬ ธงทรง `{n,list}` อ่าน `n` ⛔ ไม่ใช่จำนวนคีย์ ซึ่งเป็น 2 เสมอไม่ว่ามีกี่รายการ",
+    (c.health || {}).negative === 512, JSON.stringify(c.health || {}));
+  t("⑬ ช่องคู่ `<k>_count` ⛔ ไม่ขึ้นเป็นธงของตัวเอง (เลขเดียวกันขึ้นสองที่ = คนอ่านนับซ้ำ)",
+    !("missing_count" in (c.health || {})), JSON.stringify(c.health || {}));
+  const s6 = SALES_OK();
+  s6.health = { missing: [], missing_count: 0, negative: { n: 0, list: [] }, ok: true, note: "ข้อความ" };
+  const h6 = P.pullChecks("sales", s6).health || {};
+  t("⑬ ธงที่เป็นศูนย์/ว่างจริง ⛔ ไม่ติดธง และข้อความไม่ใช่ธง", JSON.stringify(h6) === "{}", JSON.stringify(h6));
+  const s7 = SALES_OK(); s7.health = { ok: false };
+  t("⑬ `health.ok:false` ยังติดธงเหมือนเดิม ⛔ การแก้ไม่ได้กลืนธงบูลีน",
+    (P.pullChecks("sales", s7).health || {}).ok === false, JSON.stringify(P.pullChecks("sales", s7).health || {}));
 }
 
 /* ───────── ⑭ ไม่มี prefix ไหนเป็นคำนำหน้าของอันไหน ───────── */
@@ -583,6 +606,13 @@ const NOW = Date.parse("2026-12-15T10:00:00+07:00");
   const rc = await call(io, { act: "sellin", from: "2026-13-40", to: "2026-13-41" }, TOKEN_MGR, NOW);
   t("⑰ วันที่ไม่มีอยู่จริง ⇒ 400 ⛔ ไม่ม้วนไปเป็นช่วงอื่นเงียบ ๆ (กฎ ymdReal)",
     rc.code === 400 && (rc.body || {}).error === "range_required", rc.code + " " + JSON.stringify(rc.body || {}).slice(0, 120));
+  /* 🆕 **กำแพงปี** (รับมาจากฝั่งเขา รอบที่ 19) — `2569-11-25` เป็นวันที่ **มีอยู่จริง** จึงผ่าน
+     การตรวจย้อนกลับ แต่เป็น พ.ศ. ⇒ เดิมตอบ 200 แล้วไปจบที่ "ไม่มีข้อมูล 31 วัน" ซึ่งอ่านว่า
+     บีดีไม่ได้อัพไฟล์ ⛔ คนละเรื่องกับ "พิมพ์ปีผิด" · และหน้าเว็บบีดีโชว์ พ.ศ. ทั้งเว็บ */
+  const rpb = await call(io, { act: "sellin", from: "2569-11-25", to: "2569-12-15" }, TOKEN_MGR, NOW);
+  t("⑰ ปี พ.ศ. ⇒ 400 พร้อมบอกช่วงปีที่รับ ⛔ ไม่ตอบว่า 'ไม่มีข้อมูล N วัน'",
+    rpb.code === 400 && (rpb.body || {}).error === "range_required" && (rpb.body || {}).year_min === 2000,
+    rpb.code + " " + JSON.stringify(rpb.body || {}).slice(0, 140));
   const rd = await call(io, { act: "sellin", from: "2026-12-14", to: "2026-12-13" }, TOKEN_MGR, NOW);
   t("⑰ from หลัง to ⇒ 400", rd.code === 400, rd.code);
   const re = await call(io, { act: "sellin", from: "2020-01-01", to: "2026-12-14" }, TOKEN_MGR, NOW);

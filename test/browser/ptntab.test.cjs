@@ -43,13 +43,22 @@ const META = () => ({
   sell_out_scope: 'ทุกร้านในบัญชีคลังของเขา รวมร้านตัวแทน',
   complete_through: null, unit: null,
 });
-/* ───────── สต็อกร้านเขา — ⚠️ ไม่มี `pack_size` (ต้องถูกรายงานว่าหาย) และมีช่องเกิน ───────── */
+/* ───────── สต็อกร้านเขา — ชื่อช่อง **ตามตารางที่เขาเคาะมารอบที่ 18** (9 ช่อง)
+   ⚠️ จงใจไม่มี `pack_size` (ต้องถูกรายงานว่าหาย) และมีช่องเกิน `warehouse` (ต้องขึ้นชื่อดิบ)
+   🔻 **แก้ 15 ธ.ค. 69** — ฟิกซ์เจอร์นี้เคยใช้ `stock`/`availablestock` ซึ่งเป็น **ชื่อคอลัมน์ใน
+      ระบบคลังของเขา ⛔ ไม่ใช่ชื่อช่องของ feed** คือเข้าใจผิดแบบเดียวกับ `PTN_COLS` พอดี ⇒ ถ้าไม่แก้
+      ฟิกซ์เจอร์ด้วย การแก้โค้ดจะ "ผ่าน" กับความเข้าใจผิดชุดเดียวกัน (ฟิกซ์เจอร์ที่ขัดกับสิ่งที่
+      วัดมาได้ คือบั๊กของฟิกซ์เจอร์) ───────── */
 const STOCK = () => ({
-  ok: true, as_of: '2026-12-15T09:00:00+07:00', unit: null, complete_through: null,
+  ok: true, as_of: '2026-12-15T09:00:00+07:00', unit: 'piece', complete_through: null,
   rows: [
-    { code: '90000001', name: 'สินค้าทดสอบ ก 6X2600G', stock: 120, availablestock: 90, warehouse: 'A' },
-    { code: '90000002', name: 'สินค้าทดสอบ ข ซันชายน์ 530 มล.', stock: 0, availablestock: -9600, warehouse: 'A' },
-    { code: '90000003', name: '', stock: null, availablestock: null, warehouse: '' },
+    { code: '90000001', name: 'สินค้าทดสอบ ก 6X2600G', brand: 'แบรนด์ทดสอบ', in_zort: true,
+      qty_pieces: 120, qty_cases: 10, available_pieces: 90, qty_unknown_reason: '', warehouse: 'A' },
+    /* ⚠️ เคสจริงที่เขาวัดมาเอง: `qty_pieces` 0 แต่ `available_pieces` ติดลบหลักพัน */
+    { code: '90000002', name: 'สินค้าทดสอบ ข ซันชายน์ 530 มล.', brand: 'Others', in_zort: true,
+      qty_pieces: 0, qty_cases: 0, available_pieces: -9600, qty_unknown_reason: '', warehouse: 'A' },
+    { code: '90000003', name: '', brand: '', in_zort: false,
+      qty_pieces: null, qty_cases: null, available_pieces: null, qty_unknown_reason: 'not_in_zort', warehouse: '' },
   ],
 });
 /* ───────── ทะเบียนโปรของเขา — ครบ 18 ช่อง + ช่องเกิน 1 ช่อง ───────── */
@@ -352,12 +361,48 @@ function READ(o) {
     t('④ ค่าติดลบคงไว้ตามจริง ⛔ ไม่ปัดเป็น 0', /-9,600/.test(T), T.slice(0, 400));
     t('④ และบอกบนจอว่าค่าติดลบเป็นของจริง', /ค่าติดลบเป็นของจริง/.test(T), '');
     t('④ `null` ขึ้นว่า "ไม่รู้" ⛔ ไม่ใช่ 0', /ไม่รู้/.test(T), '');
-    t('④ ⚠️ หน่วยยังไม่เคาะ ⇒ ไม่เติมคำว่าชิ้น/ลังให้เอง', /ยังไม่เคยเคาะกัน/.test(T), '');
+    /* 🔻 **เปลี่ยน 15 ธ.ค. 69** — ด่านเดิมบังคับให้หน้าจอเขียนว่าหน่วย "ยังไม่เคยเคาะกัน" ซึ่ง
+       **ผิดเองไปแล้วตั้งแต่รอบที่ 18** ที่เขาเคาะมาเป็นตารางว่าสองช่องจำนวนเป็นชิ้นทั้งคู่
+       ⇒ ชุดทดสอบที่ขัดกับกฎที่แก้แล้ว **คือชุดทดสอบที่ต้องแก้** (กฎข้อ 30 ตระกูลเดียวกัน
+          แต่เกิดกับ *ด่าน* ไม่ใช่กับข้อความ — บทเรียนเดียวกับ §⑮ ของ `partner.test.mjs`) */
+    t('④ บอกว่าสองช่องจำนวนเป็น "ชิ้น" ทั้งคู่ ⛔ ไม่ใช่ "ยังไม่เคาะหน่วย" อีกต่อไป',
+      /เป็น "ชิ้น" ทั้งคู่/.test(T) && !/ยังไม่เคยเคาะกัน/.test(T), T.slice(0, 500));
+    t('④ บอกว่า "ขายได้ตอนนี้" คือยอดหลังหักที่ลูกค้าจองไว้ ⛔ ไม่ใช่ของบนชั้น',
+      /หักที่ลูกค้าจองไว้/.test(T) && /ไม่ใช่ของบนชั้น/.test(T), '');
+    t('④ บอกว่ารหัสที่ไม่มีแถวเลย = ไม่อยู่ในชีทเขา ⛔ ไม่ใช่ของหมด ⛔ ไม่ใช่ตกหล่น',
+      /ไม่มีแถวเลย/.test(T) && /ไม่ใช่ตกหล่น/.test(T), '');
     t('④ ช่องที่เรารู้จักแต่ feed ไม่ส่งมา ถูกรายงาน (pack_size)',
       /ช่องที่เราเคยรู้จักแต่รอบนี้ feed ไม่ได้ส่งมา/.test(T) && /pack_size/.test(T), '');
-    /* ⚠️ ต้องวัด **หัวคอลัมน์ที่เรนเดอร์จริง** ⛔ ไม่ใช่แค่บรรทัดหมายเหตุ ไม่งั้นถอดคอลัมน์ออก
-       แล้วด่านยังผ่าน เพราะหมายเหตุยังเอ่ยชื่อช่องนั้นอยู่ */
-    const heads = await ev(() => Array.from(document.querySelectorAll('#ptnBody .ptn-t thead th')).map((e) => e.textContent));
+    /* ⚠️ ต้องวัด **หัวคอลัมน์และเซลล์ที่เรนเดอร์จริง** ⛔ ไม่ใช่แค่บรรทัดหมายเหตุ ไม่งั้นถอด
+       คอลัมน์ออกแล้วด่านยังผ่าน เพราะหมายเหตุยังเอ่ยชื่อช่องนั้นอยู่ (บทเรียนกฎข้อ 74 ②) */
+    const cells = await ev(() => {
+      const rows = Array.from(document.querySelectorAll('#ptnBody .ptn-t tbody tr'));
+      const cellOf = (i, l) => { const e = rows[i] && rows[i].querySelector('td[data-l="' + l + '"]'); return e ? e.innerHTML : ''; };
+      const titleOf = (i, l) => { const e = rows[i] && rows[i].querySelector('td[data-l="' + l + '"] span'); return e ? (e.getAttribute('title') || '') : ''; };
+      return {
+        heads: Array.from(document.querySelectorAll('#ptnBody .ptn-t thead th')).map((e) => e.textContent),
+        qty0: cellOf(0, 'คงเหลือในคลังหลัก'), av0: cellOf(0, 'ขายได้ตอนนี้ (หักที่จองแล้ว)'),
+        cases0: cellOf(0, 'คิดเป็นลัง'), why0: titleOf(0, 'เหตุผลที่ไม่รู้จำนวน'),
+        why2: cellOf(2, 'เหตุผลที่ไม่รู้จำนวน'), zort2: cellOf(2, 'อยู่ในระบบคลัง'),
+      };
+    });
+    const heads = cells.heads;
+    /* 🔴 **ด่านของบั๊กที่เพิ่งแก้** — `PTN_COLS.stock` เคยตั้งชื่อไทยไว้บน `stock`/`availablestock`
+       ซึ่งเป็นชื่อคอลัมน์ในระบบคลังของเขา ⇒ ถ้ากลับไปผิด สองช่องนี้จะถูกฟ้องว่า "หายไป" และ
+       ขึ้นเป็นคอลัมน์ชื่อดิบแทน ⇒ ด่านนี้จับทั้งสองอาการพร้อมกัน */
+    t('④ ใช้ชื่อช่องของ feed จริง ⛔ ไม่ใช่ชื่อคอลัมน์ในระบบคลังของเขา',
+      heads.indexOf('คงเหลือในคลังหลัก') >= 0 && heads.indexOf('ขายได้ตอนนี้ (หักที่จองแล้ว)') >= 0 &&
+      !/qty_pieces|available_pieces/.test(heads.join(',')) && !/qty_pieces|available_pieces/.test(T),
+      heads.join(','));
+    t('④ เติมหน่วย "ชิ้น" ให้สองช่องจำนวน (เขาเคาะมาแล้ว) ⛔ ไม่เติมให้ช่องลังที่หัวคอลัมน์บอกหน่วยอยู่แล้ว',
+      /ชิ้น/.test(cells.qty0) && /ชิ้น/.test(cells.av0) && !/ลัง/.test(cells.cases0),
+      cells.qty0 + ' | ' + cells.av0 + ' | ' + cells.cases0);
+    t('④ ช่องเหตุผลที่ว่าง = "รู้จำนวนอยู่แล้ว" ⛔ ไม่ใช่ "ไม่ได้กรอก" (กลับทางกับช่องอื่นใน feed เดียวกัน)',
+      /รู้จำนวนอยู่แล้ว/.test(cells.why0), cells.why0);
+    t('④ เหตุผลที่มีข้อความ ขึ้นค่าดิบ + บอกว่า ⛔ ไม่ได้แปลว่าของหมด',
+      /not_in_zort/.test(cells.why2) && /ไม่ได้แปลว่าของหมด/.test(cells.why2), cells.why2);
+    t('④ `in_zort:false` ⇒ "ไม่เจอในระบบคลัง" พร้อมบอกว่าจำนวนทุกช่องเป็น null',
+      /ไม่เจอในระบบคลัง/.test(cells.zort2), cells.zort2);
     t('④ ช่องที่ feed ส่งมาเกิน ขึ้นเป็นคอลัมน์จริงด้วยชื่อดิบ ⛔ ไม่ตัดทิ้ง',
       heads.indexOf('warehouse') >= 0 && /ช่องที่ feed ส่งมาเกิน/.test(T), heads.join(','));
     t('④ บอกวันที่ของสำเนา', /สำเนานี้ดึงมาเมื่อ/.test(T), '');
@@ -490,7 +535,7 @@ function READ(o) {
     await q('');
     const cap = await ev(() => {
       const r = [];
-      for (let i = 0; i < 420; i++) r.push({ code: '9' + String(1000000 + i), name: 'สินค้าทดสอบ ' + i, stock: i, availablestock: i });
+      for (let i = 0; i < 420; i++) r.push({ code: '9' + String(1000000 + i), name: 'สินค้าทดสอบ ' + i, qty_pieces: i, available_pieces: i });
       PTNV.d.feeds.stock = { state: 'ok', rec: { feed: 'stock', at: Date.now(), http: 200, checks: {}, body: { ok: true, rows: r } } };
       ptnPaint();
       const h = document.getElementById('ptnBody').innerHTML;

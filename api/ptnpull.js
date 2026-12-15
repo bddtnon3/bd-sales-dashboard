@@ -1,7 +1,7 @@
 import { put, list, del } from "@vercel/blob";
 import { verify, bearer } from "../lib/auth.js";
 import { PTN_PREFIX, PTNMK_PREFIX, newestUnder } from "../lib/snapshot.js";
-import { CONTRACT, nowBkk } from "./partner.js";
+import { CONTRACT, nowBkk, YEAR_MIN, YEAR_MAX } from "./partner.js";
 /* 🔑 เนื้อของ feed `sales` **ของบีดี** มีเจ้าของไฟล์เดียว — ดูคอมเมนต์ที่ `act === "sellin"` */
 import { salesBody, dateOk, daysBetween, MAXDAYS } from "./ptnsal.js";
 
@@ -209,6 +209,23 @@ export function feedStatus(meta, r) {
   return null;
 }
 
+/* 🔢 **จำนวนจริงของธงสุขภาพหนึ่งช่อง — ⛔ ห้ามอ่านความยาวลิสต์** (เพิ่ม 15 ธ.ค. 69)
+   ลำดับการอ่าน: ช่องคู่ **`<k>_count`** (กติกาของ feed `sales` ฝั่งเขา และของบีดีเอง — ตัวเดียวกับที่
+   `ptnMissOf` ในเทมเพลตอ่าน) → **`n` ของทรง `{n,list}`** (กติกาที่เขาประกาศเองในรอบที่ 18 สำหรับ
+   `meta.health` ของ feed `stock` ทั้ง 11 ช่อง) → ค่อยถอยไปใช้ความยาว/จำนวนคีย์
+   ⚠️ การถอยไปใช้ความยาว **ยังจำเป็น** เพราะถ้าไม่มีช่องจำนวนเลย มันคือสิ่งเดียวที่มี (ไม่รู้ ≠ ศูนย์)
+      — แต่ feed ที่เปิดอยู่จริงทั้งสองเส้นมีช่องจำนวนครบทุกธง ⇒ ทางนี้ไว้รับทรงที่ยังไม่มีใครประกาศ
+   🔑 กฎเดียวกับ `ptnMissOf` แต่คนละ runtime (เทมเพลต import จาก `api/` ไม่ได้) ⇒ **แก้ที่ไหน
+      ต้องแก้อีกที่ด้วย** แบบเดียวกับสูตรราคาที่ถูกคัดลอกไว้ใน `src/pricelist.html` */
+function flagN(H, k, v) {
+  const sib = H ? +H[k + "_count"] : NaN;
+  if (Number.isFinite(sib)) return sib;
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  if (Array.isArray(v)) return v.length;
+  if (v && typeof v === "object") return Number.isFinite(+v.n) ? +v.n : Object.keys(v).length;
+  return null;
+}
+
 /* ตรวจซองของสิ่งที่ดึงมาได้ — **รายงานอย่างเดียว ไม่ซ่อม** (กฎ `poClosedKind`: ไม่เดา ไม่บล็อก
    แต่บอก) ⚠️ `unit` ต้องเป็น **ข้อความหรือ null ⛔ ไม่ใช่ object** (กฎข้อ 54) — ตัวอ่านที่เดาว่า
    เป็นข้อความจะได้ `[object Object]` ซึ่ง **ดูเหมือนค่าจริง** จึงไม่มีใครเห็นว่าพลาด */
@@ -255,16 +272,27 @@ export function pullChecks(r, body) {
     c.columns_locked = P && typeof P.columns_locked === "boolean" ? P.columns_locked : null;
     c.sell_out_scope = (b.meta && typeof b.meta.sell_out_scope === "string") ? b.meta.sell_out_scope : null;
   }
-  /* ธงสุขภาพที่ "ไม่ว่าง" — เก็บแค่ชื่อกับจำนวน พอให้หน้าจอรู้ว่าต้องเตือนอะไร ⛔ ไม่สรุปแทน */
+  /* ธงสุขภาพที่ "ไม่ว่าง" — เก็บแค่ชื่อกับจำนวน พอให้หน้าจอรู้ว่าต้องเตือนอะไร ⛔ ไม่สรุปแทน
+     🔻 **แก้ 15 ธ.ค. 69 — บรรทัดนี้เคยอ่านความยาวลิสต์ตรง ๆ** เจอตอนกวาดฝั่งเราเองตามบั๊กที่
+        ฝั่ง Choice แจ้งมาในรอบที่ 19 (หน้าจอเขานับ `days.length` แทน `days_count`) ⇒ ผิดสองแบบ:
+        ① ลิสต์ที่ **ถูกตัดที่เพดาน** จะขึ้น `60` **ข้าง ๆ** หัวข้อที่ขึ้น `70` ⇒ ตัวนับสองตัว
+           บนจอเดียวกันไม่ตรงกัน (กับดักเดียวกับ `DAYLIST` / `PSI_QMAX` 300 / `PM_SHOPMAX` 60 —
+           และเป็นกฎที่บีดียกไปเตือนเขาในจดหมายฉบับเดียวกันนั้นเอง)
+        ② ธงทรง **`{n,list}`** ได้ `Object.keys(v).length` = **2 เสมอ** ไม่ว่าจะมีกี่รายการ —
+           และ `meta.health` ของ feed `stock` ฝั่งเขา **ใช้ทรงนี้ทั้ง 11 ช่อง**
+        ⚠️ ยังไม่มีใครเห็นตัวเลขผิด (ธงวาดอยู่หน้าเดียว และยังไม่มี feed ไหนมีข้อมูลจริง)
+           **แต่ค่าผิดถูกเขียนลงกระจกไปแล้ว** ⇒ แก้ก่อนข้อมูลไหล ไม่ใช่หลัง */
   const H = b.health && typeof b.health === "object" ? b.health : null;
   if (H) {
     const flag = {};
     for (const k of Object.keys(H)) {
+      /* ช่องคู่ `<k>_count` เป็น **ตัวนับของ `k`** ⛔ ไม่ใช่ธงของตัวเอง — ติดทั้งสองชื่อ
+         = เลขเดียวกันขึ้นสองที่ แล้วคนอ่านนับซ้ำ (ธงต้องชื่อสิ่งที่ผิด ไม่ใช่ชื่อตัวนับ) */
+      if (/_count$/.test(k) && Object.prototype.hasOwnProperty.call(H, k.replace(/_count$/, ""))) continue;
       const v = H[k];
-      if (Array.isArray(v)) { if (v.length) flag[k] = v.length; }
-      else if (typeof v === "number") { if (v) flag[k] = v; }
-      else if (typeof v === "boolean") { if (!v) flag[k] = false; }
-      else if (v && typeof v === "object") { const n = Object.keys(v).length; if (n) flag[k] = n; }
+      if (typeof v === "boolean") { if (!v) flag[k] = false; continue; }
+      const n = flagN(H, k, v);
+      if (n) flag[k] = n;
     }
     c.health = flag;
   }
@@ -411,8 +439,8 @@ export async function run(req, res, io, nowIn) {
     const from = one(q.from).trim(), to = one(q.to).trim();
     if (!from || !to || !dateOk(from) || !dateOk(to) || from > to) {
       return res.status(400).json({ ok: false, error: "range_required", route: "bd_sell_in",
-        why: "ต้องส่ง from และ to เป็นวันที่ที่มีอยู่จริง (YYYY-MM-DD) และ from ต้องไม่หลัง to — เส้นนี้ไม่มีช่วงเริ่มต้นให้ เพราะการเดาช่วงแล้วตอบ จะได้ตัวเลขของช่วงที่ไม่มีใครถาม ซึ่งแยกไม่ออกจากคำตอบที่ถูก",
-        contract: CONTRACT, as_of: nowBkk() });
+        why: "ต้องส่ง from และ to เป็นวันที่ที่มีอยู่จริง (YYYY-MM-DD) ปี ค.ศ. ระหว่าง " + YEAR_MIN + "–" + YEAR_MAX + " (พ.ศ. เช่น 2569-11-25 ไม่ผ่าน — ปีไทยคลาดไป 543 ปี) และ from ต้องไม่หลัง to — เส้นนี้ไม่มีช่วงเริ่มต้นให้ เพราะการเดาช่วงแล้วตอบ จะได้ตัวเลขของช่วงที่ไม่มีใครถาม ซึ่งแยกไม่ออกจากคำตอบที่ถูก",
+        year_min: YEAR_MIN, year_max: YEAR_MAX, contract: CONTRACT, as_of: nowBkk() });
     }
     if (daysBetween(from, to).length > MAXDAYS) {
       return res.status(400).json({ ok: false, error: "range_too_long", route: "bd_sell_in",

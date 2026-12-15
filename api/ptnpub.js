@@ -3,7 +3,7 @@ import { put, list, del } from "@vercel/blob";
 import { verify, bearer } from "../lib/auth.js";
 import { FORPTN_PREFIX, FORSAL_PREFIX, FORPRO_PREFIX, newestUnder } from "../lib/snapshot.js";
 /* ⚠️ ตารางชื่อช่องเดิม/ใหม่ของทุก feed อยู่ใน `api/partner.js` ที่เดียว (one rulebook) */
-import { stockField, promoField, ROW_CAPS } from "./partner.js";
+import { stockField, promoField, ROW_CAPS, YEAR_MIN, YEAR_MAX } from "./partner.js";
 
 /* ============================================================================
  * 📤 เผยแพร่ข้อมูลให้คู่ค้า (ขาออก) — สองก้อน: feed `stock` และ feed `sales` ของบีดี
@@ -359,7 +359,7 @@ const ymd = v => {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
   if (!m) return null;
   const y = +m[1], mo = +m[2], d = +m[3];
-  if (y < 2000 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  if (y < YEAR_MIN || y > YEAR_MAX || mo < 1 || mo > 12 || d < 1 || d > 31) return null;
   const t = new Date(Date.UTC(y, mo - 1, d));
   return (t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d) ? s : null;
 };

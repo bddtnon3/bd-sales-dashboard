@@ -1,6 +1,6 @@
 import { list } from "@vercel/blob";
 import { FORPRO_PREFIX, newestUnder } from "../lib/snapshot.js";
-import { CONTRACT, FEEDS, UNIT_TERMS, PROMO_BASIS, ROW_CAPS, bearerOf, tokenOk, nowBkk } from "./partner.js";
+import { CONTRACT, FEEDS, UNIT_TERMS, PROMO_BASIS, ROW_CAPS, YEAR_MIN, YEAR_MAX, bearerOf, tokenOk, nowBkk } from "./partner.js";
 
 /* ============================================================================
  * 🎁 feed `promo` **ของบีดี** — ประตูข้อมูลของคู่ค้า (GET เท่านั้น อ่านเท่านั้น)
@@ -67,7 +67,7 @@ export function realYmd(s) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ""));
   if (!m) return false;
   const y = +m[1], mo = +m[2], d = +m[3];
-  if (y < 2000 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return false;
+  if (y < YEAR_MIN || y > YEAR_MAX || mo < 1 || mo > 12 || d < 1 || d > 31) return false;
   const t = new Date(Date.UTC(y, mo - 1, d));
   return t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d;
 }
