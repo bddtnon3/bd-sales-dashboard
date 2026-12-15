@@ -403,6 +403,26 @@ const NOW = Date.parse("2026-12-15T10:00:00+07:00");
   const one = await call(io, { act: "read", feed: "sales" }, TOKEN_MGR, NOW);
   t("⑫ ขอทีละเส้นได้", Object.keys((one.body || {}).feeds || {}).join(",") === "sales",
     Object.keys((one.body || {}).feeds || {}).join(","));
+  /* ⚠️ **หน้าจอต้องอ่าน `meta` ได้** — กติกาการอ่านของแต่ละ feed อยู่ใน `meta.*_basis` ของ
+     *เจ้าของตัวเลข* (กฎข้อ 52) และตารางชื่อเส้นที่ชนกันอยู่ที่ `meta.same_name_both_sides`
+     (กฎข้อ 16) ⇒ ถ้าโหมดอ่านไม่คืน `meta` หน้าจอจะต้องพิมพ์กติกาซ้ำเอง ซึ่งเป็นสองรูลบุ๊ก */
+  t("⑫ โหมดอ่านคืน `meta` ด้วย (หน้าจออ่านกติกาจากของเขา ⛔ ไม่พิมพ์ซ้ำเอง)",
+    (fs.meta || {}).state === "ok" && !!((fs.meta || {}).rec || {}).body, JSON.stringify((fs.meta || {}).state));
+  t("⑫ `meta` อยู่ใน READ_FEEDS แต่ ⛔ ไม่อยู่ใน PULL_FEEDS (ตัวดึงหยิบเองทุกรอบอยู่แล้ว)",
+    P.READ_FEEDS.indexOf("meta") === 0 && P.PULL_FEEDS.indexOf("meta") < 0, P.READ_FEEDS.join(","));
+  /* 🔒 หน้าจอต้องตอบได้ว่า "ตัวดึงยิงออกได้หรือยัง" ⇒ คืนสถานะ env มาด้วย
+     ⛔ แต่ต้องเป็น **boolean ล้วน** — ค่าจริงห้ามออกมาจากเซิร์ฟเวอร์ (กฎเดียวกับ `configured`) */
+  const E = (res.body || {}).env || {};
+  t("⑫ คืนสถานะ env ขาออกมาด้วย (ไม่งั้นหน้าจอต้องเดาแทน)",
+    typeof E.PARTNER_BASE_CHOICE === "boolean" && typeof E.PARTNER_TOKEN_OUT === "boolean", JSON.stringify(E));
+  t("⑫ 🔒 env เป็น boolean ล้วน ⛔ ไม่มีค่าไหนโผล่มาในคำตอบ",
+    JSON.stringify(res.body).indexOf(TOK_OUT) < 0 && JSON.stringify(res.body).indexOf(HOST) < 0);
+  /* ⚠️ ใบบันทึกต้องพก **เหตุผล** ไม่ใช่แค่รหัส ไม่งั้นหน้าจอจะต้องเขียนตัวแปลรหัสของตัวเอง
+     ขึ้นมาอีกชุด แล้ววันหนึ่งสองที่จะพูดไม่ตรงกัน (one rulebook, never two) */
+  const lf = ((res.body || {}).last || {}).feeds || {};
+  t("⑫ ใบบันทึกพกเหตุผลที่คนอ่านรู้ว่าต้องทำอะไรต่อ ⛔ ไม่ใช่แค่รหัสสถานะ",
+    Object.keys(lf).length > 0 && Object.keys(lf).every((k) => typeof lf[k].why === "string"),
+    JSON.stringify(lf));
 }
 
 /* ───────── ⑬ ตรวจซอง — รายงานอย่างเดียว ไม่ซ่อม ───────── */

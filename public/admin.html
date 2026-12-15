@@ -958,6 +958,60 @@ tr.sp-backl>td{background:#fff;font-size:13px}
  
 @media(max-width:480px){.sf-v{font-size:19px}.sf-h{font-size:14px}.sf-h .btn-ghost{margin-left:0}
   .sf-wrap .btn-mini{min-height:40px}}
+ 
+#ptnBody{max-width:1100px}
+.ptn-wrap{margin-bottom:12px}
+.ptn-h{font-size:15px;font-weight:800;color:var(--ink);margin-bottom:7px}
+.ptn-side{margin-bottom:10px;padding:9px 11px;border:1.5px solid #BBD2F2;border-radius:11px;
+  background:#F4F8FE;font-size:13px;line-height:1.7;color:var(--ink)}
+.ptn-note{margin-top:9px;padding:9px 11px;border:1.5px solid var(--line);border-radius:11px;
+  background:#FBFCFE;font-size:13px;line-height:1.7;color:var(--ink)}
+.ptn-warn{margin-top:9px;padding:9px 11px;border:1.5px solid #F0C26B;border-radius:11px;
+  background:#FFF8EA;font-size:13px;line-height:1.7;color:#6B4A09}
+.ptn-bad{margin-top:9px;padding:9px 11px;border:1.5px solid #E9A69F;border-radius:11px;
+  background:#FDF2F1;font-size:13px;line-height:1.7;color:#8A2B22}
+.ptn-good{margin-top:9px;padding:9px 11px;border:1.5px solid #9BD3AE;border-radius:11px;
+  background:#F1FAF4;font-size:13px;line-height:1.7;color:#14683C}
+.ptn-good2{border-color:#9BD3AE;background:#F1FAF4;color:#14683C;font-size:13.5px;
+  font-weight:700;line-height:1.7;margin-bottom:12px}
+.ptn-wait{border-color:#F0C26B;background:#FFF8EA;color:#6B4A09;margin-bottom:12px}
+.ptn-todo{border-color:#E9A69F;background:#FDF2F1;margin-bottom:12px}
+.ptn-tdo{padding:7px 0;border-top:1px dashed #E9A69F;font-size:13.5px;line-height:1.7;color:#8A2B22}
+.ptn-tdo:first-of-type{border-top:0}
+.ptn-steps{margin-top:9px;padding:9px 11px;border:1.5px dashed var(--line);border-radius:11px;
+  background:#FBFCFE;font-size:13px;line-height:1.85;color:var(--ink)}
+.ptn-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.ptn-chip{padding:4px 10px;border:1.5px solid var(--line);border-radius:999px;background:#F7F9FC;
+  font-size:12.5px;font-weight:700;color:#5A6678}
+.ptn-chip.on{border-color:#9BD3AE;background:#F1FAF4;color:#14683C}
+.ptn-cards{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+.ptn-card{flex:1 1 120px;min-width:0;padding:9px 11px;border:1.5px solid var(--line);
+  border-radius:11px;background:#FBFCFE;text-align:center}
+.ptn-card b{display:block;font-size:19px;font-weight:800;color:var(--ink)}
+.ptn-card span{display:block;margin-top:2px;font-size:12px;color:#5A6678;line-height:1.45}
+.ptn-find{margin:10px 0 4px}
+.ptn-find input{width:100%;max-width:420px;padding:10px 12px;border:1.5px solid var(--line);
+  border-radius:11px;font-size:14px;font-family:inherit}
+.ptn-t{width:100%;border-collapse:collapse;font-size:13px}
+.ptn-t th,.ptn-t td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;
+  vertical-align:top;white-space:nowrap}
+.ptn-t thead th{position:sticky;top:0;background:#F2F6FC;font-weight:800;color:var(--ink);z-index:1}
+.ptn-t tbody tr:hover>td{background:#F7FAFF}
+.ptn-nk{color:#8A93A3;font-style:italic;font-size:12.5px}
+.ptn-g{color:#14683C;font-weight:800}.ptn-b{color:#8A2B22;font-weight:800}
+.ptn-w{color:#6B4A09;font-weight:800}.ptn-w2{color:#6B4A09;font-weight:800;font-style:italic}
+.ptn-foot{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-top:14px}
+@media(max-width:720px){
+  .ptn-t thead{display:none}
+  .ptn-t tbody tr{display:block;margin-bottom:9px;border:1.5px solid var(--line);border-radius:11px;
+    background:#fff;padding:3px 9px}
+  .ptn-t tbody td{display:block;border-bottom:1px dashed var(--line);white-space:normal;
+    text-align:right;padding:6px 0}
+  .ptn-t tbody tr>td:last-child{border-bottom:0}
+  .ptn-t tbody td:before{content:attr(data-l);float:left;margin-right:10px;font-weight:700;
+    color:#5A6678;text-align:left}
+  .ptn-foot .btn-mini{min-height:40px}
+}
 .sp-heal{margin-top:12px;padding:11px;border:1.5px solid #9BD3AE;border-radius:12px;background:#F1FAF4}
 .sp-heal-h{font-size:13.5px;font-weight:800;color:#14683C;line-height:1.5}
 .sp-dall{margin-top:10px;padding:10px;border:1.5px solid var(--line);border-radius:12px;
@@ -2962,6 +3016,11 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
       <div id="safeBody"></div>
     </div>
     
+    <div id="ptnView" class="hidden">
+      <div class="tabs2" id="ptnTabs"></div>
+      <div id="ptnBody"></div>
+    </div>
+    
     <div id="dtdView" class="hidden">
       <div class="tabs2" id="dtdTabs"></div>
       <div id="dtdBody"></div>
@@ -3772,6 +3831,415 @@ function bkHtml(){
   return h;
 }
  
+ 
+const PTN_SECS=[["pipe","🔌 สถานะท่อ"],["stock","📦 สต็อกร้าน Choice"],
+  ["promo","🎁 โปรของ Choice"],["sales","💰 ขายออกของ Choice"]];
+const PTN_QMAX=300;           
+let PTNV={sec:"pipe",q:"",d:null,busy:0,err:"",load:0};
+function ptnSetSec(k){PTNV.sec=k;ptnPaint();}
+function ptnFeedOf(r){const F=(PTNV.d&&PTNV.d.feeds)||{};return F[r]||{state:"never"};}
+function ptnRecOf(r){const f=ptnFeedOf(r);return (f.state==="ok"&&f.rec)?f.rec:null;}
+function ptnBodyOf(r){const c=ptnRecOf(r);return (c&&c.body&&typeof c.body==="object")?c.body:null;}
+ 
+function ptnRowsOf(r){const b=ptnBodyOf(r);return (b&&Array.isArray(b.rows))?b.rows:null;}
+function ptnMeta(){return ptnBodyOf("meta")||null;}
+function ptnAgoTxt(ms){
+  if(!(+ms>0))return "";
+  const s=Math.max(0,Math.round((Date.now()-ms)/1000));
+  if(s<90)return s+" วินาทีที่แล้ว";
+  if(s<5400)return Math.round(s/60)+" นาทีที่แล้ว";
+  if(s<172800)return Math.round(s/3600)+" ชั่วโมงที่แล้ว";
+  return Math.round(s/86400)+" วันที่แล้ว";
+}
+ 
+const PTN_UNIT={qty_pieces:"ชิ้น",gift_pieces:"ชิ้น",buy_pieces:"ชิ้น",free_pieces:"ชิ้น",
+  return_pieces:"ชิ้น",amount_baht:"บาท",pack_size:"ชิ้น/ลัง",discount_pct:"%"};
+ 
+const PTN_COLS={
+  stock:[["code","รหัสสินค้า"],["name","ชื่อสินค้า"],["stock","คงเหลือในคลังหลัก"],
+    ["availablestock","ขายได้ตอนนี้"],["pack_size","ขนาดบรรจุ"]],
+  promo:[["code","รหัสสินค้า"],["name","ชื่อสินค้า"],["brand","แบรนด์"],["promo_type","ชนิดโปร"],
+    ["promo_name","ชื่อโปร (คนพิมพ์)"],["from","เริ่ม"],["to","ถึง"],["qty_unit","หน่วย"],
+    ["buy_qty","ซื้อ"],["free_qty","แถม"],["buy_pieces","ซื้อ (ชิ้น)"],["free_pieces","แถม (ชิ้น)"],
+    ["free_codes","รหัสของแถม"],["discount_baht_per_unit","ลด (บาท/หน่วย)"],["discount_pct","ลด (%)"],
+    ["pack_size","ขนาดบรรจุ"],["in_master","อยู่ในรายชื่อสินค้าเขา"],["promo_id","รหัสโปร"]],
+  sales:[["code","รหัสสินค้า"],["name","ชื่อสินค้า"],["qty_pieces","ขายออก"],["pack_size","ขนาดบรรจุ"],
+    ["qty_cases","คิดเป็นลัง"],["gift_pieces","ของแถม"],["amount_baht","ยอดเงิน"],
+    ["by_channel","แยกช่องทาง"]],
+};
+ 
+function ptnV(v,suf){
+  if(v===null||typeof v==="undefined")
+    return '<span class="ptn-nk" title="feed ส่งค่าว่างมา = ไม่รู้ ⛔ ไม่ใช่ศูนย์">ไม่รู้</span>';
+  if(typeof v==="number"&&isFinite(v))
+    return anaEsc((Math.round(v*100)/100).toLocaleString())+(suf?' <small>'+anaEsc(suf)+'</small>':"");
+  if(typeof v==="boolean")return v?"ใช่":"ไม่ใช่";
+  if(Array.isArray(v))return v.length?anaEsc(v.join(" · ")):'<span class="ptn-nk">ลิสต์ว่าง</span>';
+  if(typeof v==="object")
+    return anaEsc(Object.keys(v).map(k=>k+" "+(v[k]===null?"ไม่รู้":v[k])).join(" · "))||'<span class="ptn-nk">ว่าง</span>';
+  if(v==="")return '<span class="ptn-nk" title="ข้อความว่าง ⛔ คนละเรื่องกับ null">—</span>';
+  return anaEsc(String(v));
+}
+ 
+function ptnCell(k,v){
+  const nil=(v===null||typeof v==="undefined");
+  if(k==="free_codes"&&Array.isArray(v)&&!v.length)
+    return '<span class="ptn-nk" title="กฎข้อ 51 ① — ทีมงานเขาไม่ได้กรอก ⛔ ห้ามอ่านว่า “แถมตัวเอง” ไม่งั้นจะเสกของแถมขึ้นมา">⛔ ไม่ได้กรอก</span>';
+  if(k==="promo_type"&&v==="unknown")
+    return '<span class="ptn-w2" title="เป็น *ค่า* ไม่ใช่ความว่าง — เขาอ่านชนิดโปรของตัวเองไม่ออก ⛔ ไม่ยัดเข้าค่าที่ใกล้สุด">unknown</span>';
+  if(k==="qty_unit"&&nil)
+    return '<span class="ptn-nk" title="ทีมงานเขาไม่ได้เลือกหน่วย ⛔ ไม่เดาเป็นลัง">ไม่รู้หน่วย</span>';
+  if((k==="buy_pieces"||k==="free_pieces")&&nil)
+    return '<span class="ptn-nk" title="แปลงเป็นชิ้นไม่ได้ ⛔ ห้ามใช้ค่าดิบแทน — เคสจริง: 160 ลัง ถูกอ่านเป็น 160 ชิ้น ⇒ สั่งเกินจริง 13 เท่า">แปลงไม่ได้</span>';
+  if(k==="qty_cases"&&nil)
+    return '<span class="ptn-nk" title="ไม่รู้ขนาดบรรจุ ⇒ คิดเป็นลังไม่ได้ ⛔ ห้ามคำนวณเอง (ขนาดบรรจุเป็นตัวหาร)">คิดเป็นลังไม่ได้</span>';
+  if(k==="gift_pieces"&&nil)
+    return '<span class="ptn-nk" title="แคชของเขาไม่เคยเก็บของแถมไว้ ⛔ ไม่ใช่ “แถม 0”">ไม่เคยเก็บ</span>';
+  return ptnV(v,PTN_UNIT[k]||"");
+}
+function ptnKeys(rows){
+  const seen={},out=[];
+  for(const r of rows||[]){
+    if(!r||typeof r!=="object")continue;
+    for(const k of Object.keys(r))if(!seen[k]){seen[k]=1;out.push(k);}
+  }
+  return out;
+}
+ 
+function ptnTbl(sec){
+  const rows=ptnRowsOf(sec);
+  if(!rows||!rows.length)return "";
+  const cols=PTN_COLS[sec]||[],keys=ptnKeys(rows),kn={};
+  const known=cols.filter(c=>{if(keys.indexOf(c[0])<0)return false;kn[c[0]]=1;return true;});
+  const gone=cols.filter(c=>!kn[c[0]]).map(c=>c[0]);
+  const extra=keys.filter(k=>!kn[k]);
+  const use=known.map(c=>[c[0],c[1]]).concat(extra.map(k=>[k,k]));
+  const hit=rows.filter(r=>bdHit(PTNV.q,[(r&&r.code)||"",(r&&r.name)||""]));
+  const cut=hit.slice(0,PTN_QMAX);
+  let h="";
+  if(gone.length)h+='<div class="ptn-warn">⚠️ ช่องที่เราเคยรู้จักแต่รอบนี้ feed ไม่ได้ส่งมา: <b>'+
+    anaEsc(gone.join(" · "))+'</b> — ถ้าเขาเปลี่ยนชื่อช่อง ต้องคุยกันก่อน ⛔ ไม่ใช่ปล่อยให้หน้าจอเงียบ</div>';
+  if(extra.length)h+='<div class="ptn-note">ℹ️ ช่องที่ feed ส่งมาเกินจากที่เราตั้งชื่อไทยไว้ (ขึ้นท้ายตารางด้วยชื่อดิบ): <b>'+
+    anaEsc(extra.join(" · "))+'</b></div>';
+  if(!hit.length)return h+'<div class="ptn-warn">🔎 ค้น "'+anaEsc(PTNV.q)+'" ไม่เจอในทั้งหมด '+
+    rows.length.toLocaleString()+' แถว — ลองพิมพ์สั้นลง</div>';
+  h+='<div class="psub">แสดง '+cut.length.toLocaleString()+' จาก '+hit.length.toLocaleString()+' แถวที่ค้นเจอ'+
+    (hit.length!==rows.length?' (ทั้งหมด '+rows.length.toLocaleString()+' แถว)':"")+
+    (hit.length>cut.length?' · ตัดที่ '+PTN_QMAX+' แถว ⛔ ตัวเลขด้านบนคือจำนวนจริง':"")+'</div>';
+  h+='<div class="tblwrap"><table class="ptn-t"><thead><tr>'+
+    use.map(c=>'<th>'+anaEsc(c[1])+'</th>').join("")+'</tr></thead><tbody>'+
+    cut.map(r=>'<tr>'+use.map(c=>'<td data-l="'+anaEsc(c[1])+'">'+ptnCell(c[0],r?r[c[0]]:null)+'</td>').join("")+'</tr>').join("")+
+    '</tbody></table></div>';
+  return h;
+}
+ 
+function ptnSideBand(){
+  const m=ptnMeta(),s=m&&m.same_name_both_sides;
+  let h='<div class="ptn-side">↔️ ตัวเลขในหมวดนี้เป็นของ <b>ร้าน Choice</b> ⛔ ไม่ใช่ของบีดี — '+
+    'ชื่อเส้น <code>stock</code> · <code>promo</code> · <code>sales</code> มีทั้งสองฝั่ง คนละความหมาย';
+  if(s)h+='<div class="psub" style="margin-top:4px">ตามสัญญาของเขาเอง: '+ptnV(s)+'</div>';
+  return h+'</div>';
+}
+ 
+function ptnNoData(sec,noun){
+  const f=ptnFeedOf(sec),m=ptnMeta();
+  let st=null;
+  const list=(m&&(m.rows||m.feeds))||[];
+  if(Array.isArray(list))for(const x of list){
+    const nm=String((x&&(x.r||x.route||x.feed))||"");
+    if(nm===sec)st=(typeof x.status==="string")?x.status:((typeof x.open==="boolean")?(x.open?"open":"planned"):null);
+  }
+  if(f.state==="unreadable")return '<div class="panel ptn-bad"><b>⚠️ อ่านสำเนาที่เก็บไว้ไม่ได้</b>'+
+    '<div class="psub">⛔ ไม่ได้แปลว่า'+anaEsc(noun)+'หาย — สำเนาเดิมอ่านไม่ออกเฉย ๆ รอบดึงถัดไปจะเขียนทับให้เอง</div></div>';
+  if(f.state!=="ok")return '<div class="panel ptn-wait"><b>⏳ ยังไม่เคยดึงเส้นนี้สำเร็จ</b>'+
+    '<div class="psub">⛔ ไม่ได้แปลว่าไม่มี'+anaEsc(noun)+' — แปลว่ายังไม่เคยดึงมาได้'+
+    (st&&st!=="open"?' · สัญญาของเขาบอกว่าเส้นนี้ยัง <b>'+anaEsc(st)+'</b> (ยังไม่เปิด)':"")+
+    (st===null?' · สัญญาของเขายังไม่ได้ลิสต์เส้นนี้ไว้':"")+
+    ' — ดูรายละเอียดที่หน้า 🔌 สถานะท่อ</div></div>';
+  const rows=ptnRowsOf(sec);
+  if(rows===null)return '<div class="panel ptn-bad"><b>⚠️ คำตอบรอบที่ดึงได้ไม่มีรายการมาด้วย</b>'+
+    '<div class="psub">ซองไม่มีคีย์ <code>rows</code> เลย ⛔ ซึ่งคนละเรื่องกับ <code>rows: []</code> (อ่านได้ แต่ไม่มีแถว)</div></div>';
+  if(!rows.length)return '<div class="panel ptn-wait"><b>ดึงมาได้ แต่ไม่มีแถวสักแถว</b>'+
+    '<div class="psub">เป็นข้อเท็จจริงของรอบนั้น ⛔ ไม่ใช่ความผิดพลาด — '+anaEsc(noun)+'ของเขาอาจยังไม่ได้กรอก/ยังไม่มีในช่วงที่ขอ</div></div>';
+  return "";
+}
+function ptnStamp(sec){
+  const c=ptnRecOf(sec);
+  if(!c)return "";
+  const p=c.params||null;
+  return '<div class="psub">📅 สำเนานี้ดึงมาเมื่อ '+anaEsc(fmtDateTime(+c.at||0))+' ('+anaEsc(ptnAgoTxt(+c.at||0))+')'+
+    (p&&p.from?' · ช่วงที่ขอ '+anaEsc(p.from)+' ถึง '+anaEsc(p.to):"")+
+    ((c.pii_stripped&&c.pii_stripped.length)?' · 🔒 ตัดช่องข้อมูลส่วนบุคคลออกก่อนเก็บ: '+anaEsc(c.pii_stripped.join(" · ")):"")+
+    ((c.odd_keys&&c.odd_keys.length)?' · ℹ️ ช่องที่เกินข้อตกลงแต่ไม่อันตราย (เก็บไว้ ไม่ตัด): '+anaEsc(c.odd_keys.join(" · ")):"")+
+    '</div>';
+}
+function ptnSearchBox(ph){
+  return '<div class="ptn-find"><input id="ptnQ" type="search" placeholder="'+anaEsc(ph)+'" value="'+
+    anaEsc(PTNV.q)+'" oninput="ptnFind(this.value)"></div>';
+}
+function ptnFind(v){PTNV.q=v;const el=document.getElementById("ptnList");if(el)el.innerHTML=ptnTbl(PTNV.sec);}
+ 
+function ptnPipeHtml(){
+  const D=PTNV.d||{},L=D.last||null,E=D.env||null,m=ptnMeta();
+  const todo=[];
+  let h=ptnSideBand();
+
+   
+  if(E){
+    const miss=Object.keys(E).filter(k=>!E[k]);
+    h+='<div class="panel ptn-wrap"><div class="ptn-h">① ตั้งค่าขาออกของบีดีครบหรือยัง</div>'+
+      Object.keys(E).map(k=>'<div class="'+(E[k]?"ptn-good":"ptn-bad")+'">'+(E[k]?"✅":"🔴")+' <code>'+
+        anaEsc(k)+'</code> '+(E[k]?"ตั้งไว้แล้ว":"ยังไม่ได้ตั้ง")+'</div>').join("")+
+      '<div class="psub" style="margin-top:6px">🔒 บอกได้แค่ว่า "ตั้งหรือยัง" ⛔ ค่าจริงไม่เคยออกมาจากเซิร์ฟเวอร์</div></div>';
+    if(miss.length)todo.push('🔴 <b>เจ้าของ</b>ต้องตั้ง <code>'+anaEsc(miss.join("</code> และ <code>"))+
+      '</code> ใน Vercel (Production) ก่อน ตัวดึงจึงจะยิงออกไปหา Choice ได้ — ⛔ ค่าของ <code>PARTNER_TOKEN_OUT</code> ฝั่งบีดี ต้องเท่ากับ <code>PARTNER_TOKEN_IN</code> ฝั่ง Choice');
+  }
+
+   
+  if(!L){
+    h+='<div class="panel ptn-wait"><b>⏳ ยังไม่เคยมีรอบดึงเลย</b><div class="psub">'+
+      'ตัวดึงทำงานเองหลังหน้าเว็บวาดเสร็จ (ดึงจริงไม่เกินครั้งละ 10 นาที ต่อให้เปิดกี่แท็บ) — '+
+      'ถ้าตั้งค่าครบแล้วแต่ยังไม่มีรอบ ให้รีเฟรชหน้าเว็บหนึ่งครั้ง</div></div>';
+    todo.push('⏳ ยังไม่เคยมีรอบดึง — เปิด/รีเฟรชหน้าเว็บหนึ่งครั้งแล้วกลับมาดูใหม่');
+  }else{
+    const M=L.meta||{};
+    h+='<div class="panel ptn-wrap"><div class="ptn-h">③ รอบดึงล่าสุด</div>'+
+      '<div class="psub">เมื่อ '+anaEsc(fmtDateTime(+L.at||0))+' ('+anaEsc(ptnAgoTxt(+L.at||0))+')'+
+      (L.by?' · เปิดหน้าเว็บโดย '+anaEsc(L.by):"")+'</div>'+
+      '<div class="'+(+M.http===200?"ptn-good":"ptn-bad")+'" style="margin-top:6px">'+
+        (+M.http===200?"✅":"⚠️")+' สัญญา (<code>meta</code>) ของ Choice — ตอบรหัส <b>'+anaEsc(String(M.http||0))+
+        '</b>'+(M.source==="cache"?' · รอบนี้ใช้สำเนาเก่าที่เคยดึงไว้':"")+
+        (M.source==="none"?' · ⛔ ไม่มีสำเนาเก่าเลย ⇒ รอบนี้ไม่เรียกเส้นไหนทั้งสิ้น (ไม่รู้ ≠ เปิด)':"")+'</div>';
+    const F=L.feeds||{};
+    const ks=Object.keys(F);
+    if(ks.length)h+='<div class="tblwrap"><table class="ptn-t"><thead><tr><th>เส้น (ของ Choice)</th>'+
+      '<th>รหัส</th><th>แถว</th><th>ผล</th></tr></thead><tbody>'+
+      ks.map(r=>{
+        const f=F[r]||{};
+        const okk=+f.http===200&&f.saved;
+        const cls=okk?"ptn-g":((f.skipped==="planned"||f.skipped==="not_listed")?"ptn-w":"ptn-b");
+        return '<tr><td data-l="เส้น"><b>'+anaEsc(r)+'</b></td>'+
+          '<td data-l="รหัส"><span class="'+cls+'">'+(f.skipped?anaEsc("ข้าม: "+f.skipped):anaEsc(String(f.http||0)))+'</span></td>'+
+          '<td data-l="แถว">'+(f.saved?ptnV(typeof f.rows==="undefined"?null:f.rows):'<span class="ptn-nk">—</span>')+'</td>'+
+          '<td data-l="ผล">'+(okk?"✅ เก็บสำเนาแล้ว":anaEsc(f.why||""))+
+          (f.kept_old?'<div class="psub">⛔ ไม่ได้เขียนทับสำเนาเดิม — อ่านไม่ได้ ≠ ข้อมูลหาย</div>':"")+
+          (+f.retry_at>0?'<div class="psub">รอถึง '+anaEsc(fmtDateTime(+f.retry_at))+' ก่อนยิงใหม่</div>':"")+
+          '</td></tr>';
+      }).join("")+'</tbody></table></div>';
+    if((L.pending||[]).length)h+='<div class="ptn-note">⏭ เส้นที่เวลาของรอบก่อนหมดก่อน จะถูกยิงเป็นคิวแรกของรอบหน้า: <b>'+
+      anaEsc(L.pending.join(" · "))+'</b> ⛔ ข้อมูลไม่ได้หาย</div>';
+    h+='<div class="psub" style="margin-top:6px">⚠️ ตารางนี้บอกสิ่งที่ <b>รอบล่าสุด</b> เจอ '+
+      '⛔ ไม่ได้แปลว่าตอนนี้ยังเป็นอย่างนั้น</div></div>';
+    Object.keys(F).forEach(r=>{
+      const f=F[r]||{};
+      if(+f.http===401)todo.push('🔴 เส้น <b>'+anaEsc(r)+'</b> ได้ 401 — เช็ก <code>PARTNER_TOKEN_OUT</code> ของบีดี กับ <code>PARTNER_TOKEN_IN</code> ของ Choice ว่า<b>สลับกัน</b>หรือเปล่า ก่อนอย่างอื่นเสมอ');
+      if(+f.http===404)todo.push('⏳ เส้น <b>'+anaEsc(r)+'</b> ได้ 404 — ฝั่ง Choice ยังไม่ได้สร้างเส้นนี้ ⛔ ไม่ใช่ระบบพัง ⛔ ไม่ใช่ที่อยู่ผิด');
+      if(+f.http===503)todo.push('⏳ เส้น <b>'+anaEsc(r)+'</b> ได้ 503 — <b>ฝั่งเขา</b>ยังไม่ได้ตั้ง env ของเขา หรือรหัสสั้นกว่า 20 ตัวอักษร ⛔ อย่าไปไล่หารหัสที่ถูกต้อง เพราะยังไม่มีให้หา');
+      if(+f.http===0)todo.push('⚠️ เส้น <b>'+anaEsc(r)+'</b> ยิงไม่ถึงปลายทาง (เน็ต/หมดเวลา/โฮสต์ปฏิเสธ) — รอบหน้าลองใหม่เอง');
+    });
+  }
+
+   
+  if(m){
+    const list=(m.rows||m.feeds)||[];
+    h+='<div class="panel ptn-wrap"><div class="ptn-h">② สัญญาของ Choice บอกว่าเปิดเส้นไหนไว้</div>'+
+      '<div class="psub">อ่านจาก <code>meta</code> ของเขาเอง ⛔ ไม่ใช่เดาจากชื่อเส้น'+
+      (m.as_of?' · สัญญาฉบับเวลา '+ptnV(m.as_of):"")+'</div>'+
+      (Array.isArray(list)?('<div class="ptn-chips">'+list.map(x=>{
+        const nm=String((x&&(x.r||x.route||x.feed))||"?");
+        const st=(x&&typeof x.status==="string")?x.status:((x&&typeof x.open==="boolean")?(x.open?"open":"planned"):"ไม่ระบุ");
+        return '<span class="ptn-chip '+(st==="open"?"on":"")+'">'+anaEsc(nm)+' · '+anaEsc(st)+'</span>';
+      }).join("")+'</div>'):'<div class="ptn-warn">⚠️ สัญญาของเขาไม่ได้ลิสต์เส้นไว้เป็นอาเรย์</div>')+
+      '<div class="psub" style="margin-top:6px">⚠️ นี่คือ "เส้นที่ <b>ฝั่งเขา</b> เปิดให้บีดีดึง" '+
+      '⛔ ไม่ใช่สารบัญของทั้งระบบ (บีดีเคยอ่านผิดข้อนี้มาแล้วรอบหนึ่ง)</div></div>';
+  }
+
+   
+  h+='<div class="panel ptn-wrap"><div class="ptn-h">↩️ ทิศกลับกัน: Choice ดึงของบีดีได้หรือยัง</div>'+
+    '<div class="psub">สามเส้นของบีดีเปิดสวิตช์แล้ว แต่ก้อนข้อมูลถูกประกอบ<b>ในเบราว์เซอร์ของแอดมินตอนอัพไฟล์</b> '+
+    '⇒ ถ้ายังไม่เคยอัพหลังเปิดเส้น เส้นนั้นจะตอบเขาว่า "ยังไม่มีข้อมูลเผยแพร่" ⛔ ไม่ใช่ "บีดีไม่มีของ"</div>'+
+    '<div class="ptn-steps">'+
+    '<div>📦 <b>stock</b> — ให้แอดมินอัพ <b>ไฟล์สต็อก</b> หนึ่งครั้ง</div>'+
+    '<div>🎁 <b>promo</b> — ให้แอดมินอัพ <b>ใบสั่งซื้อ (ใบเปล่า/Confirm)</b> หนึ่งครั้ง</div>'+
+    '<div>💰 <b>sales</b> — ให้แอดมินอัพ <b>ไฟล์ยอดขายรายวัน</b> หนึ่งครั้ง (และต้องตั้ง <code>HC_OUTLETS</code> ไว้แล้ว)</div>'+
+    '</div><div class="psub" style="margin-top:6px">⚠️ <b>หน้านี้มองไม่เห็นว่าทำไปหรือยัง</b> — '+
+    'ก้อนขาออกอยู่คนละที่เก็บและอ่านได้เฉพาะจากประตูของคู่ค้า ⇒ ให้ถามแอดมิน หรือให้ฝั่ง Choice ลองดึงดู '+
+    '⛔ อย่าสรุปจากหน้านี้ว่าอัพแล้วหรือยังไม่อัพ</div></div>';
+
+  if(todo.length)h='<div class="panel ptn-todo"><div class="ptn-h">📋 ต้องทำอะไรต่อ</div>'+
+    todo.map(x=>'<div class="ptn-tdo">'+x+'</div>').join("")+'</div>'+h;
+  else if(L)h='<div class="panel ptn-good2">✅ รอบล่าสุดไม่มีอะไรค้างให้คนไปทำ — '+
+    'ถ้าเส้นไหนยังขึ้น "ข้าม: planned" แปลว่าฝั่ง Choice ยังไม่เปิดเส้นนั้น ซึ่งไม่ใช่เรื่องผิดพลาด</div>'+h;
+  return h;
+}
+ 
+function ptnStockHtml(){
+  let h=ptnSideBand()+ptnStamp("stock");
+  h+='<div class="ptn-note">⛔ <b><code>คงเหลือในคลังหลัก</code> กับ <code>ขายได้ตอนนี้</code> เป็นสองคำถาม</b> — '+
+    'ห้ามบวกกัน และห้ามใช้แทนกัน · <b>ค่าติดลบเป็นของจริง</b> ระบบไม่ได้ปัดเป็น 0 ให้ (เขาขอกฎข้อนี้มาเอง) · '+
+    '⚠️ หน่วยของสองช่องนี้<b>ยังไม่เคยเคาะกัน</b> จึงไม่เติมคำว่า "ชิ้น" หรือ "ลัง" ให้เอง</div>';
+  const nd=ptnNoData("stock","สต็อก");
+  if(nd)return h+nd;
+  return h+ptnSearchBox("ค้นรหัสหรือชื่อสินค้า เช่น โอโม 2600")+'<div id="ptnList">'+ptnTbl("stock")+'</div>';
+}
+ 
+function ptnPromoHtml(){
+  const m=ptnMeta(),b=ptnBodyOf("promo")||{};
+  let h=ptnSideBand()+ptnStamp("promo");
+  h+='<div class="ptn-warn">⛔ <b>ทะเบียนนี้เป็นสำเนาที่ทีมงาน Choice พิมพ์เอง</b> ⇒ ใช้เป็น '+
+    '<b>ตัวทาน</b>เท่านั้น ⛔ ไม่ใช่ตัวตั้งในการคำนวณ — ตัวจริงคือบิลของบีดี · '+
+    'ไม่ตรงกัน = มีคนพิมพ์ผิดฝ่ายใดฝ่ายหนึ่ง <b>ซึ่งมีค่าในตัวมันเอง</b></div>';
+  const P=(b.meta&&b.meta.products)||null;
+  if(P&&P.ok===false)h+='<div class="ptn-bad">⚠️ <b>เขาอ่านรายชื่อสินค้าของตัวเองไม่สำเร็จรอบนี้</b> ⇒ '+
+    '<code>ขนาดบรรจุ</code> และ <code>จำนวนชิ้น</code> ของรอบนี้เชื่อไม่ได้ '+
+    '⛔ <b>ไม่ใช่</b>เพราะทีมงานไม่ได้กรอก (คนละเรื่องกัน)</div>';
+  if(P&&P.columns_locked===false)h+='<div class="ptn-warn">⚠️ <code>columns_locked:false</code> — '+
+    'รอบนี้ขนาดบรรจุของเขาเชื่อถือไม่ได้</div>';
+  const RG=(b.meta&&b.meta.registry)||null;
+  if(RG&&RG.key_present===false)h+='<div class="ptn-note">ℹ️ ทะเบียนของเขา<b>ยังไม่เคยกรอกสักรายการ</b> — '+
+    'เป็นข้อเท็จจริง ⛔ ไม่ใช่ความผิดพลาด</div>';
+  if(RG&&(RG.last_edited===null||typeof RG.last_edited==="undefined"))
+    h+='<div class="psub">⚠️ <code>last_edited</code> เป็นค่าว่าง — แยกไม่ได้ว่า "ไม่เคยกดบันทึก" หรือ "อ่านประวัติไม่ได้" ⛔ อย่าสรุปว่าไม่เคยแก้</div>';
+  const R=ptnRowsOf("promo");
+  if(R&&R.length){
+    let unk=0,noFree=0,noUnit=0,noPcs=0,noDate=0;
+    for(const r of R){
+      if(!r)continue;
+      if(r.promo_type==="unknown")unk++;
+      if(Array.isArray(r.free_codes)&&!r.free_codes.length)noFree++;
+      if(r.qty_unit===null||typeof r.qty_unit==="undefined")noUnit++;
+      if(r.buy_pieces===null||typeof r.buy_pieces==="undefined")noPcs++;
+      if(r.from===null||typeof r.from==="undefined")noDate++;
+    }
+    const card=(n,lb,ti)=>'<div class="ptn-card" title="'+anaEsc(ti||"")+'"><b>'+n.toLocaleString()+'</b><span>'+lb+'</span></div>';
+    h+='<div class="ptn-cards">'+card(R.length,"แถวทั้งหมด")+
+      card(unk,"อ่านชนิดโปรไม่ออก","promo_type = unknown เป็นค่า ไม่ใช่ความว่าง")+
+      card(noFree,"ไม่ได้กรอกรหัสของแถม","⛔ ไม่ใช่ “แถมตัวเอง”")+
+      card(noUnit,"ไม่ได้เลือกหน่วย","⛔ ไม่เดาเป็นลัง")+
+      card(noPcs,"แปลงเป็นชิ้นไม่ได้","⛔ ห้ามใช้ค่าดิบแทน")+
+      card(noDate,"ไม่มีวันเริ่ม","ดู health.no_dates / bad_dates ว่าไม่ได้กรอก หรือกรอกแล้วอ่านไม่ได้")+'</div>';
+    h+='<div class="ptn-warn">⛔ <b>ช่อง "ลด (บาท/หน่วย)" และ "ลด (%)" ห้ามเอาไปคำนวณ</b> — '+
+      'หน่วยของบาท/หน่วย และฐานของเปอร์เซ็นต์ <b>ยังไม่ยืนยัน</b> (เขาบอกเองว่าพิสูจน์จากข้อมูลไม่ได้) '+
+      '⇒ เงินต่อหน่วยที่ไม่รู้หน่วย กับเปอร์เซ็นต์ที่ไม่รู้ฐาน ใช้ไม่ได้เท่ากัน</div>';
+  }
+  if((b.complete_through===null||typeof b.complete_through==="undefined")&&R)
+    h+='<div class="psub">📅 <code>complete_through</code> เป็นค่าว่าง — <b>ถูกต้องแล้วโดยตั้งใจ</b>: '+
+      'ทะเบียนที่คนกรอกบอกไม่ได้ว่าครบถึงวันไหน ⇒ ใส่วันลงไปจะทำให้ "ไม่มีโปรของรหัสนี้" อ่านเป็นข้อเท็จจริง '+
+      'ทั้งที่อาจแปลว่ายังไม่มีใครพิมพ์</div>';
+  const nd=ptnNoData("promo","โปร");
+  if(nd)return h+nd;
+  return h+ptnSearchBox("ค้นรหัสหรือชื่อสินค้าในทะเบียนโปร")+'<div id="ptnList">'+ptnTbl("promo")+'</div>';
+}
+ 
+function ptnSalesHtml(){
+  const b=ptnBodyOf("sales")||{},c=(ptnRecOf("sales")||{}).checks||{},m=ptnMeta();
+  let h=ptnSideBand()+ptnStamp("sales");
+  h+='<div class="ptn-note">↔️ นี่คือ <b>sell-out ของ Choice</b> (ของที่ร้านเขาขายออกไปให้ลูกค้าปลายทาง) '+
+    '⛔ ไม่ใช่ <b>sell-in ของบีดี</b> (ของที่บีดีขายให้เขา) — <b>ชื่อเส้นเดียวกันทั้งสองฝั่ง</b></div>';
+   
+  const sc=(b.meta&&b.meta.sell_out_scope)||(m&&m.sell_out_scope)||c.sell_out_scope||null;
+  h+='<div class="'+(sc?"ptn-note":"ptn-warn")+'">🏪 <b>เลขนี้คือยอดของร้านอะไรรวมกัน:</b> '+
+    (sc?ptnV(sc):'<span class="ptn-nk">สัญญาของเขายังไม่ได้บอก ⛔ อย่าเดาว่านับร้านไหน</span>')+'</div>';
+   
+  const AB=(b.meta&&b.meta.amount_basis)||null;
+  h+='<div class="ptn-warn">💰 <b>ยอดเงินของเขาคนละนิยามกับของบีดี</b> — เขารวม VAT และยัง'+
+    '<b>ไม่หักส่วนลดระดับบิล</b> (ซึ่งเก็บที่ระดับบิล ไม่ใช่ต่อรหัส จึงหารออกไม่ได้) '+
+    '⇒ 🚫 <b>ห้ามเอาเงินสองฝั่งมาหักกันต่อรหัสแล้วเรียกว่า "ส่วนต่าง"</b> · '+
+    '🔑 <b>จำนวนชิ้นคือตัวเทียบ เงินคือบริบท</b>'+
+    (AB?'<div class="psub" style="margin-top:4px">ตามที่สัญญาของเขาเขียนไว้: '+ptnV(AB)+'</div>':"")+'</div>';
+  if(AB&&AB.returns_deducted===false)h+='<div class="ptn-note">↩️ ยอดนี้เป็น<b>ยอดก่อนหักของที่ลูกค้าคืน</b> '+
+    '(<code>returns_deducted:false</code>) — ของคืนไม่ได้ถูกหักออก</div>';
+  const GB=(b.meta&&b.meta.gift_basis)||null;
+  h+='<div class="ptn-note">🎁 <b>ของแถมเป็นกองแยก</b> — ⛔ ไม่บวกเข้ากับจำนวนขาย และ ⛔ ไม่บวกเข้ากับยอดเงิน · '+
+    'ช่องว่าง = <b>แคชของเขาไม่เคยเก็บไว้</b> ⛔ ไม่ใช่ "แถม 0"'+
+    (GB?'<div class="psub" style="margin-top:4px">'+ptnV(GB)+'</div>':"")+'</div>';
+   
+  const H=b.health||null;
+  if(H){
+    const mi=Array.isArray(H.missing)?H.missing:null;
+    h+='<div class="'+((mi&&mi.length)?"ptn-warn":"ptn-note")+'">📅 <b>สามอย่างนี้ห้ามยุบเป็นสอง:</b> '+
+      '"ไม่มีข้อมูลของวันนั้น" · "ขายได้ 0 จริง" · "มีตัวเลข"'+
+      ((mi&&mi.length)?(' — รอบนี้<b>ไม่มีข้อมูล '+mi.length.toLocaleString()+' วัน</b>: '+
+        anaEsc(mi.slice(0,20).join(" · "))+(mi.length>20?" …":"")+
+        ' ⛔ วันพวกนี้ไม่ได้แปลว่าขายได้ 0'):"")+
+      '<div class="psub" style="margin-top:4px">ธงสุขภาพที่ไม่ว่างในรอบนี้: '+
+      (Object.keys(c.health||{}).length?ptnV(c.health):'<span class="ptn-nk">ไม่มี</span>')+
+      ' · ⚠️ ลิสต์วันถูกตัดที่ 60 แต่จำนวนจริงอ่านจากตัวเลขของเขา ⛔ ห้ามนับความยาวลิสต์</div></div>';
+  }
+   
+  if(c.line_check)h+='<div class="'+(c.line_check==="ok"?"ptn-good":(c.line_check==="mismatch"?"ptn-bad":"ptn-warn"))+'">'+
+    '🧮 <b>สมการตรวจตัวเองของเขา</b> (รายการที่จับคู่รหัสได้ + รายการที่จับไม่ได้ = ทุกรายการ): '+
+    (c.line_check==="ok"?"✅ ตรง":(c.line_check==="mismatch"?"🔴 <b>ไม่ตรง</b> ⇒ ยอดรวมรอบนี้เชื่อไม่ได้ ต้องทักเขา":
+      "⚠️ <b>ตรวจไม่ได้</b> — ยังไม่เคาะกันว่าช่อง “ทุกรายการ” ชื่ออะไร ⛔ ไม่รู้ ≠ ผ่าน"))+
+    (c.lines!==null&&typeof c.lines!=="undefined"?' · จับคู่ได้ '+ptnV(c.lines)+' รายการ':"")+
+    (c.lines_unjoinable?' · จับไม่ได้ '+ptnV(c.lines_unjoinable)+' รายการ (ชุดรวมหลายรหัส — ⛔ ไม่นับเข้ารหัสไหน และไม่ทิ้งเงียบ)':"")+'</div>';
+  const nd=ptnNoData("sales","ยอดขายออก");
+  if(nd)return h+nd;
+  h+='<div class="ptn-note">🔗 <b>อีกครึ่งของการเทียบ sell-in กับ sell-out ยังไม่อยู่บนหน้านี้</b> — '+
+    'ยอดที่บีดีขายให้ H&amp;C รายวันรายรหัส ถูกเผยแพร่ไว้คนละที่เก็บ และอ่านได้เฉพาะจากประตูของคู่ค้า '+
+    '⇒ เป็นงานขั้นถัดไป ⛔ หน้านี้จึงยังไม่สรุปส่วนต่างให้</div>';
+  return h+ptnSearchBox("ค้นรหัสหรือชื่อสินค้าที่เขาขายออก")+'<div id="ptnList">'+ptnTbl("sales")+'</div>';
+}
+function ptnBodyHtml(){
+  if(PTNV.busy&&!PTNV.d)return '<div class="panel">⏳ กำลังอ่านสำเนาที่เก็บไว้...</div>';
+  if(PTNV.err)return '<div class="panel ptn-bad"><b>⚠️ อ่านสถานะไม่ได้</b><div class="psub">'+
+    anaEsc(PTNV.err)+'</div><button class="btn-ghost" onclick="ptnLoad()" style="margin-top:8px">🔄 ลองใหม่</button></div>';
+  const D=PTNV.d||{};
+  if(D.skipped==="no-blob")return '<div class="panel">โหมดทดสอบ (ยังไม่ได้ต่อที่เก็บข้อมูล)</div>';
+  if(PTNV.sec==="stock")return ptnStockHtml();
+  if(PTNV.sec==="promo")return ptnPromoHtml();
+  if(PTNV.sec==="sales")return ptnSalesHtml();
+  return ptnPipeHtml();
+}
+function ptnPaint(){
+  const tb=document.getElementById("ptnTabs"),bd=document.getElementById("ptnBody");
+  if(tb)tb.innerHTML=PTN_SECS.map(([k,nm])=>'<button type="button" class="tab2'+(PTNV.sec===k?" on":"")+
+    '" onclick="ptnSetSec(\''+k+'\')">'+nm+'</button>').join("");
+  if(bd)bd.innerHTML=ptnBodyHtml()+
+    '<div class="ptn-foot"><button class="btn-ghost btn-mini" onclick="ptnLoad()"'+(PTNV.busy?" disabled":"")+
+    '>🔄 อ่านสำเนาใหม่</button>'+
+    (bdOwner()?'<button class="btn-ghost btn-mini" onclick="ptnForce()"'+(PTNV.busy?" disabled":"")+
+      ' title="ยิงไปหา Choice เดี๋ยวนี้โดยไม่รอรอบ 10 นาที — ปลายทางเป็นเครื่องของเขาที่มีเพดาน จึงใช้เท่าที่จำเป็น">⚡ ดึงเดี๋ยวนี้</button>':"")+
+    '<span class="psub">อ่านอย่างเดียว ⛔ ไม่มีปุ่มไหนบนหน้านี้แก้ข้อมูลของใคร</span></div>';
+}
+ 
+async function ptnLoad(){
+  if(PTNV.busy)return;
+  PTNV.busy=1;PTNV.err="";ptnPaint();
+  try{
+    const r=await bdPost("/api/ptnpull?act=read",null,"GET");
+    if(!r.ok){PTNV.err="HTTP "+r.status;}
+    else{
+      const j=await r.json();
+      if(j&&j.ok)PTNV.d=j;else PTNV.err=(j&&j.error)||"อ่านไม่สำเร็จ";
+    }
+  }catch(e){PTNV.err=String((e&&e.message)||e);}
+  PTNV.busy=0;PTNV.load=1;ptnPaint();
+}
+ 
+async function ptnForce(){
+  if(!bdOwner()){alert("บัญชีนี้ใช้ส่วนนี้ไม่ได้");return;}
+  if(PTNV.busy)return;
+  PTNV.busy=1;PTNV.err="";ptnPaint();
+  try{
+    const r=await bdPost("/api/ptnpull?force=1",null,"GET");
+    if(!r.ok){
+      let j=null;try{j=await r.json();}catch(e){j=null;}
+      PTNV.err="HTTP "+r.status+(j&&j.why?" — "+j.why:"");
+    }
+  }catch(e){PTNV.err=String((e&&e.message)||e);}
+  PTNV.busy=0;ptnPaint();
+  if(!PTNV.err)await ptnLoad();
+}
+function renderPartner(){
+  const bd=document.getElementById("ptnBody");if(!bd)return;
+  if(tabRole()!=="manager"){
+    const tb=document.getElementById("ptnTabs");if(tb)tb.innerHTML="";
+    bd.innerHTML='<div class="panel">บัญชีนี้เปิดส่วนนี้ไม่ได้</div>';return;
+  }
+  ptnPaint();
+  if(!PTNV.d&&!PTNV.busy&&!PTNV.load)ptnLoad();
+}
 function bdReflow(){
   if(typeof Chart!=="function"||typeof Chart.getChart!=="function")return;
   document.querySelectorAll("canvas").forEach(cv=>{
@@ -4517,6 +4985,9 @@ const TAB_GROUPS=[
   {k:"safe",nm:"🛡 ความปลอดภัยข้อมูล",tabs:[
     {t:"safe",nm:"สำรอง & กู้ข้อมูล",role:"manager"}]},
    
+  {k:"ptn",nm:"🤝 คู่ค้า Choice",tabs:[
+    {t:"ptn",nm:"คู่ค้า Choice",role:"manager"}]},
+   
 ];
 function tabRole(){return (S.user&&S.user.role)||"";}
  
@@ -4553,7 +5024,7 @@ function tabOk(x){
  
 function bumSiteOk(){return BD_SITE==="admin";}
  
-const ADMIN_SITE_GROUPS=["sales","order","brw","otrk","spord","dtd","stock","price","plan","dcode","safe"];
+const ADMIN_SITE_GROUPS=["sales","order","brw","otrk","spord","dtd","stock","price","plan","dcode","safe","ptn"];
 function tabGrpOnSite(g){
   if(BD_SITE==="admin")return ADMIN_SITE_GROUPS.indexOf(g.k)>=0;
   return g.site!=="admin";
@@ -4595,7 +5066,7 @@ const TAB_SUPERS=[
   {k:"buy", nm:"🛒 ซื้อเข้า",  sub:"1st Sale", g:["order","brw","psib","stock"]},
   {k:"sell",nm:"🚚 ขายออก",   sub:"2nd Sale", g:["sales","otrk","spord","dtd"]},
   {k:"field",nm:"🎯 งานเซลล์", sub:"หน้างาน",  g:["pjp","kpi","promo","shop","eb"]},
-  {k:"etc", nm:"📎 อื่น ๆ",    sub:"",         g:["price","plan","dcode","safe"]}];
+  {k:"etc", nm:"📎 อื่น ๆ",    sub:"",         g:["price","plan","dcode","safe","ptn"]}];
 function tabSupOf(gk){
   for(const s of TAB_SUPERS)if(s.g.indexOf(gk)>=0)return s.k;
   return "etc";       
@@ -4681,6 +5152,7 @@ function _switchTab(t){
   document.getElementById("dtdView").classList.toggle("hidden",t!=="dtd");
   document.getElementById("safeView").classList.toggle("hidden",t!=="safe");
   document.getElementById("borrowView").classList.toggle("hidden",t!=="borrow");
+  document.getElementById("ptnView").classList.toggle("hidden",t!=="ptn");
    
   {const mn=document.querySelector("main");if(mn)mn.classList.toggle("wide",t==="dcode");}
   if(t==="kpi")renderKPI();
@@ -4710,6 +5182,7 @@ function _switchTab(t){
   if(t==="dcode")renderDcode();
   if(t==="safe")renderSafe();
   if(t==="dtd")renderDtd();
+  if(t==="ptn")renderPartner();
 }
  
 const KPI_GHOST_MAX=10;

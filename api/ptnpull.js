@@ -79,6 +79,13 @@ export const KEEP = 2;                      /* สำเนาหมุนเว
    ⛔ ไม่ใช่ปล่อยให้เส้นเดิมอดตลอดกาล */
 export const PULL_FEEDS = ["sales", "promo", "stock"];
 
+/* เส้นที่ **โหมดอ่าน** คืนให้หน้าจอ — มี `meta` ด้วย ทั้งที่มันไม่ได้อยู่ใน `PULL_FEEDS`
+   (ตัวดึงหยิบ `meta` มาเองทุกรอบก่อนเส้นอื่นเสมอ จึงไม่ต้องอยู่ในคิว)
+   ⚠️ **หน้าจอต้องอ่าน `meta` ให้ได้** เพราะกติกาการอ่านของแต่ละ feed อยู่ใน `meta.*_basis`
+   ของ *เจ้าของตัวเลข* เท่านั้น (กฎข้อ 52) และตารางความหมายของชื่อเส้นที่ชนกันอยู่ที่
+   `meta.same_name_both_sides` (กฎข้อ 16) ⛔ ห้ามพิมพ์ซ้ำลงในโค้ดเรา — ซึ่ง **เขา** ขอเอง */
+export const READ_FEEDS = ["meta"].concat(PULL_FEEDS);
+
 /* ----------------------------------------------------------------------------
  * 🔒 ⑨ ช่องที่ **ห้ามเก็บ** — ข้อมูลส่วนบุคคลของลูกค้าปลายทาง
  * ⚠️ ชื่อที่กำกวมห้ามอยู่ในลิสต์นี้: **`name` คือชื่อสินค้า** ของทั้งสอง feed และ `promo_name`
@@ -343,7 +350,7 @@ export async function run(req, res, io, nowIn) {
     if (!process.env.BLOB_READ_WRITE_TOKEN)
       return res.status(200).json({ ok: true, skipped: "no-blob", feeds: {} });
     const want = String(q.feed || "").trim();
-    const fs = want ? PULL_FEEDS.filter((x) => x === want) : PULL_FEEDS;
+    const fs = want ? READ_FEEDS.filter((x) => x === want) : READ_FEEDS;
     const out = {};
     for (const r of fs) {
       try {
@@ -356,8 +363,14 @@ export async function run(req, res, io, nowIn) {
     }
     let mark = null;
     try { mark = await pullMark(io.list, io.fetch); } catch { mark = null; }
-    return res.status(200).json({ ok: true, as_of: nowBkk(), contract: CONTRACT,
-      last: mark ? { at: +mark.at || 0, feeds: mark.feeds || {} } : null, feeds: out });
+    /* 🔒 **boolean ล้วน ⛔ ห้ามคืนค่า env** (กฎเดียวกับ `configured` ของ `api/partner.js`) —
+       แต่ต้องคืน เพราะไม่งั้นหน้าจอตอบไม่ได้ว่า "ตัวดึงยิงออกได้หรือยัง" และจะต้องเดาแทน
+       ⇒ ซึ่งเป็นกับดักเดียวกับที่เราเพิ่งเจอตอนเขียนว่า `HC_OUTLETS` ตั้งแล้วทั้งที่วัดไม่ได้ */
+    const env = { PARTNER_BASE_CHOICE: !!process.env.PARTNER_BASE_CHOICE,
+      PARTNER_TOKEN_OUT: !!process.env.PARTNER_TOKEN_OUT };
+    return res.status(200).json({ ok: true, as_of: nowBkk(), contract: CONTRACT, env,
+      last: mark ? { at: +mark.at || 0, by: String(mark.by || ""), feeds: mark.feeds || {},
+        meta: mark.meta || null, pending: mark.pending || [] } : null, feeds: out });
   }
 
   if (!process.env.BLOB_READ_WRITE_TOKEN)
@@ -502,8 +515,12 @@ export async function run(req, res, io, nowIn) {
     meta: { http: out.meta.http, source: out.meta.source },
     feeds: Object.keys(feeds).reduce((a, r) => {
       const f = feeds[r];
+      /* ⚠️ เก็บ **เหตุผลที่คนอ่านรู้ว่าต้องทำอะไรต่อ** ลงใบบันทึกด้วย — ไม่ใช่แค่รหัสสถานะ
+         เพราะไม่งั้น **หน้าจอจะต้องเขียนตัวแปลรหัสของตัวเองขึ้นมาอีกชุด** แล้ววันหนึ่งสองที่
+         จะพูดไม่ตรงกัน (กฎ one rulebook, never two) ⇒ `pullWhy` เป็นเจ้าของข้อความนี้ที่เดียว */
       a[r] = { http: f.http || 0, skipped: f.skipped || "", saved: !!f.saved,
-        rows: (f.checks && f.checks.rows) || null, retry_at: +f.retry_at || 0 };
+        rows: (f.checks && f.checks.rows) || null, retry_at: +f.retry_at || 0,
+        why: String(f.why || ""), kept_old: !!f.kept_old };
       return a;
     }, {}) };
   try { await pullMarkPut(io.put, rec); await pullMarkPrune(io.list, io.del, 1); }

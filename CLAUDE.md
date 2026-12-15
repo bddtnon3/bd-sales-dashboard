@@ -12,9 +12,11 @@ the app UI; the sales team sees everything live. Features (all are tabs in one p
 **วิเคราะห์เชิงลึก** (product-mix analytics by line/group/brand/product + per-store).
 **ตัวกระจาย** (the monthly Unilever promotions and the prize money each sales line earns from
 them — renamed from **โปรโมชั่น & เงินรางวัล** on 1 Dec 26, display name only).
+**🤝 คู่ค้า Choice** (the read-only screen over the mirror `api/ptnpull.js` pulls from the partner —
+the pipe's status plus Choice's stock, promos and sell-out).
 **ราคา & ทุน** (the two monthly Unilever price files: the หัวเสือ quote prices the depot sells at —
 also published to shop customers as a public catalogue — and the BUM cost file, manager-only).
-The pages sit in **13 top-level tab groups** on the main site, gathered since 28 Nov 26 under
+The pages sit in **15 top-level tab groups** on the main site, gathered since 28 Nov 26 under
 **4 big buttons** — 🛒 ซื้อเข้า (1st Sale) · 🚚 ขายออก (2nd Sale) · 🎯 งานเซลล์ · 📎 อื่น ๆ
 (`TAB_SUPERS`, see "The tab bar itself" below) — (among them **📥 สถานะออเดอร์ (ซื้อ)**
 between 🛒 การสั่งของ and 📦 สต็อก, and **📋 สถานะออเดอร์ (ขาย)** and **📦 ออเดอร์พิเศษ**, in that
@@ -339,7 +341,7 @@ It does not log out: the token is fine. Proved by reverting each guard (1 / 2 / 
 
 ### 🧪 The data-safety suites now run on every push
 `.github/workflows/test.yml` runs **merge-safety (434) · journal (14) · heal (64) · archive (69) ·
-auth-renew (74) · partner (380) · pull (95)** on every push to `main` and `claude/**` — pure Node, no browser,
+auth-renew (74) · partner (380) · pull (100)** on every push to `main` and `claude/**` — pure Node, no browser,
 so nothing flakes. **`partner` joined on 12 Dec 26** when the outbound `sales` feed shipped: it
 guards the things that would cost money *across companies* if they broke — the `HC_OUTLETS` filter,
 no shop code or cost crossing sides, a closed feed answering 503 rather than an empty list, and §⑨,
@@ -1938,13 +1940,74 @@ object แล้วเทสอ่าน `ok.body.unit_rules.quantity` ของ
 ⚠️ **และด่านที่ถอดออกต้อง *รายงาน* ไม่ใช่ทำให้ชุดทดสอบตายกลางทาง** — ถอดด่าน 401 แล้วโค้ดอ่าน
 `null.name` จนทั้งไฟล์ตาย ⇒ ใส่ `(claims||{})` กันไว้ทั้งที่ด่านข้างบนกันอยู่แล้ว แล้วจำนวนที่พัง
 จึงขึ้นจาก crash เป็น **2** (บทเรียน `borrow`/`butgt` **ซ้ำเป็นรอบที่สี่** — ต้องใช้ตั้งแต่ตอนเขียนเทส).
-📌 **ยังไม่มีหน้าจอ — แท็บ 🤝 คู่ค้า Choice เป็นขั้นถัดไป** แต่ **การยิงจริงครั้งแรกคือการวัด**
+📌 **หน้าจอเสร็จแล้ววันเดียวกัน — แท็บ 🤝 คู่ค้า Choice** (ดูหัวข้อถัดไป) และ **การยิงจริงครั้งแรกคือการวัด**
 ว่าทิศ บีดี → Choice เชื่อมได้หรือยัง (กฎข้อ 66) ⇒ ⛔ **ห้ามเขียนว่าเชื่อมแล้วจนเห็นรหัส 200 จริง**
 และถ้าได้ 401 ให้เช็ก **`IN`/`OUT` สลับกัน** ก่อนอย่างอื่นเสมอ.
-พิสูจน์ด้วย **`node test/pull.test.mjs`** (95 checks · ที่เก็บ blob ปลอม + ปลายทางคู่ค้าปลอม
+พิสูจน์ด้วย **`node test/pull.test.mjs`** (100 checks · ที่เก็บ blob ปลอม + ปลายทางคู่ค้าปลอม
 ไม่ต้องมีเบราว์เซอร์ ไม่แตะที่เก็บข้อมูลจริง) ซึ่ง **เข้า CI แล้ว** (`.github/workflows/test.yml`)
 ⇒ ชุดข้อมูลใน CI ตอนนี้คือ **merge-safety 434 · journal 14 · heal 64 · archive 69 ·
-auth-renew 74 · partner 380 · pull 95**.
+auth-renew 74 · partner 380 · pull 100**.
+
+### 🤝 แท็บ 🤝 คู่ค้า Choice — **หน้าจอของกระจก · เสร็จ 15 ธ.ค. 69**
+เจ้าของสั่งต่อทันทีหลังตัวดึงเสร็จ: **"ทำหน้าจอแท็บคู่ค้า Choice ต่อเลย"** · กฎทุกข้ออยู่ใน
+**กฎข้อ 71–74** ของ `PLAN.md` — อ่านก่อนแตะ. สี่หน้าย่อย: **🔌 สถานะท่อ · 📦 สต็อกร้าน Choice ·
+🎁 โปรของ Choice · 💰 ขายออกของ Choice** · หมวด `ptn` อยู่ในปุ่มใหญ่ 📎 อื่น ๆ และบนเว็บแอดมิน ·
+`role:"manager"` และด่านอยู่ **ในฟังก์ชัน** (`renderPartner`) ⛔ ไม่ใช่แค่ซ่อนปุ่ม.
+⛔⛔ **อ่านอย่างเดียวทั้งหน้า และไม่คำนวณค่าของคู่ค้าใหม่สักช่อง** — ตัวดึงเก็บมาตามตัวอักษร
+(กฎ ⑧ ของ `api/ptnpull.js`) และหน้านี้แสดงตามตัวอักษรต่อ · สิ่งเดียวที่ทำเองคือ **นับ** ·
+`PTNV` เป็นตัวแปรของหน้า ⛔ ไม่เคยเข้า state และไม่ sync (แบบ `PSIV`/`DT`) · ชุดทดสอบยืนยันว่า
+กดทุกหน้าย่อย + ค้น แล้ว state เหมือนเดิมทุกไบต์ และ **ไม่ยิงอะไรออกเลยแม้แต่คำขออ่าน**.
+🔌 **หน้า 🔌 สถานะท่อ แยกสามคำถาม ⛔ ห้ามยุบ** (กฎข้อ 45): ① ตั้งค่าขาออกครบหรือยัง (อ่านจาก
+`env` ของ `act=read` ซึ่งเป็น **boolean ล้วน** ⛔ ไม่เคยคืนค่า — กฎข้อ 72) · ② สัญญาของเขาบอกว่า
+เปิดเส้นไหน (⚠️ กำกับไว้ว่าเป็น "เส้นที่ **ฝั่งเขา** เปิด" ⛔ ไม่ใช่สารบัญทั้งระบบ — บีดีเคยอ่านผิด
+ข้อนี้มาแล้วรอบ 4) · ③ รอบดึงล่าสุดได้รหัสอะไร · และ **รหัสสถานะแต่ละตัวมีเหตุผลของตัวเอง**
+(401 ⇒ เช็ก `IN`/`OUT` สลับก่อนอย่างอื่น · 404 ⇒ เขายังไม่สร้าง · 503 ⇒ env **ของเขา** · 429 ⇒ รอ)
+⚠️ **ข้อความนั้นมาจาก `pullWhy` ที่เซิร์ฟเวอร์ ⛔ หน้าจอไม่มีตัวแปลรหัสของตัวเอง** (กฎข้อ 73) ·
+⛔ **ไม่มีที่ไหนเขียนว่า "เชื่อมแล้ว"** จากอะไรที่ไม่ใช่ 200 จริง (กฎข้อ 66).
+↩️ **และหน้านี้บอกตรง ๆ ว่ามันมองไม่เห็นทิศกลับกัน** — ก้อนขาออกประกอบในเบราว์เซอร์ของแอดมิน
+ตอนอัพไฟล์ และอ่านได้เฉพาะจากประตูของคู่ค้า ⇒ หน้าจอบอกว่า **ต้องให้คนอัพไฟล์อะไรบ้าง** (สต็อก ·
+ใบสั่งซื้อเปล่า · ยอดขายรายวัน) **และบอกว่าหน้านี้ไม่รู้ว่าทำไปหรือยัง** ⛔ ห้ามเดาสถานะ (กฎข้อ 30).
+📋 **หกกฎการอ่าน `promo` ของเขา (กฎข้อ 51) เขียนเป็น "คำบนจอ" ใน `ptnCell` ที่เดียว** เพราะค่าว่าง
+ของแต่ละช่องแปลไม่เหมือนกัน และแปลผิดคือเสียเงินจริง: `free_codes: []` ⇒ **"⛔ ไม่ได้กรอก"**
+⛔ ไม่ใช่ "แถมตัวเอง" · `buy_pieces`/`free_pieces` ว่าง ⇒ **"แปลงไม่ได้"** ⛔ ห้ามใช้ `buy_qty` ดิบแทน
+(เคสจริงของเขา: 160 **ลัง** ถูกอ่านเป็น 160 **ชิ้น** ⇒ สั่งเกินจริง 13 เท่า) · `qty_unit: null` ⇒
+**"ไม่รู้หน่วย"** ⛔ ไม่เดาเป็นลัง · `promo_type:"unknown"` ⇒ เป็น **ค่า** และถูกนับไว้ ·
+`qty_cases` ว่าง ⇒ **"คิดเป็นลังไม่ได้"** ⛔ ไม่คำนวณจาก `pack_size` (ตัวหาร — กฎข้อ 24) ·
+`gift_pieces` ว่าง ⇒ **"ไม่เคยเก็บ"** ⛔ ไม่ใช่ "แถม 0" (กฎข้อ 34).
+⚠️⚠️ **`[object Object]` ห้ามโผล่บนจอเด็ดขาด** — บทเรียนที่ฝั่ง Choice เตือนมาเองรอบ 11:
+ค่าที่เดาว่าเป็นข้อความแล้วได้คำนี้ **ดูเหมือนค่าจริง** จึงไม่มีใครเห็นว่าพลาด ⇒ `ptnV` เขียน
+array/object เอง และชุดทดสอบกวาดทั้งสี่หน้าหาคำนี้.
+⚠️ **ชื่อช่องของ feed `stock` ฝั่งเขายังไม่เคยเคาะเป็นตาราง** (ต่างจาก `promo` 18 ช่องที่ล็อกรอบ 10)
+⇒ ตารางวาดจาก **คีย์ที่แถวส่งมาจริง**: ช่องที่รู้จักขึ้นก่อนพร้อมชื่อไทย · **ช่องที่ไม่รู้จักขึ้นต่อท้าย
+ด้วยชื่อดิบ ⛔ ไม่ตัดทิ้ง** · **ช่องที่หายไปถูกรายงาน** — ชื่อช่องที่เปลี่ยนแล้วหน้าจอเงียบ คือกับดัก
+เดียวกับที่ `STOCK_RENAMES` กันไว้ฝั่งขาออก · และ ⛔ **ไม่เติมหน่วยให้สองช่องสต็อกของเขา** เพราะยัง
+ไม่เคาะกัน (ขอไว้ในจดหมายรอบนี้แล้ว).
+🔑 **กติกาการอ่านอ่านจาก `meta.*_basis` ของเจ้าของตัวเลข ⛔ ไม่ใช่จากกฎที่เราใช้อยู่** (กฎข้อ 52)
+— ขอบเขตร้านจาก `meta.sell_out_scope` (กฎข้อ 14) · นิยามเงินจาก `amount_basis` (กฎข้อ 33:
+**จำนวนชิ้นคือตัวเทียบ เงินคือบริบท** ⇒ 🚫 ห้ามเอาเงินสองฝั่งมาหักกันต่อรหัส) · ของแถมจาก
+`gift_basis` · และตารางชื่อเส้นที่ชนกันจาก **`meta.same_name_both_sides`** (กฎข้อ 16)
+⛔ **ห้ามพิมพ์ซ้ำลงในโค้ดเรา** ⇒ `act=read` จึงต้องคืน `meta` ด้วย (`READ_FEEDS`).
+⚠️ ปุ่ม **⚡ ดึงเดี๋ยวนี้ เป็นของ `bdOwner()` คนเดียว** เพราะมันข้ามรอบ 10 นาทีที่มีไว้เป็น
+**มารยาทกับเครื่องของคู่ค้า** (หลักเดียวกับปุ่มสำรอง/นำเข้าของหน้า 🛡) · ปุ่มไม่ขึ้นให้คนที่กดไม่ได้
+และ `ptnForce` เช็ก `bdOwner()` **ในฟังก์ชัน** อีกชั้น.
+พิสูจน์ด้วย **`node test/browser/ptntab.test.cjs`** (97 checks, รหัส/ชื่อ/ตัวเลขสมมติทั้งหมด —
+รีโปเป็นสาธารณะ) ⚠️ พิสูจน์ทุกด่านด้วยการถอดออกทีละอัน — **50 ด่าน พังจริงทุกอัน**.
+⚠️⚠️ **สามบทเรียนจากการเขียนชุดทดสอบรอบนี้ (กฎข้อ 74):** ① **"ถอดด่านแล้ว 0 พัง" ⇒ ตรวจสองอย่าง
+ก่อนสรุปว่าไม่มีใครตรวจ** — รอบนี้เจอ 10 อัน และ **ทั้งสิบเป็นเทสอ่อนหรือการถอดด่านที่เขียนผิด
+⛔ ไม่ใช่ด่านที่ไม่มีใครตรวจสักอัน** · ② **ด่านที่วัดข้อความทั้งหน้าจะผ่าน เพราะแถบอธิบายด้านบนใช้
+คำเดียวกับช่องในตาราง** ("ไม่เคยเก็บ" อยู่ทั้งในแถบของแถมและในช่อง `gift_pieces`; "ไม่รู้หน่วย"
+อยู่ในประโยค "เงินต่อหน่วยที่ไม่รู้หน่วย") ⇒ **ต้องวัดในช่องนั้นจริง ๆ** ผ่าน `title` ของ `ptnCell`
+และวัด **`thead`** สำหรับคอลัมน์ กับ **`.ptn-tdo`** สำหรับรายการที่ต้องทำ · ③ **การใส่ชื่อหมวดลง
+`TAB_SUPERS` ไม่ใช่ด่าน** — `tabSupOf` คืน `"etc"` ให้หมวดที่ไม่อยู่ในตารางอยู่แล้ว ⇒ ปักหมุดที่
+**กิ่ง fallthrough** ตรง ๆ.
+⚠️ **และด่านของเราเองที่ปักหมุดผิด**: `test/archive.test.mjs` เช็กว่า `"safe"` เป็น **ตัวสุดท้าย**
+ของลิสต์ `g:[…]` และ `ADMIN_SITE_GROUPS` ⇒ เพิ่มหมวดใหม่ต่อท้ายแล้วพังทั้งที่ไม่มีอะไรผิด ⇒ แก้ให้
+เช็กว่า *อยู่ในลิสต์* ซึ่งเป็นกฎจริง (พิสูจน์แล้วว่ายังกัดอยู่: เอา `"safe"` ออกจริง ⇒ พัง 2 checks).
+⚠️ สองชุดพี่น้องขยับตามรอบนี้: `dcode.test.cjs` (รายชื่อหมวดของเว็บแอดมินและเว็บหลัก → 15 กลุ่ม)
+และ `archive.test.mjs` (สองด่านข้างบน) · `promotrk` · `layout` · `savesize` ไม่ขยับ.
+📌 **ยังเหลือ: หน้าจอเทียบ sell-in กับ sell-out** — อีกครึ่งคือยอดที่บีดีขายให้ H&C รายวันรายรหัส
+ซึ่งเผยแพร่ไว้ใต้ `FORSAL_PREFIX` และอ่านได้เฉพาะจากประตูของคู่ค้า ⇒ หน้า 💰 จึง **เขียนบอกตรง ๆ
+ว่ายังไม่สรุปส่วนต่างให้** ⛔ ไม่ใช่โชว์ตัวเลขข้างเดียวแล้วปล่อยให้คนอ่านเทียบเอง.
 
 ### 🎁 ขั้น ③ ของบีดี — feed `promo` **ของบีดี** · เขียนแล้ว 13 ธ.ค. 69 · **เปิดแล้ว 14 ธ.ค. 69**
 เจ้าของสั่ง: **"ส่งให้ choice แล้ว รอเขาตอบ เริ่มทำ promo ของบีดีต่อเลย"** · ชื่อช่องและผลวัดทุกตัว
@@ -6129,6 +6192,11 @@ code, never printed.
   suite compares the stored rows with what the feed sent, character for character); it strips and
   reports end-customer personal data before storing; a non-200 ⇒ **the previous mirror is kept**;
   and it ⛔ never touches `bd-data-*` or `mergeState`. See the 🔌 section above.
+  Its `?act=read` branch is what the **🤝 คู่ค้า Choice** tab reads (tab `ptn`, in the 📎 อื่น ๆ
+  bucket and on the admin site, `role:"manager"`, read-only): it fires nothing outward, returns the
+  three mirrors plus **Choice's own `meta`** (so the screen reads each feed's rules from
+  `meta.*_basis` instead of reprinting them) and the outbound env as **booleans only**. See the
+  🤝 section above for the tab's own rules.
 - `api/pjpvisit.js` — a salesperson records one visit to one shop on one day. Writes exactly
   `PJP.done["outlet|date"] = {v, by, at, tx?, f?}` (the tick, the note and the things to chase
   next time, all one record), checks the shop really is on that rep's route that day against the
