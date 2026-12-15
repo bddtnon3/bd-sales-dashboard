@@ -51,6 +51,20 @@ export const DAYLIST = 60;       /* ลิสต์วันสูงสุด�
 const DRE = /^\d{4}-\d{2}-\d{2}$/;
 const ymOf = d => String(d).slice(0, 7);
 
+/* ⚠️⚠️ **วันต้องเป็นวันที่มีอยู่จริง ⛔ ไม่ใช่แค่รูปร่างถูก** (เพิ่ม 15 ธ.ค. 69)
+   `2026-13-40` ผ่าน `DRE` ได้สบาย แล้ว `Date.UTC(2026,12,40)` **ม้วนไปเป็น 2027-02-09 เงียบ ๆ**
+   ⇒ คำตอบจะเป็นตัวเลขของช่วงที่ **ไม่มีใครถาม** ซึ่งเป็นสิ่งเดียวกับที่กฎข้อ 22 มีไว้กัน
+     (*"แยกไม่ออกจากคำตอบที่ถูก"*) และเป็นบั๊กตัวเดียวกับที่ `parseDrop` เคยเจอและแก้ด้วย `ymdReal`
+   🔑 เขียนไว้ที่นี่ที่เดียว เพราะมี **ผู้เรียกสองฝั่ง** แล้ว (ประตูคู่ค้า + เส้นของบีดีเอง)
+      ⇒ ตรวจคนละชุดเมื่อไหร่ หน้าจอกับประตูจะรับช่วงวันไม่เท่ากัน */
+export function dateOk(s) {
+  if (!DRE.test(String(s || ""))) return false;
+  const y = +s.slice(0, 4), m = +s.slice(5, 7), d = +s.slice(8, 10);
+  if (m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const t = new Date(Date.UTC(y, m - 1, d));
+  return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
+}
+
 /* เดือนทั้งหมดที่ช่วงวันที่คร่อม (รวมปลายทั้งสองข้าง) */
 export function monthsBetween(from, to) {
   const out = [];
@@ -139,9 +153,9 @@ export async function run(req, res, listFn, fetchFn) {
   const q = (req.query && typeof req.query === "object") ? req.query : {};
   const one = v => Array.isArray(v) ? String(v[0] || "") : String(v == null ? "" : v);
   const from = one(q.from).trim(), to = one(q.to).trim();
-  if (!from || !to || !DRE.test(from) || !DRE.test(to)) {
+  if (!from || !to || !dateOk(from) || !dateOk(to)) {
     return res.status(400).json({ ok: false, error: "range_required", route: "sales",
-      why: "ต้องส่ง from และ to เป็นวันที่แบบ YYYY-MM-DD ทั้งคู่ — เส้นนี้ไม่มีช่วงเริ่มต้นให้ เพราะการเดาช่วงแล้วตอบ จะได้ตัวเลขของช่วงที่ไม่มีใครถาม ซึ่งแยกไม่ออกจากคำตอบที่ถูก",
+      why: "ต้องส่ง from และ to เป็นวันที่แบบ YYYY-MM-DD ทั้งคู่ และต้องเป็น **วันที่มีอยู่จริง** (2026-13-40 ไม่ผ่าน) — เส้นนี้ไม่มีช่วงเริ่มต้นให้ เพราะการเดาช่วงแล้วตอบ จะได้ตัวเลขของช่วงที่ไม่มีใครถาม ซึ่งแยกไม่ออกจากคำตอบที่ถูก",
       example: "/api/partner/v1/sales?from=2026-12-01&to=2026-12-12",
       max_days: MAXDAYS, contract: CONTRACT, as_of: nowBkk() });
   }
@@ -161,6 +175,33 @@ export async function run(req, res, listFn, fetchFn) {
       why: "ระบบของบีดียังอ่านที่เก็บข้อมูลไม่ได้ — ลองใหม่อีกครั้ง", contract: CONTRACT });
   }
 
+  const out = await salesBody(from, to, listFn, fetchFn);
+  return res.status(out.status).json(out.body);
+}
+
+/* ----------------------------------------------------------------------------
+ * 📖 **ตัวอ่านก้อนที่เผยแพร่ไว้ — แยกออกมาเป็นฟังก์ชันของตัวเอง (15 ธ.ค. 69)**
+ *
+ * เจ้าของสั่ง: *"ทำหน้าเทียบ sell-in กับ sell-out ต่อเลย"* ⇒ **หน้าจอของบีดีเองต้องอ่านยอด
+ * sell-in ก้อนเดียวกันนี้ได้** แต่คนที่เรียกคือ **บัญชีบีดีที่ล็อกอินอยู่** ไม่ใช่คู่ค้า
+ * ⇒ ⛔ จะเอา `PARTNER_TOKEN_IN` ไปวางหน้าเว็บไม่ได้เด็ดขาด (repo นี้เป็นสาธารณะ และ
+ *   เบราว์เซอร์ไม่แนบ `Authorization` ให้เอง) ⇒ ต้องมีเส้นของบีดีเองที่อ่านก้อนเดียวกัน
+ *
+ * 🔑 **และด้วยเหตุนั้นมันต้องเป็นฟังก์ชันเดียวกัน ⛔ ไม่ใช่โค้ดอ่านชุดที่สอง** — ก้อนที่เก็บไว้
+ *   มีโครงของตัวเอง (`days[d].p[code] = [ขาย, แถม, เงิน, ?, คืนชิ้น, คืนเงิน]` + `prod[code]`)
+ *   ซึ่ง **ไม่มีใครนอกจากไฟล์นี้รู้** ⇒ เขียนตัวอ่านที่สองเมื่อไหร่ วันหนึ่งหน้าจอกับประตู
+ *   จะตอบตัวเลขไม่ตรงกันเงียบ ๆ (กฎ one rulebook, never two — เหตุผลเดียวกับที่
+ *   `api/ptnstock.js`/`api/ptnsal.js`/`api/ptnpromo.js` import `tokenOk` จาก `api/partner.js`)
+ *
+ * ⚠️ ด่านทั้งหมด (method · token · สวิตช์ `FEEDS` · ช่วงวันที่ · blob token) อยู่ที่ `run()`
+ *    **ข้างบน ไม่ใช่ในนี้** — เพราะผู้เรียกสองฝั่งมีด่านคนละชุด: ประตูคู่ค้าตรวจ token ของคู่ค้า
+ *    ส่วนเส้นของบีดีตรวจว่าล็อกอินบีดีอยู่ ⇒ ฟังก์ชันนี้รับผิดชอบ **เนื้อคำตอบอย่างเดียว**
+ *    ⛔ ห้ามย้ายด่านลงมาในนี้ และ ⛔ ห้ามเอาสวิตช์ `FEEDS.sales.open` มาใส่: สวิตช์นั้นคุมว่า
+ *    **คู่ค้าดึงได้หรือยัง** ไม่ได้คุมว่าบีดีดูข้อมูลของตัวเองได้หรือไม่
+ * -------------------------------------------------------------------------- */
+export async function salesBody(from, to, listFn, fetchFn) {
+  const R = (status, body) => ({ status, body });
+  const days = daysBetween(from, to);
   try {
     /* หนึ่งลิสต์ ได้ทั้ง "มีเดือนไหนบ้าง" และ "เดือนใหม่สุด" โดยไม่ดาวน์โหลดอะไร */
     let names = [];
@@ -170,7 +211,7 @@ export async function run(req, res, listFn, fetchFn) {
     } catch (e) { names = []; }
     if (!names.length) {
       /* ⑤ ยังไม่เคยเผยแพร่ — ⛔ ไม่ใช่ "ไม่มียอดขาย" */
-      return res.status(503).json({ ok: false, error: "not_published_yet", route: "sales",
+      return R(503, { ok: false, error: "not_published_yet", route: "sales",
         why: "ฝั่งบีดียังไม่ได้เผยแพร่ยอดขายรอบแรก — แอดมินต้องอัพไฟล์ยอดขายรายวันผ่านหน้าเว็บหนึ่งครั้ง",
         contract: CONTRACT, as_of: nowBkk() });
     }
@@ -186,7 +227,7 @@ export async function run(req, res, listFn, fetchFn) {
       const cur = await newestUnder(FORSAL_PREFIX + ym + "-", listFn, fetchFn);
       /* ⛔ อ่านไม่ได้ ⇒ 503 ทั้งคำขอ ห้ามตอบบางส่วน — ลิสต์ที่ขาดอ่านว่า "ขายได้เท่านี้" */
       if (cur.fail) {
-        return res.status(503).json({ ok: false, error: "read_failed", route: "sales", month: ym,
+        return R(503, { ok: false, error: "read_failed", route: "sales", month: ym,
           why: "อ่านยอดขายของเดือน " + ym + " ไม่ได้ — ข้อมูลไม่ได้หาย ลองใหม่อีกครั้ง",
           contract: CONTRACT, as_of: nowBkk() });
       }
@@ -237,12 +278,12 @@ export async function run(req, res, listFn, fetchFn) {
 
     /* ⑨ เกินเพดาน ⇒ บอกให้ย่อช่วง ⛔ ไม่ตัดแถวทิ้งแล้วตอบ 200 */
     if (nRows > QROWMAX) {
-      return res.status(413).json({ ok: false, error: "too_many_rows", route: "sales",
+      return R(413, { ok: false, error: "too_many_rows", route: "sales",
         why: "ช่วงนี้มี " + nRows + " แถว เกินเพดาน " + QROWMAX + " — แบ่งถามเป็นช่วงสั้นลง ระบบไม่ตัดแถวทิ้งให้ เพราะลิสต์ที่ขาดจะอ่านว่าบีดีขายให้เท่านั้น",
         row_count: nRows, max_rows: QROWMAX, contract: CONTRACT, as_of: nowBkk() });
     }
 
-    return res.status(200).json({
+    return R(200, {
       ok: true,
       as_of: nowBkk(),
       contract: CONTRACT,
@@ -299,7 +340,7 @@ export async function run(req, res, listFn, fetchFn) {
       rows,
     });
   } catch (e) {
-    return res.status(503).json({ ok: false, error: "read_failed", route: "sales",
+    return R(503, { ok: false, error: "read_failed", route: "sales",
       why: "อ่านยอดขายที่เผยแพร่ไว้ไม่ได้ — ข้อมูลไม่ได้หาย ลองใหม่อีกครั้ง",
       contract: CONTRACT, as_of: nowBkk() });
   }

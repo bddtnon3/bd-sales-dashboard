@@ -2,6 +2,8 @@ import { put, list, del } from "@vercel/blob";
 import { verify, bearer } from "../lib/auth.js";
 import { PTN_PREFIX, PTNMK_PREFIX, newestUnder } from "../lib/snapshot.js";
 import { CONTRACT, nowBkk } from "./partner.js";
+/* 🔑 เนื้อของ feed `sales` **ของบีดี** มีเจ้าของไฟล์เดียว — ดูคอมเมนต์ที่ `act === "sellin"` */
+import { salesBody, dateOk, daysBetween, MAXDAYS } from "./ptnsal.js";
 
 /* ============================================================================
  * 🤝 **ตัวดึงขาเข้า — บีดีไปดึง feed ของ Choice มาเก็บไว้เป็นกระจก**
@@ -220,20 +222,32 @@ export function pullChecks(r, body) {
     unit_shape: b.unit === null ? "null" : (typeof b.unit === "undefined" ? "missing" : (Array.isArray(b.unit) ? "array" : typeof b.unit)),
   };
   if (r === "sales") {
-    /* ⑤ สมการตรวจตัวเองของเขา: `totals.order_lines + unjoinable.order_lines = ทุกรายการ`
-       (กฎข้อ 25) ⚠️ ยังไม่ได้เคาะชื่อช่องของ "ทุกรายการ" ⇒ ลองชื่อที่เป็นไปได้ และถ้าไม่เจอ
-       ตอบ **`cannot_check` ⛔ ไม่ใช่ `ok`** — ไม่รู้ ≠ ผ่าน (ถามเขาไว้ในจดหมายรอบนี้แล้ว) */
-    const T = b.totals || {}, U = b.unjoinable || (b.meta && b.meta.unjoinable) || {};
+    /* ⑤ **ตัวตรวจตัวเองของ feed `sales` ฝั่งเขา — เปลี่ยนรอบที่ 17 (15 ธ.ค. 69)**
+       🔻 เดิมตรวจสมการ `totals.order_lines + unjoinable.order_lines = ทุกรายการ` (กฎข้อ 25)
+          **แต่เขาแจ้งเองว่า "ทุกรายการ" ⛔ ไม่ใช่ช่องบนสาย** — เป็นหมุดในชุดทดสอบของเขา
+          นับจากข้อมูลตั้งต้นซึ่งมีอยู่แต่ในเทส ⇒ โค้ดเดิมจึงไล่หาชื่อช่องที่ **ไม่มีวันเจอ**
+          และตอบ `cannot_check` ตลอดกาล ⇒ 🔑 **โค้ดตายที่หน้าตาเหมือนด่าน แย่กว่าไม่มีด่าน**
+       ✅ สองตัวที่เขายืนยันว่าใช้ได้ "ตั้งแต่วันนี้" โดยเขาไม่ต้องแก้อะไรเลย — ทั้งคู่จับเรื่อง
+          เดียวกันคนละมุม: **ลิสต์ถูกตัดระหว่างทางหรือเปล่า** (`rows` ของเขาไม่เคยถูกตัด และ
+          `totals.order_lines` คิดจากผลบวกของ `rows` ตรง ๆ)
+       ⚠️⚠️ **⛔ ห้ามบวก `unjoinable.list[].order_lines`** — `list` **ถูกตัดที่เพดาน** ส่วน
+          `unjoinable.skus`/`unjoinable.order_lines` เป็นจำนวนจริง (กับดักเดียวกับ `DAYLIST`
+          ของบีดีเอง และกับ `PSI_QMAX` 300 / `PM_SHOPMAX` 60)
+       ⚠️ ไม่มีช่องให้ตรวจ ⇒ **`cannot_check` ⛔ ไม่ใช่ `ok`** (ไม่รู้ ≠ ผ่าน) */
+    const T = b.totals || (b.meta && b.meta.totals) || {};
+    const U = b.unjoinable || (b.meta && b.meta.unjoinable) || {};
     const a = +T.order_lines, u = +U.order_lines;
-    let all = null;
-    for (const k of ["order_lines", "order_lines_all", "all_order_lines", "total_order_lines"]) {
-      const v = b[k] !== undefined ? b[k] : (b.meta && b.meta[k]);
-      if (Number.isFinite(+v)) { all = +v; break; }
-    }
-    c.line_check = (!Number.isFinite(a) || !Number.isFinite(u)) ? "cannot_check"
-      : (all === null ? "cannot_check" : (a + u === all ? "ok" : "mismatch"));
+    const rc = Number.isFinite(+b.row_count) ? +b.row_count
+      : (b.meta && Number.isFinite(+b.meta.row_count) ? +b.meta.row_count : null);
+    let sum = null;
+    if (rows) { sum = 0; for (const x of rows) sum += Number.isFinite(+(x && x.order_lines)) ? +x.order_lines : 0; }
+    c.line_sum_check = (!Number.isFinite(a) || sum === null) ? "cannot_check" : (sum === a ? "ok" : "mismatch");
+    c.row_count_check = (rc === null || !rows) ? "cannot_check" : (rc === rows.length ? "ok" : "mismatch");
     c.lines = Number.isFinite(a) ? a : null;
+    c.lines_rows = sum;
+    c.row_count_said = rc;
     c.lines_unjoinable = Number.isFinite(u) ? u : null;
+    c.skus_unjoinable = Number.isFinite(+U.skus) ? +U.skus : null;
     /* ⑥ `meta.products.ok:false` = **อ่านชีทของเขาไม่ได้** ⛔ ไม่ใช่ "ชีทไม่ได้กรอก" (กฎข้อ 26)
        ⇒ รอบนั้น `pack_size`/`*_pieces` เชื่อไม่ได้ และหน้าจอต้องขึ้นคนละข้อความ */
     const P = (b.meta && b.meta.products) || null;
@@ -371,6 +385,42 @@ export async function run(req, res, io, nowIn) {
     return res.status(200).json({ ok: true, as_of: nowBkk(), contract: CONTRACT, env,
       last: mark ? { at: +mark.at || 0, by: String(mark.by || ""), feeds: mark.feeds || {},
         meta: mark.meta || null, pending: mark.pending || [] } : null, feeds: out });
+  }
+
+  /* ── โหมดอ่าน **ยอด sell-in ของบีดีเอง** ที่เผยแพร่ไว้: ไม่ยิงออกไปไหนเลยเหมือนกัน ──────
+   * เจ้าของสั่ง 15 ธ.ค. 69: *"ทำหน้าเทียบ sell-in กับ sell-out ต่อเลย"*
+   * อีกครึ่งของการเทียบคือ **ยอดที่บีดีออกบิลขายให้ร้านของ H&C** ซึ่งเผยแพร่ไว้ใต้
+   * `FORSAL_PREFIX` และก่อนหน้านี้ **อ่านได้เฉพาะจากประตูของคู่ค้า** ⇒ หน้าจอของบีดีเอง
+   * เข้าไม่ถึง ⛔ และจะเอา `PARTNER_TOKEN_IN` มาวางหน้าเว็บก็ไม่ได้ (repo สาธารณะ และ
+   * เบราว์เซอร์ไม่แนบ `Authorization` ให้) ⇒ เส้นนี้คือทางเข้าของ **บัญชีบีดีที่ล็อกอินอยู่**
+   *
+   * 🔑 **เนื้อคำตอบมาจาก `salesBody` ของ `api/ptnsal.js` ตัวเดียวกับที่ประตูคู่ค้าใช้**
+   *    ⛔ ห้ามเขียนตัวอ่านก้อนชุดที่สองที่นี่ — โครงของก้อนที่เก็บไว้มีเจ้าของอยู่ไฟล์เดียว
+   *    (one rulebook, never two) ไม่งั้นวันหนึ่งหน้าจอกับคู่ค้าจะได้ตัวเลขไม่ตรงกันเงียบ ๆ
+   * ⚠️ ด่านคนละชุดกับประตูโดยตั้งใจ: ที่นี่ **ไม่เช็ก `PARTNER_TOKEN_IN` และไม่เช็กสวิตช์
+   *    `FEEDS.sales.open`** เพราะนี่คือบีดีดู**ข้อมูลของตัวเอง** ⇒ สวิตช์นั้นคุมแค่ว่า
+   *    *คู่ค้าดึงได้หรือยัง* ⇒ หน้าเทียบใช้งานได้แม้เส้นยังปิด (และหน้าจอเขียนบอกไว้)
+   * ⛔ **from/to บังคับ ไม่มีค่าเริ่มต้น** — กฎข้อ 22 ที่บีดีขอจากฝั่ง Choice เอง ใช้กับ
+   *    หน้าจอของบีดีด้วย: เดาช่วงแล้วตอบ = ตัวเลขของช่วงที่ไม่มีใครถาม ซึ่งแยกไม่ออกจาก
+   *    คำตอบที่ถูก · และ **หน้าจอต้องส่งช่วงเดียวกับที่ดึง sell-out มา** ไม่งั้นเทียบคนละช่วง
+   * -------------------------------------------------------------------------- */
+  if (act === "sellin") {
+    if (!process.env.BLOB_READ_WRITE_TOKEN)
+      return res.status(200).json({ ok: true, skipped: "no-blob" });
+    const one = v => Array.isArray(v) ? String(v[0] || "") : String(v == null ? "" : v);
+    const from = one(q.from).trim(), to = one(q.to).trim();
+    if (!from || !to || !dateOk(from) || !dateOk(to) || from > to) {
+      return res.status(400).json({ ok: false, error: "range_required", route: "bd_sell_in",
+        why: "ต้องส่ง from และ to เป็นวันที่ที่มีอยู่จริง (YYYY-MM-DD) และ from ต้องไม่หลัง to — เส้นนี้ไม่มีช่วงเริ่มต้นให้ เพราะการเดาช่วงแล้วตอบ จะได้ตัวเลขของช่วงที่ไม่มีใครถาม ซึ่งแยกไม่ออกจากคำตอบที่ถูก",
+        contract: CONTRACT, as_of: nowBkk() });
+    }
+    if (daysBetween(from, to).length > MAXDAYS) {
+      return res.status(400).json({ ok: false, error: "range_too_long", route: "bd_sell_in",
+        why: "ช่วงยาวเกิน " + MAXDAYS + " วัน — แบ่งดูเป็นช่วงสั้นลง",
+        max_days: MAXDAYS, contract: CONTRACT, as_of: nowBkk() });
+    }
+    const out = await salesBody(from, to, io.list, io.fetch);
+    return res.status(out.status).json(out.body);
   }
 
   if (!process.env.BLOB_READ_WRITE_TOKEN)

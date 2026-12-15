@@ -1126,7 +1126,10 @@ tr.sp-backl>td{background:#fff;font-size:13px}
 .ptn-card{flex:1 1 120px;min-width:0;padding:9px 11px;border:1.5px solid var(--line);
   border-radius:11px;background:#FBFCFE;text-align:center}
 .ptn-card b{display:block;font-size:19px;font-weight:800;color:var(--ink)}
-.ptn-card span{display:block;margin-top:2px;font-size:12px;color:#5A6678;line-height:1.45}
+/* ⚠️ `>` สำคัญ — การ์ดของหน้า ⚖️ ใส่ `<span>` ที่มีสีของตัวเองไว้ **ข้างใน `<b>`** และกฎนี้
+   (0,2,0) จะชนะคลาสสีเหล่านั้น (0,1,0) แล้วตัวเลขผลต่างจะกลายเป็นเทา 12px ทั้งหมด
+   ⛔ ห้ามถอด `>` ออก (บทเรียน `.sp-zone`: คลาสที่เจาะจงกว่าชนะเสมอ แม้เขียนทีหลัง) */
+.ptn-card>span{display:block;margin-top:2px;font-size:12px;color:#5A6678;line-height:1.45}
 .ptn-find{margin:10px 0 4px}
 .ptn-find input{width:100%;max-width:420px;padding:10px 12px;border:1.5px solid var(--line);
   border-radius:11px;font-size:14px;font-family:inherit}
@@ -1138,6 +1141,9 @@ tr.sp-backl>td{background:#fff;font-size:13px}
 .ptn-nk{color:#8A93A3;font-style:italic;font-size:12.5px}
 .ptn-g{color:#14683C;font-weight:800}.ptn-b{color:#8A2B22;font-weight:800}
 .ptn-w{color:#6B4A09;font-weight:800}.ptn-w2{color:#6B4A09;font-weight:800;font-style:italic}
+/* 🔵 "บีดีส่งเข้ามากกว่าที่เขาขายออก" เป็นเรื่อง **ปกติ** (ของสะสมอยู่ในร้าน) ⛔ ไม่ใช่ความผิด
+   ⇒ ห้ามใช้สีแดงของ `.ptn-b` กับมัน · สีต้องพูดเรื่องเดียวกับไอคอนสถานะ 🔵/🟠/🟢 */
+.ptn-i{color:#1F5FA8;font-weight:800}
 .ptn-foot{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-top:14px}
 @media(max-width:720px){
   .ptn-t thead{display:none}
@@ -4476,8 +4482,10 @@ function bkHtml(){
  *    ช่องที่ไม่รู้จัก **ขึ้นต่อท้ายด้วยชื่อดิบ ⛔ ไม่ตัดทิ้ง** และช่องที่ "หายไป" ถูกรายงาน
  *    — ชื่อช่องที่เปลี่ยนแล้วหน้าจอเงียบ คือกับดักเดียวกับ `STOCK_RENAMES` ที่เรากันไว้ฝั่งขาออก
  * ==========================================================================*/
-const PTN_SECS=[["pipe","🔌 สถานะท่อ"],["stock","📦 สต็อกร้าน Choice"],
-  ["promo","🎁 โปรของ Choice"],["sales","💰 ขายออกของ Choice"]];
+/* ⚖️ หน้าเทียบอยู่ **อันที่สอง** โดยตั้งใจ — มันคือเหตุผลที่โปรเจกต์นี้มีอยู่ ส่วน 🔌 ยังอยู่หน้าแรก
+   เพราะถ้าท่อยังไม่ติด ทุกหน้าหลังจากนั้นก็ว่างเปล่า และคนต้องรู้ก่อนว่าทำไม */
+const PTN_SECS=[["pipe","🔌 สถานะท่อ"],["cmp","⚖️ เทียบ sell-in / sell-out"],
+  ["stock","📦 สต็อกร้าน Choice"],["promo","🎁 โปรของ Choice"],["sales","💰 ขายออกของ Choice"]];
 const PTN_QMAX=300;          /* เพดานแถวที่วาด — ⛔ จำนวนจริงอ่านจาก rows.length เสมอ */
 let PTNV={sec:"pipe",q:"",d:null,busy:0,err:"",load:0};
 function ptnSetSec(k){PTNV.sec=k;ptnPaint();}
@@ -4627,7 +4635,9 @@ function ptnSearchBox(ph){
   return '<div class="ptn-find"><input id="ptnQ" type="search" placeholder="'+anaEsc(ph)+'" value="'+
     anaEsc(PTNV.q)+'" oninput="ptnFind(this.value)"></div>';
 }
-function ptnFind(v){PTNV.q=v;const el=document.getElementById("ptnList");if(el)el.innerHTML=ptnTbl(PTNV.sec);}
+/* ⚠️ ค้นด้วย `bdHit` ที่เดียวของเว็บ และ **เขียนทับเฉพาะ `#ptnList`** ⛔ ไม่วาดทั้งหน้าใหม่
+   (ไม่งั้นเคอร์เซอร์ในช่องค้นจะเด้ง — กฎเดียวกับ `dtFreeLive`/`spNoLive`) */
+function ptnFind(v){PTNV.q=v;const el=document.getElementById("ptnList");if(el)el.innerHTML=(PTNV.sec==="cmp")?ptnCmpTbl():ptnTbl(PTNV.sec);}
 /* ────────────────────────────────────────────────────────────────────────────
  * 🔌 สถานะท่อ — "เชื่อมได้หรือยัง" ต้องแยกเป็นสามคำถามเสมอ (กฎข้อ 45)
  *   ① ตั้งค่าครบหรือยัง (env ของบีดี) · ② เขาเปิดเส้นนั้นหรือยัง (สัญญาของเขา) ·
@@ -4809,32 +4819,292 @@ function ptnSalesHtml(){
   h+='<div class="ptn-note">🎁 <b>ของแถมเป็นกองแยก</b> — ⛔ ไม่บวกเข้ากับจำนวนขาย และ ⛔ ไม่บวกเข้ากับยอดเงิน · '+
     'ช่องว่าง = <b>แคชของเขาไม่เคยเก็บไว้</b> ⛔ ไม่ใช่ "แถม 0"'+
     (GB?'<div class="psub" style="margin-top:4px">'+ptnV(GB)+'</div>':"")+'</div>';
-  /* กฎข้อ 23 — วันไม่มีข้อมูล ≠ ขายได้ 0 · และ ⛔ ห้ามอ่านความยาวลิสต์เป็นจำนวน */
+  /* กฎข้อ 23 — วันไม่มีข้อมูล ≠ ขายได้ 0 · และ ⛔ ห้ามอ่านความยาวลิสต์เป็นจำนวน
+     🔻 **แก้ 15 ธ.ค. 69**: บรรทัดนี้เคยนับ `mi.length` ทั้งที่ประโยคข้างล่างเตือนว่าห้ามนับ —
+        ลิสต์ถูกตัดที่ 60 ⇒ เดือนที่ขาด 70 วันจะอ่านว่า 60 ⇒ ตอนนี้ไปทาง `ptnMissOf`
+        ที่เดียวกับหน้า ⚖️ (one rulebook, never two) */
   const H=b.health||null;
   if(H){
-    const mi=Array.isArray(H.missing)?H.missing:null;
-    h+='<div class="'+((mi&&mi.length)?"ptn-warn":"ptn-note")+'">📅 <b>สามอย่างนี้ห้ามยุบเป็นสอง:</b> '+
+    const M0=ptnMissOf(b),mi=M0?M0.list:null,mn=M0?M0.n:null;
+    h+='<div class="'+(mn?"ptn-warn":"ptn-note")+'">📅 <b>สามอย่างนี้ห้ามยุบเป็นสอง:</b> '+
       '"ไม่มีข้อมูลของวันนั้น" · "ขายได้ 0 จริง" · "มีตัวเลข"'+
-      ((mi&&mi.length)?(' — รอบนี้<b>ไม่มีข้อมูล '+mi.length.toLocaleString()+' วัน</b>: '+
-        anaEsc(mi.slice(0,20).join(" · "))+(mi.length>20?" …":"")+
+      (mn?(' — รอบนี้<b>ไม่มีข้อมูล '+mn.toLocaleString()+' วัน</b>: '+
+        anaEsc(mi.slice(0,20).join(" · "))+((mi.length>20||M0.cut)?" …":"")+
         ' ⛔ วันพวกนี้ไม่ได้แปลว่าขายได้ 0'):"")+
       '<div class="psub" style="margin-top:4px">ธงสุขภาพที่ไม่ว่างในรอบนี้: '+
       (Object.keys(c.health||{}).length?ptnV(c.health):'<span class="ptn-nk">ไม่มี</span>')+
       ' · ⚠️ ลิสต์วันถูกตัดที่ 60 แต่จำนวนจริงอ่านจากตัวเลขของเขา ⛔ ห้ามนับความยาวลิสต์</div></div>';
   }
-  /* กฎข้อ 25 — สมการตรวจตัวเอง · `cannot_check` ⛔ ไม่ใช่ ok */
-  if(c.line_check)h+='<div class="'+(c.line_check==="ok"?"ptn-good":(c.line_check==="mismatch"?"ptn-bad":"ptn-warn"))+'">'+
-    '🧮 <b>สมการตรวจตัวเองของเขา</b> (รายการที่จับคู่รหัสได้ + รายการที่จับไม่ได้ = ทุกรายการ): '+
-    (c.line_check==="ok"?"✅ ตรง":(c.line_check==="mismatch"?"🔴 <b>ไม่ตรง</b> ⇒ ยอดรวมรอบนี้เชื่อไม่ได้ ต้องทักเขา":
-      "⚠️ <b>ตรวจไม่ได้</b> — ยังไม่เคาะกันว่าช่อง “ทุกรายการ” ชื่ออะไร ⛔ ไม่รู้ ≠ ผ่าน"))+
-    (c.lines!==null&&typeof c.lines!=="undefined"?' · จับคู่ได้ '+ptnV(c.lines)+' รายการ':"")+
-    (c.lines_unjoinable?' · จับไม่ได้ '+ptnV(c.lines_unjoinable)+' รายการ (ชุดรวมหลายรหัส — ⛔ ไม่นับเข้ารหัสไหน และไม่ทิ้งเงียบ)':"")+'</div>';
+  /* 🧮 ตัวตรวจ "ลิสต์ถูกตัดระหว่างทางหรือเปล่า" — **เปลี่ยนรอบที่ 17**: สมการเดิม
+     (`จับคู่ได้ + จับไม่ได้ = ทุกรายการ`) ใช้ไม่ได้ เพราะเขาแจ้งเองว่าช่อง "ทุกรายการ"
+     ⛔ ไม่ใช่ช่องบนสาย ⇒ ตัวที่ใช้ได้จริงคือสองตัวนี้ (ดู `pullChecks` ของ `api/ptnpull.js`) */
+  const ck=[["line_sum_check","ผลบวกรายการของทุกแถว = ที่เขาประกาศ"],["row_count_check","จำนวนแถวที่ประกาศ = แถวที่ได้จริง"]];
+  const kbad=ck.filter(x=>c[x[0]]==="mismatch"),kunk=ck.filter(x=>c[x[0]]==="cannot_check");
+  if(c.line_sum_check||c.row_count_check)
+    h+='<div class="'+(kbad.length?"ptn-bad":(kunk.length?"ptn-warn":"ptn-good"))+'">🧮 <b>ลิสต์ของเขาถูกตัดระหว่างทางหรือเปล่า</b>: '+
+      ck.map(x=>anaEsc(x[1])+' — '+(c[x[0]]==="ok"?"✅ ตรง":(c[x[0]]==="mismatch"?"🔴 <b>ไม่ตรง</b>":"⚠️ ตรวจไม่ได้"))).join(" · ")+
+      (kbad.length?' ⇒ <b>ยอดรวมรอบนี้เชื่อไม่ได้ ต้องทักเขา</b>':(kunk.length?' ⇒ <b>ไม่รู้ ⛔ ไม่ใช่ผ่าน</b>':""))+
+      (c.lines_unjoinable?'<div class="psub" style="margin-top:4px">🧩 จับคู่รหัสไม่ได้ '+ptnV(c.lines_unjoinable)+
+        ' รายการ (ชุดรวมหลายรหัส — ⛔ ไม่นับเข้ารหัสไหน และไม่ทิ้งเงียบ) ⚠️ อ่านจากตัวเลขของเขา ⛔ ไม่ได้นับความยาวลิสต์</div>':"")+'</div>';
   const nd=ptnNoData("sales","ยอดขายออก");
   if(nd)return h+nd;
-  h+='<div class="ptn-note">🔗 <b>อีกครึ่งของการเทียบ sell-in กับ sell-out ยังไม่อยู่บนหน้านี้</b> — '+
-    'ยอดที่บีดีขายให้ H&amp;C รายวันรายรหัส ถูกเผยแพร่ไว้คนละที่เก็บ และอ่านได้เฉพาะจากประตูของคู่ค้า '+
-    '⇒ เป็นงานขั้นถัดไป ⛔ หน้านี้จึงยังไม่สรุปส่วนต่างให้</div>';
+  h+='<div class="ptn-note">⚖️ <b>อีกครึ่งของการเทียบอยู่ที่หน้า ⚖️ เทียบ sell-in / sell-out</b> — '+
+    'หน้านี้แสดงของ<b>ฝั่งเขาอย่างเดียว</b> ส่วนการเทียบกับยอดที่บีดีออกบิลให้ H&amp;C อยู่หน้านั้น '+
+    '⛔ หน้านี้จึงไม่สรุปส่วนต่างให้</div>';
   return h+ptnSearchBox("ค้นรหัสหรือชื่อสินค้าที่เขาขายออก")+'<div id="ptnList">'+ptnTbl("sales")+'</div>';
+}
+/* ────────────────────────────────────────────────────────────────────────────
+ * ⚖️ **เทียบ sell-in กับ sell-out** — เจ้าของสั่ง 15 ธ.ค. 69: *"ทำหน้าเทียบ sell-in กับ
+ * sell-out ต่อเลย"* · นี่คือเหตุผลที่โปรเจกต์คู่ค้าทั้งหมดมีอยู่ (คู่ `sales`/`sales`)
+ * กฎทุกข้ออยู่ใน `tools/partner-choice/PLAN.md` ข้อ 75–78 — อ่านก่อนแก้
+ *
+ * 🔑 **จำนวนชิ้นคือตัวเทียบ เงินคือบริบท** (กฎข้อ 33) — เงินสองฝั่งคนละนิยาม และ "ปรับให้
+ *    เท่ากัน" **คำนวณไม่ได้**: เขารวม VAT (หารออกได้) และ *ยังไม่หักส่วนลดระดับบิล* ซึ่งเก็บ
+ *    ที่ระดับบิล ไม่ใช่ต่อรหัส (เกลี่ยลงรายการ = การเดา) ⇒ 🚫 **ห้ามมีคอลัมน์ "ส่วนต่างเงิน"
+ *    บนหน้านี้เด็ดขาด** — เงินสองฝั่งขึ้นคนละคอลัมน์ พร้อมนิยามกำกับ และไม่มีการลบกัน
+ * 🔑 **ช่วงวันเดียวกันทั้งสองฝั่ง โดยโครงสร้าง ⛔ ไม่ใช่โดยความหวัง** — หน้านี้อ่านช่วงจาก
+ *    **คำตอบ sell-out ที่ดึงมาได้จริง** แล้วขอ sell-in ด้วยช่วงนั้นเป๊ะ ๆ (`act=sellin`)
+ *    ⛔ ไม่คิดช่วงจากนาฬิกาวันนี้ (ของเขาเป็นข้อมูล *ถึงเมื่อวาน* — ขอถึงวันนี้ไปก็ได้ความว่าง
+ *    ซึ่งอ่านว่า "ขายได้ 0" · กฎข้อ 4/23)
+ * ⛔ **ผลต่าง ≠ ของคงเหลือในร้านเขา** — เขามีของอยู่ก่อนช่วงนี้ และของที่บีดีออกบิลแล้วอาจยัง
+ *    ไม่ถึงร้าน ⇒ หน้าจอเขียนไว้เป็นคำ และ ⛔ ห้ามตั้งชื่อคอลัมน์ไหนว่า "คงเหลือ"
+ * ⛔ **ไม่เทียบเป็นลังเลยสักที่** — วัดแล้ว `pack_size` สองฝั่งต่างกันจริง 75 รหัส (บีดีนับ
+ *    แพ็คคู่เป็น 1 หน่วย = คนละหน่วยนับ ไม่ใช่ใครผิด) และมันเป็น **ตัวหาร** (กฎข้อ 24)
+ * ⚠️ **วันที่ฝ่ายใดฝ่ายหนึ่งไม่มีข้อมูล ≠ ขายได้ 0** (กฎข้อ 23) ⇒ นับแยกทั้งสองฝั่ง และตราบใด
+ *    ที่ยังมีวันขาด **ผลต่างยังไม่ใช่ตัวเลขสะอาด** — หน้าจอพูดตรง ๆ ⛔ ไม่เกลี่ยให้เอง
+ * ────────────────────────────────────────────────────────────────────────── */
+/* ⚠️ แยกจาก `PTNV` เพราะเป็นคำตอบของ **คำขอคนละใบ** (ช่วงวันของมันเอง) — เก็บช่วงที่ขอไว้ด้วย
+   เพื่อให้รู้ว่าสำเนานี้เป็นของช่วงไหน ⛔ ไม่งั้นเปลี่ยนช่วงแล้วจะเทียบข้ามช่วงเงียบ ๆ */
+let PTNSI={busy:0,err:"",b:null,from:"",to:"",code:0};
+/* หกสถานะ — ⛔ ห้ามยุบ โดยเฉพาะสามอันท้ายที่ *ไม่ใช่ความผิดพลาด* แต่คนอ่านมักคิดว่าใช่ */
+const PTN_CST={
+  same:["🟢 ตรงกัน","ขายเข้าเท่ากับขายออกพอดีในช่วงนี้"],
+  in_more:["🔵 บีดีส่งเข้ามากกว่า","ส่วนที่เกินยังอยู่ในร้านเขา หรือยังไม่ถึงร้าน ⛔ ไม่ใช่ตัวเลขของคงเหลือ"],
+  out_more:["🟠 Choice ขายออกมากกว่า","เขาขายของที่มีอยู่ก่อนช่วงนี้ด้วย ⛔ ไม่ใช่ความผิดพลาด"],
+  in_only:["⚪️ มีแต่ฝั่งบีดี","บีดีออกบิลให้ แต่ feed ของเขาไม่มีรหัสนี้ในช่วงนี้ ⇒ ยังไม่ขายออก ⛔ ไม่ใช่ข้อมูลหาย"],
+  out_only:["⚫️ มีแต่ฝั่ง Choice","เขาขายออก แต่บีดีไม่ได้ออกบิลรหัสนี้ในช่วงนี้ ⇒ เป็นของที่เขามีอยู่ก่อน หรือซื้อจากที่อื่น"],
+  unknown:["⚠️ เทียบไม่ได้","มีทั้งสองฝั่ง แต่ฝั่งหนึ่งส่งจำนวนมาเป็นค่าว่าง (ไม่รู้ ⛔ ไม่ใช่ศูนย์)"],
+};
+function ptnCmpWin(){
+  const b=ptnBodyOf("sales"),c=ptnRecOf("sales"),p=(c&&c.params)||null;
+  const f=(b&&typeof b.from==="string"&&b.from)||(p&&p.from)||"";
+  const t=(b&&typeof b.to==="string"&&b.to)||(p&&p.to)||"";
+  return (f&&t)?{from:String(f),to:String(t),src:(b&&typeof b.from==="string"&&b.from)?"ช่วงที่คำตอบของเขาระบุเอง":"ช่วงที่ตัวดึงขอไป"}:null;
+}
+async function ptnSellLoad(from,to){
+  PTNSI.busy=1;PTNSI.err="";PTNSI.b=null;PTNSI.code=0;PTNSI.from=from;PTNSI.to=to;
+  try{
+    const r=await bdPost("/api/ptnpull?act=sellin&from="+encodeURIComponent(from)+"&to="+encodeURIComponent(to),null,"GET");
+    PTNSI.code=r.status;
+    let j=null;try{j=await r.json();}catch(e){j=null;}
+    if(j&&j.ok)PTNSI.b=j;else PTNSI.err=(j&&(j.why||j.error))||("HTTP "+r.status);
+  }catch(e){PTNSI.err=String((e&&e.message)||e);}
+  PTNSI.busy=0;ptnPaint();
+}
+/* ขอครั้งเดียวต่อช่วง (รูปแบบ `spOtWant`) — ⛔ ไม่ยิงซ้ำทุกครั้งที่วาดจอ */
+function ptnSellWant(w){
+  if(!w||PTNSI.busy)return;
+  if(PTNSI.from===w.from&&PTNSI.to===w.to&&(PTNSI.b||PTNSI.err))return;
+  ptnSellLoad(w.from,w.to);
+}
+/* ⚠️ **จำนวนวันที่ขาด อ่านจาก `*_count` ก่อนเสมอ** — ลิสต์ถูกตัดที่ 60 ทั้งสองฝั่ง
+   ⛔ ห้ามอ่านความยาวลิสต์เป็นจำนวน (กับดักเดียวกับ `PSI_QMAX` 300 และ `PM_SHOPMAX` 60) */
+function ptnMissOf(b){
+  const H=(b&&b.health&&typeof b.health==="object")?b.health:null;
+  if(!H)return null;
+  const L=Array.isArray(H.missing)?H.missing:null;
+  const n=isFinite(+H.missing_count)&&H.missing_count!==null&&typeof H.missing_count!=="undefined"?+H.missing_count:(L?L.length:null);
+  return {n:n,list:L||[],cut:!!(L&&n!==null&&n>L.length)};
+}
+/* รวมสองฝั่งเป็นรายรหัส — ⚠️ **จับคู่ด้วย `choice.code === bd.uni_code`** (กฎข้อ 32)
+   ชื่อช่องสองฝั่งต่างกันโดยตั้งใจ: `uni_code` บอก *ที่มา* ของค่า ส่วน `code` ของเขา *เผอิญ*
+   เท่ากันสำหรับสินค้าบีดี แต่ไม่ใช่สำหรับ ~111 รายการที่เขาขายเอง ⇒ ⛔ ห้ามรวมชื่อช่อง
+   ⚠️ แถวฝั่งบีดีเป็นราย (วัน · รหัส) ⇒ ต้องรวมต่อรหัสเอง · ของเขาเป็นรายรหัสของทั้งช่วงแล้ว */
+function ptnCmpAgg(){
+  const si=PTNSI.b||null,so=ptnBodyOf("sales")||null;
+  const M={},ord=[];
+  const g=c=>{if(!M[c]){M[c]={code:c,name:"",iq:null,oq:null,ib:null,ob:null,inRow:0,outRow:0};ord.push(c);}return M[c];};
+  let gift=0,giftUnk=0,ret=0,retUnk=0,nIn=0;
+  for(const r of (si&&Array.isArray(si.rows)?si.rows:[])){
+    if(!r||!r.uni_code)continue;
+    nIn++;
+    const x=g(String(r.uni_code));x.inRow=1;
+    if(!x.name&&r.name)x.name=String(r.name);
+    if(typeof r.qty_pieces==="number")x.iq=(x.iq||0)+r.qty_pieces;
+    if(typeof r.amount_baht==="number")x.ib=(x.ib||0)+r.amount_baht;
+    /* 🎁 ของแถม และ 🔻 ของคืน เป็น **กองแยก** ⛔ ไม่เคยบวกเข้ากับยอดขายทั้งสองช่อง */
+    if(typeof r.gift_pieces==="number")gift+=r.gift_pieces;else giftUnk++;
+    if(typeof r.return_pieces==="number")ret+=r.return_pieces;else retUnk++;
+  }
+  let nOut=0;
+  for(const r of (so&&Array.isArray(so.rows)?so.rows:[])){
+    if(!r||!r.code)continue;
+    nOut++;
+    const x=g(String(r.code));x.outRow=1;
+    if(!x.name&&r.name)x.name=String(r.name);
+    if(typeof r.qty_pieces==="number")x.oq=(x.oq||0)+r.qty_pieces;
+    if(typeof r.amount_baht==="number")x.ob=(x.ob||0)+r.amount_baht;
+  }
+  const R2=v=>Math.round(v*100)/100;
+  const rows=ord.map(c=>{
+    const x=M[c];
+    x.gap=(typeof x.iq==="number"&&typeof x.oq==="number")?R2(x.iq-x.oq):null;
+    x.st=!x.outRow?"in_only":(!x.inRow?"out_only":(x.gap===null?"unknown":(x.gap===0?"same":(x.gap>0?"in_more":"out_more"))));
+    return x;
+  });
+  /* เรียงตาม **ขนาดของผลต่าง** มากไปน้อย — แถวที่ต้องไปดูมาก่อน · แถวที่เทียบไม่ได้ไปท้าย
+     แต่ **ถูกนับไว้ในแถบด้านบน** จึงไม่หายไปจากสายตา */
+  rows.sort((a,b)=>{
+    const ka=(a.gap===null)?-1:Math.abs(a.gap),kb=(b.gap===null)?-1:Math.abs(b.gap);
+    if(ka!==kb)return kb-ka;
+    return Math.max(b.iq||0,b.oq||0)-Math.max(a.iq||0,a.oq||0);
+  });
+  const T={iq:null,oq:null,ib:null,ob:null,gift:gift,giftUnk:giftUnk,ret:ret,retUnk:retUnk,nIn:nIn,nOut:nOut,st:{}};
+  rows.forEach(x=>{
+    if(typeof x.iq==="number")T.iq=R2((T.iq||0)+x.iq);
+    if(typeof x.oq==="number")T.oq=R2((T.oq||0)+x.oq);
+    if(typeof x.ib==="number")T.ib=R2((T.ib||0)+x.ib);
+    if(typeof x.ob==="number")T.ob=R2((T.ob||0)+x.ob);
+    T.st[x.st]=(T.st[x.st]||0)+1;
+  });
+  T.gap=(T.iq!==null&&T.oq!==null)?R2(T.iq-T.oq):null;
+  return {rows:rows,T:T};
+}
+function ptnGapTxt(v){
+  if(v===null)return '<span class="ptn-nk" title="ฝั่งหนึ่งส่งจำนวนมาเป็นค่าว่าง ⇒ ลบกันไม่ได้ (ไม่รู้ ⛔ ไม่ใช่ศูนย์)">เทียบไม่ได้</span>';
+  if(v===0)return '<span class="ptn-g">0</span>';
+  /* 🔵 เข้ามากกว่าออก = ปกติ (ของสะสมในร้าน) · 🟠 ออกมากกว่าเข้า = เขาขายของเก่าที่มีอยู่
+     ⛔ ไม่มีอันไหนเป็น "สีแดง" เพราะไม่มีอันไหนเป็นความผิดพลาด */
+  return '<span class="'+(v>0?"ptn-i":"ptn-w")+'">'+(v>0?"+":"")+anaEsc(v.toLocaleString())+' <small>ชิ้น</small></span>';
+}
+function ptnCmpTbl(){
+  const A=ptnCmpAgg(),rows=A.rows;
+  if(!rows.length)return "";
+  const hit=rows.filter(r=>bdHit(PTNV.q,[r.code,r.name]));
+  const cut=hit.slice(0,PTN_QMAX);
+  if(!hit.length)return '<div class="ptn-warn">🔎 ค้น "'+anaEsc(PTNV.q)+'" ไม่เจอในทั้งหมด '+
+    rows.length.toLocaleString()+' รหัส — ลองพิมพ์สั้นลง</div>';
+  let h='<div class="psub">แสดง '+cut.length.toLocaleString()+' จาก '+hit.length.toLocaleString()+' รหัสที่ค้นเจอ'+
+    (hit.length!==rows.length?' (ทั้งหมด '+rows.length.toLocaleString()+' รหัส)':"")+
+    (hit.length>cut.length?' · ตัดที่ '+PTN_QMAX+' แถว ⛔ ตัวเลขด้านบนคือจำนวนจริง':"")+
+    ' · เรียงตามขนาดผลต่างมากไปน้อย</div>';
+  const th=["รหัสสินค้า","ชื่อสินค้า","🛒 บีดีขายเข้า","🏪 Choice ขายออก","⚖️ ต่างกัน",
+    "บีดี ฿ (NIV)","Choice ฿ (รวม VAT)","สถานะ"];
+  h+='<div class="tblwrap"><table class="ptn-t"><thead><tr>'+
+    th.map((x,i)=>'<th'+(i===5?' title="NIV ของบีดี — หักส่วนลดแล้ว และ ⛔ ไม่รวม VAT"':
+      (i===6?' title="ยอดของ Choice — รวม VAT 7% และยังไม่หักส่วนลดระดับบิล ⛔ คนละนิยามกับช่องซ้าย"':""))+
+      '>'+anaEsc(x)+'</th>').join("")+'</tr></thead><tbody>'+
+    cut.map(r=>{
+      const s=PTN_CST[r.st]||["?",""];
+      return '<tr><td data-l="รหัสสินค้า">'+anaEsc(r.code)+'</td>'+
+        '<td data-l="ชื่อสินค้า">'+(r.name?anaEsc(r.name):'<span class="ptn-nk">ไม่รู้ชื่อ</span>')+'</td>'+
+        '<td data-l="🛒 บีดีขายเข้า">'+(r.inRow?ptnV(r.iq,"ชิ้น"):'<span class="ptn-nk" title="ไม่มีแถวของรหัสนี้ในฝั่งบีดีเลยในช่วงนี้ ⛔ ไม่ใช่ 0">ไม่มีแถว</span>')+'</td>'+
+        '<td data-l="🏪 Choice ขายออก">'+(r.outRow?ptnV(r.oq,"ชิ้น"):'<span class="ptn-nk" title="ไม่มีแถวของรหัสนี้ใน feed ของเขาเลยในช่วงนี้ ⛔ ไม่ใช่ 0">ไม่มีแถว</span>')+'</td>'+
+        '<td data-l="⚖️ ต่างกัน">'+ptnGapTxt(r.gap)+'</td>'+
+        '<td data-l="บีดี ฿ (NIV)">'+(r.inRow?ptnV(r.ib,"บาท"):"—")+'</td>'+
+        '<td data-l="Choice ฿ (รวม VAT)">'+(r.outRow?ptnV(r.ob,"บาท"):"—")+'</td>'+
+        '<td data-l="สถานะ" title="'+anaEsc(s[1])+'">'+s[0]+'</td></tr>';
+    }).join("")+'</tbody></table></div>';
+  return h;
+}
+function ptnCmpHtml(){
+  const w=ptnCmpWin();
+  let h='<div class="ptn-note">⚖️ <b>หน้านี้เทียบของสองฝั่ง</b> — 🛒 <b>sell-in ของบีดี</b> '+
+    '(ของที่บีดีออกบิลขายให้ร้านของ H&amp;C) กับ 🏪 <b>sell-out ของ Choice</b> (ของที่ร้านเขาขายต่อ) '+
+    '· <b>ชื่อเส้นเดียวกันทั้งสองฝั่ง คนละความหมาย</b></div>';
+  if(!w)return h+'<div class="panel ptn-wait"><b>⏳ ยังไม่มีช่วงวันให้เทียบ</b>'+
+    '<div class="psub">ช่วงวันของหน้านี้มาจาก<b>คำตอบ sell-out ที่ดึงมาได้จริง</b> ⛔ ไม่ได้คิดจากนาฬิกาวันนี้ '+
+    '(ข้อมูลของเขาเป็นยอด "ถึงเมื่อวาน" — ขอถึงวันนี้ไปก็ได้ความว่าง ซึ่งอ่านว่า "ขายได้ 0") '+
+    '⇒ ต้องดึง sell-out ให้ได้ก่อนหนึ่งรอบ — ดูที่หน้า 🔌 สถานะท่อ</div></div>';
+  ptnSellWant(w);
+  h+='<div class="ptn-note">📅 <b>ช่วงที่เทียบ:</b> '+anaEsc(w.from)+' ถึง '+anaEsc(w.to)+
+    ' <small>('+anaEsc(w.src)+')</small><div class="psub" style="margin-top:4px">'+
+    'ทั้งสองฝั่งถูกถามด้วย<b>ช่วงเดียวกันเป๊ะ ๆ โดยโครงสร้าง</b> — หน้านี้ขอยอด sell-in ของบีดีด้วยช่วงที่อ่านได้จากคำตอบของเขา '+
+    '⛔ ไม่ได้ตั้งช่วงเอง</div></div>';
+  if(PTNSI.busy)return h+'<div class="panel">⏳ กำลังอ่านยอด sell-in ของบีดี...</div>';
+  /* ⚠️ sell-in อ่านไม่ได้ — แยก "ยังไม่เคยเผยแพร่" ออกจาก "อ่านไม่ได้" (กฎข้อ 45: สวิตช์เปิด ≠ มีข้อมูล) */
+  if(!PTNSI.b)return h+'<div class="panel ptn-bad"><b>⚠️ ยังอ่านยอด sell-in ของบีดีไม่ได้</b>'+
+    '<div class="psub">'+(PTNSI.err?anaEsc(PTNSI.err):"ไม่ทราบสาเหตุ")+
+    (PTNSI.code===503?'<br>⇒ ถ้าเป็น “ยังไม่ได้เผยแพร่” แปลว่า<b>แอดมินต้องอัพไฟล์ยอดขายรายวันผ่านหน้าเว็บหนึ่งครั้ง</b> '+
+      '⛔ ไม่ใช่แก้โค้ด และ ⛔ ไม่ได้แปลว่าบีดีไม่ได้ขายให้ H&amp;C':"")+
+    '</div><button class="btn-ghost btn-mini" style="margin-top:8px" onclick="ptnSellLoad(\''+
+    anaEsc(w.from)+'\',\''+anaEsc(w.to)+'\')">🔄 ลองใหม่</button></div>';
+  const nd=ptnNoData("sales","ยอดขายออก");
+  if(nd)return h+'<div class="ptn-note">🛒 ฝั่งบีดีอ่านได้แล้ว แต่ยังไม่มีฝั่ง Choice มาเทียบ</div>'+nd;
+  const A=ptnCmpAgg(),T=A.T,si=PTNSI.b,so=ptnBodyOf("sales")||{};
+  /* ① วันที่ขาดของทั้งสองฝั่ง — ตราบใดที่ยังขาด ผลต่าง **ยังไม่ใช่ตัวเลขสะอาด** */
+  const mA=ptnMissOf(si),mB=ptnMissOf(so);
+  const dirty=((mA&&mA.n)||0)+((mB&&mB.n)||0);
+  h+='<div class="'+(dirty?"ptn-warn":"ptn-good")+'">📅 <b>วันที่ไม่มีข้อมูลในช่วงนี้</b> — '+
+    '🛒 บีดี '+(mA?(mA.n===null?'<span class="ptn-nk">ไม่รู้</span>':'<b>'+mA.n.toLocaleString()+'</b> วัน'):'<span class="ptn-nk">ไม่รู้</span>')+
+    ' · 🏪 Choice '+(mB?(mB.n===null?'<span class="ptn-nk">ไม่รู้</span>':'<b>'+mB.n.toLocaleString()+'</b> วัน'):'<span class="ptn-nk">ไม่รู้</span>')+
+    (dirty?'<div class="psub" style="margin-top:4px">⛔ วันที่ขาด<b>ไม่ได้แปลว่าขายได้ 0</b> ⇒ ตราบใดที่ยังมีวันขาด '+
+      '<b>ผลต่างด้านล่างยังไม่ใช่ตัวเลขสะอาด</b> · ระบบ ⛔ ไม่เกลี่ยให้เอง'+
+      ((mA&&mA.list.length)?'<br>บีดีขาด: '+anaEsc(mA.list.slice(0,20).join(" · "))+(mA.cut?" …":""):"")+
+      ((mB&&mB.list.length)?'<br>Choice ขาด: '+anaEsc(mB.list.slice(0,20).join(" · "))+(mB.cut?" …":""):"")+
+      '<br>⚠️ จำนวนวันอ่านจากตัวเลขของแต่ละฝ่าย ⛔ ไม่ได้นับความยาวลิสต์ (ลิสต์ถูกตัดที่ 60)</div>':
+      '<div class="psub" style="margin-top:4px">✅ ทั้งสองฝั่งมีข้อมูลครบทุกวันในช่วงนี้ ⇒ ผลต่างด้านล่างเทียบกันได้</div>')+'</div>';
+  /* ② ข้อมูลถึงวันไหน — ของเขาเขียนวันละครั้ง 08:00 + ซ่อมย้อนหลัง 7 วัน ⇒ หางของช่วงอาจยังไม่นิ่ง */
+  const ctA=(typeof si.complete_through==="string")?si.complete_through:null;
+  const ctB=(typeof so.complete_through==="string")?so.complete_through:null;
+  const tail=(ctB&&ctB<w.to)||(ctA&&ctA<w.to);
+  h+='<div class="'+(tail?"ptn-warn":"ptn-note")+'">🕓 <b>ข้อมูลถึงวันไหน:</b> 🛒 บีดี '+
+    (ctA?anaEsc(ctA):'<span class="ptn-nk">ไม่รู้</span>')+' · 🏪 Choice '+
+    (ctB?anaEsc(ctB):'<span class="ptn-nk">ไม่รู้</span>')+
+    (tail?'<div class="psub" style="margin-top:4px">⚠️ มีฝั่งที่ข้อมูลยังไม่ถึง '+anaEsc(w.to)+
+      ' ⇒ <b>หางของช่วงนี้ยังไม่นิ่ง</b> ผลต่างจึงยังไม่ใช่ตัวเลขสุดท้าย · ของเขาเขียนวันละครั้งตอนเช้า และซ่อมย้อนหลัง 7 วัน '+
+      '⇒ ⛔ หน้าจอนี้ไม่เขียนคำว่า "วันนี้" ที่ไหนเลย</div>':"")+'</div>';
+  /* ③ เงิน — คนละนิยาม ⇒ ห้ามลบกัน (กฎข้อ 33) */
+  const AB=(so.meta&&so.meta.amount_basis)||null;
+  h+='<div class="ptn-warn">💰 <b>เงินสองฝั่งเทียบกันต่อรหัสตรง ๆ ไม่ได้ และ "ปรับให้เท่ากัน" คำนวณไม่ได้</b> — '+
+    'ของเขา<b>รวม VAT</b> (หารออกได้) และ<b>ยังไม่หักส่วนลดระดับบิล</b> ซึ่งเก็บที่ระดับบิล ไม่ใช่ต่อรหัส '+
+    '(เกลี่ยลงรายการคือการเดา) ⇒ 🚫 <b>หน้านี้จึงไม่มีคอลัมน์ "ส่วนต่างเงิน" และจะไม่มี</b> · '+
+    '🔑 <b>จำนวนชิ้นคือตัวเทียบ เงินคือบริบท</b>'+
+    (AB?'<div class="psub" style="margin-top:4px">นิยามเงินตามสัญญาของเขา: '+ptnV(AB)+'</div>':"")+'</div>';
+  /* ④ การ์ดสรุป — ⛔ ไม่มีการ์ดไหนเอาเงินสองฝั่งมาลบกัน */
+  h+='<div class="ptn-cards">'+
+    '<div class="ptn-card"><div class="psub">🛒 บีดีขายเข้า</div><b>'+ptnV(T.iq,"ชิ้น")+'</b></div>'+
+    '<div class="ptn-card"><div class="psub">🏪 Choice ขายออก</div><b>'+ptnV(T.oq,"ชิ้น")+'</b></div>'+
+    '<div class="ptn-card"><div class="psub">⚖️ ต่างกัน</div><b>'+ptnGapTxt(T.gap)+'</b></div>'+
+    '<div class="ptn-card"><div class="psub">รหัสที่เทียบได้ทั้งสองฝั่ง</div><b>'+
+      (((T.st.same||0)+(T.st.in_more||0)+(T.st.out_more||0))).toLocaleString()+' <small>รหัส</small></b></div>'+
+    '</div>';
+  h+='<div class="ptn-note">⛔ <b>ตัวเลข "ต่างกัน" ไม่ใช่ของคงเหลือในร้านเขา</b> — เขามีของอยู่ก่อนช่วงนี้ '+
+    'และของที่บีดีออกบิลแล้วบางส่วนอาจยังไม่ถึงร้าน ⇒ มันตอบแค่ว่า <b>ในช่วงเดียวกันนี้ เข้าไปเท่าไหร่ ออกไปเท่าไหร่</b> · '+
+    'และ ⛔ <b>ไม่เทียบเป็นลังเลยสักที่</b> เพราะขนาดบรรจุสองฝั่งต่างกันจริง (บีดีนับแพ็คคู่เป็น 1 หน่วย)</div>';
+  /* ⑤ กองแยกของฝั่งบีดี — ของแถมและของคืน ⛔ ไม่เคยบวกเข้ากับยอดขาย */
+  h+='<div class="ptn-note">🎁 <b>ของแถมและของคืนเป็นกองแยก</b> ⛔ ไม่เคยบวกเข้ากับยอดขายทั้งสองช่องด้านบน — '+
+    '🛒 บีดีแถม <b>'+T.gift.toLocaleString()+'</b> ชิ้น'+
+    (T.giftUnk?' <span class="ptn-nk">(อีก '+T.giftUnk.toLocaleString()+' แถวไฟล์ไม่มีช่องของแถม = ไม่รู้ ⛔ ไม่ใช่ 0)</span>':"")+
+    ' · 🔻 ของคืน <b>'+T.ret.toLocaleString()+'</b> ชิ้น'+
+    (T.retUnk?' <span class="ptn-nk">(อีก '+T.retUnk.toLocaleString()+' แถวยังไม่ได้แยกใบคืนของ = ยอดขายของวันนั้นยังรวมของคืนอยู่ ⛔ ไม่ใช่ "ไม่มีการคืน")</span>':"")+
+    '</div>';
+  /* ⑥ ชุดรวมหลายรหัสของเขา (กฎข้อ 25) — ⛔ ไม่นับเข้ารหัสไหน และไม่ทิ้งเงียบ */
+  const c=(ptnRecOf("sales")||{}).checks||{};
+  if(c.lines_unjoinable||c.skus_unjoinable)
+    h+='<div class="ptn-warn">🧩 <b>รายการที่จับคู่รหัสไม่ได้ของฝั่งเขา</b> (ชุดรวมหลายรหัสในรายการเดียว): '+
+      (c.skus_unjoinable?'<b>'+Number(c.skus_unjoinable).toLocaleString()+'</b> รหัส · ':"")+
+      '<b>'+Number(c.lines_unjoinable||0).toLocaleString()+'</b> รายการ — ⛔ <b>ไม่ได้นับรวมอยู่ในตารางด้านล่างเลย</b> '+
+      'และ ⛔ ไม่ได้ทิ้งเงียบ ⇒ ยอด "Choice ขายออก" จึงต่ำกว่าของจริงอยู่เท่านี้'+
+      '<div class="psub" style="margin-top:4px">⚠️ จำนวนอ่านจากตัวเลขของเขา ⛔ ไม่ได้นับความยาวลิสต์ (ลิสต์ถูกตัดที่เพดาน)</div></div>';
+  /* ⑦ ตัวตรวจตัวเองสองตัวที่เขายืนยันรอบที่ 17 — ลิสต์ถูกตัดระหว่างทางหรือเปล่า */
+  const ck=[["line_sum_check","ผลบวกรายการของทุกแถว ตรงกับที่เขาประกาศ"],["row_count_check","จำนวนแถวที่เขาประกาศ ตรงกับแถวที่ได้จริง"]];
+  const bad=ck.filter(x=>c[x[0]]==="mismatch"),unk=ck.filter(x=>c[x[0]]==="cannot_check");
+  if(c.line_sum_check||c.row_count_check)
+    h+='<div class="'+(bad.length?"ptn-bad":(unk.length?"ptn-warn":"ptn-good"))+'">🧮 <b>ตัวตรวจว่าลิสต์ของเขาถูกตัดระหว่างทางหรือเปล่า</b>: '+
+      ck.map(x=>anaEsc(x[1])+' — '+(c[x[0]]==="ok"?"✅ ตรง":(c[x[0]]==="mismatch"?"🔴 <b>ไม่ตรง</b>":"⚠️ ตรวจไม่ได้"))).join(" · ")+
+      (bad.length?'<div class="psub" style="margin-top:4px">🔴 <b>ยอดรวมรอบนี้เชื่อไม่ได้ ต้องทักเขา</b> — ลิสต์น่าจะถูกตัดระหว่างทาง</div>':
+        (unk.length?'<div class="psub" style="margin-top:4px">⚠️ คำตอบรอบนี้ไม่มีช่องให้ตรวจ ⇒ <b>ไม่รู้ ⛔ ไม่ใช่ผ่าน</b></div>':""))+'</div>';
+  /* ⑧ อะไรที่ยังไม่อยู่บนหน้านี้ — ⛔ บอกตรง ๆ ดีกว่าให้คนเดาเอง */
+  const todo=[];
+  if((T.st.in_only||0))todo.push('⚪️ <b>'+T.st.in_only.toLocaleString()+' รหัส</b> ที่บีดีส่งเข้า แต่ feed ของเขาไม่มีในช่วงนี้ ⇒ ยังไม่ขายออก');
+  if((T.st.out_only||0))todo.push('⚫️ <b>'+T.st.out_only.toLocaleString()+' รหัส</b> ที่เขาขายออก แต่บีดีไม่ได้ออกบิลในช่วงนี้ ⇒ ของที่มีอยู่ก่อน หรือซื้อจากที่อื่น');
+  if((T.st.unknown||0))todo.push('⚠️ <b>'+T.st.unknown.toLocaleString()+' รหัส</b> ที่มีทั้งสองฝั่งแต่ฝั่งหนึ่งส่งจำนวนเป็นค่าว่าง ⇒ <b>เทียบไม่ได้</b> (ไม่รู้ ⛔ ไม่ใช่ศูนย์)');
+  if(todo.length)h+='<div class="ptn-note">📋 <b>แถวที่ไม่ได้อยู่ในตัวเลข "ต่างกัน" ด้านบน</b><div class="ptn-steps">'+
+    todo.map(x=>'<div class="ptn-tdo">'+x+'</div>').join("")+'</div></div>';
+  if(!A.rows.length)return h+'<div class="panel ptn-wait"><b>ไม่มีรหัสสินค้าให้เทียบในช่วงนี้</b>'+
+    '<div class="psub">ทั้งสองฝั่งอ่านได้ แต่ช่วงนี้ไม่มีแถวสักแถว — เป็นข้อเท็จจริงของช่วงนั้น ⛔ ไม่ใช่ความผิดพลาด</div></div>';
+  return h+ptnSearchBox("ค้นรหัสหรือชื่อสินค้า")+'<div id="ptnList">'+ptnCmpTbl()+'</div>';
 }
 function ptnBodyHtml(){
   if(PTNV.busy&&!PTNV.d)return '<div class="panel">⏳ กำลังอ่านสำเนาที่เก็บไว้...</div>';
@@ -4842,6 +5112,7 @@ function ptnBodyHtml(){
     anaEsc(PTNV.err)+'</div><button class="btn-ghost" onclick="ptnLoad()" style="margin-top:8px">🔄 ลองใหม่</button></div>';
   const D=PTNV.d||{};
   if(D.skipped==="no-blob")return '<div class="panel">โหมดทดสอบ (ยังไม่ได้ต่อที่เก็บข้อมูล)</div>';
+  if(PTNV.sec==="cmp")return ptnCmpHtml();
   if(PTNV.sec==="stock")return ptnStockHtml();
   if(PTNV.sec==="promo")return ptnPromoHtml();
   if(PTNV.sec==="sales")return ptnSalesHtml();

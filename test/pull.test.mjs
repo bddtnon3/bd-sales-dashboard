@@ -101,12 +101,15 @@ const SALES_OK = () => ({
   ok: true, route: "sales", as_of: "2026-12-15T08:00:00+07:00",
   complete_through: "2026-12-14", unit: null,
   rows: [
-    { code: "AAA111", name: "สินค้าทดสอบ ก", qty_pieces: 12, qty_cases: null, pack_size: null, amount_baht: 240, gift_pieces: null },
-    { code: "BBB222", name: "สินค้าทดสอบ ข", qty_pieces: -3, qty_cases: null, pack_size: 12, amount_baht: 0, gift_pieces: 2 },
+    { code: "AAA111", name: "สินค้าทดสอบ ก", qty_pieces: 12, qty_cases: null, pack_size: null, amount_baht: 240, gift_pieces: null, order_lines: 1 },
+    { code: "BBB222", name: "สินค้าทดสอบ ข", qty_pieces: -3, qty_cases: null, pack_size: 12, amount_baht: 0, gift_pieces: 2, order_lines: 1 },
   ],
   days: [{ d: "2026-12-14", scanned_at: "2026-12-15T08:00:00+07:00", n: 2 }],
+  row_count: 2,
   totals: { order_lines: 2, amount_baht: 240, gift_pieces: 2 },
-  unjoinable: { codes: 1, order_lines: 1, amount_baht: 55 },
+  /* ⚠️ `list` ถูกตัดที่เพดาน ส่วน `codes`/`order_lines` เป็นจำนวนจริง — fixture จงใจให้ขัดกัน
+     เพื่อพิสูจน์ว่าเรา ⛔ ไม่เคยอ่านความยาว `list` เป็นจำนวน (กับดักเดียวกับ DAYLIST) */
+  unjoinable: { codes: 3, skus: 3, order_lines: 7, amount_baht: 55, list: [{ codes: ["ZZZ999"], order_lines: 1 }] },
   health: { missing: [], zero: ["2026-12-13"], gift: { days_missing: 4 } },
   meta: { products: { ok: true, columns_locked: true }, sell_out_scope: "ทุกร้าน" },
 });
@@ -430,12 +433,23 @@ const NOW = Date.parse("2026-12-15T10:00:00+07:00");
   const c = P.pullChecks("sales", SALES_OK());
   t("⑬ นับแถวและเก็บ complete_through", c.rows === 2 && c.complete_through === "2026-12-14", JSON.stringify(c));
   t("⑬ `unit` เป็น null ⇒ รายงานรูปว่า null (กฎข้อ 54)", c.unit_shape === "null", c.unit_shape);
-  t("⑬ สมการตรวจตัวเองยังเคาะชื่อช่องไม่ได้ ⇒ `cannot_check` ⛔ ไม่ใช่ ok (ไม่รู้ ≠ ผ่าน)",
-    c.line_check === "cannot_check", c.line_check);
-  const s2 = SALES_OK(); s2.order_lines = 3;
-  t("⑬ ถ้ามีช่อง 'ทุกรายการ' และบวกแล้วตรง ⇒ ok", P.pullChecks("sales", s2).line_check === "ok");
-  const s3 = SALES_OK(); s3.order_lines = 9;
-  t("⑬ บวกแล้วไม่ตรง ⇒ mismatch ⛔ ไม่เงียบ", P.pullChecks("sales", s3).line_check === "mismatch");
+  /* ⑬ **ตัวตรวจสองตัวที่เขายืนยันรอบที่ 17** — ⛔ ไม่ใช่สมการเดิมที่ช่อง "ทุกรายการ" ไม่มีอยู่จริง */
+  t("⑬ Σ rows[].order_lines ตรงกับ totals.order_lines ⇒ ok",
+    c.line_sum_check === "ok" && c.lines === 2 && c.lines_rows === 2, JSON.stringify(c));
+  t("⑬ meta.row_count ตรงกับจำนวนแถวจริง ⇒ ok",
+    c.row_count_check === "ok" && c.row_count_said === 2, JSON.stringify(c));
+  const s2 = SALES_OK(); s2.totals.order_lines = 9;
+  t("⑬ ผลบวกไม่ตรงกับที่เขาประกาศ ⇒ mismatch ⛔ ไม่เงียบ (ลิสต์ถูกตัดระหว่างทาง)",
+    P.pullChecks("sales", s2).line_sum_check === "mismatch");
+  const s3 = SALES_OK(); s3.row_count = 99;
+  t("⑬ row_count ไม่ตรงกับจำนวนแถว ⇒ mismatch", P.pullChecks("sales", s3).row_count_check === "mismatch");
+  const s3b = SALES_OK(); delete s3b.row_count; delete s3b.totals;
+  const c3b = P.pullChecks("sales", s3b);
+  t("⑬ ไม่มีช่องให้ตรวจ ⇒ `cannot_check` ทั้งคู่ ⛔ ไม่ใช่ ok (ไม่รู้ ≠ ผ่าน)",
+    c3b.line_sum_check === "cannot_check" && c3b.row_count_check === "cannot_check", JSON.stringify(c3b));
+  /* ⚠️ `unjoinable.list` ถูกตัดที่เพดาน ⇒ ⛔ ห้ามอ่านความยาวลิสต์เป็นจำนวน */
+  t("⑬ จำนวนที่จับคู่ไม่ได้อ่านจากตัวเลขจริง ⛔ ไม่ใช่ความยาว unjoinable.list",
+    c.lines_unjoinable === 7 && c.skus_unjoinable === 3, JSON.stringify(c));
   const s4 = SALES_OK(); s4.meta.products = { ok: false, columns_locked: false };
   const c4 = P.pullChecks("sales", s4);
   t("⑬ `products.ok:false` ⇒ รายงานว่าอ่านชีทของเขาไม่ได้ (กฎข้อ 26)",
@@ -520,6 +534,84 @@ const NOW = Date.parse("2026-12-15T10:00:00+07:00");
     hit[1] === "stock", hit.join(","));
   t("⑯ และเส้นนั้นได้ข้อมูลจริง", (((r2.body || {}).feeds || {}).stock || {}).saved === true,
     JSON.stringify(((r2.body || {}).feeds || {}).stock || {}));
+}
+
+/* ───────── ⑰ `act=sellin` — บีดีอ่าน **ยอด sell-in ของตัวเอง** ที่เผยแพร่ไว้ ─────────
+ * อีกครึ่งของหน้า ⚖️ เทียบ sell-in / sell-out · ⛔ ไม่ยิงออกไปหาคู่ค้าเลย
+ * 🔑 เนื้อมาจาก `salesBody` ของ `api/ptnsal.js` ตัวเดียวกับประตูคู่ค้า (one rulebook)
+ * ------------------------------------------------------------------------- */
+{
+  /* ก้อนที่เผยแพร่ไว้จริง — โครงเดียวกับที่ `api/ptnpub.js` เขียน:
+     days[d] = {gk, rs, sh, p:{code:[ขาย, แถม, เงิน, ร้าน, คืนชิ้น, คืนเงิน]}} · prod[code]=[ชื่อ, ลังละ, ที่มา] */
+  const SI = {
+    days: {
+      "2026-12-13": { gk: true, rs: true, sh: 2, p: { AAA111: [120, 6, 2400, 2, -5, -100] } },
+      "2026-12-14": { gk: false, rs: false, sh: 1, p: { AAA111: [30, null, 600, 1, null, null], CCC333: [9, null, 180, 1, null, null] } },
+    },
+    prod: { AAA111: ["สินค้าทดสอบ ก", 12, "master"], CCC333: ["สินค้าทดสอบ ค", null, null] },
+  };
+  /* ⚠️ ชื่อก้อนต้องลงท้ายด้วย `<เดือน>-<ตัวเลข>` — `newestYm` อ่านเดือนจาก **ชื่อก้อน** */
+  const seed = (io) => io.put("bd-forsal-2026-12-1", JSON.stringify(SI), {});
+
+  const io = mkIo({}); await seed(io);
+  const r = await call(io, { act: "sellin", from: "2026-12-13", to: "2026-12-14" }, TOKEN_MGR, NOW);
+  const b = r.body || {};
+  t("⑰ อ่านยอด sell-in ของบีดีเองได้ 200", r.code === 200 && b.ok === true, r.code + " " + JSON.stringify(b).slice(0, 160));
+  t("⑰ และ ⛔ ไม่ยิงออกไปหาคู่ค้าเลยสักครั้ง", io.net.length === 0, io.net.length);
+  t("⑰ ⛔ ไม่แตะ bd-data-* แม้แค่ลิสต์",
+    io.lists.every((p) => p.indexOf("bd-data-") !== 0), io.lists.join(","));
+  t("⑰ ระบุฝั่งไว้ในคำตอบว่าเป็น sell-in ของบีดี (ชื่อ sales มีสองฝั่ง — กฎข้อ 16)",
+    b.side === "bd_sell_in", b.side);
+  const rows = Array.isArray(b.rows) ? b.rows : [];
+  t("⑰ ได้ทุกแถวของช่วงที่ถาม", rows.length === 3, rows.length);
+  const a13 = rows.filter((x) => x.date === "2026-12-13" && x.uni_code === "AAA111")[0] || {};
+  t("⑰ จำนวนเป็นชิ้น + ขนาดบรรจุมาด้วย", a13.qty_pieces === 120 && a13.pack_size === 12, JSON.stringify(a13));
+  t("⑰ ใบคืนของเป็นกองที่สาม ⛔ ไม่ถูกหักออกจากยอดขาย",
+    a13.qty_pieces === 120 && a13.return_pieces === -5 && a13.return_baht === -100, JSON.stringify(a13));
+  const a14 = rows.filter((x) => x.date === "2026-12-14" && x.uni_code === "AAA111")[0] || {};
+  t("⑰ วันที่ไฟล์ไม่มีช่องของแถม ⇒ `null` ⛔ ไม่ใช่ 0 (ไม่รู้ ≠ ศูนย์)",
+    a14.gift_pieces === null, JSON.stringify(a14));
+  const c33 = rows.filter((x) => x.uni_code === "CCC333")[0] || {};
+  t("⑰ รหัสที่ไม่รู้ขนาดบรรจุ ⇒ pack_size null ⛔ ไม่ใช่ 1 (จำนวนชิ้นยังถูก)",
+    c33.pack_size === null && c33.qty_pieces === 9, JSON.stringify(c33));
+
+  /* ⛔ from/to บังคับ — กฎข้อ 22 ที่บีดีขอจากฝั่ง Choice เอง ใช้กับหน้าจอของบีดีด้วย */
+  const rb = await call(io, { act: "sellin" }, TOKEN_MGR, NOW);
+  t("⑰ ไม่ส่งช่วงวัน ⇒ 400 ⛔ ไม่เดาช่วงให้ (กฎข้อ 22)",
+    rb.code === 400 && (rb.body || {}).error === "range_required", rb.code);
+  /* ⚠️ วันต้องมีอยู่จริง ⛔ ไม่ใช่แค่รูปร่างถูก — `2026-13-40` จะม้วนเป็น 2027-02-09 เงียบ ๆ */
+  const rc = await call(io, { act: "sellin", from: "2026-13-40", to: "2026-13-41" }, TOKEN_MGR, NOW);
+  t("⑰ วันที่ไม่มีอยู่จริง ⇒ 400 ⛔ ไม่ม้วนไปเป็นช่วงอื่นเงียบ ๆ (กฎ ymdReal)",
+    rc.code === 400 && (rc.body || {}).error === "range_required", rc.code + " " + JSON.stringify(rc.body || {}).slice(0, 120));
+  const rd = await call(io, { act: "sellin", from: "2026-12-14", to: "2026-12-13" }, TOKEN_MGR, NOW);
+  t("⑰ from หลัง to ⇒ 400", rd.code === 400, rd.code);
+  const re = await call(io, { act: "sellin", from: "2020-01-01", to: "2026-12-14" }, TOKEN_MGR, NOW);
+  t("⑰ ช่วงยาวเกินเพดาน ⇒ 400 บอกให้ย่อช่วง ⛔ ไม่ตัดแถวทิ้ง",
+    re.code === 400 && (re.body || {}).error === "range_too_long", re.code);
+
+  /* ⑤ ยังไม่เคยเผยแพร่ ⇒ 503 ⛔ ไม่ใช่ "ไม่ได้ขายให้ H&C" */
+  const io3 = mkIo({});
+  const rf = await call(io3, { act: "sellin", from: "2026-12-13", to: "2026-12-14" }, TOKEN_MGR, NOW);
+  t("⑰ ยังไม่เคยเผยแพร่ ⇒ 503 not_published_yet ⛔ ไม่ใช่ 200 พร้อมลิสต์ว่าง",
+    rf.code === 503 && (rf.body || {}).error === "not_published_yet", rf.code);
+
+  /* ⚠️ ไม่ได้ล็อกอินบีดี ⇒ 401 — ผู้เรียกคือบัญชีบีดี ⛔ ไม่ใช่ token ของคู่ค้า */
+  const res401 = mkRes();
+  await P.run({ method: "GET", query: { act: "sellin", from: "2026-12-13", to: "2026-12-14" }, headers: {} }, res401, io, NOW);
+  t("⑰ ไม่ได้ล็อกอินบีดี ⇒ 401", res401.code === 401, res401.code);
+
+  /* ⚠️⚠️ **สวิตช์ `FEEDS.sales.open` ⛔ ไม่คุมเส้นนี้** — สวิตช์คุมว่า *คู่ค้าดึงได้หรือยัง*
+     ส่วนนี่คือบีดีดูข้อมูลของตัวเอง ⇒ หน้าเทียบต้องใช้งานได้แม้เส้นคู่ค้าจะยังปิดอยู่
+     🔑 ปิดสวิตช์ชั่วคราวแล้วคืนค่าเดิมเสมอ (กฎข้อ 64 — ด่านที่ผูกกับสวิตช์ต้องขับกิ่งได้จริง) */
+  {
+    const F = (await import("../api/partner.js")).FEEDS.filter((x) => x.r === "sales")[0];
+    const keep = F.open; F.open = false;
+    const io4 = mkIo({}); await seed(io4);
+    const rg = await call(io4, { act: "sellin", from: "2026-12-13", to: "2026-12-14" }, TOKEN_MGR, NOW);
+    F.open = keep;
+    t("⑰ เส้นคู่ค้าปิดอยู่ ⇒ หน้าเทียบของบีดียังอ่านได้ตามเดิม (คนละสวิตช์)",
+      rg.code === 200 && (rg.body || {}).ok === true, rg.code);
+  }
 }
 
 /* ---- สรุป ---- */

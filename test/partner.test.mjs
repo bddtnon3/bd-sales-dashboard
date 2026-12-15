@@ -1189,6 +1189,15 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
       half.code === 400 && half.body.error === "range_required", half.code);
     const shape = await hit(auth({ query: { from: "1/12/2026", to: "2026-12-04" } }));
     t("⑬ ④ รูปวันที่ไม่ใช่ YYYY-MM-DD ⇒ 400", shape.code === 400, shape.code);
+    /* ⚠️⚠️ **รูปร่างถูกยังไม่พอ — วันต้องมีอยู่จริง** (เพิ่ม 15 ธ.ค. 69) · `2026-13-40` ผ่าน regex
+       ได้สบาย แล้ว `Date.UTC(2026,12,40)` ม้วนไปเป็น 2027-02-09 **เงียบ ๆ** ⇒ คำตอบกลายเป็น
+       ตัวเลขของช่วงที่ไม่มีใครถาม ซึ่งเป็นสิ่งเดียวกับที่กฎข้อ 22 มีไว้กัน (บั๊กตระกูล `ymdReal`) */
+    const fake = await hit(rng("2026-13-40", "2026-13-41"));
+    t("⑬ ④ วันที่ไม่มีอยู่จริง (2026-13-40) ⇒ 400 ⛔ ไม่ม้วนไปเป็นช่วงอื่นเงียบ ๆ",
+      fake.code === 400 && fake.body.error === "range_required", fake.code + " " + (fake.body.error || ""));
+    const feb30 = await hit(rng("2026-02-30", "2026-03-02"));
+    t("⑬ ④ 30 ก.พ. ก็ไม่ผ่าน (ปฏิทินจริง ⛔ ไม่ใช่แค่ 01–31)",
+      feb30.code === 400 && feb30.body.error === "range_required", feb30.code + " " + (feb30.body.error || ""));
     const rev = await hit(rng("2026-12-04", "2026-12-01"));
     t("⑬ ④ from หลัง to ⇒ 400 range_reversed",
       rev.code === 400 && rev.body.error === "range_reversed", rev.code);
