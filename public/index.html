@@ -3495,6 +3495,27 @@ async function bdHealGo(){
   HEAL.on=0;
 }
  
+let PTN={on:0,at:0,http:0,skipped:"",err:"",feeds:null,meta:null};
+async function bdPtnGo(){
+  if(PTN.on)return;
+  if(typeof TOKEN==="undefined"||!bdTok())return;      
+  PTN.on=1;
+  try{
+    const r=await fetch("/api/ptnpull",{method:"GET",
+      headers:{"Authorization":"Bearer "+(bdTok()||"")}});
+    PTN.http=(r&&r.status)||0;
+    const j=r?await r.json().catch(()=>null):null;
+    if(j){
+      PTN.at=+j.at||0;PTN.skipped=j.skipped||"";PTN.feeds=j.feeds||null;
+      PTN.meta=j.meta||null;PTN.err=j.error||"";
+    }
+  }catch(e){  
+    PTN.err=String((e&&e.message)||e);
+  }
+  PTN.on=0;
+}
+
+ 
 function bdHealNote(){
   if(typeof bdOwner!=="function"||!bdOwner()||!(HEAL.added>0))return "";
   const by=HEAL.by||{};
@@ -3813,6 +3834,8 @@ async function loadData(){
     _switchTab(tabHome());    
      
     try{bdHealGo();}catch(e){}
+     
+    try{bdPtnGo();}catch(e){}
   }catch(ex){bdLoadFail("ต่อเซิร์ฟเวอร์ไม่ได้: "+ex.message);}
 }
  
