@@ -4959,15 +4959,28 @@ function ptnCmpAgg(){
     if(ka!==kb)return kb-ka;
     return Math.max(b.iq||0,b.oq||0)-Math.max(a.iq||0,a.oq||0);
   });
-  const T={iq:null,oq:null,ib:null,ob:null,gift:gift,giftUnk:giftUnk,ret:ret,retUnk:retUnk,nIn:nIn,nOut:nOut,st:{}};
+  const T={iq:null,oq:null,ib:null,ob:null,cin:null,cout:null,onlyIn:null,onlyOut:null,
+    gift:gift,giftUnk:giftUnk,ret:ret,retUnk:retUnk,nIn:nIn,nOut:nOut,st:{}};
   rows.forEach(x=>{
-    if(typeof x.iq==="number")T.iq=R2((T.iq||0)+x.iq);
-    if(typeof x.oq==="number")T.oq=R2((T.oq||0)+x.oq);
+    const both=x.inRow&&x.outRow;
+    if(typeof x.iq==="number"){T.iq=R2((T.iq||0)+x.iq);
+      if(both)T.cin=R2((T.cin||0)+x.iq);else T.onlyIn=R2((T.onlyIn||0)+x.iq);}
+    if(typeof x.oq==="number"){T.oq=R2((T.oq||0)+x.oq);
+      if(both)T.cout=R2((T.cout||0)+x.oq);else T.onlyOut=R2((T.onlyOut||0)+x.oq);}
     if(typeof x.ib==="number")T.ib=R2((T.ib||0)+x.ib);
     if(typeof x.ob==="number")T.ob=R2((T.ob||0)+x.ob);
     T.st[x.st]=(T.st[x.st]||0)+1;
   });
-  T.gap=(T.iq!==null&&T.oq!==null)?R2(T.iq-T.oq):null;
+  /* ⚖️⚖️ **ผลต่างนับเฉพาะรหัสที่มีทั้งสองฝั่ง** ⛔ ไม่ใช่ผลต่างของยอดรวมทุกแถว
+     🔻 วัดกับข้อมูลจริงรอบแรก (7–11 ธ.ค. 69) แล้วพบว่านี่คือบั๊ก และฟิกซ์เจอร์จับไม่ได้:
+        ยอดรวมทุกแถว 5,035 − 554 = **+4,481** ขณะที่รหัสที่เทียบได้จริง 6 รหัส = **−4**
+        ⇒ ต่างกัน 1,120 เท่า **และคนละเครื่องหมาย** เพราะยอดถูกครอบงำด้วย 42 รหัสที่ Choice
+        ไม่ได้ขายเลย — ซึ่งไม่ใช่ "ส่วนต่างระหว่างเข้ากับออก" แต่คือของที่เขายังถืออยู่
+     🔑 และแถบ 📋 ด้านล่างเขียนไว้เองว่า "แถวที่ไม่ได้อยู่ในตัวเลขต่างกันด้านบน" ⇒ ของเดิม
+        **หน้าจอขัดกันเอง** (กฎ: ตัวนับสองตัวบนจอเดียวกันห้ามไม่ตรงกัน)
+     ⇒ `cin`/`cout` = เฉพาะรหัสที่มีทั้งสองฝั่ง · `onlyIn`/`onlyOut` = กองข้างเดียว ซึ่ง
+        **ต้องโชว์ด้วย ⛔ ไม่ใช่ซ่อน** ไม่งั้นยอดรวมกับผลต่างจะอ่านว่าขัดกัน */
+  T.gap=(T.cin!==null&&T.cout!==null)?R2(T.cin-T.cout):null;
   return {rows:rows,T:T};
 }
 function ptnGapTxt(v){
@@ -5061,13 +5074,20 @@ function ptnCmpHtml(){
     '(เกลี่ยลงรายการคือการเดา) ⇒ 🚫 <b>หน้านี้จึงไม่มีคอลัมน์ "ส่วนต่างเงิน" และจะไม่มี</b> · '+
     '🔑 <b>จำนวนชิ้นคือตัวเทียบ เงินคือบริบท</b>'+
     (AB?'<div class="psub" style="margin-top:4px">นิยามเงินตามสัญญาของเขา: '+ptnV(AB)+'</div>':"")+'</div>';
-  /* ④ การ์ดสรุป — ⛔ ไม่มีการ์ดไหนเอาเงินสองฝั่งมาลบกัน */
+  /* ④ การ์ดสรุป — ⛔ ไม่มีการ์ดไหนเอาเงินสองฝั่งมาลบกัน
+     ⚠️ **ทุกการ์ดต้องบอกว่ามันนับอะไร** — ยอดรวมนับทุกรหัส ส่วนผลต่างนับเฉพาะรหัสที่มีทั้งสองฝั่ง
+        (ดูเหตุผลที่คำนวณใน `ptnCmpAgg`) ⇒ ไม่เขียนกำกับ = คนอ่านเอาสองเลขมาลบกันเอง แล้วได้คนละคำตอบ */
+  const nBoth=(T.st.same||0)+(T.st.in_more||0)+(T.st.out_more||0);
   h+='<div class="ptn-cards">'+
-    '<div class="ptn-card"><div class="psub">🛒 บีดีขายเข้า</div><b>'+ptnV(T.iq,"ชิ้น")+'</b></div>'+
-    '<div class="ptn-card"><div class="psub">🏪 Choice ขายออก</div><b>'+ptnV(T.oq,"ชิ้น")+'</b></div>'+
-    '<div class="ptn-card"><div class="psub">⚖️ ต่างกัน</div><b>'+ptnGapTxt(T.gap)+'</b></div>'+
+    '<div class="ptn-card"><div class="psub">🛒 บีดีขายเข้า <small>(ทุกรหัส)</small></div><b>'+ptnV(T.iq,"ชิ้น")+'</b>'+
+      '<div class="psub">เฉพาะรหัสที่เทียบได้ '+ptnV(T.cin,"ชิ้น")+'</div></div>'+
+    '<div class="ptn-card"><div class="psub">🏪 Choice ขายออก <small>(ทุกรหัส)</small></div><b>'+ptnV(T.oq,"ชิ้น")+'</b>'+
+      '<div class="psub">เฉพาะรหัสที่เทียบได้ '+ptnV(T.cout,"ชิ้น")+'</div></div>'+
+    '<div class="ptn-card"><div class="psub">⚖️ ต่างกัน <small>(เฉพาะรหัสที่มีทั้งสองฝั่ง)</small></div><b>'+ptnGapTxt(T.gap)+'</b>'+
+      '<div class="psub">⛔ ไม่ใช่ผลต่างของยอดรวมสองช่องซ้ายมือ</div></div>'+
     '<div class="ptn-card"><div class="psub">รหัสที่เทียบได้ทั้งสองฝั่ง</div><b>'+
-      (((T.st.same||0)+(T.st.in_more||0)+(T.st.out_more||0))).toLocaleString()+' <small>รหัส</small></b></div>'+
+      nBoth.toLocaleString()+' <small>รหัส</small></b>'+
+      '<div class="psub">จากทั้งหมด '+Object.keys(A.rows.reduce((o,x)=>(o[x.code]=1,o),{})).length.toLocaleString()+' รหัส</div></div>'+
     '</div>';
   h+='<div class="ptn-note">⛔ <b>ตัวเลข "ต่างกัน" ไม่ใช่ของคงเหลือในร้านเขา</b> — เขามีของอยู่ก่อนช่วงนี้ '+
     'และของที่บีดีออกบิลแล้วบางส่วนอาจยังไม่ถึงร้าน ⇒ มันตอบแค่ว่า <b>ในช่วงเดียวกันนี้ เข้าไปเท่าไหร่ ออกไปเท่าไหร่</b> · '+
@@ -5097,8 +5117,13 @@ function ptnCmpHtml(){
         (unk.length?'<div class="psub" style="margin-top:4px">⚠️ คำตอบรอบนี้ไม่มีช่องให้ตรวจ ⇒ <b>ไม่รู้ ⛔ ไม่ใช่ผ่าน</b></div>':""))+'</div>';
   /* ⑧ อะไรที่ยังไม่อยู่บนหน้านี้ — ⛔ บอกตรง ๆ ดีกว่าให้คนเดาเอง */
   const todo=[];
-  if((T.st.in_only||0))todo.push('⚪️ <b>'+T.st.in_only.toLocaleString()+' รหัส</b> ที่บีดีส่งเข้า แต่ feed ของเขาไม่มีในช่วงนี้ ⇒ ยังไม่ขายออก');
-  if((T.st.out_only||0))todo.push('⚫️ <b>'+T.st.out_only.toLocaleString()+' รหัส</b> ที่เขาขายออก แต่บีดีไม่ได้ออกบิลในช่วงนี้ ⇒ ของที่มีอยู่ก่อน หรือซื้อจากที่อื่น');
+  /* ⚠️ กองข้างเดียวต้องบอก **จำนวนชิ้นด้วย ⛔ ไม่ใช่นับแค่จำนวนรหัส** — วัดกับข้อมูลจริงแล้ว
+     กองนี้ใหญ่กว่ารหัสที่เทียบได้หลายเท่า (4,507 ชิ้น เทียบกับ 528) ⇒ ถ้าบอกแค่ "42 รหัส"
+     คนอ่านจะไม่เห็นเลยว่ายอดรวมด้านบนเกือบทั้งก้อนอยู่ตรงนี้ */
+  if((T.st.in_only||0))todo.push('⚪️ <b>'+T.st.in_only.toLocaleString()+' รหัส</b> ('+ptnV(T.onlyIn,"ชิ้น")+
+    ') ที่บีดีส่งเข้า แต่ feed ของเขาไม่มีในช่วงนี้ ⇒ ยังไม่ขายออก');
+  if((T.st.out_only||0))todo.push('⚫️ <b>'+T.st.out_only.toLocaleString()+' รหัส</b> ('+ptnV(T.onlyOut,"ชิ้น")+
+    ') ที่เขาขายออก แต่บีดีไม่ได้ออกบิลในช่วงนี้ ⇒ ของที่มีอยู่ก่อน หรือซื้อจากที่อื่น');
   if((T.st.unknown||0))todo.push('⚠️ <b>'+T.st.unknown.toLocaleString()+' รหัส</b> ที่มีทั้งสองฝั่งแต่ฝั่งหนึ่งส่งจำนวนเป็นค่าว่าง ⇒ <b>เทียบไม่ได้</b> (ไม่รู้ ⛔ ไม่ใช่ศูนย์)');
   if(todo.length)h+='<div class="ptn-note">📋 <b>แถวที่ไม่ได้อยู่ในตัวเลข "ต่างกัน" ด้านบน</b><div class="ptn-steps">'+
     todo.map(x=>'<div class="ptn-tdo">'+x+'</div>').join("")+'</div></div>';
