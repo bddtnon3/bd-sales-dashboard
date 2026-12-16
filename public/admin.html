@@ -3494,6 +3494,18 @@ async function bdReauthGo(){
   }catch(ex){err.textContent="เชื่อมต่อเซิร์ฟเวอร์ไม่ได้: "+ex.message;}
 }
  
+ 
+const PTN_PUB_EVERY=3*3600*1000;
+function bdPtnPubGo(){
+  try{
+    if(typeof cstMgr==="function"&&!cstMgr())return;
+    let last=0;try{last=+localStorage.getItem("bdptnpub")||0;}catch(e){}
+    if(Date.now()-last<PTN_PUB_EVERY)return;
+    try{localStorage.setItem("bdptnpub",String(Date.now()));}catch(e){}
+    if(typeof ptnStockPublish==="function")ptnStockPublish();
+    if(typeof ptnPromoGo==="function")ptnPromoGo();
+  }catch(e){}
+}
 async function bdPost(url,body,method){
    
   const m=(method==="GET")?"GET":"POST";
@@ -4568,6 +4580,8 @@ async function loadData(){
     try{bdHealGo();}catch(e){}
      
     try{bdPtnGo();}catch(e){}
+     
+    try{bdPtnPubGo();}catch(e){}
   }catch(ex){bdLoadFail("ต่อเซิร์ฟเวอร์ไม่ได้: "+ex.message);}
 }
  
@@ -13202,7 +13216,8 @@ function ptnStockRows(){
   return {rows:out,round:round||null};
 }
  
-function ptnStockPublish(){
+ 
+function ptnStockPublish(say){
   try{
     if(typeof cstMgr==="function"&&!cstMgr())return;
     if(!((STOCKD&&STOCKD.rows)||[]).length)return;
@@ -13210,7 +13225,14 @@ function ptnStockPublish(){
     if(!d.rows.length)return;
      
     const body={rows:d.rows,order_round:d.round,stock_file_date:(STOCKD&&STOCKD.date)||null};
-    if(typeof bdPost==="function")bdPost("/api/ptnpub",body).catch(()=>{});
+    if(typeof bdPost!=="function")return;
+    const lg=m=>{if(say&&typeof ulog==="function")ulog(m);};
+    bdPost("/api/ptnpub",body).then(async r=>{
+      let j=null;try{j=await r.json();}catch(e){}
+      if(r.ok&&j&&(j.ok||j.n!=null))lg("&nbsp;&nbsp;↳ 🤝 ส่งสต็อกให้คู่ค้า (Choice) แล้ว "+d.rows.length.toLocaleString()+" รายการ");
+      else lg("&nbsp;&nbsp;↳ ⚠️ ส่งสต็อกให้คู่ค้าไม่สำเร็จ ("+r.status+(j&&j.error?" · "+j.error:"")+
+        ") — <b>สต็อกในเว็บครบปกติ ไม่ได้หาย</b> อัพไฟล์นี้ซ้ำได้เลย");
+    }).catch(()=>lg("&nbsp;&nbsp;↳ ⚠️ ส่งสต็อกให้คู่ค้าไม่สำเร็จ (เครือข่าย) — <b>สต็อกในเว็บครบปกติ ไม่ได้หาย</b> อัพไฟล์นี้ซ้ำได้เลย"));
   }catch(e){ }
 }
  
@@ -13977,6 +13999,8 @@ function parseISL(name,buf){
     "(Stock Inquiry II) ซึ่ง dcode อัปเดตแบบ near real-time ส่วนไฟล์นี้อัปเดตวันละ 4 รอบ");
   if(CURTAB==="stock")renderStock();
   if(CURTAB==="strep")renderStockRep();
+   
+  if(typeof ptnStockPublish==="function")ptnStockPublish(1);
   return n;
 }
 function parseStockDcode(name,rows,hdr,H){
@@ -14047,6 +14071,8 @@ function parseStockDcode(name,rows,hdr,H){
     "แจ้งให้แก้ตัวอ่านด้วย (นี่คือสิ่งที่เกิดกับ 02-Damaged ก่อน 2 ธ.ค. 69)");
   renderStock();if(!document.getElementById("orderView").classList.contains("hidden"))renderOrder();
   pgBust();syncToServer();
+   
+  if(typeof ptnStockPublish==="function")ptnStockPublish(1);
 }
 function parseStock(name,buf){
   const wb=XLSX.read(buf,{type:"array"});
@@ -14075,6 +14101,8 @@ function parseStock(name,buf){
   ulog("✅ "+name+" (สต็อก) → "+out.length+" รายการ (ขาย "+out.filter(x=>x.wh==="sale").length+" / แถม "+out.filter(x=>x.wh==="gift").length+") · ณ "+fmtDate(d));
   renderStock();if(!document.getElementById("orderView").classList.contains("hidden"))renderOrder();
   pgBust();syncToServer();
+   
+  if(typeof ptnStockPublish==="function")ptnStockPublish(1);
 }
  
 const CST_SH_L="ลอตตัดบิล",CST_SH_C="การเคลียร์",CST_SH_H="วิธีกรอก";

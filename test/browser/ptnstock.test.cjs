@@ -249,6 +249,16 @@ const byCode = (d) => { const m = {}; (d.rows || []).forEach(r => { m[r.uni_code
       pub.noStock === 0, pub.noStock);
     t('⑦ อ่านอย่างเดียว — STOCKD/POSTATUS/MASTER เหมือนเดิมทุกไบต์', pub.same === true, pub.same);
 
+    /* ⑧ 16 ธ.ค. 69: เจ้าของอัพไฟล์สต็อกทุกวันแต่ Choice อ่านไม่เจอ — ตัวอ่านไฟล์สต็อกไม่เคยเรียกตัวส่ง */
+    const hook = await pg.evaluate(() => ({
+      dc: String(parseStockDcode).indexOf('ptnStockPublish(') >= 0,
+      old: String(parseStock).split('parseStockDcode(').slice(1).join('').indexOf('ptnStockPublish(') >= 0,
+      isl: String(parseISL).indexOf('ptnStockPublish(') >= 0,
+      boot: typeof bdPtnPubGo === 'function' }));
+    t('⑧ อัพไฟล์สต็อก (dcode) แล้วส่งให้คู่ค้าทันที', hook.dc, hook.dc);
+    t('⑧ อัพไฟล์สต็อกแบบเดิมแล้วส่งให้คู่ค้าทันที', hook.old, hook.old);
+    t('⑧ อัพไฟล์ ISL (ขนาดบรรจุ) แล้วส่งสต็อกใหม่', hook.isl, hook.isl);
+    t('⑧ เปิดหน้าเว็บแล้วส่งของที่อยู่ในระบบให้เอง (ไม่ต้องอัพซ้ำ)', hook.boot, hook.boot);
     t('⚙️ ไม่มี JS error บนหน้า', errs.length === 0, errs.join(' | ').slice(0, 200));
   } catch (e) {
     A.push([false, '⚠️ ชุดทดสอบหยุดกลางทาง: ' + String((e && e.message) || e), '']);
