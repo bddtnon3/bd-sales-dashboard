@@ -644,6 +644,16 @@ const NOW = Date.parse("2026-12-15T10:00:00+07:00");
   }
 }
 
+/* ⑱ base ที่ลงท้าย /api/partner/v1 ต้องไม่ทำให้ที่อยู่ซ้อนสองชั้น (404 จริง 16 ธ.ค. 69) */
+{
+  const seen = [];
+  const io = { fetch: async (u) => { seen.push(u); return { status: 200, headers: { get: () => null }, text: async () => "{}" }; } };
+  await P.fetchFeed(io, "https://x.example/api/partner/v1/", "tok", "/api/partner/v1/meta", 1000);
+  await P.fetchFeed(io, "https://x.example", "tok", "/api/partner/v1/meta", 1000);
+  t("⑱ base ลงท้าย /api/partner/v1 ⇒ ไม่ซ้อนสองชั้น", seen[0] === "https://x.example/api/partner/v1/meta", seen[0]);
+  t("⑱ base เป็นแค่โดเมน ⇒ เหมือนเดิม", seen[1] === "https://x.example/api/partner/v1/meta", seen[1]);
+}
+
 /* ---- สรุป ---- */
 let bad = 0;
 for (const [ok, n, x] of A) { if (!ok) bad++; console.log((ok ? "✓ " : "✗ ") + n + (ok ? "" : "   → " + x)); }
