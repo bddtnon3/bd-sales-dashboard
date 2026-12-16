@@ -17,7 +17,7 @@ const t = (n, c, x) => A.push([!!c, n, x === undefined ? "" : String(x)]);
 /* ⚠️ ชื่อที่ "บอกรูปของค่า" ได้เองเท่านั้นที่เป็น object ได้ (กฎข้อ 54) — `row_caps` เป็นพหูพจน์
    และหมายถึงตารางเพดานต่อเส้น ⇒ อ่านจากชื่อได้ว่าเป็นก้อน ไม่ใช่เลขตัวเดียว */
 const OBJ_OK = ["rows", "days", "health", "basis", "unit_rules", "promo_basis", "feeds", "configured",
-  "never_send", "cost_sharing", "sales_basis", "row_caps"];
+  "never_send", "cost_sharing", "sales_basis", "row_caps", "display_rows"];
 function envShape(label, body, extraObjOk) {
   const okSet = OBJ_OK.concat(extraObjOk || []);
   const bad = Object.keys(body || {}).filter(k =>
@@ -520,6 +520,17 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
   t("⑩ ⛔ หน่วยไม่ซ้ำสองที่ — unit_rules ไม่มีช่อง quantity ซ้ำกับ unit",
     (ok.body.unit_rules||{}).quantity === undefined, JSON.stringify((ok.body.unit_rules||{}).quantity));
   envShape("⑩", ok.body);
+  t("⑩ ก้อนเก่าที่ยังไม่มีช่องใหม่ ⇒ display_rows [] · stock_uploaded_at null (ไม่ใช่ 0)",
+    Array.isArray(ok.body.display_rows) && ok.body.display_rows.length === 0 && ok.body.stock_uploaded_at === null,
+    JSON.stringify([ok.body.display_rows, ok.body.stock_uploaded_at]));
+  {
+    const r2 = await hit(auth({}), { ...REC, stock_uploaded_at: 1765853820000, stock_source: "dcode", isl_loaded: true,
+      display_rows: [{ wh: "sale", code: "99990001", available_text: "3/0", junk: 9 }] });
+    t("⑩ ส่งเวลาอัพไฟล์สต็อก + display_rows ผ่าน cleanView (ช่องแปลกถูกตัด)",
+      r2.code === 200 && r2.body.stock_uploaded_at === 1765853820000 && r2.body.stock_source === "dcode" &&
+      r2.body.display_rows.length === 1 && !("junk" in r2.body.display_rows[0]),
+      r2.code + " " + JSON.stringify(r2.body.display_rows));
+  }
   t("⑩ บอกว่าเป็นคลังขายเท่านั้น (01-Sound) ⛔ ไม่รวมคลังของแถม/ของเสีย",
     ok.body.warehouse === "01-Sound" && /Free/.test(ok.body.warehouse_note || "") &&
     /Damaged|ของเสีย/.test(ok.body.warehouse_note || ""), ok.body.warehouse_note);
@@ -659,6 +670,33 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
   t("⑪ เขียนลง prefix ของตัวเองเท่านั้น (bd-forptn-)",
     admSt.puts.length === 1 && admSt.puts[0].indexOf("bd-forptn-") === 0, admSt.puts.join(","));
 
+  /* 🖥 ช่องเสริม 16 ธ.ค. 69 — หน้าจอฝั่ง Choice แสดงสต็อกแบบเดียวกับหน้าบีดี (เพิ่มช่อง ไม่แตะ 11 ช่องเดิม) */
+  {
+    const cv = pub.cleanView;
+    const a = cv({ wh: "sale", seq: 3, code: "99990001", name: "x", pack_size: 12, closing_text: "3/0",
+      available_text: "0/0", balance_text: "2/6", is_low: true, cost_per_case_baht: 0, on_app: false, junk: 1 });
+    t("⑪ cleanView: allow-list (ช่องแปลกถูกตัด) · ต้นทุน 0 = null ไม่ใช่ 0 · บนแอป false ≠ null",
+      a && !("junk" in a) && a.cost_per_case_baht === null && a.on_app === false && a.is_posm === null &&
+      a.balance_text === "2/6" && a.is_low === true, JSON.stringify(a));
+    t("⑪ cleanView: คลังที่ไม่รู้จัก/ไม่มีรหัส ⇒ ทิ้ง", cv({ wh: "x", code: "1" }) === null && cv({ wh: "sale" }) === null, "");
+    let stored = null;
+    const res = mkRes();
+    await run(mkReq({ method: "POST", body: { rows: [ROW], stock_uploaded_at: 1765853820000, stock_source: "dcode",
+      isl_loaded: true, display_rows: [{ wh: "gift", code: "99990001", available_text: "1/0" }] },
+      headers: { authorization: "Bearer " + tk("manager") } }), res,
+      { put: async (k, body) => { stored = JSON.parse(body); return { url: "u" }; }, list: async () => ({ blobs: [] }), del: async () => {} });
+    t("⑪ เก็บเวลาอัพไฟล์สต็อก + display_rows + ไม่แตะ 11 ช่องเดิมของ rows",
+      stored && stored.stock_uploaded_at === 1765853820000 && stored.stock_source === "dcode" && stored.isl_loaded === true &&
+      stored.display_rows.length === 1 && stored.display_rows[0].wh === "gift" &&
+      Object.keys(stored.rows[0]).length === Object.keys(pub.cleanRow ? pub.cleanRow(ROW) : stored.rows[0]).length,
+      JSON.stringify(stored && stored.display_rows));
+    const res2 = mkRes();
+    await run(mkReq({ method: "POST", body: { rows: [ROW], stock_uploaded_at: "abc" },
+      headers: { authorization: "Bearer " + tk("manager") } }), res2,
+      { put: async (k, body) => { stored = JSON.parse(body); return { url: "u" }; }, list: async () => ({ blobs: [] }), del: async () => {} });
+    t("⑪ แท็บเก่าที่ไม่ส่งช่องใหม่ ⇒ เวลาเป็น null (ไม่รู้ ≠ 0) และ display_rows = []",
+      stored.stock_uploaded_at === null && Array.isArray(stored.display_rows) && stored.display_rows.length === 0, "");
+  }
   const [bad400] = await post({ nope: 1 }, tk("manager"));
   t("⑪ ไม่มี rows ⇒ 400", bad400.code === 400, bad400.code);
   const [big] = await post({ rows: new Array(ROWMAX + 1).fill(ROW) }, tk("manager"));

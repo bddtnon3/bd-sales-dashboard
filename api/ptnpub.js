@@ -99,6 +99,30 @@ export function cleanRow(src) {
   return out;
 }
 
+/* 🖥 ชุดแสดงผลของหน้าสต็อก (เพิ่ม 16 ธ.ค. 69) — ประกอบใหม่ทีละ field จาก allow-list
+   ⛔ ไม่ spread ของจากไคลเอนต์ · ข้อความลัง/ชิ้นเก็บเป็นข้อความสั้น ๆ ตามที่หน้าจอบีดีพิมพ์ */
+const VIEW_WH = ["sale", "gift", "damage"];
+export function cleanView(src) {
+  const r = src && typeof src === "object" ? src : {};
+  const code = S(r.code, 40).trim();
+  const wh = S(r.wh, 10).trim();
+  if (!code || VIEW_WH.indexOf(wh) < 0) return null;
+  const ps = N(r.pack_size);
+  const money = v => { const n = N(v); return n !== null && n > 0 ? n : null; };
+  const b3 = v => (v === true ? true : v === false ? false : null);
+  return {
+    wh, seq: N(r.seq), code, name: S(r.name, 120),
+    pack_size: ps !== null && ps > 0 ? ps : null,
+    closing_text: S(r.closing_text, 24), in_transit_text: S(r.in_transit_text, 24),
+    allocated_text: S(r.allocated_text, 24), available_text: S(r.available_text, 24),
+    balance_text: S(r.balance_text, 24), balance_raw: r.balance_raw === true,
+    is_low: r.is_low === true,
+    cost_per_case_baht: money(r.cost_per_case_baht), stock_value_baht: money(r.stock_value_baht),
+    brand: S(r.brand, 60), category: S(r.category, 60),
+    on_app: b3(r.on_app), is_posm: b3(r.is_posm),
+  };
+}
+
 /* ============================================================================
  * 💰 feed `sales` ของบีดี — ยอดที่บีดีออกบิลให้ร้านของ H&C (sell-in)
  *
@@ -660,6 +684,11 @@ export async function run(req, res, io) {
     stock_file_date: S(body.stock_file_date, 10).trim() || null,
     order_round: S(body.order_round, 10).trim() || null,
     unknown_reasons: bad,          /* นับค่าที่ยังไม่รู้จัก ไม่ทิ้งเงียบ ๆ */
+    /* 🕒 เวลาที่อัพไฟล์สต็อกเข้าเว็บบีดี (STOCKD.up) — ⛔ คนละค่ากับ `up` ข้างล่างซึ่งคือเวลาเผยแพร่ */
+    stock_uploaded_at: (() => { const t = N(body.stock_uploaded_at); return t !== null && t > 0 ? t : null; })(),
+    stock_source: S(body.stock_source, 10).trim() || null,
+    isl_loaded: body.isl_loaded === true,
+    display_rows: Array.isArray(body.display_rows) ? body.display_rows.slice(0, ROWMAX).map(cleanView).filter(Boolean) : [],
     by: S(claims.name, 60),
     up: Date.now(),
   };

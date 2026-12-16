@@ -3499,9 +3499,9 @@ const PTN_PUB_EVERY=3*3600*1000;
 function bdPtnPubGo(){
   try{
     if(typeof cstMgr==="function"&&!cstMgr())return;
-    let last=0;try{last=+localStorage.getItem("bdptnpub")||0;}catch(e){}
+    let last=0;try{last=+localStorage.getItem("bdptnpub2")||0;}catch(e){}
     if(Date.now()-last<PTN_PUB_EVERY)return;
-    try{localStorage.setItem("bdptnpub",String(Date.now()));}catch(e){}
+    try{localStorage.setItem("bdptnpub2",String(Date.now()));}catch(e){}
     if(typeof ptnStockPublish==="function")ptnStockPublish();
     if(typeof ptnPromoGo==="function")ptnPromoGo();
   }catch(e){}
@@ -13216,6 +13216,26 @@ function ptnStockRows(){
   return {rows:out,round:round||null};
 }
  
+function ptnStockView(){
+  const rows=(STOCKD&&STOCKD.rows)||[];
+  const isl=(typeof stkIslOn==="function")&&stkIslOn();
+  const T=v=>(v==null?"":String(v)).slice(0,24);
+  return rows.filter(r=>r&&r.c&&(r.wh==="sale"||r.wh==="gift"||r.wh==="damage")).map((r,i)=>{
+    const ps=stkPs(r.c,r.wh)||0;
+    const b=stkBal(r);
+    const x=isl?stkIslRow(r):null;
+    return {wh:r.wh,seq:i,code:String(r.c).slice(0,40),
+      name:String(r.n||(x&&x.n)||"").slice(0,120),
+      pack_size:ps>0?ps:null,
+      closing_text:T(r.e),in_transit_text:T(r.po),allocated_text:T(r.h),available_text:T(r.i),
+      balance_text:b?(b.cs+"/"+b.pc):"",balance_raw:!!(b&&b.raw),
+      is_low:("lo" in r)?!!r.lo:stkLow(r.i),
+      cost_per_case_baht:(r.j||0)>0?r.j:null,stock_value_baht:(r.v||0)>0?r.v:null,
+      brand:String(r.br||"").slice(0,60),category:String(r.cat||"").slice(0,60),
+      on_app:x?!!x.m:null,is_posm:x?/posm/i.test(x.t||""):null};
+  });
+}
+ 
  
 function ptnStockPublish(say){
   try{
@@ -13224,7 +13244,10 @@ function ptnStockPublish(say){
     const d=ptnStockRows();
     if(!d.rows.length)return;
      
-    const body={rows:d.rows,order_round:d.round,stock_file_date:(STOCKD&&STOCKD.date)||null};
+    const body={rows:d.rows,order_round:d.round,stock_file_date:(STOCKD&&STOCKD.date)||null,
+       
+      stock_uploaded_at:(STOCKD&&STOCKD.up)||null,stock_source:(STOCKD&&STOCKD.src)||null,
+      isl_loaded:(typeof stkIslOn==="function")&&stkIslOn(),display_rows:ptnStockView()};
     if(typeof bdPost!=="function")return;
     const lg=m=>{if(say&&typeof ulog==="function")ulog(m);};
     bdPost("/api/ptnpub",body).then(async r=>{

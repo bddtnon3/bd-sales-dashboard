@@ -4063,9 +4063,9 @@ const PTN_PUB_EVERY=3*3600*1000;
 function bdPtnPubGo(){
   try{
     if(typeof cstMgr==="function"&&!cstMgr())return;
-    let last=0;try{last=+localStorage.getItem("bdptnpub")||0;}catch(e){}
+    let last=0;try{last=+localStorage.getItem("bdptnpub2")||0;}catch(e){}
     if(Date.now()-last<PTN_PUB_EVERY)return;
-    try{localStorage.setItem("bdptnpub",String(Date.now()));}catch(e){}
+    try{localStorage.setItem("bdptnpub2",String(Date.now()));}catch(e){}
     if(typeof ptnStockPublish==="function")ptnStockPublish();
     if(typeof ptnPromoGo==="function")ptnPromoGo();
   }catch(e){}
@@ -15128,6 +15128,30 @@ function ptnStockRows(){
   });
   return {rows:out,round:round||null};
 }
+/* 🖥 ชุดแสดงผล — ให้ฝั่ง Choice วาดหน้าสต็อกได้ "เหมือนเป๊ะ" กับหน้าสต็อกของบีดี
+   (เจ้าของสั่ง 16 ธ.ค. 69: *"ปรับให้หน้าสต็อค โชว์แบบบีดีได้เลย เอาแบบใช้งานและแสดงผลเหมือนเป๊ะ"*)
+   ⚠️ เป็น **ช่องที่เพิ่มเข้ามา** ⛔ ไม่แตะ `rows` เดิม 11 ช่อง (สัญญา /v1/) — วนจาก `STOCKD.rows`
+   ทุกคลังตามลำดับไฟล์ แบบเดียวกับ renderStock · ข้อความลัง/ชิ้นคือ **ข้อความเดียวกับที่หน้าจอบีดีพิมพ์**
+   (ไม่ใช่เลขที่คำนวณใหม่) จึงตรงกันได้แม้รหัสที่ยังไม่รู้ขนาดบรรจุ */
+function ptnStockView(){
+  const rows=(STOCKD&&STOCKD.rows)||[];
+  const isl=(typeof stkIslOn==="function")&&stkIslOn();
+  const T=v=>(v==null?"":String(v)).slice(0,24);
+  return rows.filter(r=>r&&r.c&&(r.wh==="sale"||r.wh==="gift"||r.wh==="damage")).map((r,i)=>{
+    const ps=stkPs(r.c,r.wh)||0;
+    const b=stkBal(r);
+    const x=isl?stkIslRow(r):null;
+    return {wh:r.wh,seq:i,code:String(r.c).slice(0,40),
+      name:String(r.n||(x&&x.n)||"").slice(0,120),
+      pack_size:ps>0?ps:null,
+      closing_text:T(r.e),in_transit_text:T(r.po),allocated_text:T(r.h),available_text:T(r.i),
+      balance_text:b?(b.cs+"/"+b.pc):"",balance_raw:!!(b&&b.raw),
+      is_low:("lo" in r)?!!r.lo:stkLow(r.i),
+      cost_per_case_baht:(r.j||0)>0?r.j:null,stock_value_baht:(r.v||0)>0?r.v:null,
+      brand:String(r.br||"").slice(0,60),category:String(r.cat||"").slice(0,60),
+      on_app:x?!!x.m:null,is_posm:x?/posm/i.test(x.t||""):null};
+  });
+}
 /* ส่งขึ้นเซิร์ฟเวอร์ — fire-and-forget แบบ `bdHealGo`: ห้ามทำให้การอัพไฟล์ล้มเพราะเรื่องนี้
    ⚠️ แอดมินเท่านั้น (เซิร์ฟเวอร์เช็กอีกชั้น) · ยังไม่มีสต็อก = ไม่ส่ง ⛔ ไม่เขียนทับด้วยลิสต์ว่าง */
 /* `say` = เขียนผลลงบันทึกการอัพไฟล์ (ตอนอัพไฟล์) · ไม่ส่ง = เงียบ (ตอนเปิดหน้าเว็บ)
@@ -15141,7 +15165,10 @@ function ptnStockPublish(say){
     if(!d.rows.length)return;
     /* ⚠️ ช่องวันของไฟล์สต็อกคือ `STOCKD.date` (ตั้งโดย parseStockDcode/parseStock ทั้งสองตัว)
        ⛔ ไม่ใช่ `day`/`d` — เขียนผิดชื่อจะได้ null เงียบ ๆ แล้วคู่ค้าอ่านว่า "ไม่รู้ว่าข้อมูลถึงวันไหน" */
-    const body={rows:d.rows,order_round:d.round,stock_file_date:(STOCKD&&STOCKD.date)||null};
+    const body={rows:d.rows,order_round:d.round,stock_file_date:(STOCKD&&STOCKD.date)||null,
+      /* 🕒 เวลาที่อัพไฟล์สต็อกเข้าเว็บบีดี — ค่าเดียวกับ "อัปเดตล่าสุด" บนหน้าสต็อกของบีดี */
+      stock_uploaded_at:(STOCKD&&STOCKD.up)||null,stock_source:(STOCKD&&STOCKD.src)||null,
+      isl_loaded:(typeof stkIslOn==="function")&&stkIslOn(),display_rows:ptnStockView()};
     if(typeof bdPost!=="function")return;
     const lg=m=>{if(say&&typeof ulog==="function")ulog(m);};
     bdPost("/api/ptnpub",body).then(async r=>{
