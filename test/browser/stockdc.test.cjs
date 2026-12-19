@@ -416,7 +416,7 @@ function mkOld(rows){
      got.sale+got.gift+got.damage===got.n&&got.other===0,
      'ขาย '+got.sale+' + แถม '+got.gift+' + เสีย '+got.damage+' = '+got.n+' (ตกถัง '+got.other+')');
    /* ไฟล์ที่เจ้าของวัดไว้ 2 ธ.ค. 69 มีของเสีย 31 แถว — ถ้าไฟล์ที่แนบมามี ให้เช็กว่าแยกออกจริง */
-   const realDmg=Object.keys(tyCnt).filter(k=>/damage/i.test(k)).reduce((s,k)=>s+tyCnt[k],0);
+   const realDmg=Object.keys(tyCnt).filter(k=>/damage|lost/i.test(k)).reduce((s,k)=>s+tyCnt[k],0);
    if(realDmg){
      t('📄 ไฟล์จริง: ของเสียเข้าถังของเสียครบ ไม่เหลือค้างในคลังขาย',
        got.damage===realDmg,'ไฟล์บอก '+realDmg+' · ระบบจับได้ '+got.damage);

@@ -1,3 +1,4 @@
+import { cleanView } from "./ptnpub.js";
 import { list } from "@vercel/blob";
 import { FORPTN_PREFIX, newestUnder } from "../lib/snapshot.js";
 import { CONTRACT, FEEDS, UNIT_QTY, bearerOf, tokenOk, nowBkk, stockField } from "./partner.js";
@@ -154,7 +155,15 @@ export async function run(req, res, listFn, fetchFn) {
       order_round_date: d.order_round || null,
       row_count: rows.length,
       published_at: d.up || null,
+      /* 🕒 เวลาที่แอดมินอัพไฟล์สต็อกเข้าเว็บบีดี — ค่าเดียวกับ "อัปเดตล่าสุด" บนหน้าสต็อกของบีดี
+         ⛔ คนละค่ากับ published_at (เวลาเผยแพร่ ซึ่งอาจช้ากว่า) · ก้อนรุ่นก่อน 16 ธ.ค. 69 = null */
+      stock_uploaded_at: d.stock_uploaded_at || null,
+      stock_source: d.stock_source || null,
+      isl_loaded: d.isl_loaded === true,
       rows,
+      /* 🖥 ชุดแสดงผลทุกคลังตามลำดับไฟล์ (เพิ่ม 16 ธ.ค. 69 — ช่องที่เพิ่มเข้ามา ไม่แตะ rows)
+         ประกอบทีละ field อีกชั้นที่นี่ ⛔ ไม่ส่งของที่ก้อนเก็บมาเกินไป · ก้อนรุ่นเก่า = [] */
+      display_rows: Array.isArray(d.display_rows) ? d.display_rows.map(cleanView).filter(Boolean) : [],
     });
   } catch (e) {
     return res.status(503).json({ ok: false, error: "read_failed", route: "stock",

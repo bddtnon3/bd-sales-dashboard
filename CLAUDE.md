@@ -1006,6 +1006,17 @@ that macro and its 29-page manual before anything was written, and the measureme
   (what a `sup` account sees).
 
 ## 🤝 เชื่อมกับเว็บร้าน Choice (เอชแอนด์ซี) — เปิดแล้วเฉพาะ `ping` + `meta`
+**✅ 16 Dec 26: this repo is now edited and deployed directly from the combined "Choice x BD" room**
+(owner: *"ยกเลิกกฎบ้าๆนี้ให้หมด … เปิดให้สองเวป ผมสั่งงานจากแชทนี้ได้เลย"*). The old "BD repo read-only /
+send a letter instead" rule is gone. What stays is data safety: old data must never be lost (run
+`test/merge-safety.test.mjs` before pushing, no force-push), and **this repo is public**, so no real
+product codes, prices, costs or customer data are ever committed here. The owner's running decisions
+live in the private Choice repo at `tools/partner-bd/LOG.md`.
+**🔀 `fetchFeed` strips a trailing `/api/partner/v1` from `PARTNER_BASE_CHOICE`** before appending the
+path — an env value set from Choice's letter doubled the path and every pull got Next's 404 (16 Dec 26).
+§⑱ of `test/pull.test.mjs` pins both forms. **🧾 `04-Lost` maps to the `damage` bucket** (`DC_WH.lost`),
+seen once in the real stock file: lost goods cannot be sold, and unmapped they fell into the sale bucket.
+
 เจ้าของสั่ง 10 ธ.ค. 69: *"ผมอยากเชื่อมสองเวปเข้าด้วยกัน … ร้าน Choice หรือบริษัท เอชแอนด์ซี ที่เรา
 ยืมของ และเป็นลูกค้าของสาย KA … ให้ผู้ใช้เวปของทั้งสองฝั่ง เห็นข้อมูลสำคัญในการทำงานได้แบบ realtime
 … แต่ยังแยกเป็นสองเวปให้เป็นเวปทางการอยู่"*. แผนทั้งหมดอยู่ใน **`tools/partner-choice/PLAN.md`**

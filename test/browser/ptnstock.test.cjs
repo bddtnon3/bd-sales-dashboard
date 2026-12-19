@@ -64,7 +64,7 @@ function setup(a) {
     [C.gift]: { ps: 12 }, [C.dmg]: { ps: 12 },
   } };
   const row = (c, n, wh, i, po) => ({ c: c, n: n, i: i, po: po, wh: wh, d: '', v: 0, e: i });
-  STOCKD = { date: a.STKD, src: 'dcode', names: {}, rows: [
+  STOCKD = { date: a.STKD, src: 'dcode', up: 1765853820000, names: {}, rows: [
     row(C.open,  'สินค้าทดสอบ เปิดปกติ 12X100ก.',  'sale', '5/0',    '2/0'),
     row(C.grey,  'สินค้าทดสอบ เทา 12X100ก.',       'sale', '3/6',    '0/0'),
     row(C.cyan,  'สินค้าทดสอบ ฟ้า 6X250มล.',       'sale', '1/2',    '0/0'),
@@ -245,10 +245,31 @@ const byCode = (d) => { const m = {}; (d.rows || []).forEach(r => { m[r.uni_code
       pub.sent && pub.sent.b.rows.length + ' / ' + (pub.sent && pub.sent.b.order_round));
     t('⑦ วันของไฟล์สต็อกอ่านจาก STOCKD.date ⛔ ไม่ใช่ STOCKD.day/d (ผิดชื่อจะได้ null เงียบ ๆ)',
       pub.sent && pub.sent.b.stock_file_date === STKD, pub.sent && pub.sent.b.stock_file_date);
+    {
+      const b = (pub.sent && pub.sent.b) || {}; const dr = b.display_rows || [];
+      const whs = dr.map(x => x.wh).join(',');
+      const neg = dr.find(x => x.code === C.neg) || {}; const np = dr.find(x => x.code === C.nops) || {};
+      t('⑦ 🕒 ส่งเวลาอัพไฟล์สต็อก (STOCKD.up) + ที่มาของไฟล์ไปด้วย',
+        b.stock_uploaded_at === 1765853820000 && b.stock_source === 'dcode', b.stock_uploaded_at + ' ' + b.stock_source);
+      t('⑦ 🖥 display_rows ครบทุกคลังตามลำดับไฟล์ (ขาย + แถม + เสีย)',
+        dr.length === 10 && /gift/.test(whs) && /damage/.test(whs) && dr[0].seq === 0, dr.length + ' ' + whs);
+      t('⑦ 🖥 ค่าในหน้าจอเป็นข้อความแบบเดียวกับหน้าบีดี · ติดลบ = is_low · ไม่รู้ขนาดลัง = null',
+        neg.available_text === '- 46/12' && neg.is_low === true && np.pack_size === null, JSON.stringify([neg, np]));
+    }
     t('⑦ ⛔ ยังไม่มีสต็อกเลย = ไม่ส่ง (ห้ามเขียนทับของดีด้วยลิสต์ว่าง)',
       pub.noStock === 0, pub.noStock);
     t('⑦ อ่านอย่างเดียว — STOCKD/POSTATUS/MASTER เหมือนเดิมทุกไบต์', pub.same === true, pub.same);
 
+    /* ⑧ 16 ธ.ค. 69: เจ้าของอัพไฟล์สต็อกทุกวันแต่ Choice อ่านไม่เจอ — ตัวอ่านไฟล์สต็อกไม่เคยเรียกตัวส่ง */
+    const hook = await pg.evaluate(() => ({
+      dc: String(parseStockDcode).indexOf('ptnStockPublish(') >= 0,
+      old: String(parseStock).split('parseStockDcode(').slice(1).join('').indexOf('ptnStockPublish(') >= 0,
+      isl: String(parseISL).indexOf('ptnStockPublish(') >= 0,
+      boot: typeof bdPtnPubGo === 'function' }));
+    t('⑧ อัพไฟล์สต็อก (dcode) แล้วส่งให้คู่ค้าทันที', hook.dc, hook.dc);
+    t('⑧ อัพไฟล์สต็อกแบบเดิมแล้วส่งให้คู่ค้าทันที', hook.old, hook.old);
+    t('⑧ อัพไฟล์ ISL (ขนาดบรรจุ) แล้วส่งสต็อกใหม่', hook.isl, hook.isl);
+    t('⑧ เปิดหน้าเว็บแล้วส่งของที่อยู่ในระบบให้เอง (ไม่ต้องอัพซ้ำ)', hook.boot, hook.boot);
     t('⚙️ ไม่มี JS error บนหน้า', errs.length === 0, errs.join(' | ').slice(0, 200));
   } catch (e) {
     A.push([false, '⚠️ ชุดทดสอบหยุดกลางทาง: ' + String((e && e.message) || e), '']);

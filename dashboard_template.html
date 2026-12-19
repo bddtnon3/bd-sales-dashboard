@@ -4054,6 +4054,24 @@ async function bdReauthGo(){
 }
 /* ยิง POST พร้อม token · เจอ 401 = ต่ออายุ/ขอรหัสผ่านแล้ว "ส่งซ้ำให้เอง" หนึ่งครั้ง
    คนใช้จึงไม่ต้องคีย์ใหม่ และไม่ต้องรู้ด้วยซ้ำว่าเกิดอะไรขึ้น */
+/* 📤 ส่งสต็อก + เงื่อนไขโปรให้คู่ค้าจากข้อมูลที่อยู่ในระบบแล้ว ตอนแอดมินเปิดหน้าเว็บ
+   เจ้าของ 16 ธ.ค. 69: "เรื่องอัพไฟล์ระบบผมอัพทุกวันอยู่แล้ว ทำไมมันอ่านไม่เจอ" —
+   ไฟล์ที่อัพไปแล้วอยู่ครบใน STOCKD / POSTATUS ⇒ ไม่ต้องอัพซ้ำ ระบบส่งให้เองหลังวาดจอเสร็จ
+   ⚠️ ยอดขาย (sell-in) ส่งจากตรงนี้ไม่ได้ เพราะรายละเอียดร้าน×สินค้ามีแค่ในไฟล์ตอนอ่าน
+   ⇒ ไปกับการอัพไฟล์ยอดขายรายวันรอบถัดไปตามเดิม
+   ⚠️ เว้นระยะ 3 ชม./เครื่อง (localStorage — ไม่เข้า state) ไม่งั้นทุกครั้งที่เปิดหน้าส่งซ้ำ
+   ⚠️ ไม่มีปุ่ม (เจ้าของไม่ต้องการปุ่ม) · แอดมินเท่านั้น (เซิร์ฟเวอร์เช็กอีกชั้น) */
+const PTN_PUB_EVERY=3*3600*1000;
+function bdPtnPubGo(){
+  try{
+    if(typeof cstMgr==="function"&&!cstMgr())return;
+    let last=0;try{last=+localStorage.getItem("bdptnpub2")||0;}catch(e){}
+    if(Date.now()-last<PTN_PUB_EVERY)return;
+    try{localStorage.setItem("bdptnpub2",String(Date.now()));}catch(e){}
+    if(typeof ptnStockPublish==="function")ptnStockPublish();
+    if(typeof ptnPromoGo==="function")ptnPromoGo();
+  }catch(e){}
+}
 async function bdPost(url,body,method){
   /* method "GET" = อ่านอย่างเดียว (api/restore.js ใช้ตอนดูรายการสำรอง — ตอนนี้ถอดออกจาก
      หน้าจอแล้ว เพราะ lib/heal.js กู้ให้เอง) — ได้ token และการต่ออายุ/ขอรหัสผ่านซ้ำ
@@ -15219,9 +15237,36 @@ function ptnStockRows(){
   });
   return {rows:out,round:round||null};
 }
+/* 🖥 ชุดแสดงผล — ให้ฝั่ง Choice วาดหน้าสต็อกได้ "เหมือนเป๊ะ" กับหน้าสต็อกของบีดี
+   (เจ้าของสั่ง 16 ธ.ค. 69: *"ปรับให้หน้าสต็อค โชว์แบบบีดีได้เลย เอาแบบใช้งานและแสดงผลเหมือนเป๊ะ"*)
+   ⚠️ เป็น **ช่องที่เพิ่มเข้ามา** ⛔ ไม่แตะ `rows` เดิม 11 ช่อง (สัญญา /v1/) — วนจาก `STOCKD.rows`
+   ทุกคลังตามลำดับไฟล์ แบบเดียวกับ renderStock · ข้อความลัง/ชิ้นคือ **ข้อความเดียวกับที่หน้าจอบีดีพิมพ์**
+   (ไม่ใช่เลขที่คำนวณใหม่) จึงตรงกันได้แม้รหัสที่ยังไม่รู้ขนาดบรรจุ */
+function ptnStockView(){
+  const rows=(STOCKD&&STOCKD.rows)||[];
+  const isl=(typeof stkIslOn==="function")&&stkIslOn();
+  const T=v=>(v==null?"":String(v)).slice(0,24);
+  return rows.filter(r=>r&&r.c&&(r.wh==="sale"||r.wh==="gift"||r.wh==="damage")).map((r,i)=>{
+    const ps=stkPs(r.c,r.wh)||0;
+    const b=stkBal(r);
+    const x=isl?stkIslRow(r):null;
+    return {wh:r.wh,seq:i,code:String(r.c).slice(0,40),
+      name:String(r.n||(x&&x.n)||"").slice(0,120),
+      pack_size:ps>0?ps:null,
+      closing_text:T(r.e),in_transit_text:T(r.po),allocated_text:T(r.h),available_text:T(r.i),
+      balance_text:b?(b.cs+"/"+b.pc):"",balance_raw:!!(b&&b.raw),
+      is_low:("lo" in r)?!!r.lo:stkLow(r.i),
+      cost_per_case_baht:(r.j||0)>0?r.j:null,stock_value_baht:(r.v||0)>0?r.v:null,
+      brand:String(r.br||"").slice(0,60),category:String(r.cat||"").slice(0,60),
+      on_app:x?!!x.m:null,is_posm:x?/posm/i.test(x.t||""):null};
+  });
+}
 /* ส่งขึ้นเซิร์ฟเวอร์ — fire-and-forget แบบ `bdHealGo`: ห้ามทำให้การอัพไฟล์ล้มเพราะเรื่องนี้
    ⚠️ แอดมินเท่านั้น (เซิร์ฟเวอร์เช็กอีกชั้น) · ยังไม่มีสต็อก = ไม่ส่ง ⛔ ไม่เขียนทับด้วยลิสต์ว่าง */
-function ptnStockPublish(){
+/* `say` = เขียนผลลงบันทึกการอัพไฟล์ (ตอนอัพไฟล์) · ไม่ส่ง = เงียบ (ตอนเปิดหน้าเว็บ)
+   ⚠️ เดิมส่งเงียบทุกกรณีและไม่เช็กผล ⇒ ส่งไม่สำเร็จก็ไม่มีใครรู้ (เจอ 16 ธ.ค. 69:
+   เจ้าของอัพไฟล์ทุกวันแต่ฝั่ง Choice อ่านสต็อกไม่เจอ — เพราะไฟล์สต็อกไม่เคยเรียกฟังก์ชันนี้เลย) */
+function ptnStockPublish(say){
   try{
     if(typeof cstMgr==="function"&&!cstMgr())return;
     if(!((STOCKD&&STOCKD.rows)||[]).length)return;
@@ -15229,8 +15274,18 @@ function ptnStockPublish(){
     if(!d.rows.length)return;
     /* ⚠️ ช่องวันของไฟล์สต็อกคือ `STOCKD.date` (ตั้งโดย parseStockDcode/parseStock ทั้งสองตัว)
        ⛔ ไม่ใช่ `day`/`d` — เขียนผิดชื่อจะได้ null เงียบ ๆ แล้วคู่ค้าอ่านว่า "ไม่รู้ว่าข้อมูลถึงวันไหน" */
-    const body={rows:d.rows,order_round:d.round,stock_file_date:(STOCKD&&STOCKD.date)||null};
-    if(typeof bdPost==="function")bdPost("/api/ptnpub",body).catch(()=>{});
+    const body={rows:d.rows,order_round:d.round,stock_file_date:(STOCKD&&STOCKD.date)||null,
+      /* 🕒 เวลาที่อัพไฟล์สต็อกเข้าเว็บบีดี — ค่าเดียวกับ "อัปเดตล่าสุด" บนหน้าสต็อกของบีดี */
+      stock_uploaded_at:(STOCKD&&STOCKD.up)||null,stock_source:(STOCKD&&STOCKD.src)||null,
+      isl_loaded:(typeof stkIslOn==="function")&&stkIslOn(),display_rows:ptnStockView()};
+    if(typeof bdPost!=="function")return;
+    const lg=m=>{if(say&&typeof ulog==="function")ulog(m);};
+    bdPost("/api/ptnpub",body).then(async r=>{
+      let j=null;try{j=await r.json();}catch(e){}
+      if(r.ok&&j&&(j.ok||j.n!=null))lg("&nbsp;&nbsp;↳ 🤝 ส่งสต็อกให้คู่ค้า (Choice) แล้ว "+d.rows.length.toLocaleString()+" รายการ");
+      else lg("&nbsp;&nbsp;↳ ⚠️ ส่งสต็อกให้คู่ค้าไม่สำเร็จ ("+r.status+(j&&j.error?" · "+j.error:"")+
+        ") — <b>สต็อกในเว็บครบปกติ ไม่ได้หาย</b> อัพไฟล์นี้ซ้ำได้เลย");
+    }).catch(()=>lg("&nbsp;&nbsp;↳ ⚠️ ส่งสต็อกให้คู่ค้าไม่สำเร็จ (เครือข่าย) — <b>สต็อกในเว็บครบปกติ ไม่ได้หาย</b> อัพไฟล์นี้ซ้ำได้เลย"));
   }catch(e){/* เงียบได้ — เป็นงานเสริม ไม่ใช่เส้นทางข้อมูลของผู้ใช้ */}
 }
 /* ============================================================================
@@ -16081,7 +16136,9 @@ function renderStock(){
  * ⚠️ ห้าม hardcode ว่ามีแค่ 3 ประเภท: ถ้า dcode เพิ่มประเภทใหม่ ต้องเข้าถัง "ไม่รู้จัก"
  *    แล้ว **ฟ้องในบันทึกการอัพ** ไม่ใช่เดาว่าเป็นของขาย (กฎ ไม่รู้ ≠ ศูนย์)
  * ==========================================================================*/
-const DC_WH={sound:"sale",free:"gift",damage:"damage"};
+/* 🧾 04-Lost (ของหาย) — เจอในไฟล์จริง 16 ธ.ค. 69 · ขายไม่ได้เหมือนของเสีย จึงเข้าถังเดียวกัน
+   ไม่งั้นตกเงื่อนไข "ไม่รู้จัก" แล้วถูกนับเป็นของขาย */
+const DC_WH={sound:"sale",free:"gift",damage:"damage",lost:"damage"};
 const DC_WH_TH={sale:"Sound",gift:"Free",damage:"Damaged"};
 const DC_WH_ORD=["sale","gift","damage"];   /* ลำดับที่โชว์บนหน้าจอและในบันทึกการอัพ */
 /* ชื่อคลังบนหน้าจอ — **เจ้าของข้อความนี้มีที่เดียว** เพราะเดิมเป็น ternary สองทาง
@@ -16268,6 +16325,8 @@ function parseISL(name,buf){
     "(Stock Inquiry II) ซึ่ง dcode อัปเดตแบบ near real-time ส่วนไฟล์นี้อัปเดตวันละ 4 รอบ");
   if(CURTAB==="stock")renderStock();
   if(CURTAB==="strep")renderStockRep();
+  /* 📦 ไฟล์นี้เติมขนาดบรรจุ ⇒ ส่งสต็อกให้คู่ค้าใหม่ด้วย (แก้ 16 ธ.ค. 69) */
+  if(typeof ptnStockPublish==="function")ptnStockPublish(1);
   return n;
 }
 function parseStockDcode(name,rows,hdr,H){
@@ -16344,6 +16403,8 @@ function parseStockDcode(name,rows,hdr,H){
     "แจ้งให้แก้ตัวอ่านด้วย (นี่คือสิ่งที่เกิดกับ 02-Damaged ก่อน 2 ธ.ค. 69)");
   renderStock();if(!document.getElementById("orderView").classList.contains("hidden"))renderOrder();
   pgBust();syncToServer();
+  /* 📦 เผยแพร่สต็อกให้คู่ค้าทันทีที่อัพไฟล์สต็อก — เดิมผูกไว้แค่ upDone() ซึ่งเป็นหางของตัวอ่านยอดขาย ⇒ อัพไฟล์สต็อกแล้วไม่เคยส่ง (แก้ 16 ธ.ค. 69) */
+  if(typeof ptnStockPublish==="function")ptnStockPublish(1);
 }
 function parseStock(name,buf){
   const wb=XLSX.read(buf,{type:"array"});
@@ -16373,6 +16434,8 @@ function parseStock(name,buf){
   ulog("✅ "+name+" (สต็อก) → "+out.length+" รายการ (ขาย "+out.filter(x=>x.wh==="sale").length+" / แถม "+out.filter(x=>x.wh==="gift").length+") · ณ "+fmtDate(d));
   renderStock();if(!document.getElementById("orderView").classList.contains("hidden"))renderOrder();
   pgBust();syncToServer();
+  /* 📦 เผยแพร่สต็อกให้คู่ค้าทันทีที่อัพไฟล์สต็อก — เดิมผูกไว้แค่ upDone() ซึ่งเป็นหางของตัวอ่านยอดขาย ⇒ อัพไฟล์สต็อกแล้วไม่เคยส่ง (แก้ 16 ธ.ค. 69) */
+  if(typeof ptnStockPublish==="function")ptnStockPublish(1);
 }
 /* ============================================================================
  * 📦 สต็อคกลาง — ของที่ตัดบิลไว้ก่อน แล้วยังค้างรอหาที่ขาย

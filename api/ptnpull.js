@@ -167,7 +167,9 @@ export function pullWhy(http) {
    Next.js ซึ่งเป็น HTML** ⇒ `json()` จะ throw แล้วกลายเป็น "เน็ตล่ม" ทั้งที่เป็นคนละเรื่อง
    ⇒ อ่านเป็นข้อความก่อน แล้วค่อยลอง parse และ **รายงานว่าไม่ใช่ JSON** ⛔ ไม่เก็บเนื้อ HTML ไว้ */
 export async function fetchFeed(io, base, tok, path, ms) {
-  const url = String(base).replace(/\/+$/, "") + path;
+  /* base ที่ตั้งไว้ใน env อาจลงท้ายด้วย /api/partner/v1 อยู่แล้ว (จดหมายฝั่ง Choice เคยบอกแบบนั้น)
+     ⇒ ตัดออกก่อนต่อ path ไม่งั้นที่อยู่ซ้อนสองชั้นแล้วได้ 404 (เกิดจริง 16 ธ.ค. 69) */
+  const url = String(base).replace(/\/+$/, "").replace(/\/api\/partner\/v1$/i, "") + path;
   let ctl = null, timer = null;
   try { if (typeof AbortController === "function") ctl = new AbortController(); } catch { ctl = null; }
   if (ctl) timer = setTimeout(() => { try { ctl.abort(); } catch { /* ไม่เป็นไร */ } }, ms || PULL_TIMEOUT);
