@@ -9287,6 +9287,8 @@ function psDeleteRound(){
 const PS_DT="2096";         
 const PS_HDRROWS=20;        
  
+const PS_MAXROWS=20000;
+ 
 function psHdrScan(ws,lim){
   const ref=ws&&ws["!ref"];if(!ref)return [];
   const R=XLSX.utils.decode_range(ref);
@@ -9351,6 +9353,10 @@ function parsePS(name,buf){
       ks.length+" ศูนย์ เช่น "+ks.slice(0,6).join(", ")+" · ถ้ายูนิลีเวอร์เปลี่ยนรหัสศูนย์ แจ้งให้ปรับโปรแกรมได้");
   }
   if(!out.length)throw new Error("ไม่พบข้อมูลร้านในไฟล์");
+  if(out.length>PS_MAXROWS)throw new Error("ไฟล์นี้อ่านได้ "+out.length.toLocaleString()+
+    " ร้าน ซึ่งมากกว่าที่ศูนย์บีดีมีจริงหลายสิบเท่า (บีดีมีราว 2,300 ร้าน) — เป็นข้อมูลของหลายศูนย์รวมกัน"+
+    (ci.dt<0?" และไฟล์นี้ไม่มีคอลัมน์ DT Code ให้กรองศูนย์":"")+
+    " · ยังไม่บันทึกอะไรทั้งนั้น · ถ้าเพิ่งมีการปรับระบบ ให้รีเฟรชหน้าเว็บก่อน แล้วอัพไฟล์ .xlsb ตัวเต็มที่ยูนิลีเวอร์ส่งมาได้เลย");
    
   let rk=null,bm=null,rkSrc="ชื่อไฟล์";
   const bmM=name.match(/BM\s*_?(\d{1,2})/i);if(bmM)bm=+bmM[1];

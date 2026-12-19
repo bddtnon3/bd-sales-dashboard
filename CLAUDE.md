@@ -2750,15 +2750,34 @@ code, never printed.
   ⏱ Measured end to end in a real browser after the fix: **8.3–9.1 s, heap peaking ~750 MB**, storing
   **198 KB**, `รอบ 15 ธ.ค. 2569 · BM12 · 2,333 ร้าน · ผ่าน 282 (12.1%)` with all 11 BD routes and no
   other depot's shop. That peak is why the upload label says **อัพจากคอมพิวเตอร์** — not a phone.
-  Prove it with **`node test/browser/ps.test.cjs`** (29 checks, self-contained with made-up shop
-  codes; 34 with the real file via `PS_FILE=/path/Perfect_Store_Weekly_Report_....xlsb`, which holds
+  Prove it with **`node test/browser/ps.test.cjs`** (32 checks, self-contained with made-up shop
+  codes; 37 with the real file via `PS_FILE=/path/Perfect_Store_Weekly_Report_....xlsb`, which holds
   customer shop names and never enters the repo) plus the two `ps` cases in `upall.test.cjs` (59).
-  ⚠️ Verified by reverting each of the 11 guards: the widened header scan fails 17 checks, the depot
+  ⚠️ Verified by reverting each of the 12 guards: the widened header scan fails 17 checks, the depot
   filter 9, the log line 7, the "no BD rows" message 2, the `as of` fallback 2, the tightened `kpi`
   rule 2 (+1 in `upall`), and the skipped-sheet report, the `Outlet Detailed` preference, the BM rule
-  and each of the two `accept` attributes 1 each.
+  and each of the two `accept` attributes 1 each; the `PS_MAXROWS` net 3.
   ⚠️ `upall.test.cjs`'s KPI fixture was `[['Route','Orders']]` — **not one of the columns `parseKPI`
   reads** — so it proved nothing once the rule tested real headers; it now carries `KPI_COLSPEC`'s own.
+  **🛟 …and it happened for real the same day, which is why `PS_MAXROWS` exists** (owner 19 Dec 26
+  with three screenshots: the Perfect Store chart drawn over **other depots' routes**
+  — `CT_HPC_201`, `CT_UDT_227`, `KA_UPP_441`, `RK_HPC_229` — the `.xlsb` **greyed out in the file
+  picker**, and the save warning *"ข้อมูลเริ่มใหญ่ 2.87 MB จากที่รับได้ 4.29 MB — ส่วนที่ใหญ่สุด:
+  **PSTORE 9.84 MB**"*). 📏 The chart is the proof and it is measurable: the raw file holds
+  **287 routes across 48 depots** while BD has **11**, and none of the labels on his screen is one
+  of BD's — so the round stored in the system is the whole country, i.e. it was read by **the old
+  reader in a tab loaded before the deploy** (a greyed-out `.xlsb` is exactly what the old `accept`
+  does). ⇒ The cure is **refresh, press 🗑 ลบรอบนี้ on the Perfect Store page, upload the `.xlsb`
+  again** — `psDeleteRound` writes a `PSTORE.del` tombstone, so the 9.84 MB really leaves the server
+  (`mergeState` applies `PSTORE.del` after the union, so a stale tab cannot bring the round back).
+  ⚠️ **A stale tab is the one case no code in the page can catch**, so `PS_MAXROWS` (20,000) is a net
+  for everything after the refresh, not a fix for this: BD is ~2,333 shops and the country is
+  142,334, the band between is empty, and a file over the cap is **refused with the reason and told
+  to refresh** — never stored, never truncated. ⚠️ It also catches the case the filter cannot: a
+  future file that drops the `DT Code` column, where `parsePS` legitimately stops filtering.
+  📏 And converting the `.xlsb` to `.xlsx` by hand is not a workaround — measured, the same sheet
+  written as `.xlsx` is **221 MB** against the `.xlsb`'s 12 MB, and saving as `.xls` would silently
+  cut the sheet at **65,535 rows**. Upload the `.xlsb` as it arrives.
   The **🎯 eB2B & Self Ordering** tab keys each round by the **"as of" date in the FILENAME**
   (`kpiKeyOf`/`kpiAsOf`), not by month — the file is uploaded weekly, so month keys made the
   second upload of a month erase the first. The filename wins over the sheet header, which once
