@@ -210,8 +210,8 @@ function mkSt(rows){
    /ไม่ขึ้นบนแอป 2/.test(two.chips)&&/สื่อหน้าร้าน 1/.test(two.chips),two.chips);
  t('🔑 รหัสที่ไฟล์ที่สองไม่ครอบ ต้องนับแล้วบอก ไม่ใช่หายไปเงียบ ๆ ระหว่างชิป',
    /อีก 1 รายการ ไม่มีในไฟล์ Inventory Summary Listing/.test(two.chips),two.chips);
- t('🔑 แถบบอกว่าครบสองไฟล์แล้ว และไม่ต้องรัน macro อีก',
-   /ครบสองไฟล์แล้ว/.test(two.tbl)&&/ไม่ต้องรัน macro/.test(two.tbl),two.tbl.slice(0,160));
+ t('🔑 แถบบอกว่าครบสองไฟล์แล้ว และไม่พูดเรื่อง macro',
+   /ครบสองไฟล์แล้ว/.test(two.tbl)&&!/macro/.test(two.tbl),two.tbl.slice(0,160));
  t('🚚 การ์ดนับรายการที่ของกำลังขนส่งเข้าคลัง (P1 กับ P2 กับ P5 = 3)',
    /กำลังขนส่งเข้าคลัง3รายการ/.test(two.cards.replace(/\s/g,''))||/กำลังขนส่งเข้าคลัง 3 /.test(two.cards),
    two.cards);

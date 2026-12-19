@@ -3418,7 +3418,7 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
         <input id="fileStock2" type="file" accept=".xlsx,.xls" multiple class="hidden">
       </div>
       <div class="up-row" data-group="stock">
-        <label class="drop up-stock" for="fileISL">📋 <b>Inventory Summary Listing</b><small>ไฟล์ที่สองของสต็อก (ที่ macro เคยเอามารวมให้) · dcode → Reports → Power BI Reports → Inventory Summary Listing · เลือกรหัสศูนย์ของเรา และ <b>Include Zero Stock = Yes</b> · ให้ <b>ขนาดบรรจุ</b> · บอกว่าสินค้าตัวไหน <b>ขึ้นบนแอปลูกค้า</b> และตัวไหนเป็น <b>สื่อหน้าร้าน (POSM)</b></small></label>
+        <label class="drop up-stock" for="fileISL">📋 <b>Inventory Summary Listing</b><small>ไฟล์ที่สองของสต็อก · dcode → Reports → Power BI Reports → Inventory Summary Listing · เลือกรหัสศูนย์ของเรา และ <b>Include Zero Stock = Yes</b> · ให้ <b>ขนาดบรรจุ</b> · บอกว่าสินค้าตัวไหน <b>ขึ้นบนแอปลูกค้า</b> และตัวไหนเป็น <b>สื่อหน้าร้าน (POSM)</b></small></label>
         <input id="fileISL" type="file" accept=".xlsx,.xls" multiple class="hidden">
       </div>
       <div class="up-row" data-group="spord">
@@ -4428,8 +4428,7 @@ function bkHtml(){
   h+='<div class="sf-row"><b>ส่วนที่ใหญ่สุดตอนนี้</b> <span class="psub">'+
       (big.top.length?('รวม '+bkMb(big.tot)+' · '+big.top.map(x=>anaEsc(x[0])+" "+bkMb(x[1])).join(" · "))
        :'ยังไม่ได้โหลดข้อมูลเข้าหน้านี้')+'</span></div>';
-  h+='<div class="psub" style="margin-top:6px">ถ้าอัพไฟล์แล้วขึ้นว่าใกล้เต็ม ให้บอกผมได้เลย '+
-      'มีวิธีแยกส่วนที่ใหญ่สุดออกไปเก็บคนละที่ ทำได้โดยไม่ต้องอัพไฟล์อะไรใหม่</div></div>';
+  h+='<div class="psub" style="margin-top:6px">ถ้าอัพไฟล์แล้วขึ้นว่าใกล้เต็ม แจ้งผู้ดูแลระบบ</div></div>';
   /* ③ ตู้เซฟ */
   if(A.n){
     h+='<div class="panel sf-wrap"><div class="sf-h">🗄 สำเนาย้อนหลังที่มีอยู่ ('+A.n+' ใบ)</div>'+
@@ -4457,7 +4456,7 @@ function bkHtml(){
       '</div>'+
       (SAFE.msg?'<div class="sf-msg">'+anaEsc(SAFE.msg)+'</div>':'')+
       '<div class="sf-steps"><b>ถ้าข้อมูลหายหรือเพี้ยน ทำตามนี้</b>'+
-      '<div>1. <b>หยุดบันทึกงานทุกคนก่อน</b> แล้วบอกผม</div>'+
+      '<div>1. <b>หยุดบันทึกงานทุกคนก่อน</b> แล้วแจ้งผู้ดูแลระบบ</div>'+
       '<div>2. กด ⬇️ ดาวน์โหลดไว้ก่อน 1 ไฟล์ (เก็บหลักฐานว่าตอนนี้เป็นอย่างไร)</div>'+
       '<div>3. เอาไฟล์สำรองมากด ⬆️ นำเข้า — จากไฟล์ที่ดาวน์โหลดไว้ หรือไฟล์แนบในอีเมลสำรอง (.json.gz ก็ได้) '+
         'ของที่ใหม่กว่าในระบบจะไม่ถูกย้อน</div></div>'+
@@ -4546,12 +4545,12 @@ const PTN_COLS={
   stock:[["code","รหัสสินค้า"],["name","ชื่อสินค้า"],["pack_size","ขนาดบรรจุ"],
     ["qty_pieces","คงเหลือในคลังหลัก"],["qty_cases","คิดเป็นลัง"],
     ["available_pieces","ขายได้ตอนนี้ (หักที่จองแล้ว)"],["in_zort","อยู่ในระบบคลัง"],
-    ["qty_unknown_reason","เหตุผลที่ไม่รู้จำนวน"],["brand","แบรนด์ (ตามชีทเขา)"]],
-  promo:[["code","รหัสสินค้า"],["name","ชื่อสินค้า"],["brand","แบรนด์ (ตามชีทเขา)"],["promo_type","ชนิดโปร"],
+    ["qty_unknown_reason","เหตุผลที่ไม่รู้จำนวน"],["brand","แบรนด์"]],
+  promo:[["code","รหัสสินค้า"],["name","ชื่อสินค้า"],["brand","แบรนด์"],["promo_type","ชนิดโปร"],
     ["promo_name","ชื่อโปร (คนพิมพ์)"],["from","เริ่ม"],["to","ถึง"],["qty_unit","หน่วย"],
     ["buy_qty","ซื้อ"],["free_qty","แถม"],["buy_pieces","ซื้อ (ชิ้น)"],["free_pieces","แถม (ชิ้น)"],
     ["free_codes","รหัสของแถม"],["discount_baht_per_unit","ลด (บาท/หน่วย)"],["discount_pct","ลด (%)"],
-    ["pack_size","ขนาดบรรจุ"],["in_master","อยู่ในรายชื่อสินค้าเขา"],["promo_id","รหัสโปร"]],
+    ["pack_size","ขนาดบรรจุ"],["in_master","อยู่ในรายชื่อสินค้า Choice"],["promo_id","รหัสโปร"]],
   sales:[["code","รหัสสินค้า"],["name","ชื่อสินค้า"],["qty_pieces","ขายออก"],["pack_size","ขนาดบรรจุ"],
     ["qty_cases","คิดเป็นลัง"],["gift_pieces","ของแถม"],["amount_baht","ยอดเงิน"],
     ["by_channel","แยกช่องทาง"]],
@@ -4560,14 +4559,14 @@ const PTN_COLS={
    ⚠️ object/array ต้องเขียนเอง ⛔ ห้ามปล่อยให้กลายเป็น `[object Object]` (บทเรียนรอบ 11) */
 function ptnV(v,suf){
   if(v===null||typeof v==="undefined")
-    return '<span class="ptn-nk" title="feed ส่งค่าว่างมา = ไม่รู้ ⛔ ไม่ใช่ศูนย์">ไม่รู้</span>';
+    return '<span class="ptn-nk" title="ไม่มีข้อมูล (ไม่ใช่ศูนย์)">ไม่รู้</span>';
   if(typeof v==="number"&&isFinite(v))
     return anaEsc((Math.round(v*100)/100).toLocaleString())+(suf?' <small>'+anaEsc(suf)+'</small>':"");
   if(typeof v==="boolean")return v?"ใช่":"ไม่ใช่";
   if(Array.isArray(v))return v.length?anaEsc(v.join(" · ")):'<span class="ptn-nk">ลิสต์ว่าง</span>';
   if(typeof v==="object")
     return anaEsc(Object.keys(v).map(k=>k+" "+(v[k]===null?"ไม่รู้":v[k])).join(" · "))||'<span class="ptn-nk">ว่าง</span>';
-  if(v==="")return '<span class="ptn-nk" title="ข้อความว่าง ⛔ คนละเรื่องกับ null">—</span>';
+  if(v==="")return '<span class="ptn-nk" title="ว่าง">—</span>';
   return anaEsc(String(v));
 }
 /* ⚠️ หกกฎการอ่าน `promo` ของเขา (กฎข้อ 51) + กฎข้อ 24/34 ของ `sales` — เขียนเป็น "คำบนจอ"
@@ -4575,29 +4574,29 @@ function ptnV(v,suf){
 function ptnCell(k,v){
   const nil=(v===null||typeof v==="undefined");
   if(k==="free_codes"&&Array.isArray(v)&&!v.length)
-    return '<span class="ptn-nk" title="กฎข้อ 51 ① — ทีมงานเขาไม่ได้กรอก ⛔ ห้ามอ่านว่า “แถมตัวเอง” ไม่งั้นจะเสกของแถมขึ้นมา">⛔ ไม่ได้กรอก</span>';
+    return '<span class="ptn-nk" title="ร้าน Choice ไม่ได้กรอกรหัสของแถม">ไม่ได้กรอก</span>';
   if(k==="promo_type"&&v==="unknown")
-    return '<span class="ptn-w2" title="เป็น *ค่า* ไม่ใช่ความว่าง — เขาอ่านชนิดโปรของตัวเองไม่ออก ⛔ ไม่ยัดเข้าค่าที่ใกล้สุด">unknown</span>';
+    return '<span class="ptn-w2" title="ไม่ทราบชนิดโปร">ไม่ทราบชนิด</span>';
   if(k==="qty_unit"&&nil)
-    return '<span class="ptn-nk" title="ทีมงานเขาไม่ได้เลือกหน่วย ⛔ ไม่เดาเป็นลัง">ไม่รู้หน่วย</span>';
+    return '<span class="ptn-nk" title="ไม่ได้ระบุหน่วย">ไม่รู้หน่วย</span>';
   if((k==="buy_pieces"||k==="free_pieces")&&nil)
-    return '<span class="ptn-nk" title="แปลงเป็นชิ้นไม่ได้ ⛔ ห้ามใช้ค่าดิบแทน — เคสจริง: 160 ลัง ถูกอ่านเป็น 160 ชิ้น ⇒ สั่งเกินจริง 13 เท่า">แปลงไม่ได้</span>';
+    return '<span class="ptn-nk" title="ไม่รู้หน่วยหรือขนาดบรรจุ จึงคิดเป็นชิ้นไม่ได้">แปลงไม่ได้</span>';
   if(k==="qty_cases"&&nil)
-    return '<span class="ptn-nk" title="ไม่รู้ขนาดบรรจุ ⇒ คิดเป็นลังไม่ได้ ⛔ ห้ามคำนวณเอง (ขนาดบรรจุเป็นตัวหาร)">คิดเป็นลังไม่ได้</span>';
+    return '<span class="ptn-nk" title="ไม่รู้ขนาดบรรจุ จึงคิดเป็นลังไม่ได้">คิดเป็นลังไม่ได้</span>';
   if(k==="gift_pieces"&&nil)
-    return '<span class="ptn-nk" title="แคชของเขาไม่เคยเก็บของแถมไว้ ⛔ ไม่ใช่ “แถม 0”">ไม่เคยเก็บ</span>';
+    return '<span class="ptn-nk" title="ไม่มีข้อมูลของแถม (ไม่ใช่แถม 0)">ไม่มีข้อมูล</span>';
   /* ⚠️⚠️ feed `stock` ฝั่งเขา — **กติกาค่าว่างของช่องนี้กลับทางกับช่องอื่นใน feed เดียวกัน**
      (เขาเขียนกำกับมาเองในรอบที่ 18): `qty_unknown_reason` เป็นช่อง **"เหตุผล"** ⇒ ว่าง =
      **รู้จำนวนอยู่แล้ว = สถานะปกติ** ⛔ ไม่ใช่ "ไม่ได้กรอก" ⇒ หน้าจอที่ติดธงเตือนกับข้อความว่าง
      จะติดธง **ทุกแถวที่ปกติ** 🔑 ชนิดเดียวกับกฎข้อ 42/52 อีกหน้าหนึ่ง: กติกาค่าว่างของแต่ละ
      *ช่อง* ก็ลอกข้ามกันไม่ได้ แม้อยู่ใน feed เดียวกัน ⇒ อ่านทีละช่อง ⛔ ไม่ใช่ทั้งซอง */
   if(k==="qty_unknown_reason"){
-    if(v==="")return '<span class="ptn-nk" title="ช่องเหตุผลว่าง = รู้จำนวนอยู่แล้ว (สถานะปกติของแถวนี้) ⛔ ไม่ใช่ “ไม่ได้กรอก” — กติกาค่าว่างของช่องนี้กลับทางกับช่องอื่นใน feed เดียวกัน">—</span>';
+    if(v==="")return '<span class="ptn-nk" title="รู้จำนวนแล้ว">—</span>';
     if(typeof v==="string")
-      return '<span class="ptn-w2" title="เขาไม่รู้จำนวนของรหัสนี้ ⇒ ช่องจำนวนเป็น null ⛔ ไม่ใช่ 0 และ ⛔ ไม่ได้แปลว่าของหมด (ของหมดจริงคือจำนวนเป็น 0) · ค่าดิบตามที่เขาส่งมา ⛔ ไม่แปลให้">'+anaEsc(v)+'</span>';
+      return '<span class="ptn-w2" title="ยังไม่รู้จำนวนของรหัสนี้ (ไม่ได้แปลว่าของหมด)">'+anaEsc(v)+'</span>';
   }
   if(k==="in_zort"&&v===false)
-    return '<span class="ptn-w2" title="อยู่ในชีทสินค้าของเขา แต่หาไม่เจอในระบบคลัง ⇒ จำนวนทุกช่องเป็น null ⛔ ไม่ได้แปลว่าของหมด">ไม่เจอในระบบคลัง</span>';
+    return '<span class="ptn-w2" title="ไม่พบรหัสนี้ในระบบคลังของ Choice (ไม่ได้แปลว่าของหมด)">ไม่เจอในระบบคลัง</span>';
   return ptnV(v,PTN_UNIT[k]||"");
 }
 function ptnKeys(rows){
@@ -4620,62 +4619,84 @@ function ptnTbl(sec){
   const hit=rows.filter(r=>bdHit(PTNV.q,[(r&&r.code)||"",(r&&r.name)||""]));
   const cut=hit.slice(0,PTN_QMAX);
   let h="";
-  if(gone.length)h+='<div class="ptn-warn">⚠️ ช่องที่เราเคยรู้จักแต่รอบนี้ feed ไม่ได้ส่งมา: <b>'+
-    anaEsc(gone.join(" · "))+'</b> — ถ้าเขาเปลี่ยนชื่อช่อง ต้องคุยกันก่อน ⛔ ไม่ใช่ปล่อยให้หน้าจอเงียบ</div>';
-  if(extra.length)h+='<div class="ptn-note">ℹ️ ช่องที่ feed ส่งมาเกินจากที่เราตั้งชื่อไทยไว้ (ขึ้นท้ายตารางด้วยชื่อดิบ): <b>'+
+  if(gone.length)h+='<div class="ptn-warn">⚠️ รอบนี้ไม่มีข้อมูลคอลัมน์: <b>'+
+    anaEsc(gone.join(" · "))+'</b></div>';
+  if(extra.length)h+='<div class="ptn-note">ℹ️ มีคอลัมน์เพิ่มมา (แสดงท้ายตาราง): <b>'+
     anaEsc(extra.join(" · "))+'</b></div>';
   if(!hit.length)return h+'<div class="ptn-warn">🔎 ค้น "'+anaEsc(PTNV.q)+'" ไม่เจอในทั้งหมด '+
-    rows.length.toLocaleString()+' แถว — ลองพิมพ์สั้นลง</div>';
+    rows.length.toLocaleString()+' รายการ — ลองพิมพ์สั้นลง</div>';
   h+='<div class="psub">แสดง '+cut.length.toLocaleString()+' จาก '+hit.length.toLocaleString()+' แถวที่ค้นเจอ'+
     (hit.length!==rows.length?' (ทั้งหมด '+rows.length.toLocaleString()+' แถว)':"")+
-    (hit.length>cut.length?' · ตัดที่ '+PTN_QMAX+' แถว ⛔ ตัวเลขด้านบนคือจำนวนจริง':"")+'</div>';
+    (hit.length>cut.length?' · แสดงสูงสุด '+PTN_QMAX+' รายการ':"")+'</div>';
   h+='<div class="tblwrap"><table class="ptn-t"><thead><tr>'+
     use.map(c=>'<th>'+anaEsc(c[1])+'</th>').join("")+'</tr></thead><tbody>'+
     cut.map(r=>'<tr>'+use.map(c=>'<td data-l="'+anaEsc(c[1])+'">'+ptnCell(c[0],r?r[c[0]]:null)+'</td>').join("")+'</tr>').join("")+
     '</tbody></table></div>';
   return h;
 }
+/* 📦 สต็อกร้าน Choice — หน้าตาเดียวกับหน้าสต็อกของบีดี (เจ้าของสั่ง 19 ธ.ค. 69:
+   *"ให้ขึ้นแสดงผล ชิ้น/ลัง เหมือนแบบของบีดี … ดูรูปแบบเดียวกัน ไม่ลายตา"*)
+   ⚠️ ตัวเลขยังมาจาก feed ตามตัวอักษร — หน้านี้แค่ **แบ่งชิ้นเป็น ลัง/ชิ้น** ด้วยขนาดบรรจุของรหัสนั้นเอง
+   (กฎ ลัง/ชิ้น ของทั้งเว็บ) · ติดลบ: เครื่องหมายลบคลุมทั้งลังและชิ้น ใส่ครั้งเดียว (−566 ลังละ 12 = -47/2)
+   · ไม่รู้ขนาดบรรจุ (null หรือ ≤1) ⇒ ชิ้นดิบ + * ⛔ ไม่เดา · จำนวน null ⇒ "-" ⛔ ไม่ใช่ 0 */
+function ptnCsPc(p,ps){
+  if(p===null||typeof p==="undefined"||!isFinite(+p))return "-";
+  p=Math.round(+p);
+  const n=(+ps>1)?Math.round(+ps):0;
+  if(!n)return p.toLocaleString()+' <span title="ยังไม่รู้ขนาดบรรจุ จึงแสดงเป็นชิ้น">ชิ้น*</span>';
+  const neg=p<0,a=Math.abs(p),cs=Math.floor(a/n),pc=a-cs*n;
+  return (neg?"-":"")+cs.toLocaleString()+"/"+pc;
+}
+function ptnStockTbl(){
+  const rows=(ptnRowsOf("stock")||[]).filter(r=>r&&typeof r==="object");
+  if(!rows.length)return "";
+  const nil=v=>v===null||typeof v==="undefined";
+  const isLow=r=>!nil(r.available_pieces)&&+r.available_pieces<=0;
+  const hit=rows.filter(r=>bdHit(PTNV.q,[r.code||"",r.name||"",r.brand||""]));
+  const cut=hit.slice(0,PTN_QMAX);
+  const lowCnt=rows.filter(isLow).length;
+  const noPs=rows.filter(r=>!(+r.pack_size>1)).length;
+  let h='<div class="cards">'+
+    '<div class="card"><div class="k">สินค้าในร้าน Choice</div><div class="v">'+rows.length.toLocaleString()+'</div><div class="s">รายการ</div></div>'+
+    '<div class="card" style="border-top:3px solid var(--bad)"><div class="k" style="color:var(--bad)">หมด / ติดลบ</div><div class="v down">'+lowCnt.toLocaleString()+'</div><div class="s">ขายได้ตอนนี้ 0 หรือติดลบ</div></div>'+
+    '<div class="card"><div class="k">ผลค้นหา</div><div class="v">'+hit.length.toLocaleString()+'</div><div class="s">รายการที่แสดง</div></div></div>';
+  h+='<h3>รายการสต็อก — ร้าน Choice</h3><div class="psub">ทุกช่องเป็น <b>ลัง/ชิ้น</b> · '+
+    '<b>คงเหลือในคลัง</b> = ของในคลังหลักของ Choice · <b>ขายได้ตอนนี้</b> = หักที่ลูกค้าจองแล้ว'+
+    (hit.length>cut.length?' · แสดง '+cut.length.toLocaleString()+' จาก '+hit.length.toLocaleString()+' รายการ':"")+'</div>'+
+    (noPs?'<div class="psub" style="margin-top:4px">⚠️ <b>'+noPs.toLocaleString()+' รายการยังไม่รู้ขนาดบรรจุ</b> — แสดงเป็นชิ้น และติด <b>*</b> ไว้</div>':"");
+  const body=cut.map(r=>{const low=isLow(r),gone=r.in_zort===false;
+    return '<tr'+(low?' style="background:#FDF3F3"':'')+'><td>'+anaEsc(String(r.code||""))+'</td>'+
+      '<td style="text-align:left">'+anaEsc(r.name||"-")+(gone?' <span class="pill b">ไม่มีในระบบคลัง</span>':"")+'</td>'+
+      '<td style="text-align:right">'+((+r.pack_size>1)?Math.round(+r.pack_size):"-")+'</td>'+
+      '<td style="text-align:right">'+ptnCsPc(r.qty_pieces,r.pack_size)+'</td>'+
+      '<td style="text-align:right" class="'+(low?'down':'')+'"><b>'+ptnCsPc(r.available_pieces,r.pack_size)+'</b></td></tr>';}).join("");
+  return h+'<div class="tblwrap"><table class="stk-tbl ptn-stk"><thead><tr><th style="text-align:left">รหัส</th><th style="text-align:left">สินค้า</th>'+
+    '<th style="text-align:right">ขนาดบรรจุ</th><th style="text-align:right">คงเหลือในคลัง</th><th style="text-align:right">ขายได้ตอนนี้</th></tr></thead><tbody>'+
+    (body||'<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px">ไม่พบสินค้าที่ค้นหา</td></tr>')+'</tbody></table></div>';
+}
 /* หัวข้อของทุกหน้าย่อย — ⚠️ ทิศทางต้องเขียนกำกับเสมอ (กฎข้อ 16: 6 เส้น 3 ชื่อ) */
 function ptnSideBand(){
-  const m=ptnMeta(),s=m&&m.same_name_both_sides;
-  let h='<div class="ptn-side">↔️ ตัวเลขในหมวดนี้เป็นของ <b>ร้าน Choice</b> ⛔ ไม่ใช่ของบีดี — '+
-    'ชื่อเส้น <code>stock</code> · <code>promo</code> · <code>sales</code> มีทั้งสองฝั่ง คนละความหมาย';
-  if(s)h+='<div class="psub" style="margin-top:4px">ตามสัญญาของเขาเอง: '+ptnV(s)+'</div>';
-  return h+'</div>';
+  return '<div class="ptn-side">↔️ ตัวเลขในหมวดนี้เป็นของ <b>ร้าน Choice</b> ไม่ใช่ของบีดี</div>';
 }
-/* กล่องที่ต้องขึ้นเมื่อหน้านั้น "ยังไม่มีของให้ดู" — ⛔ ห้ามปล่อยจอว่าง เพราะจอว่างอ่านว่า
-   "ไม่มีสต็อก / ไม่มีโปร / ขายไม่ได้เลย" ซึ่งคนละเรื่องกับ "ยังไม่ได้ดึง" */
 function ptnNoData(sec,noun){
-  const f=ptnFeedOf(sec),m=ptnMeta();
-  let st=null;
-  const list=(m&&(m.rows||m.feeds))||[];
-  if(Array.isArray(list))for(const x of list){
-    const nm=String((x&&(x.r||x.route||x.feed))||"");
-    if(nm===sec)st=(typeof x.status==="string")?x.status:((typeof x.open==="boolean")?(x.open?"open":"planned"):null);
-  }
-  if(f.state==="unreadable")return '<div class="panel ptn-bad"><b>⚠️ อ่านสำเนาที่เก็บไว้ไม่ได้</b>'+
-    '<div class="psub">⛔ ไม่ได้แปลว่า'+anaEsc(noun)+'หาย — สำเนาเดิมอ่านไม่ออกเฉย ๆ รอบดึงถัดไปจะเขียนทับให้เอง</div></div>';
-  if(f.state!=="ok")return '<div class="panel ptn-wait"><b>⏳ ยังไม่เคยดึงเส้นนี้สำเร็จ</b>'+
-    '<div class="psub">⛔ ไม่ได้แปลว่าไม่มี'+anaEsc(noun)+' — แปลว่ายังไม่เคยดึงมาได้'+
-    (st&&st!=="open"?' · สัญญาของเขาบอกว่าเส้นนี้ยัง <b>'+anaEsc(st)+'</b> (ยังไม่เปิด)':"")+
-    (st===null?' · สัญญาของเขายังไม่ได้ลิสต์เส้นนี้ไว้':"")+
-    ' — ดูรายละเอียดที่หน้า 🔌 สถานะท่อ</div></div>';
+  const f=ptnFeedOf(sec);
+  if(f.state==="unreadable")return '<div class="panel ptn-bad"><b>⚠️ ยังอ่านข้อมูลรอบล่าสุดไม่ได้</b>'+
+    '<div class="psub">ข้อมูล'+anaEsc(noun)+'ไม่ได้หาย — ระบบจะลองดึงใหม่ให้เองในรอบถัดไป</div></div>';
+  if(f.state!=="ok")return '<div class="panel ptn-wait"><b>⏳ ยังไม่มีข้อมูล'+anaEsc(noun)+'จากร้าน Choice</b>'+
+    '<div class="psub">ไม่ได้แปลว่าไม่มี'+anaEsc(noun)+' — ยังดึงข้อมูลมาไม่ได้ ดูสถานะที่หน้า 🔌 สถานะท่อ</div></div>';
   const rows=ptnRowsOf(sec);
-  if(rows===null)return '<div class="panel ptn-bad"><b>⚠️ คำตอบรอบที่ดึงได้ไม่มีรายการมาด้วย</b>'+
-    '<div class="psub">ซองไม่มีคีย์ <code>rows</code> เลย ⛔ ซึ่งคนละเรื่องกับ <code>rows: []</code> (อ่านได้ แต่ไม่มีแถว)</div></div>';
-  if(!rows.length)return '<div class="panel ptn-wait"><b>ดึงมาได้ แต่ไม่มีแถวสักแถว</b>'+
-    '<div class="psub">เป็นข้อเท็จจริงของรอบนั้น ⛔ ไม่ใช่ความผิดพลาด — '+anaEsc(noun)+'ของเขาอาจยังไม่ได้กรอก/ยังไม่มีในช่วงที่ขอ</div></div>';
+  if(rows===null)return '<div class="panel ptn-bad"><b>⚠️ ข้อมูลรอบล่าสุดไม่มีรายการมาด้วย</b>'+
+    '<div class="psub">ระบบจะลองดึงใหม่ให้เองในรอบถัดไป</div></div>';
+  if(!rows.length)return '<div class="panel ptn-wait"><b>ยังไม่มีรายการ'+anaEsc(noun)+'</b>'+
+    '<div class="psub">ร้าน Choice ยังไม่มี'+anaEsc(noun)+'ในช่วงนี้</div></div>';
   return "";
 }
 function ptnStamp(sec){
   const c=ptnRecOf(sec);
   if(!c)return "";
   const p=c.params||null;
-  return '<div class="psub">📅 สำเนานี้ดึงมาเมื่อ '+anaEsc(fmtDateTime(+c.at||0))+' ('+anaEsc(ptnAgoTxt(+c.at||0))+')'+
-    (p&&p.from?' · ช่วงที่ขอ '+anaEsc(p.from)+' ถึง '+anaEsc(p.to):"")+
-    ((c.pii_stripped&&c.pii_stripped.length)?' · 🔒 ตัดช่องข้อมูลส่วนบุคคลออกก่อนเก็บ: '+anaEsc(c.pii_stripped.join(" · ")):"")+
-    ((c.odd_keys&&c.odd_keys.length)?' · ℹ️ ช่องที่เกินข้อตกลงแต่ไม่อันตราย (เก็บไว้ ไม่ตัด): '+anaEsc(c.odd_keys.join(" · ")):"")+
-    '</div>';
+  return '<div class="psub">📅 อัปเดตล่าสุด '+anaEsc(fmtDateTime(+c.at||0))+' ('+anaEsc(ptnAgoTxt(+c.at||0))+')'+
+    (p&&p.from?' · ช่วงวันที่ '+anaEsc(p.from)+' ถึง '+anaEsc(p.to):"")+'</div>';
 }
 function ptnSearchBox(ph){
   return '<div class="ptn-find"><input id="ptnQ" type="search" placeholder="'+anaEsc(ph)+'" value="'+
@@ -4683,7 +4704,7 @@ function ptnSearchBox(ph){
 }
 /* ⚠️ ค้นด้วย `bdHit` ที่เดียวของเว็บ และ **เขียนทับเฉพาะ `#ptnList`** ⛔ ไม่วาดทั้งหน้าใหม่
    (ไม่งั้นเคอร์เซอร์ในช่องค้นจะเด้ง — กฎเดียวกับ `dtFreeLive`/`spNoLive`) */
-function ptnFind(v){PTNV.q=v;const el=document.getElementById("ptnList");if(el)el.innerHTML=(PTNV.sec==="cmp")?ptnCmpTbl():ptnTbl(PTNV.sec);}
+function ptnFind(v){PTNV.q=v;const el=document.getElementById("ptnList");if(el)el.innerHTML=(PTNV.sec==="cmp")?ptnCmpTbl():(PTNV.sec==="stock")?ptnStockTbl():ptnTbl(PTNV.sec);}
 /* ────────────────────────────────────────────────────────────────────────────
  * 🔌 สถานะท่อ — "เชื่อมได้หรือยัง" ต้องแยกเป็นสามคำถามเสมอ (กฎข้อ 45)
  *   ① ตั้งค่าครบหรือยัง (env ของบีดี) · ② เขาเปิดเส้นนั้นหรือยัง (สัญญาของเขา) ·
@@ -4696,127 +4717,84 @@ function ptnPipeHtml(){
   const todo=[];
   let h=ptnSideBand();
 
-  /* ① ตั้งค่าครบหรือยัง — boolean ล้วนจากเซิร์ฟเวอร์ ⛔ ไม่มีค่าไหนโผล่มาถึงเบราว์เซอร์ */
   if(E){
     const miss=Object.keys(E).filter(k=>!E[k]);
-    h+='<div class="panel ptn-wrap"><div class="ptn-h">① ตั้งค่าขาออกของบีดีครบหรือยัง</div>'+
+    h+='<div class="panel ptn-wrap"><div class="ptn-h">① การตั้งค่าการเชื่อมต่อ</div>'+
       Object.keys(E).map(k=>'<div class="'+(E[k]?"ptn-good":"ptn-bad")+'">'+(E[k]?"✅":"🔴")+' <code>'+
-        anaEsc(k)+'</code> '+(E[k]?"ตั้งไว้แล้ว":"ยังไม่ได้ตั้ง")+'</div>').join("")+
-      '<div class="psub" style="margin-top:6px">🔒 บอกได้แค่ว่า "ตั้งหรือยัง" ⛔ ค่าจริงไม่เคยออกมาจากเซิร์ฟเวอร์</div></div>';
-    if(miss.length)todo.push('🔴 <b>เจ้าของ</b>ต้องตั้ง <code>'+anaEsc(miss.join("</code> และ <code>"))+
-      '</code> ใน Vercel (Production) ก่อน ตัวดึงจึงจะยิงออกไปหา Choice ได้ — ⛔ ค่าของ <code>PARTNER_TOKEN_OUT</code> ฝั่งบีดี ต้องเท่ากับ <code>PARTNER_TOKEN_IN</code> ฝั่ง Choice');
+        anaEsc(k)+'</code> '+(E[k]?"ตั้งไว้แล้ว":"ยังไม่ได้ตั้ง")+'</div>').join("")+'</div>';
+    if(miss.length)todo.push('🔴 ต้องตั้ง <code>'+anaEsc(miss.join("</code> และ <code>"))+
+      '</code> ใน Vercel ก่อน จึงจะดึงข้อมูลจาก Choice ได้ — ค่า <code>PARTNER_TOKEN_OUT</code> ของบีดี ต้องเท่ากับ <code>PARTNER_TOKEN_IN</code> ของ Choice');
   }
 
-  /* ③ รอบดึงล่าสุด */
   if(!L){
-    h+='<div class="panel ptn-wait"><b>⏳ ยังไม่เคยมีรอบดึงเลย</b><div class="psub">'+
-      'ตัวดึงทำงานเองหลังหน้าเว็บวาดเสร็จ (ดึงจริงไม่เกินครั้งละ 10 นาที ต่อให้เปิดกี่แท็บ) — '+
-      'ถ้าตั้งค่าครบแล้วแต่ยังไม่มีรอบ ให้รีเฟรชหน้าเว็บหนึ่งครั้ง</div></div>';
-    todo.push('⏳ ยังไม่เคยมีรอบดึง — เปิด/รีเฟรชหน้าเว็บหนึ่งครั้งแล้วกลับมาดูใหม่');
+    h+='<div class="panel ptn-wait"><b>⏳ ยังไม่เคยดึงข้อมูล</b><div class="psub">'+
+      'ระบบจะดึงให้เองเมื่อเปิดหน้าเว็บ — ถ้าตั้งค่าครบแล้ว ให้รีเฟรชหน้าเว็บหนึ่งครั้ง</div></div>';
+    todo.push('⏳ ยังไม่เคยดึงข้อมูล — รีเฟรชหน้าเว็บหนึ่งครั้งแล้วกลับมาดูใหม่');
   }else{
     const M=L.meta||{};
-    h+='<div class="panel ptn-wrap"><div class="ptn-h">③ รอบดึงล่าสุด</div>'+
-      '<div class="psub">เมื่อ '+anaEsc(fmtDateTime(+L.at||0))+' ('+anaEsc(ptnAgoTxt(+L.at||0))+')'+
-      (L.by?' · เปิดหน้าเว็บโดย '+anaEsc(L.by):"")+'</div>'+
+    h+='<div class="panel ptn-wrap"><div class="ptn-h">③ ดึงข้อมูลล่าสุด</div>'+
+      '<div class="psub">เมื่อ '+anaEsc(fmtDateTime(+L.at||0))+' ('+anaEsc(ptnAgoTxt(+L.at||0))+')</div>'+
       '<div class="'+(+M.http===200?"ptn-good":"ptn-bad")+'" style="margin-top:6px">'+
-        (+M.http===200?"✅":"⚠️")+' สัญญา (<code>meta</code>) ของ Choice — ตอบรหัส <b>'+anaEsc(String(M.http||0))+
-        '</b>'+(M.source==="cache"?' · รอบนี้ใช้สำเนาเก่าที่เคยดึงไว้':"")+
-        (M.source==="none"?' · ⛔ ไม่มีสำเนาเก่าเลย ⇒ รอบนี้ไม่เรียกเส้นไหนทั้งสิ้น (ไม่รู้ ≠ เปิด)':"")+'</div>';
+        (+M.http===200?"✅ เชื่อมต่อกับ Choice ได้":"⚠️ เชื่อมต่อกับ Choice ไม่สำเร็จ (รหัส "+anaEsc(String(M.http||0))+")")+
+        (M.source==="cache"?' · ใช้ข้อมูลรอบก่อนหน้า':"")+'</div>';
     const F=L.feeds||{};
+    const NM={stock:"📦 สต็อก",promo:"🎁 โปร",sales:"💰 ขายออก"};
     const ks=Object.keys(F);
-    if(ks.length)h+='<div class="tblwrap"><table class="ptn-t"><thead><tr><th>เส้น (ของ Choice)</th>'+
-      '<th>รหัส</th><th>แถว</th><th>ผล</th></tr></thead><tbody>'+
+    if(ks.length)h+='<div class="tblwrap"><table class="ptn-t"><thead><tr><th>ข้อมูล</th>'+
+      '<th>สถานะ</th><th>รายการ</th></tr></thead><tbody>'+
       ks.map(r=>{
         const f=F[r]||{};
         const okk=+f.http===200&&f.saved;
-        const cls=okk?"ptn-g":((f.skipped==="planned"||f.skipped==="not_listed")?"ptn-w":"ptn-b");
-        return '<tr><td data-l="เส้น"><b>'+anaEsc(r)+'</b></td>'+
-          '<td data-l="รหัส"><span class="'+cls+'">'+(f.skipped?anaEsc("ข้าม: "+f.skipped):anaEsc(String(f.http||0)))+'</span></td>'+
-          '<td data-l="แถว">'+(f.saved?ptnV(typeof f.rows==="undefined"?null:f.rows):'<span class="ptn-nk">—</span>')+'</td>'+
-          '<td data-l="ผล">'+(okk?"✅ เก็บสำเนาแล้ว":anaEsc(f.why||""))+
-          (f.kept_old?'<div class="psub">⛔ ไม่ได้เขียนทับสำเนาเดิม — อ่านไม่ได้ ≠ ข้อมูลหาย</div>':"")+
-          (+f.retry_at>0?'<div class="psub">รอถึง '+anaEsc(fmtDateTime(+f.retry_at))+' ก่อนยิงใหม่</div>':"")+
-          '</td></tr>';
+        const wait=(f.skipped==="planned"||f.skipped==="not_listed");
+        const cls=okk?"ptn-g":(wait?"ptn-w":"ptn-b");
+        const st=okk?"✅ อัปเดตแล้ว":(wait?"⏳ Choice ยังไม่เปิด":(+f.http===401?"🔴 รหัสเชื่อมต่อไม่ตรงกัน":"⚠️ ดึงไม่สำเร็จ"+(f.http?" ("+f.http+")":"")));
+        return '<tr><td data-l="ข้อมูล"><b>'+anaEsc(NM[r]||r)+'</b></td>'+
+          '<td data-l="สถานะ"><span class="'+cls+'">'+anaEsc(st)+'</span>'+
+          (f.kept_old?'<div class="psub">ยังแสดงข้อมูลรอบก่อนหน้าไว้</div>':"")+
+          (+f.retry_at>0?'<div class="psub">ลองใหม่หลัง '+anaEsc(fmtDateTime(+f.retry_at))+'</div>':"")+'</td>'+
+          '<td data-l="รายการ">'+(f.saved?ptnV(typeof f.rows==="undefined"?null:f.rows):'<span class="ptn-nk">—</span>')+'</td></tr>';
       }).join("")+'</tbody></table></div>';
-    if((L.pending||[]).length)h+='<div class="ptn-note">⏭ เส้นที่เวลาของรอบก่อนหมดก่อน จะถูกยิงเป็นคิวแรกของรอบหน้า: <b>'+
-      anaEsc(L.pending.join(" · "))+'</b> ⛔ ข้อมูลไม่ได้หาย</div>';
-    h+='<div class="psub" style="margin-top:6px">⚠️ ตารางนี้บอกสิ่งที่ <b>รอบล่าสุด</b> เจอ '+
-      '⛔ ไม่ได้แปลว่าตอนนี้ยังเป็นอย่างนั้น</div></div>';
+    if((L.pending||[]).length)h+='<div class="ptn-note">⏭ จะดึงต่อในรอบถัดไป: <b>'+anaEsc(L.pending.join(" · "))+'</b></div>';
+    h+='</div>';
     Object.keys(F).forEach(r=>{
       const f=F[r]||{};
-      if(+f.http===401)todo.push('🔴 เส้น <b>'+anaEsc(r)+'</b> ได้ 401 — เช็ก <code>PARTNER_TOKEN_OUT</code> ของบีดี กับ <code>PARTNER_TOKEN_IN</code> ของ Choice ว่า<b>สลับกัน</b>หรือเปล่า ก่อนอย่างอื่นเสมอ');
-      if(+f.http===404)todo.push('⏳ เส้น <b>'+anaEsc(r)+'</b> ได้ 404 — ฝั่ง Choice ยังไม่ได้สร้างเส้นนี้ ⛔ ไม่ใช่ระบบพัง ⛔ ไม่ใช่ที่อยู่ผิด');
-      if(+f.http===503)todo.push('⏳ เส้น <b>'+anaEsc(r)+'</b> ได้ 503 — <b>ฝั่งเขา</b>ยังไม่ได้ตั้ง env ของเขา หรือรหัสสั้นกว่า 20 ตัวอักษร ⛔ อย่าไปไล่หารหัสที่ถูกต้อง เพราะยังไม่มีให้หา');
-      if(+f.http===0)todo.push('⚠️ เส้น <b>'+anaEsc(r)+'</b> ยิงไม่ถึงปลายทาง (เน็ต/หมดเวลา/โฮสต์ปฏิเสธ) — รอบหน้าลองใหม่เอง');
+      if(+f.http===401)todo.push('🔴 '+anaEsc(NM[r]||r)+' — รหัสเชื่อมต่อไม่ตรงกัน: เช็ก <code>PARTNER_TOKEN_OUT</code> ของบีดี กับ <code>PARTNER_TOKEN_IN</code> ของ Choice ว่าสลับกันหรือเปล่า');
+      if(+f.http===503)todo.push('⏳ '+anaEsc(NM[r]||r)+' — ฝั่ง Choice ยังตั้งค่าไม่ครบ');
+      if(+f.http===0&&!f.skipped)todo.push('⚠️ '+anaEsc(NM[r]||r)+' — เชื่อมต่อไม่ได้ ระบบจะลองใหม่เอง');
     });
   }
 
-  /* ② สัญญาของเขาบอกว่าเส้นไหนเปิด */
   if(m){
     const list=(m.rows||m.feeds)||[];
-    h+='<div class="panel ptn-wrap"><div class="ptn-h">② สัญญาของ Choice บอกว่าเปิดเส้นไหนไว้</div>'+
-      '<div class="psub">อ่านจาก <code>meta</code> ของเขาเอง ⛔ ไม่ใช่เดาจากชื่อเส้น'+
-      (m.as_of?' · สัญญาฉบับเวลา '+ptnV(m.as_of):"")+'</div>'+
-      (Array.isArray(list)?('<div class="ptn-chips">'+list.map(x=>{
+    if(Array.isArray(list))h+='<div class="panel ptn-wrap"><div class="ptn-h">② ข้อมูลที่ Choice เปิดให้ดู</div>'+
+      '<div class="ptn-chips">'+list.map(x=>{
         const nm=String((x&&(x.r||x.route||x.feed))||"?");
-        const st=(x&&typeof x.status==="string")?x.status:((x&&typeof x.open==="boolean")?(x.open?"open":"planned"):"ไม่ระบุ");
-        return '<span class="ptn-chip '+(st==="open"?"on":"")+'">'+anaEsc(nm)+' · '+anaEsc(st)+'</span>';
-      }).join("")+'</div>'):'<div class="ptn-warn">⚠️ สัญญาของเขาไม่ได้ลิสต์เส้นไว้เป็นอาเรย์</div>')+
-      '<div class="psub" style="margin-top:6px">⚠️ นี่คือ "เส้นที่ <b>ฝั่งเขา</b> เปิดให้บีดีดึง" '+
-      '⛔ ไม่ใช่สารบัญของทั้งระบบ (บีดีเคยอ่านผิดข้อนี้มาแล้วรอบหนึ่ง)</div></div>';
+        const st=(x&&typeof x.status==="string")?x.status:((x&&typeof x.open==="boolean")?(x.open?"open":"planned"):"");
+        return '<span class="ptn-chip '+(st==="open"?"on":"")+'">'+anaEsc(nm)+' · '+(st==="open"?"เปิดแล้ว":"ยังไม่เปิด")+'</span>';
+      }).join("")+'</div></div>';
   }
-
-  /* ทิศกลับกัน — ของที่ต้องใช้ "คน" ทำ ⛔ ไม่ใช่แก้โค้ด (กฎข้อ 45) */
-  h+='<div class="panel ptn-wrap"><div class="ptn-h">↩️ ทิศกลับกัน: Choice ดึงของบีดีได้หรือยัง</div>'+
-    '<div class="psub">สามเส้นของบีดีเปิดสวิตช์แล้ว แต่ก้อนข้อมูลถูกประกอบ<b>ในเบราว์เซอร์ของแอดมินตอนอัพไฟล์</b> '+
-    '⇒ ถ้ายังไม่เคยอัพหลังเปิดเส้น เส้นนั้นจะตอบเขาว่า "ยังไม่มีข้อมูลเผยแพร่" ⛔ ไม่ใช่ "บีดีไม่มีของ"</div>'+
-    '<div class="ptn-steps">'+
-    '<div>📦 <b>stock</b> — ให้แอดมินอัพ <b>ไฟล์สต็อก</b> หนึ่งครั้ง</div>'+
-    '<div>🎁 <b>promo</b> — ให้แอดมินอัพ <b>ใบสั่งซื้อ (ใบเปล่า/Confirm)</b> หนึ่งครั้ง</div>'+
-    '<div>💰 <b>sales</b> — ให้แอดมินอัพ <b>ไฟล์ยอดขายรายวัน</b> หนึ่งครั้ง (และต้องตั้ง <code>HC_OUTLETS</code> ไว้แล้ว)</div>'+
-    '</div><div class="psub" style="margin-top:6px">⚠️ <b>หน้านี้มองไม่เห็นว่าทำไปหรือยัง</b> — '+
-    'ก้อนขาออกอยู่คนละที่เก็บและอ่านได้เฉพาะจากประตูของคู่ค้า ⇒ ให้ถามแอดมิน หรือให้ฝั่ง Choice ลองดึงดู '+
-    '⛔ อย่าสรุปจากหน้านี้ว่าอัพแล้วหรือยังไม่อัพ</div></div>';
 
   if(todo.length)h='<div class="panel ptn-todo"><div class="ptn-h">📋 ต้องทำอะไรต่อ</div>'+
     todo.map(x=>'<div class="ptn-tdo">'+x+'</div>').join("")+'</div>'+h;
-  else if(L)h='<div class="panel ptn-good2">✅ รอบล่าสุดไม่มีอะไรค้างให้คนไปทำ — '+
-    'ถ้าเส้นไหนยังขึ้น "ข้าม: planned" แปลว่าฝั่ง Choice ยังไม่เปิดเส้นนั้น ซึ่งไม่ใช่เรื่องผิดพลาด</div>'+h;
+  else if(L)h='<div class="panel ptn-good2">✅ เชื่อมต่อปกติ ไม่มีอะไรต้องทำ</div>'+h;
   return h;
 }
 /* ────────── 📦 สต็อกร้าน Choice ────────── */
 function ptnStockHtml(){
   let h=ptnSideBand()+ptnStamp("stock");
-  h+='<div class="ptn-note">⛔ <b><code>คงเหลือในคลังหลัก</code> กับ <code>ขายได้ตอนนี้</code> เป็นสองคำถาม</b> — '+
-    'ห้ามบวกกัน และห้ามใช้แทนกัน · <b>ค่าติดลบเป็นของจริง</b> ระบบไม่ได้ปัดเป็น 0 ให้ (เขาขอกฎข้อนี้มาเอง) · '+
-    '<b>สองช่องนี้เป็น "ชิ้น" ทั้งคู่</b> (เขาเคาะมาเป็นตาราง 15 ธ.ค. 69 — ช่องเดียวที่เป็นลังคือ "คิดเป็นลัง") · '+
-    '⚠️ <code>ขายได้ตอนนี้</code> คือ<b>ยอดหลังหักที่ลูกค้าจองไว้</b> ⛔ ไม่ใช่ของบนชั้น</div>'+
-    '<div class="ptn-note">⚠️ ช่อง <code>เหตุผลที่ไม่รู้จำนวน</code> <b>กลับทางกับช่องอื่น</b> — '+
-    'ว่าง = <b>รู้จำนวนอยู่แล้ว (ปกติ)</b> ⛔ ไม่ใช่ "ไม่ได้กรอก" · มีข้อความ = เขาไม่รู้จำนวนของรหัสนั้น '+
-    '⛔ ไม่ได้แปลว่าของหมด (ของหมดจริงคือจำนวนเป็น 0) · <b>รหัสที่ไม่มีแถวเลย</b> = ไม่อยู่ในชีทสินค้าของเขา '+
-    '⛔ ไม่ใช่ของหมด และ ⛔ ไม่ใช่ตกหล่น</div>';
   const nd=ptnNoData("stock","สต็อก");
   if(nd)return h+nd;
-  return h+ptnSearchBox("ค้นรหัสหรือชื่อสินค้า เช่น โอโม 2600")+'<div id="ptnList">'+ptnTbl("stock")+'</div>';
+  return h+ptnSearchBox("ค้นรหัสหรือชื่อสินค้า เช่น โอโม 2600")+'<div id="ptnList">'+ptnStockTbl()+'</div>';
 }
-/* ────────── 🎁 โปรของ Choice (กฎข้อ 20 + 51) ────────── */
+/* ────────── 🎁 โปรของ Choice ────────── */
 function ptnPromoHtml(){
-  const m=ptnMeta(),b=ptnBodyOf("promo")||{};
+  const b=ptnBodyOf("promo")||{};
   let h=ptnSideBand()+ptnStamp("promo");
-  h+='<div class="ptn-warn">⛔ <b>ทะเบียนนี้เป็นสำเนาที่ทีมงาน Choice พิมพ์เอง</b> ⇒ ใช้เป็น '+
-    '<b>ตัวทาน</b>เท่านั้น ⛔ ไม่ใช่ตัวตั้งในการคำนวณ — ตัวจริงคือบิลของบีดี · '+
-    'ไม่ตรงกัน = มีคนพิมพ์ผิดฝ่ายใดฝ่ายหนึ่ง <b>ซึ่งมีค่าในตัวมันเอง</b></div>';
+  h+='<div class="ptn-note">ℹ️ ทะเบียนโปรที่ทีมงาน Choice บันทึกไว้ — ใช้ตรวจทานกับบิลของบีดี</div>';
   const P=(b.meta&&b.meta.products)||null;
-  if(P&&P.ok===false)h+='<div class="ptn-bad">⚠️ <b>เขาอ่านรายชื่อสินค้าของตัวเองไม่สำเร็จรอบนี้</b> ⇒ '+
-    '<code>ขนาดบรรจุ</code> และ <code>จำนวนชิ้น</code> ของรอบนี้เชื่อไม่ได้ '+
-    '⛔ <b>ไม่ใช่</b>เพราะทีมงานไม่ได้กรอก (คนละเรื่องกัน)</div>';
-  if(P&&P.columns_locked===false)h+='<div class="ptn-warn">⚠️ <code>columns_locked:false</code> — '+
-    'รอบนี้ขนาดบรรจุของเขาเชื่อถือไม่ได้</div>';
+  if(P&&(P.ok===false||P.columns_locked===false))h+='<div class="ptn-warn">⚠️ รอบนี้ขนาดบรรจุและจำนวนชิ้นยังไม่แน่นอน</div>';
   const RG=(b.meta&&b.meta.registry)||null;
-  if(RG&&RG.key_present===false)h+='<div class="ptn-note">ℹ️ ทะเบียนของเขา<b>ยังไม่เคยกรอกสักรายการ</b> — '+
-    'เป็นข้อเท็จจริง ⛔ ไม่ใช่ความผิดพลาด</div>';
-  if(RG&&(RG.last_edited===null||typeof RG.last_edited==="undefined"))
-    h+='<div class="psub">⚠️ <code>last_edited</code> เป็นค่าว่าง — แยกไม่ได้ว่า "ไม่เคยกดบันทึก" หรือ "อ่านประวัติไม่ได้" ⛔ อย่าสรุปว่าไม่เคยแก้</div>';
+  if(RG&&RG.key_present===false)h+='<div class="ptn-note">ℹ️ ร้าน Choice ยังไม่ได้บันทึกโปรสักรายการ</div>';
   const R=ptnRowsOf("promo");
   if(R&&R.length){
     let unk=0,noFree=0,noUnit=0,noPcs=0,noDate=0;
@@ -4828,21 +4806,12 @@ function ptnPromoHtml(){
       if(r.buy_pieces===null||typeof r.buy_pieces==="undefined")noPcs++;
       if(r.from===null||typeof r.from==="undefined")noDate++;
     }
-    const card=(n,lb,ti)=>'<div class="ptn-card" title="'+anaEsc(ti||"")+'"><b>'+n.toLocaleString()+'</b><span>'+lb+'</span></div>';
-    h+='<div class="ptn-cards">'+card(R.length,"แถวทั้งหมด")+
-      card(unk,"อ่านชนิดโปรไม่ออก","promo_type = unknown เป็นค่า ไม่ใช่ความว่าง")+
-      card(noFree,"ไม่ได้กรอกรหัสของแถม","⛔ ไม่ใช่ “แถมตัวเอง”")+
-      card(noUnit,"ไม่ได้เลือกหน่วย","⛔ ไม่เดาเป็นลัง")+
-      card(noPcs,"แปลงเป็นชิ้นไม่ได้","⛔ ห้ามใช้ค่าดิบแทน")+
-      card(noDate,"ไม่มีวันเริ่ม","ดู health.no_dates / bad_dates ว่าไม่ได้กรอก หรือกรอกแล้วอ่านไม่ได้")+'</div>';
-    h+='<div class="ptn-warn">⛔ <b>ช่อง "ลด (บาท/หน่วย)" และ "ลด (%)" ห้ามเอาไปคำนวณ</b> — '+
-      'หน่วยของบาท/หน่วย และฐานของเปอร์เซ็นต์ <b>ยังไม่ยืนยัน</b> (เขาบอกเองว่าพิสูจน์จากข้อมูลไม่ได้) '+
-      '⇒ เงินต่อหน่วยที่ไม่รู้หน่วย กับเปอร์เซ็นต์ที่ไม่รู้ฐาน ใช้ไม่ได้เท่ากัน</div>';
+    const card=(n,lb)=>'<div class="ptn-card"><b>'+n.toLocaleString()+'</b><span>'+lb+'</span></div>';
+    h+='<div class="ptn-cards">'+card(R.length,"รายการทั้งหมด")+
+      card(unk,"ไม่ทราบชนิดโปร")+card(noFree,"ไม่ได้กรอกรหัสของแถม")+
+      card(noUnit,"ไม่ได้ระบุหน่วย")+card(noPcs,"คิดเป็นชิ้นไม่ได้")+card(noDate,"ไม่มีวันเริ่ม")+'</div>';
+    h+='<div class="ptn-warn">⚠️ ช่อง "ลด (บาท/หน่วย)" และ "ลด (%)" ยังไม่ทราบหน่วยแน่ชัด — ใช้ดูอย่างเดียว อย่านำไปคำนวณ</div>';
   }
-  if((b.complete_through===null||typeof b.complete_through==="undefined")&&R)
-    h+='<div class="psub">📅 <code>complete_through</code> เป็นค่าว่าง — <b>ถูกต้องแล้วโดยตั้งใจ</b>: '+
-      'ทะเบียนที่คนกรอกบอกไม่ได้ว่าครบถึงวันไหน ⇒ ใส่วันลงไปจะทำให้ "ไม่มีโปรของรหัสนี้" อ่านเป็นข้อเท็จจริง '+
-      'ทั้งที่อาจแปลว่ายังไม่มีใครพิมพ์</div>';
   const nd=ptnNoData("promo","โปร");
   if(nd)return h+nd;
   return h+ptnSearchBox("ค้นรหัสหรือชื่อสินค้าในทะเบียนโปร")+'<div id="ptnList">'+ptnTbl("promo")+'</div>';
@@ -4851,58 +4820,26 @@ function ptnPromoHtml(){
 function ptnSalesHtml(){
   const b=ptnBodyOf("sales")||{},c=(ptnRecOf("sales")||{}).checks||{},m=ptnMeta();
   let h=ptnSideBand()+ptnStamp("sales");
-  h+='<div class="ptn-note">↔️ นี่คือ <b>sell-out ของ Choice</b> (ของที่ร้านเขาขายออกไปให้ลูกค้าปลายทาง) '+
-    '⛔ ไม่ใช่ <b>sell-in ของบีดี</b> (ของที่บีดีขายให้เขา) — <b>ชื่อเส้นเดียวกันทั้งสองฝั่ง</b></div>';
-  /* กฎข้อ 14: ขอบเขตอ่านจาก `meta` ของเขา ⛔ ห้ามฝังไว้ในโค้ดเรา */
+  h+='<div class="ptn-note">ℹ️ ยอดที่<b>ร้าน Choice ขายออก</b>ให้ลูกค้าของร้าน (ไม่ใช่ยอดที่บีดีขายให้ Choice)</div>';
   const sc=(b.meta&&b.meta.sell_out_scope)||(m&&m.sell_out_scope)||c.sell_out_scope||null;
-  h+='<div class="'+(sc?"ptn-note":"ptn-warn")+'">🏪 <b>เลขนี้คือยอดของร้านอะไรรวมกัน:</b> '+
-    (sc?ptnV(sc):'<span class="ptn-nk">สัญญาของเขายังไม่ได้บอก ⛔ อย่าเดาว่านับร้านไหน</span>')+'</div>';
-  /* กฎข้อ 33 — เงินสองฝั่งเทียบกันต่อรหัสตรง ๆ ไม่ได้ */
+  if(sc)h+='<div class="ptn-note">🏪 <b>นับรวมร้าน:</b> '+ptnV(sc)+'</div>';
   const AB=(b.meta&&b.meta.amount_basis)||null;
-  h+='<div class="ptn-warn">💰 <b>ยอดเงินของเขาคนละนิยามกับของบีดี</b> — เขารวม VAT และยัง'+
-    '<b>ไม่หักส่วนลดระดับบิล</b> (ซึ่งเก็บที่ระดับบิล ไม่ใช่ต่อรหัส จึงหารออกไม่ได้) '+
-    '⇒ 🚫 <b>ห้ามเอาเงินสองฝั่งมาหักกันต่อรหัสแล้วเรียกว่า "ส่วนต่าง"</b> · '+
-    '🔑 <b>จำนวนชิ้นคือตัวเทียบ เงินคือบริบท</b>'+
-    (AB?'<div class="psub" style="margin-top:4px">ตามที่สัญญาของเขาเขียนไว้: '+ptnV(AB)+'</div>':"")+'</div>';
-  if(AB&&AB.returns_deducted===false)h+='<div class="ptn-note">↩️ ยอดนี้เป็น<b>ยอดก่อนหักของที่ลูกค้าคืน</b> '+
-    '(<code>returns_deducted:false</code>) — ของคืนไม่ได้ถูกหักออก</div>';
-  const GB=(b.meta&&b.meta.gift_basis)||null;
-  h+='<div class="ptn-note">🎁 <b>ของแถมเป็นกองแยก</b> — ⛔ ไม่บวกเข้ากับจำนวนขาย และ ⛔ ไม่บวกเข้ากับยอดเงิน · '+
-    'ช่องว่าง = <b>แคชของเขาไม่เคยเก็บไว้</b> ⛔ ไม่ใช่ "แถม 0"'+
-    (GB?'<div class="psub" style="margin-top:4px">'+ptnV(GB)+'</div>':"")+'</div>';
-  /* กฎข้อ 23 — วันไม่มีข้อมูล ≠ ขายได้ 0 · และ ⛔ ห้ามอ่านความยาวลิสต์เป็นจำนวน
-     🔻 **แก้ 15 ธ.ค. 69**: บรรทัดนี้เคยนับ `mi.length` ทั้งที่ประโยคข้างล่างเตือนว่าห้ามนับ —
-        ลิสต์ถูกตัดที่ 60 ⇒ เดือนที่ขาด 70 วันจะอ่านว่า 60 ⇒ ตอนนี้ไปทาง `ptnMissOf`
-        ที่เดียวกับหน้า ⚖️ (one rulebook, never two) */
+  h+='<div class="ptn-note">💰 ยอดเงินของ Choice รวม VAT และยังไม่หักส่วนลดท้ายบิล — เทียบกับบีดีให้ดูที่<b>จำนวนชิ้น</b></div>';
+  if(AB&&AB.returns_deducted===false)h+='<div class="ptn-note">↩️ ยอดนี้ยังไม่หักของที่ลูกค้าคืน</div>';
+  h+='<div class="ptn-note">🎁 ของแถมแยกไว้ต่างหาก ไม่รวมในจำนวนขายและยอดเงิน</div>';
   const H=b.health||null;
   if(H){
     const M0=ptnMissOf(b),mi=M0?M0.list:null,mn=M0?M0.n:null;
-    h+='<div class="'+(mn?"ptn-warn":"ptn-note")+'">📅 <b>สามอย่างนี้ห้ามยุบเป็นสอง:</b> '+
-      '"ไม่มีข้อมูลของวันนั้น" · "ขายได้ 0 จริง" · "มีตัวเลข"'+
-      (mn?(' — รอบนี้<b>ไม่มีข้อมูล '+mn.toLocaleString()+' วัน</b>: '+
-        anaEsc(mi.slice(0,20).join(" · "))+((mi.length>20||M0.cut)?" …":"")+
-        ' ⛔ วันพวกนี้ไม่ได้แปลว่าขายได้ 0'):"")+
-      '<div class="psub" style="margin-top:4px">ธงสุขภาพที่ไม่ว่างในรอบนี้: '+
-      (Object.keys(c.health||{}).length?ptnV(c.health):'<span class="ptn-nk">ไม่มี</span>')+
-      ' · ⚠️ ลิสต์วันถูกตัดที่ 60 แต่จำนวนจริงอ่านจากตัวเลขของเขา ⛔ ห้ามนับความยาวลิสต์</div></div>';
+    if(mn)h+='<div class="ptn-warn">📅 ยังไม่มีข้อมูล <b>'+mn.toLocaleString()+' วัน</b>: '+
+      anaEsc(mi.slice(0,20).join(" · "))+((mi.length>20||M0.cut)?" …":"")+
+      ' — วันเหล่านี้ไม่ได้แปลว่าขายได้ 0</div>';
   }
-  /* 🧮 ตัวตรวจ "ลิสต์ถูกตัดระหว่างทางหรือเปล่า" — **เปลี่ยนรอบที่ 17**: สมการเดิม
-     (`จับคู่ได้ + จับไม่ได้ = ทุกรายการ`) ใช้ไม่ได้ เพราะเขาแจ้งเองว่าช่อง "ทุกรายการ"
-     ⛔ ไม่ใช่ช่องบนสาย ⇒ ตัวที่ใช้ได้จริงคือสองตัวนี้ (ดู `pullChecks` ของ `api/ptnpull.js`) */
-  const ck=[["line_sum_check","ผลบวกรายการของทุกแถว = ที่เขาประกาศ"],["row_count_check","จำนวนแถวที่ประกาศ = แถวที่ได้จริง"]];
-  const kbad=ck.filter(x=>c[x[0]]==="mismatch"),kunk=ck.filter(x=>c[x[0]]==="cannot_check");
-  if(c.line_sum_check||c.row_count_check)
-    h+='<div class="'+(kbad.length?"ptn-bad":(kunk.length?"ptn-warn":"ptn-good"))+'">🧮 <b>ลิสต์ของเขาถูกตัดระหว่างทางหรือเปล่า</b>: '+
-      ck.map(x=>anaEsc(x[1])+' — '+(c[x[0]]==="ok"?"✅ ตรง":(c[x[0]]==="mismatch"?"🔴 <b>ไม่ตรง</b>":"⚠️ ตรวจไม่ได้"))).join(" · ")+
-      (kbad.length?' ⇒ <b>ยอดรวมรอบนี้เชื่อไม่ได้ ต้องทักเขา</b>':(kunk.length?' ⇒ <b>ไม่รู้ ⛔ ไม่ใช่ผ่าน</b>':""))+
-      (c.lines_unjoinable?'<div class="psub" style="margin-top:4px">🧩 จับคู่รหัสไม่ได้ '+ptnV(c.lines_unjoinable)+
-        ' รายการ (ชุดรวมหลายรหัส — ⛔ ไม่นับเข้ารหัสไหน และไม่ทิ้งเงียบ) ⚠️ อ่านจากตัวเลขของเขา ⛔ ไม่ได้นับความยาวลิสต์</div>':"")+'</div>';
+  const ck=["line_sum_check","row_count_check"];
+  if(ck.some(k=>c[k]==="mismatch"))h+='<div class="ptn-bad">⚠️ ข้อมูลรอบนี้มาไม่ครบ — ยอดรวมยังเชื่อไม่ได้</div>';
   const nd=ptnNoData("sales","ยอดขายออก");
   if(nd)return h+nd;
-  h+='<div class="ptn-note">⚖️ <b>อีกครึ่งของการเทียบอยู่ที่หน้า ⚖️ เทียบ sell-in / sell-out</b> — '+
-    'หน้านี้แสดงของ<b>ฝั่งเขาอย่างเดียว</b> ส่วนการเทียบกับยอดที่บีดีออกบิลให้ H&amp;C อยู่หน้านั้น '+
-    '⛔ หน้านี้จึงไม่สรุปส่วนต่างให้</div>';
-  return h+ptnSearchBox("ค้นรหัสหรือชื่อสินค้าที่เขาขายออก")+'<div id="ptnList">'+ptnTbl("sales")+'</div>';
+  h+='<div class="ptn-note">⚖️ ดูการเทียบกับยอดที่บีดีขายให้ Choice ที่หน้า <b>⚖️ เทียบ sell-in / sell-out</b></div>';
+  return h+ptnSearchBox("ค้นรหัสหรือชื่อสินค้า")+'<div id="ptnList">'+ptnTbl("sales")+'</div>';
 }
 /* ────────────────────────────────────────────────────────────────────────────
  * ⚖️ **เทียบ sell-in กับ sell-out** — เจ้าของสั่ง 15 ธ.ค. 69: *"ทำหน้าเทียบ sell-in กับ
@@ -4930,17 +4867,17 @@ let PTNSI={busy:0,err:"",b:null,from:"",to:"",code:0};
 /* หกสถานะ — ⛔ ห้ามยุบ โดยเฉพาะสามอันท้ายที่ *ไม่ใช่ความผิดพลาด* แต่คนอ่านมักคิดว่าใช่ */
 const PTN_CST={
   same:["🟢 ตรงกัน","ขายเข้าเท่ากับขายออกพอดีในช่วงนี้"],
-  in_more:["🔵 บีดีส่งเข้ามากกว่า","ส่วนที่เกินยังอยู่ในร้านเขา หรือยังไม่ถึงร้าน ⛔ ไม่ใช่ตัวเลขของคงเหลือ"],
-  out_more:["🟠 Choice ขายออกมากกว่า","เขาขายของที่มีอยู่ก่อนช่วงนี้ด้วย ⛔ ไม่ใช่ความผิดพลาด"],
-  in_only:["⚪️ มีแต่ฝั่งบีดี","บีดีออกบิลให้ แต่ feed ของเขาไม่มีรหัสนี้ในช่วงนี้ ⇒ ยังไม่ขายออก ⛔ ไม่ใช่ข้อมูลหาย"],
-  out_only:["⚫️ มีแต่ฝั่ง Choice","เขาขายออก แต่บีดีไม่ได้ออกบิลรหัสนี้ในช่วงนี้ ⇒ เป็นของที่เขามีอยู่ก่อน หรือซื้อจากที่อื่น"],
-  unknown:["⚠️ เทียบไม่ได้","มีทั้งสองฝั่ง แต่ฝั่งหนึ่งส่งจำนวนมาเป็นค่าว่าง (ไม่รู้ ⛔ ไม่ใช่ศูนย์)"],
+  in_more:["🔵 บีดีส่งเข้ามากกว่า","ส่วนที่เกินยังอยู่ในร้าน หรือยังไม่ถึงร้าน"],
+  out_more:["🟠 Choice ขายออกมากกว่า","ร้านขายของที่มีอยู่ก่อนช่วงนี้ด้วย"],
+  in_only:["⚪️ มีแต่ฝั่งบีดี","บีดีส่งให้ แต่ร้านยังไม่ได้ขายออกในช่วงนี้"],
+  out_only:["⚫️ มีแต่ฝั่ง Choice","ร้านขายออก แต่บีดีไม่ได้ส่งในช่วงนี้"],
+  unknown:["⚠️ เทียบไม่ได้","ไม่ทราบจำนวนฝั่งใดฝั่งหนึ่ง"],
 };
 function ptnCmpWin(){
   const b=ptnBodyOf("sales"),c=ptnRecOf("sales"),p=(c&&c.params)||null;
   const f=(b&&typeof b.from==="string"&&b.from)||(p&&p.from)||"";
   const t=(b&&typeof b.to==="string"&&b.to)||(p&&p.to)||"";
-  return (f&&t)?{from:String(f),to:String(t),src:(b&&typeof b.from==="string"&&b.from)?"ช่วงที่คำตอบของเขาระบุเอง":"ช่วงที่ตัวดึงขอไป"}:null;
+  return (f&&t)?{from:String(f),to:String(t),src:(b&&typeof b.from==="string"&&b.from)?"ช่วงตามข้อมูล Choice":"ช่วงที่ขอดู"}:null;
 }
 async function ptnSellLoad(from,to){
   PTNSI.busy=1;PTNSI.err="";PTNSI.b=null;PTNSI.code=0;PTNSI.from=from;PTNSI.to=to;
@@ -5035,7 +4972,7 @@ function ptnCmpAgg(){
   return {rows:rows,T:T};
 }
 function ptnGapTxt(v){
-  if(v===null)return '<span class="ptn-nk" title="ฝั่งหนึ่งส่งจำนวนมาเป็นค่าว่าง ⇒ ลบกันไม่ได้ (ไม่รู้ ⛔ ไม่ใช่ศูนย์)">เทียบไม่ได้</span>';
+  if(v===null)return '<span class="ptn-nk" title="ไม่ทราบจำนวนฝั่งใดฝั่งหนึ่ง">เทียบไม่ได้</span>';
   if(v===0)return '<span class="ptn-g">0</span>';
   /* 🔵 เข้ามากกว่าออก = ปกติ (ของสะสมในร้าน) · 🟠 ออกมากกว่าเข้า = เขาขายของเก่าที่มีอยู่
      ⛔ ไม่มีอันไหนเป็น "สีแดง" เพราะไม่มีอันไหนเป็นความผิดพลาด */
@@ -5050,20 +4987,20 @@ function ptnCmpTbl(){
     rows.length.toLocaleString()+' รหัส — ลองพิมพ์สั้นลง</div>';
   let h='<div class="psub">แสดง '+cut.length.toLocaleString()+' จาก '+hit.length.toLocaleString()+' รหัสที่ค้นเจอ'+
     (hit.length!==rows.length?' (ทั้งหมด '+rows.length.toLocaleString()+' รหัส)':"")+
-    (hit.length>cut.length?' · ตัดที่ '+PTN_QMAX+' แถว ⛔ ตัวเลขด้านบนคือจำนวนจริง':"")+
+    (hit.length>cut.length?' · แสดงสูงสุด '+PTN_QMAX+' รายการ':"")+
     ' · เรียงตามขนาดผลต่างมากไปน้อย</div>';
   const th=["รหัสสินค้า","ชื่อสินค้า","🛒 บีดีขายเข้า","🏪 Choice ขายออก","⚖️ ต่างกัน",
     "บีดี ฿ (NIV)","Choice ฿ (รวม VAT)","สถานะ"];
   h+='<div class="tblwrap"><table class="ptn-t"><thead><tr>'+
-    th.map((x,i)=>'<th'+(i===5?' title="NIV ของบีดี — หักส่วนลดแล้ว และ ⛔ ไม่รวม VAT"':
-      (i===6?' title="ยอดของ Choice — รวม VAT 7% และยังไม่หักส่วนลดระดับบิล ⛔ คนละนิยามกับช่องซ้าย"':""))+
+    th.map((x,i)=>'<th'+(i===5?' title="ไม่รวม VAT"':
+      (i===6?' title="รวม VAT"':""))+
       '>'+anaEsc(x)+'</th>').join("")+'</tr></thead><tbody>'+
     cut.map(r=>{
       const s=PTN_CST[r.st]||["?",""];
       return '<tr><td data-l="รหัสสินค้า">'+anaEsc(r.code)+'</td>'+
         '<td data-l="ชื่อสินค้า">'+(r.name?anaEsc(r.name):'<span class="ptn-nk">ไม่รู้ชื่อ</span>')+'</td>'+
-        '<td data-l="🛒 บีดีขายเข้า">'+(r.inRow?ptnV(r.iq,"ชิ้น"):'<span class="ptn-nk" title="ไม่มีแถวของรหัสนี้ในฝั่งบีดีเลยในช่วงนี้ ⛔ ไม่ใช่ 0">ไม่มีแถว</span>')+'</td>'+
-        '<td data-l="🏪 Choice ขายออก">'+(r.outRow?ptnV(r.oq,"ชิ้น"):'<span class="ptn-nk" title="ไม่มีแถวของรหัสนี้ใน feed ของเขาเลยในช่วงนี้ ⛔ ไม่ใช่ 0">ไม่มีแถว</span>')+'</td>'+
+        '<td data-l="🛒 บีดีขายเข้า">'+(r.inRow?ptnV(r.iq,"ชิ้น"):'<span class="ptn-nk" title="ไม่มีรายการในช่วงนี้">ไม่มีแถว</span>')+'</td>'+
+        '<td data-l="🏪 Choice ขายออก">'+(r.outRow?ptnV(r.oq,"ชิ้น"):'<span class="ptn-nk" title="ไม่มีรายการในช่วงนี้">ไม่มีแถว</span>')+'</td>'+
         '<td data-l="⚖️ ต่างกัน">'+ptnGapTxt(r.gap)+'</td>'+
         '<td data-l="บีดี ฿ (NIV)">'+(r.inRow?ptnV(r.ib,"บาท"):"—")+'</td>'+
         '<td data-l="Choice ฿ (รวม VAT)">'+(r.outRow?ptnV(r.ob,"บาท"):"—")+'</td>'+
@@ -5073,61 +5010,34 @@ function ptnCmpTbl(){
 }
 function ptnCmpHtml(){
   const w=ptnCmpWin();
-  let h='<div class="ptn-note">⚖️ <b>หน้านี้เทียบของสองฝั่ง</b> — 🛒 <b>sell-in ของบีดี</b> '+
-    '(ของที่บีดีออกบิลขายให้ร้านของ H&amp;C) กับ 🏪 <b>sell-out ของ Choice</b> (ของที่ร้านเขาขายต่อ) '+
-    '· <b>ชื่อเส้นเดียวกันทั้งสองฝั่ง คนละความหมาย</b></div>';
-  if(!w)return h+'<div class="panel ptn-wait"><b>⏳ ยังไม่มีช่วงวันให้เทียบ</b>'+
-    '<div class="psub">ช่วงวันของหน้านี้มาจาก<b>คำตอบ sell-out ที่ดึงมาได้จริง</b> ⛔ ไม่ได้คิดจากนาฬิกาวันนี้ '+
-    '(ข้อมูลของเขาเป็นยอด "ถึงเมื่อวาน" — ขอถึงวันนี้ไปก็ได้ความว่าง ซึ่งอ่านว่า "ขายได้ 0") '+
-    '⇒ ต้องดึง sell-out ให้ได้ก่อนหนึ่งรอบ — ดูที่หน้า 🔌 สถานะท่อ</div></div>';
+  let h='<div class="ptn-note">⚖️ เทียบ 🛒 <b>ยอดที่บีดีขายให้ร้าน Choice</b> กับ 🏪 <b>ยอดที่ร้าน Choice ขายออก</b> ในช่วงเดียวกัน</div>';
+  if(!w)return h+'<div class="panel ptn-wait"><b>⏳ ยังไม่มีข้อมูลยอดขายออกของร้าน Choice ให้เทียบ</b>'+
+    '<div class="psub">ดูสถานะการเชื่อมต่อที่หน้า 🔌 สถานะท่อ</div></div>';
   ptnSellWant(w);
-  h+='<div class="ptn-note">📅 <b>ช่วงที่เทียบ:</b> '+anaEsc(w.from)+' ถึง '+anaEsc(w.to)+
-    ' <small>('+anaEsc(w.src)+')</small><div class="psub" style="margin-top:4px">'+
-    'ทั้งสองฝั่งถูกถามด้วย<b>ช่วงเดียวกันเป๊ะ ๆ โดยโครงสร้าง</b> — หน้านี้ขอยอด sell-in ของบีดีด้วยช่วงที่อ่านได้จากคำตอบของเขา '+
-    '⛔ ไม่ได้ตั้งช่วงเอง</div></div>';
-  if(PTNSI.busy)return h+'<div class="panel">⏳ กำลังอ่านยอด sell-in ของบีดี...</div>';
-  /* ⚠️ sell-in อ่านไม่ได้ — แยก "ยังไม่เคยเผยแพร่" ออกจาก "อ่านไม่ได้" (กฎข้อ 45: สวิตช์เปิด ≠ มีข้อมูล) */
-  if(!PTNSI.b)return h+'<div class="panel ptn-bad"><b>⚠️ ยังอ่านยอด sell-in ของบีดีไม่ได้</b>'+
-    '<div class="psub">'+(PTNSI.err?anaEsc(PTNSI.err):"ไม่ทราบสาเหตุ")+
-    (PTNSI.code===503?'<br>⇒ ถ้าเป็น “ยังไม่ได้เผยแพร่” แปลว่า<b>แอดมินต้องอัพไฟล์ยอดขายรายวันผ่านหน้าเว็บหนึ่งครั้ง</b> '+
-      '⛔ ไม่ใช่แก้โค้ด และ ⛔ ไม่ได้แปลว่าบีดีไม่ได้ขายให้ H&amp;C':"")+
+  h+='<div class="ptn-note">📅 <b>ช่วงที่เทียบ:</b> '+anaEsc(w.from)+' ถึง '+anaEsc(w.to)+'</div>';
+  if(PTNSI.busy)return h+'<div class="panel">⏳ กำลังโหลดยอดของบีดี...</div>';
+  if(!PTNSI.b)return h+'<div class="panel ptn-bad"><b>⚠️ ยังโหลดยอดที่บีดีขายให้ Choice ไม่ได้</b>'+
+    '<div class="psub">'+(PTNSI.code===503?'ต้องให้แอดมินอัพไฟล์ยอดขายรายวันหนึ่งครั้งก่อน':(PTNSI.err?anaEsc(PTNSI.err):"ลองใหม่อีกครั้ง"))+
     '</div><button class="btn-ghost btn-mini" style="margin-top:8px" onclick="ptnSellLoad(\''+
     anaEsc(w.from)+'\',\''+anaEsc(w.to)+'\')">🔄 ลองใหม่</button></div>';
   const nd=ptnNoData("sales","ยอดขายออก");
-  if(nd)return h+'<div class="ptn-note">🛒 ฝั่งบีดีอ่านได้แล้ว แต่ยังไม่มีฝั่ง Choice มาเทียบ</div>'+nd;
+  if(nd)return h+'<div class="ptn-note">🛒 ยอดของบีดีพร้อมแล้ว แต่ยังไม่มียอดของร้าน Choice มาเทียบ</div>'+nd;
   const A=ptnCmpAgg(),T=A.T,si=PTNSI.b,so=ptnBodyOf("sales")||{};
-  /* ① วันที่ขาดของทั้งสองฝั่ง — ตราบใดที่ยังขาด ผลต่าง **ยังไม่ใช่ตัวเลขสะอาด** */
   const mA=ptnMissOf(si),mB=ptnMissOf(so);
   const dirty=((mA&&mA.n)||0)+((mB&&mB.n)||0);
-  h+='<div class="'+(dirty?"ptn-warn":"ptn-good")+'">📅 <b>วันที่ไม่มีข้อมูลในช่วงนี้</b> — '+
-    '🛒 บีดี '+(mA?(mA.n===null?'<span class="ptn-nk">ไม่รู้</span>':'<b>'+mA.n.toLocaleString()+'</b> วัน'):'<span class="ptn-nk">ไม่รู้</span>')+
-    ' · 🏪 Choice '+(mB?(mB.n===null?'<span class="ptn-nk">ไม่รู้</span>':'<b>'+mB.n.toLocaleString()+'</b> วัน'):'<span class="ptn-nk">ไม่รู้</span>')+
-    (dirty?'<div class="psub" style="margin-top:4px">⛔ วันที่ขาด<b>ไม่ได้แปลว่าขายได้ 0</b> ⇒ ตราบใดที่ยังมีวันขาด '+
-      '<b>ผลต่างด้านล่างยังไม่ใช่ตัวเลขสะอาด</b> · ระบบ ⛔ ไม่เกลี่ยให้เอง'+
-      ((mA&&mA.list.length)?'<br>บีดีขาด: '+anaEsc(mA.list.slice(0,20).join(" · "))+(mA.cut?" …":""):"")+
-      ((mB&&mB.list.length)?'<br>Choice ขาด: '+anaEsc(mB.list.slice(0,20).join(" · "))+(mB.cut?" …":""):"")+
-      '<br>⚠️ จำนวนวันอ่านจากตัวเลขของแต่ละฝ่าย ⛔ ไม่ได้นับความยาวลิสต์ (ลิสต์ถูกตัดที่ 60)</div>':
-      '<div class="psub" style="margin-top:4px">✅ ทั้งสองฝั่งมีข้อมูลครบทุกวันในช่วงนี้ ⇒ ผลต่างด้านล่างเทียบกันได้</div>')+'</div>';
-  /* ② ข้อมูลถึงวันไหน — ของเขาเขียนวันละครั้ง 08:00 + ซ่อมย้อนหลัง 7 วัน ⇒ หางของช่วงอาจยังไม่นิ่ง */
+  const nTx=m=>m?(m.n===null?'<span class="ptn-nk">ไม่ทราบ</span>':'<b>'+m.n.toLocaleString()+'</b> วัน'):'<span class="ptn-nk">ไม่ทราบ</span>';
+  if(dirty)h+='<div class="ptn-warn">📅 <b>มีวันที่ยังไม่มีข้อมูล</b> — 🛒 บีดี '+nTx(mA)+' · 🏪 Choice '+nTx(mB)+
+    ' — ผลต่างด้านล่างยังไม่ใช่ตัวเลขสุดท้าย (วันที่ไม่มีข้อมูลไม่ได้แปลว่าขายได้ 0)'+
+    ((mA&&mA.list.length)?'<div class="psub" style="margin-top:4px">บีดี: '+anaEsc(mA.list.slice(0,20).join(" · "))+(mA.cut?" …":"")+'</div>':"")+
+    ((mB&&mB.list.length)?'<div class="psub">Choice: '+anaEsc(mB.list.slice(0,20).join(" · "))+(mB.cut?" …":"")+'</div>':"")+'</div>';
   const ctA=(typeof si.complete_through==="string")?si.complete_through:null;
   const ctB=(typeof so.complete_through==="string")?so.complete_through:null;
   const tail=(ctB&&ctB<w.to)||(ctA&&ctA<w.to);
-  h+='<div class="'+(tail?"ptn-warn":"ptn-note")+'">🕓 <b>ข้อมูลถึงวันไหน:</b> 🛒 บีดี '+
-    (ctA?anaEsc(ctA):'<span class="ptn-nk">ไม่รู้</span>')+' · 🏪 Choice '+
-    (ctB?anaEsc(ctB):'<span class="ptn-nk">ไม่รู้</span>')+
-    (tail?'<div class="psub" style="margin-top:4px">⚠️ มีฝั่งที่ข้อมูลยังไม่ถึง '+anaEsc(w.to)+
-      ' ⇒ <b>หางของช่วงนี้ยังไม่นิ่ง</b> ผลต่างจึงยังไม่ใช่ตัวเลขสุดท้าย · ของเขาเขียนวันละครั้งตอนเช้า และซ่อมย้อนหลัง 7 วัน '+
-      '⇒ ⛔ หน้าจอนี้ไม่เขียนคำว่า "วันนี้" ที่ไหนเลย</div>':"")+'</div>';
-  /* ③ เงิน — คนละนิยาม ⇒ ห้ามลบกัน (กฎข้อ 33) */
-  const AB=(so.meta&&so.meta.amount_basis)||null;
-  h+='<div class="ptn-warn">💰 <b>เงินสองฝั่งเทียบกันต่อรหัสตรง ๆ ไม่ได้ และ "ปรับให้เท่ากัน" คำนวณไม่ได้</b> — '+
-    'ของเขา<b>รวม VAT</b> (หารออกได้) และ<b>ยังไม่หักส่วนลดระดับบิล</b> ซึ่งเก็บที่ระดับบิล ไม่ใช่ต่อรหัส '+
-    '(เกลี่ยลงรายการคือการเดา) ⇒ 🚫 <b>หน้านี้จึงไม่มีคอลัมน์ "ส่วนต่างเงิน" และจะไม่มี</b> · '+
-    '🔑 <b>จำนวนชิ้นคือตัวเทียบ เงินคือบริบท</b>'+
-    (AB?'<div class="psub" style="margin-top:4px">นิยามเงินตามสัญญาของเขา: '+ptnV(AB)+'</div>':"")+'</div>';
-  /* ④ การ์ดสรุป — ⛔ ไม่มีการ์ดไหนเอาเงินสองฝั่งมาลบกัน
-     ⚠️ **ทุกการ์ดต้องบอกว่ามันนับอะไร** — ยอดรวมนับทุกรหัส ส่วนผลต่างนับเฉพาะรหัสที่มีทั้งสองฝั่ง
-        (ดูเหตุผลที่คำนวณใน `ptnCmpAgg`) ⇒ ไม่เขียนกำกับ = คนอ่านเอาสองเลขมาลบกันเอง แล้วได้คนละคำตอบ */
+  h+='<div class="'+(tail?"ptn-warn":"ptn-note")+'">🕓 <b>ข้อมูลถึงวันที่:</b> 🛒 บีดี '+
+    (ctA?anaEsc(ctA):'<span class="ptn-nk">ไม่ทราบ</span>')+' · 🏪 Choice '+
+    (ctB?anaEsc(ctB):'<span class="ptn-nk">ไม่ทราบ</span>')+
+    (tail?' — ช่วงท้ายยังอาจเปลี่ยนได้':"")+'</div>';
+  h+='<div class="ptn-note">💰 ยอดเงินของสองฝั่งนับคนละแบบ (บีดีไม่รวม VAT · Choice รวม VAT) — ให้เทียบกันที่<b>จำนวนชิ้น</b></div>';
   const nBoth=(T.st.same||0)+(T.st.in_more||0)+(T.st.out_more||0);
   h+='<div class="ptn-cards">'+
     '<div class="ptn-card"><div class="psub">🛒 บีดีขายเข้า <small>(ทุกรหัส)</small></div><b>'+ptnV(T.iq,"ชิ้น")+'</b>'+
@@ -5135,51 +5045,33 @@ function ptnCmpHtml(){
     '<div class="ptn-card"><div class="psub">🏪 Choice ขายออก <small>(ทุกรหัส)</small></div><b>'+ptnV(T.oq,"ชิ้น")+'</b>'+
       '<div class="psub">เฉพาะรหัสที่เทียบได้ '+ptnV(T.cout,"ชิ้น")+'</div></div>'+
     '<div class="ptn-card"><div class="psub">⚖️ ต่างกัน <small>(เฉพาะรหัสที่มีทั้งสองฝั่ง)</small></div><b>'+ptnGapTxt(T.gap)+'</b>'+
-      '<div class="psub">⛔ ไม่ใช่ผลต่างของยอดรวมสองช่องซ้ายมือ</div></div>'+
+      '<div class="psub">ไม่ใช่ผลต่างของยอดรวมสองช่องซ้ายมือ</div></div>'+
     '<div class="ptn-card"><div class="psub">รหัสที่เทียบได้ทั้งสองฝั่ง</div><b>'+
       nBoth.toLocaleString()+' <small>รหัส</small></b>'+
       '<div class="psub">จากทั้งหมด '+Object.keys(A.rows.reduce((o,x)=>(o[x.code]=1,o),{})).length.toLocaleString()+' รหัส</div></div>'+
     '</div>';
-  h+='<div class="ptn-note">⛔ <b>ตัวเลข "ต่างกัน" ไม่ใช่ของคงเหลือในร้านเขา</b> — เขามีของอยู่ก่อนช่วงนี้ '+
-    'และของที่บีดีออกบิลแล้วบางส่วนอาจยังไม่ถึงร้าน ⇒ มันตอบแค่ว่า <b>ในช่วงเดียวกันนี้ เข้าไปเท่าไหร่ ออกไปเท่าไหร่</b> · '+
-    'และ ⛔ <b>ไม่เทียบเป็นลังเลยสักที่</b> เพราะขนาดบรรจุสองฝั่งต่างกันจริง (บีดีนับแพ็คคู่เป็น 1 หน่วย)</div>';
-  /* ⑤ กองแยกของฝั่งบีดี — ของแถมและของคืน ⛔ ไม่เคยบวกเข้ากับยอดขาย */
-  h+='<div class="ptn-note">🎁 <b>ของแถมและของคืนเป็นกองแยก</b> ⛔ ไม่เคยบวกเข้ากับยอดขายทั้งสองช่องด้านบน — '+
-    '🛒 บีดีแถม <b>'+T.gift.toLocaleString()+'</b> ชิ้น'+
-    (T.giftUnk?' <span class="ptn-nk">(อีก '+T.giftUnk.toLocaleString()+' แถวไฟล์ไม่มีช่องของแถม = ไม่รู้ ⛔ ไม่ใช่ 0)</span>':"")+
-    ' · 🔻 ของคืน <b>'+T.ret.toLocaleString()+'</b> ชิ้น'+
-    (T.retUnk?' <span class="ptn-nk">(อีก '+T.retUnk.toLocaleString()+' แถวยังไม่ได้แยกใบคืนของ = ยอดขายของวันนั้นยังรวมของคืนอยู่ ⛔ ไม่ใช่ "ไม่มีการคืน")</span>':"")+
-    '</div>';
-  /* ⑥ ชุดรวมหลายรหัสของเขา (กฎข้อ 25) — ⛔ ไม่นับเข้ารหัสไหน และไม่ทิ้งเงียบ */
+  h+='<div class="ptn-note">ℹ️ "ต่างกัน" คือของที่เข้าไปมากกว่าหรือน้อยกว่าที่ขายออกในช่วงนี้ — ไม่ใช่ของคงเหลือในร้าน Choice</div>';
+  if(T.gift||T.ret||T.giftUnk||T.retUnk)
+    h+='<div class="ptn-note">🎁 ของแถมและของคืนไม่รวมในยอดขายด้านบน — 🛒 บีดีแถม <b>'+T.gift.toLocaleString()+'</b> ชิ้น'+
+      (T.giftUnk?' <span class="ptn-nk">(อีก '+T.giftUnk.toLocaleString()+' แถวไม่ทราบ)</span>':"")+
+      ' · 🔻 ของคืน <b>'+T.ret.toLocaleString()+'</b> ชิ้น'+
+      (T.retUnk?' <span class="ptn-nk">(อีก '+T.retUnk.toLocaleString()+' แถวยังรวมของคืนอยู่)</span>':"")+'</div>';
   const c=(ptnRecOf("sales")||{}).checks||{};
   if(c.lines_unjoinable||c.skus_unjoinable)
-    h+='<div class="ptn-warn">🧩 <b>รายการที่จับคู่รหัสไม่ได้ของฝั่งเขา</b> (ชุดรวมหลายรหัสในรายการเดียว): '+
+    h+='<div class="ptn-warn">🧩 สินค้าชุดรวมหลายรหัสของร้าน Choice '+
       (c.skus_unjoinable?'<b>'+Number(c.skus_unjoinable).toLocaleString()+'</b> รหัส · ':"")+
-      '<b>'+Number(c.lines_unjoinable||0).toLocaleString()+'</b> รายการ — ⛔ <b>ไม่ได้นับรวมอยู่ในตารางด้านล่างเลย</b> '+
-      'และ ⛔ ไม่ได้ทิ้งเงียบ ⇒ ยอด "Choice ขายออก" จึงต่ำกว่าของจริงอยู่เท่านี้'+
-      '<div class="psub" style="margin-top:4px">⚠️ จำนวนอ่านจากตัวเลขของเขา ⛔ ไม่ได้นับความยาวลิสต์ (ลิสต์ถูกตัดที่เพดาน)</div></div>';
-  /* ⑦ ตัวตรวจตัวเองสองตัวที่เขายืนยันรอบที่ 17 — ลิสต์ถูกตัดระหว่างทางหรือเปล่า */
-  const ck=[["line_sum_check","ผลบวกรายการของทุกแถว ตรงกับที่เขาประกาศ"],["row_count_check","จำนวนแถวที่เขาประกาศ ตรงกับแถวที่ได้จริง"]];
-  const bad=ck.filter(x=>c[x[0]]==="mismatch"),unk=ck.filter(x=>c[x[0]]==="cannot_check");
-  if(c.line_sum_check||c.row_count_check)
-    h+='<div class="'+(bad.length?"ptn-bad":(unk.length?"ptn-warn":"ptn-good"))+'">🧮 <b>ตัวตรวจว่าลิสต์ของเขาถูกตัดระหว่างทางหรือเปล่า</b>: '+
-      ck.map(x=>anaEsc(x[1])+' — '+(c[x[0]]==="ok"?"✅ ตรง":(c[x[0]]==="mismatch"?"🔴 <b>ไม่ตรง</b>":"⚠️ ตรวจไม่ได้"))).join(" · ")+
-      (bad.length?'<div class="psub" style="margin-top:4px">🔴 <b>ยอดรวมรอบนี้เชื่อไม่ได้ ต้องทักเขา</b> — ลิสต์น่าจะถูกตัดระหว่างทาง</div>':
-        (unk.length?'<div class="psub" style="margin-top:4px">⚠️ คำตอบรอบนี้ไม่มีช่องให้ตรวจ ⇒ <b>ไม่รู้ ⛔ ไม่ใช่ผ่าน</b></div>':""))+'</div>';
-  /* ⑧ อะไรที่ยังไม่อยู่บนหน้านี้ — ⛔ บอกตรง ๆ ดีกว่าให้คนเดาเอง */
+      '<b>'+Number(c.lines_unjoinable||0).toLocaleString()+'</b> รายการ ไม่ได้อยู่ในตาราง — ยอด "Choice ขายออก" จึงต่ำกว่าจริงเท่านี้</div>';
+  const ck=["line_sum_check","row_count_check"];
+  if(ck.some(k=>c[k]==="mismatch"))h+='<div class="ptn-bad">⚠️ ข้อมูลยอดขายออกรอบนี้มาไม่ครบ — ยอดรวมยังเชื่อไม่ได้</div>';
   const todo=[];
-  /* ⚠️ กองข้างเดียวต้องบอก **จำนวนชิ้นด้วย ⛔ ไม่ใช่นับแค่จำนวนรหัส** — วัดกับข้อมูลจริงแล้ว
-     กองนี้ใหญ่กว่ารหัสที่เทียบได้หลายเท่า (4,507 ชิ้น เทียบกับ 528) ⇒ ถ้าบอกแค่ "42 รหัส"
-     คนอ่านจะไม่เห็นเลยว่ายอดรวมด้านบนเกือบทั้งก้อนอยู่ตรงนี้ */
   if((T.st.in_only||0))todo.push('⚪️ <b>'+T.st.in_only.toLocaleString()+' รหัส</b> ('+ptnV(T.onlyIn,"ชิ้น")+
-    ') ที่บีดีส่งเข้า แต่ feed ของเขาไม่มีในช่วงนี้ ⇒ ยังไม่ขายออก');
+    ') บีดีส่งเข้า แต่ร้าน Choice ยังไม่ได้ขายออกในช่วงนี้');
   if((T.st.out_only||0))todo.push('⚫️ <b>'+T.st.out_only.toLocaleString()+' รหัส</b> ('+ptnV(T.onlyOut,"ชิ้น")+
-    ') ที่เขาขายออก แต่บีดีไม่ได้ออกบิลในช่วงนี้ ⇒ ของที่มีอยู่ก่อน หรือซื้อจากที่อื่น');
-  if((T.st.unknown||0))todo.push('⚠️ <b>'+T.st.unknown.toLocaleString()+' รหัส</b> ที่มีทั้งสองฝั่งแต่ฝั่งหนึ่งส่งจำนวนเป็นค่าว่าง ⇒ <b>เทียบไม่ได้</b> (ไม่รู้ ⛔ ไม่ใช่ศูนย์)');
-  if(todo.length)h+='<div class="ptn-note">📋 <b>แถวที่ไม่ได้อยู่ในตัวเลข "ต่างกัน" ด้านบน</b><div class="ptn-steps">'+
+    ') ร้าน Choice ขายออก แต่บีดีไม่ได้ส่งในช่วงนี้');
+  if((T.st.unknown||0))todo.push('⚠️ <b>'+T.st.unknown.toLocaleString()+' รหัส</b> ไม่ทราบจำนวนฝั่งใดฝั่งหนึ่ง เทียบไม่ได้');
+  if(todo.length)h+='<div class="ptn-note">📋 <b>รหัสที่ไม่ได้นับใน "ต่างกัน"</b><div class="ptn-steps">'+
     todo.map(x=>'<div class="ptn-tdo">'+x+'</div>').join("")+'</div></div>';
-  if(!A.rows.length)return h+'<div class="panel ptn-wait"><b>ไม่มีรหัสสินค้าให้เทียบในช่วงนี้</b>'+
-    '<div class="psub">ทั้งสองฝั่งอ่านได้ แต่ช่วงนี้ไม่มีแถวสักแถว — เป็นข้อเท็จจริงของช่วงนั้น ⛔ ไม่ใช่ความผิดพลาด</div></div>';
+  if(!A.rows.length)return h+'<div class="panel ptn-wait"><b>ไม่มีรหัสสินค้าให้เทียบในช่วงนี้</b></div>';
   return h+ptnSearchBox("ค้นรหัสหรือชื่อสินค้า")+'<div id="ptnList">'+ptnCmpTbl()+'</div>';
 }
 function ptnBodyHtml(){
@@ -5202,8 +5094,8 @@ function ptnPaint(){
     '<div class="ptn-foot"><button class="btn-ghost btn-mini" onclick="ptnLoad()"'+(PTNV.busy?" disabled":"")+
     '>🔄 อ่านสำเนาใหม่</button>'+
     (bdOwner()?'<button class="btn-ghost btn-mini" onclick="ptnForce()"'+(PTNV.busy?" disabled":"")+
-      ' title="ยิงไปหา Choice เดี๋ยวนี้โดยไม่รอรอบ 10 นาที — ปลายทางเป็นเครื่องของเขาที่มีเพดาน จึงใช้เท่าที่จำเป็น">⚡ ดึงเดี๋ยวนี้</button>':"")+
-    '<span class="psub">อ่านอย่างเดียว ⛔ ไม่มีปุ่มไหนบนหน้านี้แก้ข้อมูลของใคร</span></div>';
+      ' title="ดึงข้อมูลล่าสุดจาก Choice ทันที">⚡ ดึงเดี๋ยวนี้</button>':"")+
+    '</div>';
 }
 /* อ่านกระจก — ⛔ ไม่ยิงออกไปหาคู่ค้าเลย (act=read) */
 async function ptnLoad(){
@@ -12441,20 +12333,20 @@ async function parseOrderForm(name,buf,kind){
     const uk=Object.keys(unk);
     if(uk.length)ulog("&nbsp;&nbsp;↳ ⚠️ <b>ช่องสั่งมีสีที่ระบบไม่รู้จัก</b> "+uk.map(h=>
       '<span style="background:#'+h+';padding:0 7px;border:1px solid #999">&nbsp;</span> #'+h+" ("+unk[h].length+" รายการ)").join(" · ")+
-      " — <b>ยังถือว่าเปิดให้สั่ง ไม่ได้เดาว่าปิด</b> ถ้านี่คือสีสถานะใหม่ของ Unilever บอกผมได้");
+      " — <b>ยังถือว่าเปิดให้สั่ง</b> ถ้าเป็นสีสถานะใหม่ของ Unilever แจ้งผู้ดูแลระบบ");
     /* 🏷 **คำโปรที่ระบบอ่านไม่ออก** — เก็บข้อความไว้แล้ว (`pmu`) และรายงานคำที่เจอตรง ๆ
        ⇒ การอัพใบจริงครั้งนี้เองคือการวัดว่า 8 แบบที่คาดไว้แบบไหนเกิดจริง (กฎ `fl.xu` เป๊ะ ๆ)
        ⛔ ไม่เดาความหมาย ไม่เอาไปนับเป็นโปร แต่ส่งข้อความดิบให้คู่ค้าเห็นว่าใบเขียนอะไรไว้ */
     const pk=Object.keys(pmUnk);
     if(pk.length)ulog("&nbsp;&nbsp;↳ 🏷 <b>ใบเขียนเงื่อนไขที่ระบบยังแปลไม่ออก "+pk.length+" แบบ</b> → "+
       pk.slice(0,6).map(x=>"“"+String(x).slice(0,48)+"” ("+pmUnk[x]+")").join(" · ")+(pk.length>6?" …":"")+
-      " — <b>เก็บข้อความไว้ครบ ไม่ได้ทิ้ง</b> และส่งให้คู่ค้าเห็นว่าใบเขียนอะไร ⛔ ไม่ได้นับเป็นโปร ถ้าแบบไหนควรนับ บอกผมได้");
+      " — ยังไม่นับเป็นโปร ถ้าแบบไหนควรนับ แจ้งผู้ดูแลระบบ");
     /* 🟨 **ใบระบายสีว่ามีของแถม แต่อ่านเงื่อนไขไม่ออก** — ด่านนี้ไม่มีการเดาเลย เพราะสีเป็นของใบเอง
        ⇒ บอกผลที่ตามมาฝั่งคู่ค้าด้วย ไม่ใช่แค่ "อ่านไม่ออก" (บทเรียน: คำเตือนที่ไม่บอกผลคือคำเตือน
           ที่ไม่มีใครทำอะไรต่อ) · วัดบนใบ 25 พ.ย. 69 ได้ 0 รหัส ⇒ นี่คือ **ตาข่าย ไม่ใช่การซ่อม** */
     if(pmBand.length)ulog("&nbsp;&nbsp;↳ 🟨 <b>ใบระบายสีว่าแถมในบิล แต่ระบบอ่านเงื่อนไขไม่ออก "+pmBand.length+" รหัส</b> → "+
       pmBand.slice(0,6).join(" · ")+(pmBand.length>6?" …":"")+
-      " — แถวพวกนี้ส่งออกไปว่า <b>ไม่มีโปร</b> ทั้งที่ใบบอกเองว่ามี ⇒ ช่วยส่งใบให้ผมดูว่าเขียนเงื่อนไขไว้แบบไหน");
+      " — ระบบอ่านเงื่อนไขโปรของแถวพวกนี้ไม่ออก แจ้งผู้ดูแลระบบพร้อมแนบใบสั่งซื้อ");
     if(!document.getElementById("posView").classList.contains("hidden")){PS2.date=date;renderPOS();}
     return Object.keys(flags).length;
   };
@@ -12618,7 +12510,7 @@ function psAudit(day){
   return `<span class="dci-src">🔍 อ่านจากใบได้ <b>${nAll.toLocaleString()}</b> รหัส · ติดสถานะพิเศษ <b>${fg.toLocaleString()}</b> · เปิดให้สั่งตามปกติ <b>${(nAll-fg).toLocaleString()}</b>`+
     (uk.length?` · <b class="down">⚠️ เจอสีที่ไม่รู้จักในช่องสั่ง</b> `+uk.map(h=>
       `<span style="display:inline-block;width:12px;height:12px;background:#${anaEsc(h)};border:1px solid #999;vertical-align:-2px"></span> #${anaEsc(h)} (${unk[h].length}) <a href="#" onclick="psShowUnk('${anaEsc(h)}');return false;">ดูรายชื่อ</a>`).join(" · ")
-      +` — ยังถือว่า<b>เปิดให้สั่ง</b> ไม่ได้เดาว่าปิด`:"")+`</span>`;
+      +` — ยังถือว่า<b>เปิดให้สั่ง</b>`:"")+`</span>`;
 }
 function psShowUnk(hex){
   const day=psDay(PS2.date),it=(day&&day.items)||{};
@@ -15499,7 +15391,7 @@ async function ptnPromoPublish(){
          และ **เขาอ่านล็อกของแอดมินเราไม่ได้** ⇒ ความเงียบนั้นตกไปอยู่ฝั่งเขา */
       ulog("&nbsp;&nbsp;↳ ⚠️ เงื่อนไขโปรของรอบนี้มี "+d.rows.length.toLocaleString()+" แถว เกิน "+
         PTNPRO_MAX.toLocaleString()+" ⇒ <b>ยังไม่ส่งให้คู่ค้า</b> (ข้อมูลในเว็บครบปกติ) — "+
-        "⛔ คู่ค้าจะไม่เห็นรอบ <b>"+d.round+"</b> เลย ซึ่งเขาอ่านว่า \"ยูนิลีเวอร์ไม่ได้ให้โปรรอบนั้น\" บอกผมด้วย");
+        "⚠️ ข้อมูลโปรรอบ <b>"+d.round+"</b> ยังไม่ถูกส่งให้คู่ค้า — แจ้งผู้ดูแลระบบ");
       return;
     }
     const body={feed:"promo",order_round:d.round,rows:d.rows,promo_rows:d.promo_rows,
@@ -16035,7 +15927,7 @@ function stkFilesNote(){
     📋 <b>ครบสองไฟล์แล้ว</b> — ไฟล์สต็อก (Stock Inquiry II) ให้จำนวนและมูลค่า ·
     Inventory Summary Listing ให้ <b>ขนาดบรรจุ</b> และบอกว่าตัวไหนขึ้นบนแอปลูกค้า
     <span class="psub">(${X.n?X.n.toLocaleString():"-"} รายการ · ณ ${X.d?fmtDate(X.d):"-"})</span>
-    <div class="psub" style="margin-top:4px">ไม่ต้องรัน macro แล้ว — อัพสองไฟล์นี้ตรงเข้าเวปได้เลย</div></div>`;
+    <div class="psub" style="margin-top:4px">อัพสองไฟล์นี้เข้าเวปได้เลย</div></div>`;
   return `<div class="note" style="margin:0 0 10px;border-left:4px solid var(--warn)">
     📋 <b>ยังขาดไฟล์ Inventory Summary Listing</b> — ตัวเลขทุกช่องบนหน้านี้ครบและถูกต้องอยู่แล้ว
     แต่ยังไม่มี <b>ขนาดบรรจุ</b> และยังบอกไม่ได้ว่าสินค้าตัวไหน <b>ขึ้นบนแอปลูกค้า</b> หรือเป็น <b>สื่อหน้าร้าน</b>
@@ -16099,7 +15991,7 @@ function renderStock(){
     ช่อง ✅ คงเหลือล่าสุด ของรายการพวกนี้บวกตรง ๆ และติด <b>*</b> ไว้ (เศษอาจเกินหนึ่งลัง)
     ${hasIsl?"":"อัพไฟล์ Inventory Summary Listing หรือ Master Data แล้วจะหายไปเอง"}</div>`:"";
   document.getElementById("stockTable").innerHTML=`${stkFilesNote()}${stkDmgNote(pick.cnt,STK.wh)}<h3>รายการสต็อก — ${stkWhTh(STK.wh,1)}</h3>
-    <div class="psub">ชุดคอลัมน์เดียวกับไฟล์ที่ macro เคยทำให้ — ทุกช่องเป็น <b>ลัง/ชิ้น</b>${dc?" · มาจากไฟล์ <b>dcode</b>":""}<br>
+    <div class="psub">ทุกช่องเป็น <b>ลัง/ชิ้น</b>${dc?" · มาจากไฟล์ <b>dcode</b>":""}<br>
       <b>สต็อกปิดวัน</b> = ยอดปิดของวันนั้น · <b>🚚 กำลังขนส่ง</b> = ของที่สั่งแล้วกำลังเข้าคลัง ·
       <b>📦 จัดสรรแล้ว</b> = ถูกจองไว้กับใบสั่งขาย · <b>ขายได้ตอนนี้</b> = หยิบขายได้จริงวันนี้ ·
       <b>✅ คงเหลือล่าสุด</b> = ขายได้ตอนนี้ + ของที่กำลังมา${
@@ -19113,7 +19005,7 @@ function parseTxn(name,buf){
     "<br>🚚 ยังไม่มีเลขใบจัดสินค้า "+noGin.toLocaleString()+" ใบ · ยังไม่ออกบิล "+noInv.toLocaleString()+" ใบ"+
     (sl.length?"<br><span class='psub'>สถานะ: "+sl.join(" · ")+"</span>":"")+
     (uk.length?"<br><b class='down'>สายที่ยังไม่รู้จัก: "+uk.map(x=>anaEsc(x)+" ("+unk[x]+")").join(" · ")+
-      "</b> — เก็บไว้ใต้รหัสนั้น ไม่ได้เดา":"")+
+      "</b> — เก็บไว้ใต้รหัสนั้น":"")+
     (onone.length?"<br><span class='psub'>ไฟล์นี้ไม่มีช่อง "+onone.map(anaEsc).join(" / ")+"</span>":""));
   otPush(ix,name,d1,d2);
   syncBig("sd");   /* อ่านไฟล์ Transaction → STOREDAILY.ord — ต้องส่งทั้งก้อน (ดู SYNCBIG) */
@@ -19273,7 +19165,7 @@ function parseAlloc(name,buf){
     (sl.length?"<br><span class='psub'>สถานะออเดอร์: "+sl.join(" · ")+"</span>":"")+
     (pmKeys?"<br>🎁 โปรโมชั่น: เก็บยอดที่เซลล์คีย์ออกไป <b>"+pmRows.toLocaleString()+"</b> แถว ("+
       pmKeys.toLocaleString()+" วัน·สาย)"+
-      (pmBad?" · <b class='down'>แปลงหน่วยไม่ได้ "+pmBad+" แถว</b> (ชื่อสินค้าไม่บอกขนาดแพ็ค — ไม่ได้เดาให้)":"")
+      (pmBad?" · <b class='down'>แปลงหน่วยไม่ได้ "+pmBad+" แถว</b> (ชื่อสินค้าไม่บอกขนาดแพ็ค)":"")
       :(pmAny?"<br><span class='psub'>🎁 โปรโมชั่น: ไฟล์นี้ไม่มีรหัสสินค้าที่อยู่ในโปรเดือนนี้เลย</span>":""))+
     "<br><span class='psub'>เข้าไปที่ใบออเดอร์ แล้วใส่เลข GIN ของแต่ละวันเพื่อบันทึกผลตรวจ</span>");
   /* ---------- 📋 ดัชนีสถานะออเดอร์ ----------
@@ -19290,9 +19182,9 @@ function parseAlloc(name,buf){
     ALLOC.od1=od1;ALLOC.od2=od2;ALLOC.ordN=ok.length;
     ulog("📋 สถานะออเดอร์: <b>"+ok.length.toLocaleString()+"</b> ใบ · "+od1+" ถึง "+od2+
       " · คลังยังไม่จัด <b>"+noG.toLocaleString()+"</b> ใบ"+
-      (bad?" · <b class='down'>แปลงหน่วยไม่ได้ "+bad+" ใบ (มีแพ็คแต่ไม่รู้ขนาดแพ็ค — ไม่ได้เดาให้)</b>":"")+
+      (bad?" · <b class='down'>แปลงหน่วยไม่ได้ "+bad+" ใบ (มีแพ็คแต่ไม่รู้ขนาดแพ็ค)</b>":"")+
       (uk.length?"<br><b class='down'>สถานะที่ยังไม่รู้จัก: "+uk.map(x=>anaEsc(x)+" ("+unk[x]+")").join(" · ")+
-        "</b> — เก็บข้อความเดิมไว้ ไม่ได้เดา แจ้งให้ปรับโปรแกรมได้":""));
+        "</b> — แจ้งผู้ดูแลระบบ":""));
     otPush(oix,name,od1,od2);
     /* 📝 จดไว้ในระบบว่า "อ่านไฟล์ไหนไปแล้ว ครอบวันไหนบ้าง" — เล็กมาก (ไม่ใช่ข้อมูลในไฟล์)
        มีไว้เพื่อให้หน้าเว็บพูดความจริงหลังรีเฟรช เดิมมันบอกว่า "ยังไม่ได้อัพไฟล์" ทุกครั้ง
@@ -19411,7 +19303,7 @@ function uqUnk(list){
 function uqUnkNote(n){
   if(!n)return "";
   return `<div class="note" style="margin-top:8px">⚠️ มี <b>${n}</b> รายการที่ยังไม่รู้ขนาดลัง
-    จึงแปลงเป็นชิ้นไม่ได้ (ขึ้น <b>?</b>) — ระบบไม่เดาให้ · อัพไฟล์ <b>Product Master</b> ของ dcode
+    จึงแปลงเป็นชิ้นไม่ได้ (ขึ้น <b>?</b>) · อัพไฟล์ <b>Product Master</b> ของ dcode
     สักครั้งแล้วจะแปลงได้เอง หรือกดดูแบบ <b>ลัง + ชิ้น</b> แทน</div>`;
 }
 /* ส่วนต่างเป็น "+2 ลัง −5 ชิ้น" — ลังกับชิ้นเป็นคนละหน่วย เครื่องหมายจึงสวนกันได้
@@ -21361,7 +21253,7 @@ function spRptProdHtml(B){
     <div class="psub" style="margin-top:8px">% คิดจาก <b>เซลล์คีย์</b> เป็นฐาน ·
       ขาดกับเกินแยกกัน ไม่หักลบข้ามสินค้า<br><b>+เศษ</b> = ยอดรวมหลายสินค้านับเฉพาะลังเต็ม
       เพราะขนาดลังแต่ละสินค้าไม่เท่ากัน เศษชิ้นดูที่แถวสินค้า${
-      B.noPs.length?'<br><b class="down">⚠️ '+B.noPs.length+' รหัสไม่รู้ขนาดลัง</b> นับเป็นชิ้น ไม่ได้เดาให้':""}${
+      B.noPs.length?'<br><b class="down">⚠️ '+B.noPs.length+' รหัสไม่รู้ขนาดลัง</b> นับเป็นชิ้น':""}${
       B.nofile?'<br>อีก '+B.nofile+' วันยังไม่มีไฟล์ครอบ — ยังไม่ได้นับรวม':""}</div>
   </div>`;
 }
@@ -21479,7 +21371,7 @@ function spRptHtml(sid){
     </div>
     ${noNet?`<div class="psub" style="margin-top:8px"><b class="down">⚠️ มี ${noNet} วันที่ยังคิด
       "ยอดขายหลังหักออเดอร์พิเศษ" ไม่ได้</b> — ต้องมีทั้งผลตรวจของแอดมิน (มูลค่า) และไฟล์ยอดขายของวันนั้น
-      จึงจะหักได้ ระบบจะไม่เดาให้</div>`:""}
+      จึงจะหักได้</div>`:""}
     <div class="tblwrap" style="margin-top:12px"><table class="sp-kt sp-fold">
       <thead><tr><th class="l">วันที่</th><th>ตัดบิล</th><th>เซลล์คีย์</th><th>ส่งออก</th>
         <th>มูลค่าออเดอร์พิเศษ</th><th>ยอดขายทั้งวัน</th><th>หักแล้วเหลือ</th><th>คิดเป็น %</th></tr></thead>
@@ -26168,7 +26060,7 @@ function spGinPasteHtml(sid){
     <span class="psub"> รายการที่แอดมินยืนยันมาทั้งเดือน วางได้ในครั้งเดียว</span></div>`;
   return `<div class="sp-auto sp-gp" style="margin-top:8px">
     <div class="sp-autot">📋 วางรายการเลข GIN ที่แอดมินยืนยัน — ได้ทั้งเดือนในครั้งเดียว</div>
-    <div class="psub">วางตามที่เขาเขียนมาได้เลย บรรทัดละวัน เช่น <code>19/11 - 51,55</code></div>
+    <div class="psub">วางได้บรรทัดละวัน เช่น <code>19/11 - 51,55</code></div>
     <textarea id="spGpTa" rows="5" class="sp-fin" spellcheck="false"
       placeholder="19/11 - 51,55&#10;20/11 - 68,69,70,71&#10;21/11 - 83,84,85,86"
       style="width:100%;margin-top:8px;font-family:ui-monospace,monospace"
@@ -31908,7 +31800,7 @@ function otDetHtml(x){
   }
   /* แยกสองสาเหตุออกจากกัน: ไฟล์ไม่ได้ให้มา กับ "ให้มาแต่แปลงหน่วยไม่ได้ เลยไม่เดา" */
   if(!det)return ship+`<div class="psub">${x.r.x
-    ?`ใบนี้มี ${x.r.x} แถวที่ไฟล์บอกเป็น "แพ็ค" แต่ชื่อสินค้าไม่ได้บอกว่าแพ็คละกี่ชิ้น จึงไม่ได้เดาจำนวนให้ — ดูจำนวนจริงได้ที่ไฟล์ใบจัดของ`
+    ?`ใบนี้มี ${x.r.x} แถวที่ไฟล์บอกเป็น "แพ็ค" แต่ชื่อสินค้าไม่ได้บอกว่าแพ็คละกี่ชิ้น จึงคิดจำนวนไม่ได้ — ดูจำนวนจริงได้ที่ไฟล์ใบจัดของ`
     :"ไฟล์ใบจัดของรอบที่อัพไว้ ยังไม่มีรายสินค้าของใบนี้ — อัพไฟล์ใบจัดของที่ครอบวันนี้อีกครั้ง แล้วจะขึ้นเอง"}</div>`;
   const rows=Object.keys(det).map(c=>({c:c,s:det[c][0],f:det[c][1],pk:det[c][2]}))
     .sort((a,b)=>(b.s+b.f)-(a.s+a.f));
@@ -34789,7 +34681,7 @@ function parseDtErr(name,buf){
         "(error ระดับสินค้าต้องไม่แบนร้านทั้งร้าน) — ต้องไปแก้ที่ตัวรายการเอง"));
   });
   if(miss.length)ulog("&nbsp;&nbsp;↳ ⚠️ รหัสร้าน "+miss.length.toLocaleString()+
-    " รหัสที่ติด ไม่มีในไฟล์ร้านค้าของระบบ จึงไม่ได้ทำอะไรกับมัน (ระบบไม่เพิ่มร้านใหม่เอง): "+
+    " รหัสที่ติด ไม่มีในไฟล์ร้านค้าของระบบ จึงไม่ได้ทำอะไรกับมัน: "+
     miss.slice(0,12).map(anaEsc).join(", ")+(miss.length>12?" …":"")+
     " — ถ้าเป็นร้านจริง ให้อัพไฟล์ <b>ร้านค้า + แผน PJP</b> รอบใหม่ก่อน แล้วอัพไฟล์นี้อีกครั้ง");
   if(noCode)ulog("&nbsp;&nbsp;↳ ⚠️ แถวที่ติดแต่ไม่มีรหัสร้าน "+noCode.toLocaleString()+" แถว — ข้ามไว้");
@@ -35022,7 +34914,7 @@ function dtCheck(ff){
     if(N.max==null)
       W.push("ตั้ง <b>ไม่จำกัดโควต้า</b> ไว้ — ระบบคิดเพดานของแถมให้ไม่ได้ (ร้านหนึ่งซื้อมากเท่าไหร่ก็แถมไปเรื่อย ๆ) ของในคลังอาจไม่พอโดยไม่รู้ตัว");
     else if(N.have==null)
-      W.push("ยังไม่รู้ขนาดลังของของแถม จึงเทียบกับของในคลังเป็นชิ้นไม่ได้ — ระบบไม่เดาให้");
+      W.push("ยังไม่รู้ขนาดลังของของแถม จึงเทียบกับของในคลังเป็นชิ้นไม่ได้");
     else if(N.max>N.have)
       W.push("⚠️ <b>ของแถมอาจไม่พอ</b> — ถ้าทุกร้านซื้อถึงขั้นสูงสุด จะต้องแถม "+
         N.max.toLocaleString()+" ชิ้น แต่ในคลังมี "+N.have.toLocaleString()+" ชิ้น (ขาด "+
@@ -35359,8 +35251,7 @@ function dtSrcHtml(){
     <div class="dt-sub">${old
       ? "⚠️ <b>ไฟล์สต็อกเก่ากว่า "+DT_STKOLD+" วัน</b> — ตัวเลข “ของแถมพอไหม” ยืนอยู่บนไฟล์นี้ "+
         dtUpAsk("สต็อกของวันนี้")+"ก่อนออกไฟล์"
-      : "หน้านี้ใช้สองไฟล์นี้ให้เอง <b>ไม่ต้องวางใหม่เหมือนตอนใช้มาโคร</b> — "+
-        "แต่ระบบไม่ได้ไปดึงเองจาก dcode ใครอัพล่าสุดเมื่อไหร่ ก็เป็นของวันนั้น"}</div></div>`;
+      : "ข้อมูลเป็นของวันที่อัพไฟล์ล่าสุด"}</div></div>`;
 }
 function dtFclone(f){return JSON.parse(JSON.stringify(f||DT.f));}
 /* ตั้งชื่อให้เองถ้าไม่ได้ตั้ง เพื่อให้ตารางอ่านรู้เรื่องและเดือนหน้าหาเจอ */
