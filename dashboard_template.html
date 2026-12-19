@@ -3361,7 +3361,9 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
          ⚠️ data-always = โชว์ทุกหมวด (เป็นทางเข้าเพิ่ม ไม่ได้แทนช่องเดิมสักช่อง) -->
     <div class="up-row up-all" data-always="1">
       <label class="drop" for="fileAll">📦 <b>อัพรวมทีเดียว — ลากมาทั้งหมดเลย</b><small>เลือกได้หลายไฟล์พร้อมกัน · ระบบดูหัวตารางในไฟล์แล้ว<b>แยกเองว่าไฟล์ไหนคืออะไร</b> · ไฟล์ที่แยกไม่ออกหรืออ่านไม่สำเร็จจะบอกไว้ในรายงาน ไม่ได้เงียบไป</small></label>
-      <input id="fileAll" type="file" accept=".xlsx,.xlsm,.xls" multiple class="hidden">
+      <!-- ⚠️ `.xlsb` ต้องอยู่ด้วย — ไฟล์ Perfect Store รายสัปดาห์ของยูนิลีเวอร์เป็น .xlsb
+           ถ้าไม่มีนามสกุลนี้ ช่องเลือกไฟล์จะไม่ให้เลือกตั้งแต่แรก (เจอเอง 19 ธ.ค. 69) -->
+      <input id="fileAll" type="file" accept=".xlsx,.xlsm,.xlsb,.xls" multiple class="hidden">
     </div>
     <div class="up-cats" id="upCats"></div>
     <div class="up-body">
@@ -3392,8 +3394,8 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
         <input id="fileEB" type="file" accept=".xlsx,.xls" multiple class="hidden">
       </div>
       <div class="up-row" data-group="ps">
-        <label class="drop up-ps" for="filePS">⭐ <b>Perfect Store (AVD)</b><small>อัพทุกรอบที่ Unilever ส่งมา · ไฟล์ perfect_store_AVD_BM7_BD_30.07.xlsx (วันที่รอบจากชื่อไฟล์)</small></label>
-        <input id="filePS" type="file" accept=".xlsx,.xls" multiple class="hidden">
+        <label class="drop up-ps" for="filePS">⭐ <b>Perfect Store (AVD)</b><small>อัพ<b>ไฟล์ที่ Unilever ส่งมาได้เลย ไม่ต้องตัดชีทหรือกรองศูนย์เอง</b> · Perfect_Store_Weekly_Report_..._as_of_<b>15.12.2026</b>.xlsb (วันที่รอบจากชื่อไฟล์) · ไฟล์แบบเดิมที่ทำเองไว้ก็ยังอ่านได้เหมือนเดิม · ไฟล์ใหญ่ ~12 MB <b>อัพจากคอมพิวเตอร์</b> ใช้เวลาอ่านราว 10 วินาที</small></label>
+        <input id="filePS" type="file" accept=".xlsx,.xlsb,.xls" multiple class="hidden">
       </div>
       <div class="up-row" data-group="order">
         <label class="drop up-blank" for="fileBlank">🔎 <b>ใบเปล่า — ดูโปรฯ ก่อนสั่ง</b><small>อัพก่อนเริ่มสั่งของ · ไฟล์ ..._Confirm_..._HPC_<b>220826</b>.xlsm (วันที่อยู่ท้ายชื่อไฟล์) · อ่านเฉพาะโปรฯ/โควต้า/ของขาด <b>ไม่แตะข้อมูลการสั่ง</b></small></label>
@@ -10439,46 +10441,153 @@ function psDeleteRound(){
   syncToServer();
   alert("ลบแล้ว — กำลังบันทึกขึ้นเซิร์ฟเวอร์\nอีกสักครู่ให้รีเฟรชหน้าเว็บเพื่อยืนยันว่าหายไปจริง");
 }
+/* ============================================================================
+ * ⭐ Perfect Store — อ่าน "ไฟล์ดิบที่ยูนิลีเวอร์ส่งมา" ได้ตรง ๆ แล้ว (19 ธ.ค. 69)
+ *
+ * เจ้าของสั่ง: *"ทุกครั้งผมต้องทำไฟล์เองโดยการเข้าไปที่หน้า outlet detail กดเลขศูนย์ 2096
+ *   นั่นคือศูนย์บีดี แล้วกอปข้อมูลดิบไปวางบนชีทใหม่ แล้วลบชีทอื่นออกทั้งหมด ไฟล์ถึงจะอ่าน
+ *   ข้อมูล perfect store ได้ ช่วยปรับให้อ่านจากไฟล์นี้ได้เลย ไม่ต้องให้ผมแก้เองแล้ว"*
+ *
+ * 📏 วัดจากไฟล์จริง — `Perfect_Store_Weekly_Report_for_ASM_Dec-2026_as_of_15.12.2026_
+ *    SENT_VERSION.xlsb` (11.99 MB · 8 ชีท · ชีทร้านชื่อ `Outlet Detailed` หัวตารางแถวที่ 13)
+ *    **และวัดตัวอ่านเดิมกับไฟล์นั้นด้วย ก่อนจะเชื่อว่าอะไรคือสาเหตุ** — ผลคือ **สองเรื่อง**:
+ *   ① ช่องเลือกไฟล์รับแค่ `.xlsx,.xls` ⇒ **`.xlsb` เลือกไม่ได้ตั้งแต่แรก** (แก้ที่ accept)
+ *   ② `Outlet Detailed` มี **158,806 แถว = 48 ศูนย์ทั้งประเทศ** · ของบีดี (DT Code 2096)
+ *      มีแค่ **2,333 แถว = 1.5%** ⇒ ไม่มีตัวกรองศูนย์ = เก็บร้านของศูนย์อื่นทั้งประเทศเข้าระบบ
+ *      📏 วัดกับตัวอ่านเดิมแล้วมันทำแบบนั้นจริง: **เก็บ 142,334 แถว = 12.4 MB** ลง `PSTORE.rounds`
+ *         ซึ่งอยู่ในก้อนที่ sync ขึ้นเซิร์ฟเวอร์ (`syncBig("ps")`) ⇒ ชน request cap 4.5 MB แน่นอน
+ *         นี่คือเหตุผลจริงที่เจ้าของต้องมานั่งกรองเองทุกรอบ
+ *
+ * 🔻 และ **สองข้อที่ผมเดาผิดตอนแรก** — เขียนไว้เพราะการแก้ผิดจุดแพงกว่าการไม่แก้:
+ *   • *"ชีท `Sale Route View (%NUM)` ไม่มี object ⇒ ตัวอ่านตาย"* — **ผิด**:
+ *     `XLSX.utils.sheet_to_json(undefined)` ของ 0.18.5 คืน `[]` ไม่ throw ⇒ ไม่เคยพังตรงนั้น
+ *     (`if(!ws0)` ข้างล่างจึงเป็นด่าน **รายงาน** ไม่ใช่ด่านกันพัง — มีไว้ให้ล็อกบอกชื่อชีทที่ข้าม)
+ *   • *"ตัวแยกประเภทส่งไฟล์นี้ไปให้ตัวอ่าน KPI"* — **ผิด**: `upSniff` เก็บผลทุกกฎแล้วให้ชื่อไฟล์
+ *     ตัดสิน ⇒ วัดจริงได้ `{k:"ps", how:"หัวตาราง + ชื่อไฟล์"}` · ของจริงที่ต้องแก้คือ **ถ้าเปลี่ยน
+ *     ชื่อไฟล์เมื่อไหร่จะแยกไม่ออกทันที** จึงไปรัดกฎ kpi ให้เช็กหัวตารางที่ `parseKPI` ใช้จริง
+ *
+ * 📏 และสองอย่างที่วัดแล้วว่า **ไม่ใช่ปัญหา** จึงไม่แตะ — บอกไว้กันแก้ผิดที่รอบหน้า:
+ *   • หัวตารางอยู่ "แถวที่ 13" ของชีท แต่ `!ref` ของชีทเริ่มที่ A13 อยู่แล้ว ⇒ `sheet_to_json`
+ *     คืนหัวตารางเป็นแถวแรก · ถึงอย่างนั้นก็ขยายการค้นเป็น `PS_HDRROWS` แถว เผื่อไฟล์รอบหน้า
+ *     มีหัวเรื่องโผล่มาข้างบน (ของเดิมดูแค่ 6 แถว — และกรณีนั้นเกิดจริงกับไฟล์ที่วางทับชีทเปล่า)
+ *   • วันที่รอบอ่านจากชื่อไฟล์ได้ถูกอยู่แล้ว (`…as_of_15.12.2026_SENT_VERSION.xlsb` → 2026-12-15)
+ *
+ * ⏱ วัดในเบราว์เซอร์จริงหลังแก้: อ่านทั้งไฟล์ **8.3 วินาที · heap ขึ้นสูงสุด ~750 MB**
+ *    ก้อนที่เก็บจริงเหลือ **198 KB** (จาก 12.4 MB) ⇒ ใช้ได้สบายบนคอม ⛔ **อย่าอัพจากมือถือ**
+ *
+ * ⚠️ ห้าม `sheet_to_json` ทั้งชีทเพื่อดูหัวตาราง — ชีทจริงมีแสนกว่าแถว การอ่านทั้งชีทเพื่อดู
+ *    หกแถวแรกคือตัวกินหน่วยความจำตัวหลัก · `psHdrScan` ตัดช่วงก่อนเสมอ และตอนอ่านข้อมูลจริง
+ *    ก็ไล่ "ทีละเซลล์" เฉพาะคอลัมน์ที่ใช้ ไม่สร้างอาเรย์ 158,806 × 26 ช่องขึ้นมาอีกชุด
+ * ⚠️ **ไฟล์ที่เจ้าของทำเองไว้แต่เดิม (ไม่มีคอลัมน์ DT Code) ต้องอ่านได้เหมือนเดิมทุกตัวอักษร**
+ *    ⇒ ไม่มีคอลัมน์นั้น = ไม่กรอง (กฎ "ไฟล์เก่าต้องยังอ่านได้") และรอบที่เก็บไว้แล้วไม่ขยับ
+ * ⚠️ "มีคอลัมน์ศูนย์ แต่ไม่มีแถวของบีดี" ≠ "ไม่ใช่ไฟล์ Perfect Store" — สองเรื่องนี้ต้องขึ้น
+ *    คนละข้อความ ไม่งั้นคนอ่านจะไปหาไฟล์ใหม่ทั้งที่ไฟล์ถูกแล้ว (กฎเดียวกับ `sawHdr` ของใบ Drop)
+ * ==========================================================================*/
+const PS_DT="2096";        /* รหัสศูนย์บีดีในไฟล์ของยูนิลีเวอร์ (คอลัมน์ DT Code)
+                              เลขเดียวกับที่ `psRouteCode` และตัวอ่าน eB2B ที่ปลดไปแล้วใช้ */
+const PS_HDRROWS=20;       /* ค้นหัวตารางในกี่แถวแรกของแต่ละชีท */
+/* อ่านแค่ไม่กี่แถวแรกของชีท — ตัดช่วงด้วย `range` ก่อนเสมอ ดูเหตุผลข้างบน */
+function psHdrScan(ws,lim){
+  const ref=ws&&ws["!ref"];if(!ref)return [];
+  const R=XLSX.utils.decode_range(ref);
+  const e=Math.min(R.e.r,R.s.r+(lim||PS_HDRROWS)-1);
+  return XLSX.utils.sheet_to_json(ws,{header:1,raw:true,
+    range:XLSX.utils.encode_range({s:{r:R.s.r,c:R.s.c},e:{r:e,c:R.e.c}})});
+}
+/* หัวตารางของไฟล์ Perfect Store — ตัวอ่านกับตัวแยกประเภท (`UP_SNIFF`) ใช้ฟังก์ชันนี้ตัวเดียวกัน
+   ⚠️ รับอาเรย์ที่ "ตัวพิมพ์เล็กแล้ว" */
+function psIsHdr(h){
+  return h.some(x=>/route/.test(x))&&h.some(x=>/ps\s*type/.test(x))&&h.some(x=>/gsv/.test(x));
+}
 function parsePS(name,buf){
   const wb=XLSX.read(buf,{type:"array"});
-  let sh=null,hdr=null,hrow=0,rows=null;
+  const want=/outlet\s*detail/i;   /* ชีทที่ยูนิลีเวอร์ใช้ชื่อนี้มาตลอด — "ชอบก่อน" ไม่ใช่ "บังคับ" */
+  const cands=[],skipSh=[];let asof=null;
   for(const sn of wb.SheetNames){
-    const rr=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true});
-    for(let i=0;i<Math.min(6,rr.length);i++){
-      const h=(rr[i]||[]).map(x=>String(x||"").toLowerCase());
-      if(h.some(x=>/route/.test(x))&&h.some(x=>/ps\s*type/.test(x))&&h.some(x=>/gsv/.test(x))){sh=sn;hdr=h;hrow=i;rows=rr;break;}
+    const ws0=wb.Sheets[sn];
+    if(!ws0){skipSh.push(sn);continue;}   /* ด่าน **รายงาน** — ดูหัวข้อข้างบน ไม่ใช่ด่านกันพัง */
+    let rr;try{rr=psHdrScan(ws0,PS_HDRROWS);}catch(err){skipSh.push(sn);continue;}
+    /* ไฟล์เขียน "as of 15.12.2026" ไว้เองในหลายชีท — เก็บไว้เป็นทางถอยของวันที่รอบ
+       ⛔ ดีกว่าถอยไปใช้ "วันนี้" ซึ่งจะเก็บรอบไว้ใต้วันที่ผิดแบบเงียบ ๆ */
+    if(!asof)for(const r of rr){
+      const m=String((r||[]).join(" ")).match(/as\s*of\s*(\d{1,2})[._\-\/](\d{1,2})[._\-\/](\d{2,4})/i);
+      if(m){asof=m;break;}
     }
-    if(sh)break;
+    for(let i=0;i<rr.length;i++){
+      const h=(rr[i]||[]).map(x=>String(x==null?"":x).toLowerCase());
+      if(psIsHdr(h)){cands.push({sn:sn,h:h,i:i});break;}
+    }
   }
-  if(!sh)throw new Error("ไม่พบหัวตาราง Perfect Store (Route / PS Type / GSV) — ไม่ใช่ไฟล์ perfect_store?");
+  const pick=cands.filter(c=>want.test(c.sn))[0]||cands[0];
+  if(!pick)throw new Error("ไม่พบหัวตาราง Perfect Store (Route / PS Type / GSV) — ไม่ใช่ไฟล์ Perfect Store?"+
+    (skipSh.length?" · ชีทที่เปิดไม่ได้: "+skipSh.join(", "):""));
+  const ws=wb.Sheets[pick.sn],hdr=pick.h;
   const col=re=>hdr.findIndex(x=>re.test(x));
   const ci={route:col(/route/),code:col(/outlet\s*code/),name:col(/outlet\s*name/),type:col(/ps\s*type/),yes:col(/is\s*perfect/),
-    a:col(/^availab/),v:col(/^visib/),d:col(/^digit/),months:col(/ps\s*months/),gap:col(/gap\s*to/),cta:col(/call\s*to\s*action/),gsv:col(/gsv\s*contribution/)};
+    a:col(/^availab/),v:col(/^visib/),d:col(/^digit/),months:col(/ps\s*months/),gap:col(/gap\s*to/),cta:col(/call\s*to\s*action/),gsv:col(/gsv\s*contribution/),
+    dt:col(/^dt\s*code/)};
   if(ci.route<0||ci.code<0||ci.yes<0||ci.gsv<0)throw new Error("คอลัมน์หลักไม่ครบ (Route / Outlet Code / Is Perfect / GSV) — ฟอร์แมตไฟล์อาจเปลี่ยน แจ้งให้ปรับโปรแกรมได้");
   const T=t=>{t=String(t||"");if(/full/i.test(t))return "F";if(/nano/i.test(t))return "N";if(/lite/i.test(t))return /a\s*,\s*v/i.test(t)?"AV":"AD";return t.trim()||"?";};
   const L=v=>{v=String(v||"").trim().toLowerCase();return v==="green"?"G":v==="red"?"R":v==="amber"?"A":"";};
-  const out=[];
-  for(let i=hrow+1;i<rows.length;i++){const r=rows[i];if(!r||!r[ci.route]||!r[ci.code])continue;
-    out.push([String(r[ci.route]).trim(),String(r[ci.code]).trim(),String(ci.name>=0?(r[ci.name]||""):"").trim(),
-      T(ci.type>=0?r[ci.type]:""),/^y/i.test(String(r[ci.yes]||""))?1:0,
-      L(ci.a>=0?r[ci.a]:""),L(ci.v>=0?r[ci.v]:""),L(ci.d>=0?r[ci.d]:""),
-      +(ci.months>=0?r[ci.months]:0)||0,+(ci.gap>=0?r[ci.gap]:0)||0,
-      String(ci.cta>=0?(r[ci.cta]||""):"").trim(),Math.round((parseFloat(ci.gsv>=0?r[ci.gsv]:0)||0)*1e6)/1e6]);
+  /* ไล่ทีละเซลล์ในช่วงจริงของชีท — คอลัมน์ที่อ่านนับจาก `R.s.c` เพราะชีทอาจไม่ได้เริ่มที่ A */
+  const R=XLSX.utils.decode_range(ws["!ref"]),hr=R.s.r+pick.i;
+  const cv=(r,c)=>{if(c<0)return undefined;const z=ws[XLSX.utils.encode_cell({r:r,c:R.s.c+c})];return z?z.v:undefined;};
+  const out=[];let nOther=0,nBlank=0;const dts={};
+  for(let r=hr+1;r<=R.e.r;r++){
+    if(ci.dt>=0){        /* กรองเฉพาะศูนย์ของบีดี — ขั้นตอนมือที่เจ้าของเคยต้องทำเองทุกรอบ */
+      const s=String(cv(r,ci.dt)==null?"":cv(r,ci.dt)).trim();
+      if(!s){nBlank++;continue;}
+      if(s!==PS_DT){nOther++;dts[s]=(dts[s]||0)+1;continue;}
+    }
+    const rt=cv(r,ci.route),cd=cv(r,ci.code);
+    if(!rt||!cd)continue;
+    out.push([String(rt).trim(),String(cd).trim(),String(cv(r,ci.name)||"").trim(),
+      T(cv(r,ci.type)),/^y/i.test(String(cv(r,ci.yes)||""))?1:0,
+      L(cv(r,ci.a)),L(cv(r,ci.v)),L(cv(r,ci.d)),
+      +cv(r,ci.months)||0,+cv(r,ci.gap)||0,
+      String(cv(r,ci.cta)||"").trim(),Math.round((parseFloat(cv(r,ci.gsv))||0)*1e6)/1e6]);
+  }
+  if(!out.length&&ci.dt>=0&&nOther){
+    const ks=Object.keys(dts).sort((a,b)=>dts[b]-dts[a]);
+    throw new Error("ไฟล์นี้อ่านได้ปกติ แต่ไม่มีแถวของศูนย์บีดี (DT Code "+PS_DT+") เลย — ในไฟล์มี "+
+      ks.length+" ศูนย์ เช่น "+ks.slice(0,6).join(", ")+" · ถ้ายูนิลีเวอร์เปลี่ยนรหัสศูนย์ แจ้งให้ปรับโปรแกรมได้");
   }
   if(!out.length)throw new Error("ไม่พบข้อมูลร้านในไฟล์");
-  /* round key: dd.mm(.yy) before .xls in filename, e.g. perfect_store_AVD_BM7_BD_30.07.xlsx */
-  let rk=null,bm=null;
+  /* round key: dd.mm(.yy) before .xls in filename, e.g. perfect_store_AVD_BM7_BD_30.07.xlsx
+     ⚠️ `.xlsb` ก็เข้ากฎนี้ เพราะ lookahead มองหาแค่ `.xls` นำหน้า */
+  let rk=null,bm=null,rkSrc="ชื่อไฟล์";
   const bmM=name.match(/BM\s*_?(\d{1,2})/i);if(bmM)bm=+bmM[1];
+  /* ไฟล์รายสัปดาห์ของยูนิลีเวอร์ไม่มีคำว่า BM ในชื่อ แต่เขียนเดือนไว้ตรง ๆ (`…Dec-2026…`)
+     BM = เลขเดือนปฏิทิน — วัดไว้แล้วตอนทำหน้าเทียบรอบ BUM (BM12 = Dec'26) จึงอ่านจากชื่อเดือนได้
+     ⚠️ อ่านจากที่ไฟล์เขียนไว้เอง ไม่ใช่เดาจากนาฬิกา */
+  /* ⚠️ ห้ามใช้ `\b` นำหน้าชื่อเดือน — ชื่อไฟล์จริงเขียน `…for_ASM_Dec-2026…` และ `_` เป็น
+     อักขระคำ `\b` จึงไม่ match (เทสต์จับได้ ไม่ใช่การอ่านโค้ด) ⇒ ใช้ "ไม่ใช่ตัวอักษร" แทน */
+  if(bm==null){const mm=name.match(/(?:^|[^a-z])(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s._-]*\d{4}(?!\d)/i);
+    if(mm)bm=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(mm[1].toLowerCase())+1;}
+  const mkRk=(d,mo,y)=>{if(y<100)y+=2000;
+    return (mo>=1&&mo<=12&&d>=1&&d<=31)?y+"-"+String(mo).padStart(2,"0")+"-"+String(d).padStart(2,"0"):null;};
   const dm=name.match(/(\d{1,2})[._-](\d{1,2})(?:[._-](\d{2,4}))?(?=[^\d]*\.xls)/i);
-  if(dm){const d=+dm[1],mo=+dm[2];let y=dm[3]?+dm[3]:(new Date()).getFullYear();if(y<100)y+=2000;
-    if(mo>=1&&mo<=12&&d>=1&&d<=31)rk=y+"-"+String(mo).padStart(2,"0")+"-"+String(d).padStart(2,"0");}
-  if(!rk){const n=new Date();rk=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0");}
+  if(dm)rk=mkRk(+dm[1],+dm[2],dm[3]?+dm[3]:(new Date()).getFullYear());
+  /* ทางถอยที่ 1: "as of dd.mm.yyyy" ที่ไฟล์เขียนไว้เอง · ทางถอยสุดท้ายเท่านั้นที่ใช้วันนี้ */
+  if(!rk&&asof){rk=mkRk(+asof[1],+asof[2],+asof[3]);if(rk)rkSrc="บรรทัด as of ในไฟล์";}
+  if(!rk){const n=new Date();rk=ymdOf(n);rkSrc="วันนี้ (ไฟล์ไม่ได้บอกวัน)";}
   if(!PSTORE||typeof PSTORE!=="object")PSTORE={rounds:{}};if(!PSTORE.rounds)PSTORE.rounds={};
   /* `up` lets the server tell a fresh upload apart from a stale copy of a deleted round */
   PSTORE.rounds[rk]={asof:rk,bm:bm,up:Date.now(),rows:out};
   if(PSTORE.del)delete PSTORE.del[rk];
   const yes=out.filter(r=>r[PSF.yes]).length,w=out.reduce((s,r)=>s+(r[PSF.yes]?r[PSF.gsv]:0),0);
   ulog("✅ "+name+" (Perfect Store) → รอบ "+fmtDate(rk)+(bm?" · BM"+bm:"")+" · "+out.length+" ร้าน · ผ่าน "+yes+" ("+(yes/out.length*100).toFixed(1)+"%) · Weighted "+(w*100).toFixed(1)+"%");
+  /* 🔍 บอกให้เห็นว่าตัดอะไรออกไปบ้าง — ตัวกรองที่เงียบคือตัวกรองที่ไม่มีใครจับผิดได้
+     (กฎเดียวกับที่ตัวอ่านสต็อก/ยอดขายต้องรายงานแถวที่ข้าม) */
+  const note=[];
+  note.push("ชีท “"+pick.sn+"”");
+  if(ci.dt>=0)note.push("กรองเฉพาะศูนย์บีดี (DT "+PS_DT+") ได้ <b>"+out.length.toLocaleString()+"</b> ร้าน"+
+    (nOther?" · ข้ามศูนย์อื่น "+nOther.toLocaleString()+" แถว ("+Object.keys(dts).length+" ศูนย์)":"")+
+    (nBlank?" · แถวที่ไม่มีรหัสศูนย์ "+nBlank.toLocaleString():""));
+  else note.push("ไฟล์นี้ไม่มีคอลัมน์ DT Code — อ่านทุกแถวเหมือนเดิม");
+  if(skipSh.length)note.push("ชีทที่เปิดไม่ได้ ข้ามไป: "+skipSh.join(", "));
+  if(rkSrc!=="ชื่อไฟล์")note.push("วันที่รอบอ่านจาก "+rkSrc);
+  ulog("&nbsp;&nbsp;↳ "+note.join(" · "));
   PSS.round=rk;
   if(!document.getElementById("psView").classList.contains("hidden"))renderPS();
   syncBig("ps");   /* เพิ่งอ่านไฟล์ Perfect Store เข้ามา ต้องส่ง rounds ทั้งก้อน (ดู SYNCBIG) */
@@ -33044,6 +33153,12 @@ const UP_SNIFF_ROWS=40;   /* แยกประเภทโดยอ่านแ
 function upIsZip(b){const a=new Uint8Array(b);return a.length>3&&a[0]===0x50&&a[1]===0x4B;}
 function upIsOle(b){const a=new Uint8Array(b);
   return a.length>3&&a[0]===0xD0&&a[1]===0xCF&&a[2]===0x11&&a[3]===0xE0;}
+/* ⚠️ `wb.Sheets[ชื่อ]` เป็น undefined ได้จริง ทั้งที่ชื่อนั้นอยู่ใน `SheetNames`
+   (วัดเจอ 19 ธ.ค. 69: ชีท `Sale Route View (%NUM)` ของไฟล์ Perfect Store รายสัปดาห์)
+   📏 แต่**วัดแล้วว่าไม่ต้องกันตรงนี้**: `XLSX.utils.sheet_to_json(undefined)` ของ 0.18.5
+      คืนค่า `[]` ไม่ throw ⇒ เคยใส่ตัวกรอง `filter(sn=>wb.Sheets[sn])` ไว้แล้วถอดออก เพราะ
+      ถอดแล้วไม่มีอะไรเปลี่ยน — โค้ดตายที่หน้าตาเหมือนด่าน แย่กว่าไม่มีด่าน
+   ⛔ อย่าเพิ่มกลับมาโดยยังไม่วัด และถ้าวันไหนอัปเกรด SheetJS ให้วัดข้อนี้ใหม่ */
 function upPeek(buf){
   const wb=XLSX.read(buf,{type:"array",sheetRows:UP_SNIFF_ROWS});
   const sh=wb.SheetNames.map(sn=>({n:sn,
@@ -33092,9 +33207,16 @@ const UP_SNIFF=[
                return has("รหัสสินค้า")&&(has("ประเภทสต็อก")||has("ยอดคงเหลือ")||has("ราคาถัวเฉลี่ย"));})],
  ["drop",    P=>P.heads.some(h=>{const ix=hdrFind(h);
                return ix("Material")>=0&&ix("Material Description")>=0;})],
- ["kpi",     P=>P.names.some(s=>/route/i.test(s))],
- ["ps",      P=>P.heads.some(h=>{const s=h.map(x=>String(x==null?"":x).toLowerCase());
-               return s.some(x=>/route/.test(x))&&s.some(x=>/ps\s*type/.test(x))&&s.some(x=>/gsv/.test(x));})],
+ /* 🎯 eB2B & Self Ordering — เดิมดูแค่ "มีชีทที่ชื่อมีคำว่า route" ซึ่งกว้างเกินไป:
+    ไฟล์ Perfect Store รายสัปดาห์มีชีทชื่อ `Sale Route View (%NUM)` ⇒ เข้าได้สองแบบพร้อมกัน
+    แล้ว `upSniff` ต้องไปพึ่งชื่อไฟล์มาตัดสิน — พอเปลี่ยนชื่อไฟล์เมื่อไหร่ ปุ่มอัพรวมจะปฏิเสธทันที
+    ⇒ เช็กหัวตารางที่ `parseKPI` ต้องใช้จริงด้วย (รหัสศูนย์ + สายวิ่ง จาก `KPI_COLSPEC` ที่เดียว
+      ไม่ได้พิมพ์ชื่อคอลัมน์ซ้ำที่นี่) — ไฟล์ Perfect Store เป็นหัวภาษาอังกฤษล้วน จึงไม่ชนอีก */
+ ["kpi",     P=>P.names.some(s=>/route/i.test(s))&&P.heads.some(h=>{
+               const c=h.map(x=>String(x==null?"":x).replace(/\s+/g," ").trim());
+               return ["depot","line"].every(k=>{const sp=KPI_COLSPEC.filter(s=>s.k===k)[0];
+                 return sp&&c.some(v=>sp.re.test(v));});})],
+ ["ps",      P=>P.heads.some(h=>psIsHdr(h.map(x=>String(x==null?"":x).toLowerCase())))],
  ["dci",     P=>P.heads.some(h=>h.some(v=>/^BM1$/i.test(String(v==null?"":v).trim())))],
  ["pricebum",P=>P.names.some(s=>/^\s*Cust\s+Finance/i.test(s))],
  ["pricehs", P=>P.sh.some(s=>{const A=s.rows||[];if(A.length<2)return false;
