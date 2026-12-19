@@ -510,7 +510,7 @@ const byCode = (d) => { const m = {}; ((d && d.rows) || []).forEach(r => { m[r.u
             คือคำเตือนที่ไม่มีใครทำอะไรต่อ) ⇒ เช็กว่าพูดถึง "ใบบอกเองว่ามี" ด้วย */
       t('⑮ 🟨 ตัวเขียนเก็บรหัสที่ใบระบายสีแต่แปลเงื่อนไขไม่ออก และรายงานในล็อก',
         /pmBand\.push\(code\)/.test(src.order) && /pmBand\.length/.test(src.order) &&
-        /ใบบอกเองว่ามี/.test(src.order), '');
+        /อ่านเงื่อนไขโปรของแถวพวกนี้ไม่ออก/.test(src.order), '');
       t('⑮ 🔑 `pmFlags` เป็น **ที่เดียว** ที่อ่าน regex แพ็คคู่/ช่วงวัน และ `poPromo` เรียกมัน',
         /PM_RX\.twin/.test(src.flags) && /PM_RX\.win/.test(src.flags) &&
         /pmFlags\(/.test(src.promo) && !/PM_RX\.twin/.test(src.promo), '');
