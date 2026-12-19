@@ -2707,6 +2707,58 @@ code, never printed.
   A = Availability, V = Visibility and **D = Digital** (the column header starts `digit`), not
   Display. Prove all of it with
   **`node test/browser/pjp.test.cjs`** (118 checks on the owner's real October files).
+  **⭐ Perfect Store now reads the RAW weekly file Unilever sends — no hand-editing** (`parsePS`/
+  `psHdrScan`/`psIsHdr`/`PS_DT`, owner 19 Dec 26: *"ทุกครั้งผมต้องทำไฟล์เองโดยการเข้าไปที่หน้า
+  outlet detail กดเลขศูนย์ 2096 นั่นคือศูนย์บีดี แล้วกอปข้อมูลดิบไปวางบนชีทใหม่ แล้วลบชีทอื่นออก
+  ทั้งหมด ไฟล์ถึงจะอ่านข้อมูล perfect store ได้ ช่วยปรับให้อ่านจากไฟล์นี้ได้เลย ไม่ต้องให้ผมแก้เองแล้ว"*).
+  📏 Measured on his real `Perfect_Store_Weekly_Report_for_ASM_Dec-2026_as_of_15.12.2026_SENT_
+  VERSION.xlsb` (11.99 MB · 8 sheets) **and on the previously shipped reader**, before anything was
+  written — and the measurement killed two of the three hypotheses:
+  **① the real blocker is the file picker** — `#filePS` and `#fileAll` accepted only `.xlsx,.xls`,
+  so a `.xlsb` **could not be selected at all**; and **② the raw `Outlet Detailed` sheet is the
+  whole country** — 158,806 rows across 48 depots, of which BD (`DT Code` 2096) is **2,333 = 1.5%**.
+  Measured against the old reader, it did not throw: it **stored 142,334 rows = 12.4 MB into
+  `PSTORE.rounds`**, which is in the synced payload (`syncBig("ps")`) and so would hit the 4.5 MB
+  request cap — that is the real reason he had to filter by hand.
+  🔻 **Two hypotheses I wrote down first and then disproved — kept because fixing the wrong thing
+  costs more than not fixing**: *"the sheet `Sale Route View (%NUM)` has no object (`wb.Sheets[name]`
+  is undefined) so the reader dies"* — **false**, `XLSX.utils.sheet_to_json(undefined)` returns `[]`
+  in 0.18.5, so nothing ever threw (a `filter()` added to `upPeek` for it was **removed again** when
+  reverting it changed nothing — dead code that looks like a guard is worse than no guard; the
+  `if(!ws0)` in `parsePS` stays only because it feeds the log the skipped sheet's name); and
+  *"`upSniff` routes it to the KPI reader"* — **false**, `upSniff` collects every hit and lets the
+  filename break the tie, measured `{k:"ps", how:"หัวตาราง + ชื่อไฟล์"}`. The real fragility there is
+  that **renaming the file makes it ambiguous**, so the `kpi` rule (which matched any sheet whose
+  name contains "route", and this workbook has `Sale Route View (%NUM)`) now also requires the header
+  `parseKPI` actually needs, read from **`KPI_COLSPEC` itself**, never retyped.
+  Rules: the sheet is chosen by **header test first, then preferring a sheet named `Outlet Detailed`**
+  among the candidates; the header is searched in the first **`PS_HDRROWS` (20)** rows, not 6,
+  because the real table starts at **row 13** (its `!ref` starts at A13 so `sheet_to_json` returns it
+  first, but a file pasted over a blank sheet does not — the fixture is that case); **a file with no
+  `DT Code` column is not filtered at all**, so the hand-made files he already uploaded read exactly
+  as before; **"the file is fine but holds no BD rows" and "this is not a Perfect Store file" are two
+  different messages** (the `sawHdr` rule), the first naming the depots the file does carry; the round
+  date falls back **filename → the file's own `as of dd.mm.yyyy` → today**, and the log says which it
+  used (ไม่รู้ ≠ วันนี้); `BM` is read from the month in the filename (`Dec-2026` → 12 — measured
+  against the BUM round pairing, and ⚠️ **never use `\b` before the month name**, `_` is a word
+  character and the real filename is `…for_ASM_Dec-2026…`, which the test caught); and the upload log
+  **names the sheet, the filter and everything skipped** — a silent filter is one nobody can catch.
+  ⚠️ **Never `sheet_to_json` a whole sheet just to find the header** — `psHdrScan` clips the range
+  first, and the data loop walks **cell by cell** over the columns it needs rather than materialising
+  158,806 × 26 slots a second time. (Measured and rejected: `dense` is not supported in 0.18.5, and
+  `cellText:false` saves nothing on this file — do not add options that do not help.)
+  ⏱ Measured end to end in a real browser after the fix: **8.3–9.1 s, heap peaking ~750 MB**, storing
+  **198 KB**, `รอบ 15 ธ.ค. 2569 · BM12 · 2,333 ร้าน · ผ่าน 282 (12.1%)` with all 11 BD routes and no
+  other depot's shop. That peak is why the upload label says **อัพจากคอมพิวเตอร์** — not a phone.
+  Prove it with **`node test/browser/ps.test.cjs`** (29 checks, self-contained with made-up shop
+  codes; 34 with the real file via `PS_FILE=/path/Perfect_Store_Weekly_Report_....xlsb`, which holds
+  customer shop names and never enters the repo) plus the two `ps` cases in `upall.test.cjs` (59).
+  ⚠️ Verified by reverting each of the 11 guards: the widened header scan fails 17 checks, the depot
+  filter 9, the log line 7, the "no BD rows" message 2, the `as of` fallback 2, the tightened `kpi`
+  rule 2 (+1 in `upall`), and the skipped-sheet report, the `Outlet Detailed` preference, the BM rule
+  and each of the two `accept` attributes 1 each.
+  ⚠️ `upall.test.cjs`'s KPI fixture was `[['Route','Orders']]` — **not one of the columns `parseKPI`
+  reads** — so it proved nothing once the rule tested real headers; it now carries `KPI_COLSPEC`'s own.
   The **🎯 eB2B & Self Ordering** tab keys each round by the **"as of" date in the FILENAME**
   (`kpiKeyOf`/`kpiAsOf`), not by month — the file is uploaded weekly, so month keys made the
   second upload of a month erase the first. The filename wins over the sheet header, which once

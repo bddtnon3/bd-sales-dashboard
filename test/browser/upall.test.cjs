@@ -71,8 +71,20 @@ const ORIGIN='https://bd-upall.test/';
   ['สต็อก (dcode)','stockd',[{name:'Sheet1',rows:[[
      'รหัสสินค้า','คำอธิบาย','ประเภทสต็อก','คงเหลือปัจจุบัน']]}]],
   ['ใบ Drop','drop',[{name:'Sheet1',rows:[['Material','Material Description','Delivery']]}]],
-  ['eB2B & Self Ordering','kpi',[{name:'ByRoute',rows:[['Route','Orders']]}]],
+  /* ⚠️ หัวตารางของไฟล์ Incentive จริง — เดิมฟิกซ์เจอร์เขียนแค่ ['Route','Orders'] ซึ่งไม่ใช่
+     หัวที่ `parseKPI` ใช้เลยสักช่อง พอทำให้กฎแยกประเภทเช็กหัวจริง (19 ธ.ค. 69) ฟิกซ์เจอร์เดิม
+     จึงพิสูจน์อะไรไม่ได้ — ชื่อคอลัมน์ชุดนี้มาจาก `KPI_COLSPEC` ของตัวอ่านเอง */
+  ['eB2B & Self Ordering','kpi',[{name:'ByRoute',rows:[
+     ['รหัสศูนย์','สายวิ่ง','ROUTE','ร้านค้าใน PJP'],['','','','ทำมาแล้ว']]}]],
   ['Perfect Store','ps',[{name:'Sheet1',rows:[['Route','PS Type','GSV']]}]],
+  /* ⭐ ไฟล์ Perfect Store รายสัปดาห์ตัวจริง — มีชีทชื่อ `Sale Route View (%NUM)` ซึ่งเคยทำให้
+     กฎ kpi (ดูแค่ชื่อชีทมีคำว่า route) ติดไปด้วย แล้วต้องไปพึ่งชื่อไฟล์ตัดสิน
+     ⇒ ตอนนี้ต้องออกมาเป็น ps จาก "หัวตารางในไฟล์" ล้วน ๆ แม้ชื่อไฟล์จะไม่ได้บอกอะไรเลย */
+  ['Perfect Store (ไฟล์ดิบรายสัปดาห์)','ps',[
+     {name:'Perfect Store Overview',rows:[['Perfect Store Overview']]},
+     {name:'Sale Route View (%NUM)',rows:[['']]},
+     {name:'Outlet Detailed',rows:[['Region','Route Description','Outlet Code','DT Code',
+       'PS Type','Is Perfect Store','GSV Contribution to DT']]}]],
   ['DCI Score','dci',[{name:'Sheet1',rows:[['','','','','BM1','BM2','Q1']]}]],
   ['ไฟล์ BUM','pricebum',[{name:'Cust Finance Print DTCON',rows:[['x']]},
      {name:'Non Cust Finance',rows:[['y']]}]],

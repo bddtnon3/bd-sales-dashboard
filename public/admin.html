@@ -3042,7 +3042,8 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
     
     <div class="up-row up-all" data-always="1">
       <label class="drop" for="fileAll">📦 <b>อัพรวมทีเดียว — ลากมาทั้งหมดเลย</b><small>เลือกได้หลายไฟล์พร้อมกัน · ระบบดูหัวตารางในไฟล์แล้ว<b>แยกเองว่าไฟล์ไหนคืออะไร</b> · ไฟล์ที่แยกไม่ออกหรืออ่านไม่สำเร็จจะบอกไว้ในรายงาน ไม่ได้เงียบไป</small></label>
-      <input id="fileAll" type="file" accept=".xlsx,.xlsm,.xls" multiple class="hidden">
+      
+      <input id="fileAll" type="file" accept=".xlsx,.xlsm,.xlsb,.xls" multiple class="hidden">
     </div>
     <div class="up-cats" id="upCats"></div>
     <div class="up-body">
@@ -3069,8 +3070,8 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
         <input id="fileEB" type="file" accept=".xlsx,.xls" multiple class="hidden">
       </div>
       <div class="up-row" data-group="ps">
-        <label class="drop up-ps" for="filePS">⭐ <b>Perfect Store (AVD)</b><small>อัพทุกรอบที่ Unilever ส่งมา · ไฟล์ perfect_store_AVD_BM7_BD_30.07.xlsx (วันที่รอบจากชื่อไฟล์)</small></label>
-        <input id="filePS" type="file" accept=".xlsx,.xls" multiple class="hidden">
+        <label class="drop up-ps" for="filePS">⭐ <b>Perfect Store (AVD)</b><small>อัพ<b>ไฟล์ที่ Unilever ส่งมาได้เลย ไม่ต้องตัดชีทหรือกรองศูนย์เอง</b> · Perfect_Store_Weekly_Report_..._as_of_<b>15.12.2026</b>.xlsb (วันที่รอบจากชื่อไฟล์) · ไฟล์แบบเดิมที่ทำเองไว้ก็ยังอ่านได้เหมือนเดิม · ไฟล์ใหญ่ ~12 MB <b>อัพจากคอมพิวเตอร์</b> ใช้เวลาอ่านราว 10 วินาที</small></label>
+        <input id="filePS" type="file" accept=".xlsx,.xlsb,.xls" multiple class="hidden">
       </div>
       <div class="up-row" data-group="order">
         <label class="drop up-blank" for="fileBlank">🔎 <b>ใบเปล่า — ดูโปรฯ ก่อนสั่ง</b><small>อัพก่อนเริ่มสั่งของ · ไฟล์ ..._Confirm_..._HPC_<b>220826</b>.xlsm (วันที่อยู่ท้ายชื่อไฟล์) · อ่านเฉพาะโปรฯ/โควต้า/ของขาด <b>ไม่แตะข้อมูลการสั่ง</b></small></label>
@@ -9180,46 +9181,104 @@ function psDeleteRound(){
   syncToServer();
   alert("ลบแล้ว — กำลังบันทึกขึ้นเซิร์ฟเวอร์\nอีกสักครู่ให้รีเฟรชหน้าเว็บเพื่อยืนยันว่าหายไปจริง");
 }
+ 
+const PS_DT="2096";         
+const PS_HDRROWS=20;        
+ 
+function psHdrScan(ws,lim){
+  const ref=ws&&ws["!ref"];if(!ref)return [];
+  const R=XLSX.utils.decode_range(ref);
+  const e=Math.min(R.e.r,R.s.r+(lim||PS_HDRROWS)-1);
+  return XLSX.utils.sheet_to_json(ws,{header:1,raw:true,
+    range:XLSX.utils.encode_range({s:{r:R.s.r,c:R.s.c},e:{r:e,c:R.e.c}})});
+}
+ 
+function psIsHdr(h){
+  return h.some(x=>/route/.test(x))&&h.some(x=>/ps\s*type/.test(x))&&h.some(x=>/gsv/.test(x));
+}
 function parsePS(name,buf){
   const wb=XLSX.read(buf,{type:"array"});
-  let sh=null,hdr=null,hrow=0,rows=null;
+  const want=/outlet\s*detail/i;    
+  const cands=[],skipSh=[];let asof=null;
   for(const sn of wb.SheetNames){
-    const rr=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true});
-    for(let i=0;i<Math.min(6,rr.length);i++){
-      const h=(rr[i]||[]).map(x=>String(x||"").toLowerCase());
-      if(h.some(x=>/route/.test(x))&&h.some(x=>/ps\s*type/.test(x))&&h.some(x=>/gsv/.test(x))){sh=sn;hdr=h;hrow=i;rows=rr;break;}
+    const ws0=wb.Sheets[sn];
+    if(!ws0){skipSh.push(sn);continue;}    
+    let rr;try{rr=psHdrScan(ws0,PS_HDRROWS);}catch(err){skipSh.push(sn);continue;}
+     
+    if(!asof)for(const r of rr){
+      const m=String((r||[]).join(" ")).match(/as\s*of\s*(\d{1,2})[._\-\/](\d{1,2})[._\-\/](\d{2,4})/i);
+      if(m){asof=m;break;}
     }
-    if(sh)break;
+    for(let i=0;i<rr.length;i++){
+      const h=(rr[i]||[]).map(x=>String(x==null?"":x).toLowerCase());
+      if(psIsHdr(h)){cands.push({sn:sn,h:h,i:i});break;}
+    }
   }
-  if(!sh)throw new Error("ไม่พบหัวตาราง Perfect Store (Route / PS Type / GSV) — ไม่ใช่ไฟล์ perfect_store?");
+  const pick=cands.filter(c=>want.test(c.sn))[0]||cands[0];
+  if(!pick)throw new Error("ไม่พบหัวตาราง Perfect Store (Route / PS Type / GSV) — ไม่ใช่ไฟล์ Perfect Store?"+
+    (skipSh.length?" · ชีทที่เปิดไม่ได้: "+skipSh.join(", "):""));
+  const ws=wb.Sheets[pick.sn],hdr=pick.h;
   const col=re=>hdr.findIndex(x=>re.test(x));
   const ci={route:col(/route/),code:col(/outlet\s*code/),name:col(/outlet\s*name/),type:col(/ps\s*type/),yes:col(/is\s*perfect/),
-    a:col(/^availab/),v:col(/^visib/),d:col(/^digit/),months:col(/ps\s*months/),gap:col(/gap\s*to/),cta:col(/call\s*to\s*action/),gsv:col(/gsv\s*contribution/)};
+    a:col(/^availab/),v:col(/^visib/),d:col(/^digit/),months:col(/ps\s*months/),gap:col(/gap\s*to/),cta:col(/call\s*to\s*action/),gsv:col(/gsv\s*contribution/),
+    dt:col(/^dt\s*code/)};
   if(ci.route<0||ci.code<0||ci.yes<0||ci.gsv<0)throw new Error("คอลัมน์หลักไม่ครบ (Route / Outlet Code / Is Perfect / GSV) — ฟอร์แมตไฟล์อาจเปลี่ยน แจ้งให้ปรับโปรแกรมได้");
   const T=t=>{t=String(t||"");if(/full/i.test(t))return "F";if(/nano/i.test(t))return "N";if(/lite/i.test(t))return /a\s*,\s*v/i.test(t)?"AV":"AD";return t.trim()||"?";};
   const L=v=>{v=String(v||"").trim().toLowerCase();return v==="green"?"G":v==="red"?"R":v==="amber"?"A":"";};
-  const out=[];
-  for(let i=hrow+1;i<rows.length;i++){const r=rows[i];if(!r||!r[ci.route]||!r[ci.code])continue;
-    out.push([String(r[ci.route]).trim(),String(r[ci.code]).trim(),String(ci.name>=0?(r[ci.name]||""):"").trim(),
-      T(ci.type>=0?r[ci.type]:""),/^y/i.test(String(r[ci.yes]||""))?1:0,
-      L(ci.a>=0?r[ci.a]:""),L(ci.v>=0?r[ci.v]:""),L(ci.d>=0?r[ci.d]:""),
-      +(ci.months>=0?r[ci.months]:0)||0,+(ci.gap>=0?r[ci.gap]:0)||0,
-      String(ci.cta>=0?(r[ci.cta]||""):"").trim(),Math.round((parseFloat(ci.gsv>=0?r[ci.gsv]:0)||0)*1e6)/1e6]);
+   
+  const R=XLSX.utils.decode_range(ws["!ref"]),hr=R.s.r+pick.i;
+  const cv=(r,c)=>{if(c<0)return undefined;const z=ws[XLSX.utils.encode_cell({r:r,c:R.s.c+c})];return z?z.v:undefined;};
+  const out=[];let nOther=0,nBlank=0;const dts={};
+  for(let r=hr+1;r<=R.e.r;r++){
+    if(ci.dt>=0){         
+      const s=String(cv(r,ci.dt)==null?"":cv(r,ci.dt)).trim();
+      if(!s){nBlank++;continue;}
+      if(s!==PS_DT){nOther++;dts[s]=(dts[s]||0)+1;continue;}
+    }
+    const rt=cv(r,ci.route),cd=cv(r,ci.code);
+    if(!rt||!cd)continue;
+    out.push([String(rt).trim(),String(cd).trim(),String(cv(r,ci.name)||"").trim(),
+      T(cv(r,ci.type)),/^y/i.test(String(cv(r,ci.yes)||""))?1:0,
+      L(cv(r,ci.a)),L(cv(r,ci.v)),L(cv(r,ci.d)),
+      +cv(r,ci.months)||0,+cv(r,ci.gap)||0,
+      String(cv(r,ci.cta)||"").trim(),Math.round((parseFloat(cv(r,ci.gsv))||0)*1e6)/1e6]);
+  }
+  if(!out.length&&ci.dt>=0&&nOther){
+    const ks=Object.keys(dts).sort((a,b)=>dts[b]-dts[a]);
+    throw new Error("ไฟล์นี้อ่านได้ปกติ แต่ไม่มีแถวของศูนย์บีดี (DT Code "+PS_DT+") เลย — ในไฟล์มี "+
+      ks.length+" ศูนย์ เช่น "+ks.slice(0,6).join(", ")+" · ถ้ายูนิลีเวอร์เปลี่ยนรหัสศูนย์ แจ้งให้ปรับโปรแกรมได้");
   }
   if(!out.length)throw new Error("ไม่พบข้อมูลร้านในไฟล์");
    
-  let rk=null,bm=null;
+  let rk=null,bm=null,rkSrc="ชื่อไฟล์";
   const bmM=name.match(/BM\s*_?(\d{1,2})/i);if(bmM)bm=+bmM[1];
+   
+   
+  if(bm==null){const mm=name.match(/(?:^|[^a-z])(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s._-]*\d{4}(?!\d)/i);
+    if(mm)bm=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(mm[1].toLowerCase())+1;}
+  const mkRk=(d,mo,y)=>{if(y<100)y+=2000;
+    return (mo>=1&&mo<=12&&d>=1&&d<=31)?y+"-"+String(mo).padStart(2,"0")+"-"+String(d).padStart(2,"0"):null;};
   const dm=name.match(/(\d{1,2})[._-](\d{1,2})(?:[._-](\d{2,4}))?(?=[^\d]*\.xls)/i);
-  if(dm){const d=+dm[1],mo=+dm[2];let y=dm[3]?+dm[3]:(new Date()).getFullYear();if(y<100)y+=2000;
-    if(mo>=1&&mo<=12&&d>=1&&d<=31)rk=y+"-"+String(mo).padStart(2,"0")+"-"+String(d).padStart(2,"0");}
-  if(!rk){const n=new Date();rk=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0");}
+  if(dm)rk=mkRk(+dm[1],+dm[2],dm[3]?+dm[3]:(new Date()).getFullYear());
+   
+  if(!rk&&asof){rk=mkRk(+asof[1],+asof[2],+asof[3]);if(rk)rkSrc="บรรทัด as of ในไฟล์";}
+  if(!rk){const n=new Date();rk=ymdOf(n);rkSrc="วันนี้ (ไฟล์ไม่ได้บอกวัน)";}
   if(!PSTORE||typeof PSTORE!=="object")PSTORE={rounds:{}};if(!PSTORE.rounds)PSTORE.rounds={};
    
   PSTORE.rounds[rk]={asof:rk,bm:bm,up:Date.now(),rows:out};
   if(PSTORE.del)delete PSTORE.del[rk];
   const yes=out.filter(r=>r[PSF.yes]).length,w=out.reduce((s,r)=>s+(r[PSF.yes]?r[PSF.gsv]:0),0);
   ulog("✅ "+name+" (Perfect Store) → รอบ "+fmtDate(rk)+(bm?" · BM"+bm:"")+" · "+out.length+" ร้าน · ผ่าน "+yes+" ("+(yes/out.length*100).toFixed(1)+"%) · Weighted "+(w*100).toFixed(1)+"%");
+   
+  const note=[];
+  note.push("ชีท “"+pick.sn+"”");
+  if(ci.dt>=0)note.push("กรองเฉพาะศูนย์บีดี (DT "+PS_DT+") ได้ <b>"+out.length.toLocaleString()+"</b> ร้าน"+
+    (nOther?" · ข้ามศูนย์อื่น "+nOther.toLocaleString()+" แถว ("+Object.keys(dts).length+" ศูนย์)":"")+
+    (nBlank?" · แถวที่ไม่มีรหัสศูนย์ "+nBlank.toLocaleString():""));
+  else note.push("ไฟล์นี้ไม่มีคอลัมน์ DT Code — อ่านทุกแถวเหมือนเดิม");
+  if(skipSh.length)note.push("ชีทที่เปิดไม่ได้ ข้ามไป: "+skipSh.join(", "));
+  if(rkSrc!=="ชื่อไฟล์")note.push("วันที่รอบอ่านจาก "+rkSrc);
+  ulog("&nbsp;&nbsp;↳ "+note.join(" · "));
   PSS.round=rk;
   if(!document.getElementById("psView").classList.contains("hidden"))renderPS();
   syncBig("ps");    
@@ -27737,6 +27796,7 @@ const UP_SNIFF_ROWS=40;
 function upIsZip(b){const a=new Uint8Array(b);return a.length>3&&a[0]===0x50&&a[1]===0x4B;}
 function upIsOle(b){const a=new Uint8Array(b);
   return a.length>3&&a[0]===0xD0&&a[1]===0xCF&&a[2]===0x11&&a[3]===0xE0;}
+ 
 function upPeek(buf){
   const wb=XLSX.read(buf,{type:"array",sheetRows:UP_SNIFF_ROWS});
   const sh=wb.SheetNames.map(sn=>({n:sn,
@@ -27780,9 +27840,12 @@ const UP_SNIFF=[
                return has("รหัสสินค้า")&&(has("ประเภทสต็อก")||has("ยอดคงเหลือ")||has("ราคาถัวเฉลี่ย"));})],
  ["drop",    P=>P.heads.some(h=>{const ix=hdrFind(h);
                return ix("Material")>=0&&ix("Material Description")>=0;})],
- ["kpi",     P=>P.names.some(s=>/route/i.test(s))],
- ["ps",      P=>P.heads.some(h=>{const s=h.map(x=>String(x==null?"":x).toLowerCase());
-               return s.some(x=>/route/.test(x))&&s.some(x=>/ps\s*type/.test(x))&&s.some(x=>/gsv/.test(x));})],
+  
+ ["kpi",     P=>P.names.some(s=>/route/i.test(s))&&P.heads.some(h=>{
+               const c=h.map(x=>String(x==null?"":x).replace(/\s+/g," ").trim());
+               return ["depot","line"].every(k=>{const sp=KPI_COLSPEC.filter(s=>s.k===k)[0];
+                 return sp&&c.some(v=>sp.re.test(v));});})],
+ ["ps",      P=>P.heads.some(h=>psIsHdr(h.map(x=>String(x==null?"":x).toLowerCase())))],
  ["dci",     P=>P.heads.some(h=>h.some(v=>/^BM1$/i.test(String(v==null?"":v).trim())))],
  ["pricebum",P=>P.names.some(s=>/^\s*Cust\s+Finance/i.test(s))],
  ["pricehs", P=>P.sh.some(s=>{const A=s.rows||[];if(A.length<2)return false;
