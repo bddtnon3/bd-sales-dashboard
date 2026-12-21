@@ -23502,7 +23502,8 @@ async function parseMasterDcode(name,A,hdr){
     const st=T(r[C.st]);stAll[st]=(stAll[st]||0)+1;
     all[code]={nm:T(r[C.nm]),st:st,
       ps:NUM(r,C.ps),gw:NUM(r,C.gw),nw:NUM(r,C.nw),
-      w:NUM(r,C.w),l:NUM(r,C.l),h:NUM(r,C.h)};
+      w:NUM(r,C.w),l:NUM(r,C.l),h:NUM(r,C.h),
+      br:C.br>=0?T(r[C.br]):"",cat:C.cat>=0?T(r[C.cat]):""};
     total++;
   }
   if(!total)throw new Error("ไม่พบรายการสินค้าในไฟล์ master ของ dcode");
@@ -23549,6 +23550,40 @@ async function parseMasterDcode(name,A,hdr){
   pgBust();
   {const v=document.getElementById("dcodeView");if(v&&!v.classList.contains("hidden"))renderDcode();}
   syncToServer();
+  ptnCatPublish(name,all,keep,mode,total);
+}
+ 
+const PTNCAT_MAXB=3500000;
+async function ptnCatPublish(name,all,keep,mode,total){
+  try{
+    if(typeof cstMgr==="function"&&!cstMgr())return;
+    if(typeof bdPost!=="function")return;
+    const TH=/[\u0E00-\u0E7F]/;
+    const row=c=>{const r=all[c]||{};return [c,String(r.nm||"").slice(0,160),r.br||"",r.cat||"",
+      r.ps>1?Math.round(r.ps):null,r.st||""];};
+    const keepSet={};(keep||[]).forEach(c=>{keepSet[c]=1;});
+    let codes=Object.keys(all).filter(c=>keepSet[c]||(all[c].st==="Active"&&TH.test(all[c].nm||"")));
+    let scope="wide";
+    let body={feed:"catalog",file:String(name||"").slice(0,120),file_date:fnameDate(name)||todayISO(),
+      master_total:total,mode:"",rows:codes.map(row)};
+    const BY=o=>new Blob([JSON.stringify(o)]).size;
+    let sz=BY(body);
+    if(sz>PTNCAT_MAXB){codes=(keep||[]).slice();scope="known";body.rows=codes.map(row);sz=BY(body);}
+    if(sz>PTNCAT_MAXB){
+      ulog("&nbsp;&nbsp;↳ ⚠️ รายชื่อสินค้าใหญ่เกินจะส่งให้คู่ค้า Choice ⇒ <b>ยังไม่ส่ง</b> (ข้อมูลในเว็บครบปกติ) — แจ้งผู้ดูแลระบบ");
+      return;
+    }
+    body.mode=scope==="wide"?"รหัสที่ศูนย์ใช้ + รหัส Active ที่มีชื่อไทย":"เฉพาะรหัสที่ศูนย์ใช้";
+    let r=null,j=null;
+    try{r=await bdPost("/api/ptnpub",body);j=await r.json().catch(()=>null);}
+    catch(e){ulog("&nbsp;&nbsp;↳ ⚠️ ส่งรายชื่อสินค้าให้คู่ค้า Choice ไม่สำเร็จ (เครือข่าย) — <b>ข้อมูลในเว็บครบปกติ</b> อัพไฟล์ Master ซ้ำได้เลย");return;}
+    if(r&&r.ok&&j&&j.ok){
+      ulog("&nbsp;&nbsp;↳ 🤝 ส่งรายชื่อสินค้าให้คู่ค้า Choice แล้ว <b>"+Number(j.n||codes.length).toLocaleString()+"</b> รหัส ("+body.mode+")");
+    } else {
+      ulog("&nbsp;&nbsp;↳ ⚠️ ส่งรายชื่อสินค้าให้คู่ค้า Choice ไม่สำเร็จ ("+((r&&r.status)||"?")+
+        (j&&j.error?" · "+anaEsc(String(j.error)):"")+") — <b>ข้อมูลในเว็บครบปกติ</b>");
+    }
+  }catch(e){}
 }
  
 function pmDet(code){return ((MASTER&&MASTER.det)||{})[String(code)]||null;}
