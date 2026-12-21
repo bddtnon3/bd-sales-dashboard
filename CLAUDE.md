@@ -6630,7 +6630,7 @@ code, never printed.
   removed): what actually carries the weight is the **`<colgroup>`** and **`overflow-wrap:anywhere`**.
   It is kept only so the declared widths stay a command rather than a hint — **⛔ do not read it as a
   third layer of protection**; the comment above it says so.
-  Prove it with **`node test/browser/pltable.test.cjs`** (45 checks, self-contained with made-up
+  Prove it with **`node test/browser/pltable.test.cjs`** (55 checks, self-contained with made-up
   codes, names and prices — no real price file, so these guards run every time).
   ⚠️ Verified by reverting each of the 16 guards: hiding `thead` on the phone again fails 7 checks,
   the card fold 6, the `<colgroup>` 3, not hiding the promo columns 8, not moving the promo value
@@ -6646,6 +6646,37 @@ code, never printed.
   fold and the `#bBtn` tap, and `joinlink.test.cjs` counted `.bchip.on` — which the new ทุกแบรนด์
   chip now sets when **nothing** is filtered, the opposite meaning. A test that disagrees with the
   rule that changed is the test that must change.
+  **⛔⛔ EVERY column must declare a width — a `<col>` left `auto` beside a hidden `width:0` one is
+  the bug that shipped** (`--wcost/--wsell/--wgain/--whide` + `col.cwn{width:calc(…)}`, owner
+  21 ธ.ค. 69 with a second phone screenshot: *"แก้การจัดวางในมือถือหน่อยไม่เป็นระเบียบเลย"*).
+  📏 **Measured off his own screenshot** (iPhone 17 Pro Max = **440 CSS px**, so scale = 440/921):
+  ทุน **62px** · ขาย **73px** · กำไร **72px** — the declared px widths, honoured exactly — but the
+  name column was **66px** and **132px of the table was blank**. 66 + 66×2 = 200 = the whole
+  leftover, so the three-way split is arithmetic, not a guess: **WebKit reads `col{width:0}` as
+  `auto`** and shares the leftover between the name column and the two hidden promo columns, while
+  **Chromium gives it all to the name (198px) — so the suite could not see it**, and WebKit cannot
+  be installed here (the proxy blocks `cdn.playwright.dev`), which is stated in the suite header
+  rather than papered over. 🔑 The cure is **to leave nothing to distribute**: all six widths
+  declared, summing to 100%. Three rules: the hidden columns are **`1px`, ⛔ never `0`** — his
+  screenshot proves WebKit honours px `<col>` widths and only mishandles the zero, and 2px is
+  invisible; the name column's `calc()` is built from the **same variables**, ⛔ never a repeated
+  constant; and it is **belt and braces** — if an engine drops the `calc()` the name falls back to
+  being the *only* auto column and still takes the rest.
+  📏 The same measurement closed the mid-number break: `283.49` needs 49+10 = **59px** against a
+  62px column — **3px of slack**, which passes in Chromium and breaks to `283.4`/`9` in Safari ⇒
+  **68/76/68**, and `.sz` now joins each `·`-chunk with `\u00A0` plus a `\u2060` after the `/`, so
+  `6 ชิ้น/หีบ` can no longer split across lines (⛔ not `white-space:nowrap`, which would disable
+  `overflow-wrap` and let a long chunk overflow). Measured after, at 440px: name **192px**, blank
+  **2px**, row **96px** (his was ~215px).
+  ⚠️ **The gain column's 62px was caught by the new slack guard, not by reading** — it was sized
+  from `15.51 บ.` (43px) while the fixture holds a three-digit gain `136.25 บ.` (49px), leaving 3px
+  ⇒ **the guard to keep is "every number keeps ≥ 6px of slack", not the three numbers themselves**.
+  Prove it with **`node test/browser/pltable.test.cjs`** (55 checks).
+  ⚠️ Verified by reverting each of the 9 guards: dropping `col.cwn`'s width fails 1 check, `0`
+  instead of `1px` 1, the `cwn` class 1, the old 62/72/72 widths 1, the whole block 4, the nbsp 1
+  and the word joiner 1 — plus two cases proving the geometric checks are **not dead code**, since
+  Chromium cannot reproduce his bug: widening a number column to 200px fails 4, and making the
+  hidden columns 60px (which reproduces his blank-column symptom in Chromium) fails 5.
 - `vercel.json` — `rewrites` only (the pretty links for the catalogue, the application form and `/admin`).
   Keep it to `rewrites`: `builds`/`routes` would disable Vercel's zero-config handling of `api/*`.
 - `api/price.js` — manager upload + role-aware read of the two price files (separate blobs).

@@ -26,6 +26,8 @@
  *      และแบรนด์ที่ติ๊กไว้ต้องอยู่ในชิปที่เห็นเสมอ แม้จะอยู่อันดับท้าย
  *   ⑩ หัวตารางหนีบอยู่ใต้แถบหัวเว็บจริง ๆ ตอนเลื่อนหน้า (ไม่ใช่เลขตายตัว)
  *   ⑪ หน้านี้ยัง **อ่านอย่างเดียว** — ยิงแค่ /api/pricelist ไม่มี POST
+ *   ⑫ 440px (จอของเจ้าของ) ⛔ ไม่มีคอลัมน์ว่างค้างท้ายตาราง และช่องชื่อสินค้าไม่ถูกบีบ
+ *      — ทุกคอลัมน์ต้องประกาศความกว้าง (คอลัมน์ที่ซ่อน 1px ⛔ ไม่ใช่ 0)
  *
  * ⚠️ ชุดนี้ **ไม่ใช้ไฟล์ราคาจริง** (รีโปเป็นสาธารณะ รหัส/ชื่อ/ราคาสมมติทั้งหมด)
  *    ⇒ ด่านพวกนี้ **รันได้ทุกครั้ง** ต่างจาก pricelist.test.cjs ที่ข้ามตัวเองเมื่อไม่มี fixture
@@ -170,13 +172,20 @@ const DATA = { items: items, rounds: [ROUND], up: 1760000000000, n: P.length };
     t('③ 390px: และตำแหน่งซ้ายไล่จากน้อยไปมากจริง',
       vis.every((x, i) => i === 0 || x.left > vis[i - 1].left),
       vis.map((x) => x.left).join(' < '));
-    /* ⚠️ ช่องทุนแคบกว่าอีกสองช่องโดยตั้งใจ (มีบรรทัดเดียว ส่วนอีกสองช่องมีบรรทัดโปรต่อท้าย)
-       ⇒ ความกว้างที่ประกาศใน <colgroup> ต้อง **มีผลจริง** ไม่ใช่โดนเบราว์เซอร์เกลี่ยใหม่
-       ปล่อยเป็น table-layout:auto เมื่อไหร่ เบราว์เซอร์จะคืนค่าเป็น 68/68/72 เอง
-       แล้วความกว้างที่วัดมาว่าพอดีกับราคาสามหลักก็ใช้ไม่ได้อีกต่อไป */
-    t('③ 390px: ความกว้างที่ประกาศไว้มีผลจริง — ช่องทุนแคบกว่าช่องขาย',
-      vis.length === 4 && vis[1].w < vis[2].w && vis[2].w === vis[3].w,
-      vis.slice(1).map((x) => x.w).join(' · '));
+    /* ⚠️ ความกว้างที่ประกาศใน <colgroup> ต้อง **มีผลจริง** ไม่ใช่โดนเบราว์เซอร์เกลี่ยใหม่
+       ⇒ วัดช่องจริงแล้วเทียบกับตัวแปรที่ประกาศไว้ใน CSS ตรง ๆ ตัวต่อตัว
+       ⛔ ไม่เทียบกันเองแบบ "ทุนแคบกว่าขาย" — ด่านแบบนั้นผ่านได้ทั้งที่ความกว้างเพี้ยนไปหมด
+          และต้องมาแก้ด่านทุกครั้งที่เกลี่ยความกว้างใหม่ */
+    const cssW = await mp.evaluate(() => {
+      const s = getComputedStyle(document.querySelector('.pl-tbl'));
+      const px = (k) => parseFloat(s.getPropertyValue(k));
+      return { cost: px('--wcost'), sell: px('--wsell'), gain: px('--wgain'), hide: px('--whide') };
+    });
+    t('③ 390px: ความกว้างที่ประกาศไว้มีผลจริงทั้งสามช่อง',
+      vis.length === 4 && vis[1].w === cssW.cost && vis[2].w === cssW.sell &&
+      vis[3].w === cssW.gain,
+      'วัดได้ ' + vis.slice(1).map((x) => x.w).join('/') +
+      ' · ประกาศไว้ ' + [cssW.cost, cssW.sell, cssW.gain].join('/'));
 
     const hdr = await mp.evaluate(() => [].map.call(
       document.querySelectorAll('.pl-tbl thead th'),
@@ -205,10 +214,12 @@ const DATA = { items: items, rounds: [ROUND], up: 1760000000000, n: P.length };
        ⚠️ ล้นต้องวัดด้วย **Range** ⛔ ไม่ใช่ scrollWidth — td เป็น overflow:visible
           ตัวหนังสือจึงไหลออกไปโดยที่ scrollWidth === clientWidth (บทเรียนใบยืมสินค้า) */
     const fit = await mp.evaluate(() => {
-      const spill = [], wrapd = []; let n = 0;
+      const spill = [], wrapd = []; let n = 0, tight = null;
       [].forEach.call(document.querySelectorAll('tr.prow td.cnum'), (td) => {
         if (!td.getClientRects().length) return;   /* คอลัมน์โปรที่ถูกซ่อน — ไม่ต้องวัด */
         const tb = td.getBoundingClientRect();
+        const cs = getComputedStyle(td);
+        const inner = tb.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
         [].forEach.call(td.querySelectorAll('.v,.u,.pro-m'), (e) => {
           n++;
           const rg = document.createRange(); rg.selectNodeContents(e);
@@ -220,14 +231,24 @@ const DATA = { items: items, rounds: [ROUND], up: 1760000000000, n: P.length };
           const txt = e.innerText.replace(/\s+/g, ' ').trim();
           if (over > 0) spill.push(txt + ' ล้น ' + over + 'px');
           if (h / lh > 1.4) wrapd.push(txt + ' สูง ' + h + 'px');
+          const slack = Math.round(inner - rb.width);
+          if (!tight || slack < tight.slack) tight = { txt: txt, slack: slack, w: Math.round(tb.width) };
         });
       });
-      return { spill: spill, wrapd: wrapd, n: n };
+      return { spill: spill, wrapd: wrapd, n: n, tight: tight };
     });
     t('④ 390px: ⛔ ไม่มีตัวเลขไหนล้นไปทับคอลัมน์ข้าง ๆ (' + fit.n + ' ตัวเลข)',
       fit.spill.length === 0, fit.spill.slice(0, 4).join(' | ') || 'ไม่มี');
     t('④ 390px: และไม่มีตัวเลขไหนตกบรรทัด',
       fit.wrapd.length === 0, fit.wrapd.slice(0, 4).join(' | ') || 'ไม่มี');
+    /* ⚠️⚠️ "ไม่ล้น ไม่ตกบรรทัด" ใน Chromium **ยังไม่พอ** — เครื่องของเจ้าของเป็น iOS WebKit
+       ซึ่งวัดฟอนต์กว้างกว่าเล็กน้อย ของเดิมช่องทุน 62px เหลือที่ว่างแค่ **3px** ⇒ ผ่านที่นี่
+       แต่ `283.49` แตกเป็น `283.4`/`9` จริงบนเครื่องเขา ⇒ ด่านนี้บังคับ **ที่ว่างสำรอง**
+       ⛔ ห้ามหดช่องตัวเลขจนเหลือน้อยกว่านี้ (ของจริงตอนนี้ ~9px = ~18% ของความกว้างตัวเลข)
+       ⚠️ fixture ตั้งใจไม่มีราคาสี่หลัก — ราคาสี่หลักเป็นเคสที่ยอมให้ตกบรรทัด (ดู @media) */
+    t('④ 390px: ตัวเลขที่คับที่สุดยังเหลือที่ว่างสำรองในช่อง ≥ 6px',
+      fit.tight && fit.tight.slack >= 6,
+      fit.tight ? fit.tight.txt + ' เหลือ ' + fit.tight.slack + 'px ในช่อง ' + fit.tight.w + 'px' : '-');
 
     /* ⚠️ ความกว้างคอลัมน์ต้อง **ไม่ขยับตามเนื้อหา** — นี่คือสิ่งที่ table-layout:fixed ซื้อมา
        ปล่อยให้เป็น auto เบราว์เซอร์จะเกลี่ยใหม่ตามชื่อสินค้าที่บังเอิญอยู่ในหน้านั้น
@@ -471,6 +492,89 @@ const DATA = { items: items, rounds: [ROUND], up: 1760000000000, n: P.length };
     t('⑦ 1280px: ไม่ล้นขอบจอ', !desk.over, 'ok');
     t('⑦ 1280px: ช่องเลือกการเรียงซ่อนไว้ (กดที่หัวคอลัมน์ได้ตรงกว่า)',
       desk.sortSel === 'none', desk.sortSel);
+
+    /* ======================================================================
+     * ⑫  440px (จอ iPhone 17 Pro Max ของเจ้าของ) — ⛔ ห้ามมีคอลัมน์ว่างหลงเหลือ
+     *
+     * เจ้าของถ่ายภาพมา 21 ธ.ค. 69: *"แก้การจัดวางในมือถือหน่อยไม่เป็นระเบียบเลย"*
+     * วัดจากภาพนั้น (จอ 440px): ช่องชื่อสินค้าเหลือ **66px** (ชื่อตกสี่บรรทัด · `283.49`
+     * แตกกลางตัวเลขเป็น `283.4`/`9` · ชิป BREEZE แตกเป็น BREE/ZE) และ **ท้ายตารางว่าง 132px**
+     *   ⇒ 66 + 66×2 = 200px = ที่ว่างทั้งหมด ⇒ WebKit แบ่งให้คอลัมน์ชื่อกับคอลัมน์ที่ซ่อนอยู่
+     *     **สามทางเท่า ๆ กัน** เพราะ `col.cwp{width:0}` ถูกอ่านเป็น auto
+     *
+     * ⛔⛔ **Chromium มองบั๊กนี้ไม่เห็น** — มันยกที่เหลือทั้งก้อนให้คอลัมน์ชื่อ และเครื่องนี้
+     *    โหลด WebKit มาทดสอบไม่ได้ (พร็อกซีบล็อก cdn.playwright.dev) ⇒ ด่านด้านล่างจึง
+     *    **ไม่ได้พิสูจน์พฤติกรรมของ WebKit** แต่พิสูจน์ *กฎที่ทำให้สองเอนจินตอบเหมือนกัน*:
+     *    ทุกคอลัมน์ต้องประกาศความกว้าง ⇒ ไม่เหลืออะไรให้เบราว์เซอร์ไหนเกลี่ยตามใจ
+     * ====================================================================*/
+    const bp = await newPg(440, 1400);
+    await open(bp);
+    const big = await bp.evaluate(() => {
+      const tbl = document.querySelector('.pl-tbl');
+      const tb = tbl.getBoundingClientRect();
+      const tr = tbl.querySelector('tr.prow');
+      const cells = [].map.call(tr.querySelectorAll('td'), (td) => ({
+        disp: getComputedStyle(td).display,
+        w: Math.round(td.getBoundingClientRect().width),
+        right: Math.round(td.getBoundingClientRect().right),
+      }));
+      const vis = cells.filter((c) => c.disp !== 'none');
+      const last = vis[vis.length - 1];
+      const rows = tbl.querySelectorAll('tr.prow');
+      /* ความกว้างที่ **ประกาศ** ไว้ของคอลัมน์แรกและคอลัมน์ที่ซ่อน — อ่านจาก CSSOM
+         ⛔ getComputedStyle(col).width ใช้ไม่ได้: <col> คืนความกว้างที่ *ใช้จริง* เสมอ
+            (วัดแล้ว 21 ธ.ค. 69 — คอลัมน์ที่เป็น auto ก็คืนเป็น px ไม่เคยคืนคำว่า auto) */
+      const decl = { cwn: '', cwp: '' };
+      [].forEach.call(document.styleSheets, (ss) => {
+        let rules; try { rules = ss.cssRules; } catch (e) { return; }
+        [].forEach.call(rules, (r) => {
+          const mq = r.conditionText || (r.media && r.media.mediaText) || '';
+          if (!/760px/.test(mq) || !r.cssRules) return;
+          [].forEach.call(r.cssRules, (x) => {
+            const sel = x.selectorText || '';
+            if (/col\.cwn/.test(sel)) decl.cwn = x.style.width;
+            if (/col\.cwp/.test(sel)) decl.cwp = x.style.width;
+          });
+        });
+      });
+      const s = getComputedStyle(document.querySelector('.pl-tbl'));
+      return {
+        tbl: Math.round(tb.width), visN: vis.length,
+        name: vis.length ? vis[0].w : 0,
+        gap: Math.round(tb.right - (last ? last.right : tb.right)),
+        perProduct: rows.length > 1
+          ? Math.round(rows[1].getBoundingClientRect().top - rows[0].getBoundingClientRect().top) : 0,
+        firstColCls: (document.querySelector('.pl-tbl col') || {}).className || '',
+        decl: decl,
+        hide: parseFloat(s.getPropertyValue('--whide')),
+        over: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      };
+    });
+    t('⑫ 440px: ⛔ ไม่มีคอลัมน์ว่างค้างท้ายตาราง (ของเจ้าของว่าง 132px)',
+      big.gap <= 2, 'ว่าง ' + big.gap + 'px จากตาราง ' + big.tbl + 'px');
+    t('⑫ 440px: ช่องชื่อสินค้าไม่ถูกบีบ (ของเจ้าของเหลือ 66px)',
+      big.name >= 180, big.name + 'px');
+    t('⑫ 440px: สินค้าหนึ่งตัวเตี้ยกว่าที่เจ้าของเจอมาก (ของเขา ~215px)',
+      big.perProduct > 0 && big.perProduct < 130, big.perProduct + 'px/สินค้า');
+    t('⑫ 440px: ยังเป็นสี่คอลัมน์ และไม่ล้นขอบจอ',
+      big.visN === 4 && !big.over, big.visN + ' คอลัมน์');
+    t('⑫ คอลัมน์แรกมีคลาส cwn ให้ CSS จับได้ ⛔ ไม่ใช่ <col> เปล่า',
+      /\bcwn\b/.test(big.firstColCls), '"' + big.firstColCls + '"');
+    t('⑫ คอลัมน์ชื่อสินค้าถูกประกาศความกว้างไว้ ⛔ ไม่ปล่อยเป็น auto',
+      /^calc\(/.test(big.decl.cwn), '"' + big.decl.cwn + '"');
+    t('⑫ คอลัมน์ที่ซ่อนกว้าง 1px ⛔ ไม่ใช่ 0 (WebKit อ่าน 0 เป็น auto)',
+      big.decl.cwp !== '' && big.hide > 0, 'ประกาศ "' + big.decl.cwp + '" = ' + big.hide + 'px');
+    t('⑫ 390px: ช่องชื่อสินค้ายังพอให้ชื่ออ่านได้',
+      vis.length === 4 && vis[0].w >= 130, (vis[0] || {}).w + 'px');
+    /* ⚠️ บรรทัดรายละเอียดใต้ชื่อต้องไม่ตัดกลางท่อน (`… · 6` / `ชิ้น/หีบ` อ่านผิดความหมาย)
+       ⇒ ใช้ \u00A0 คั่นในท่อน แต่ยังตัดที่ ` · ` ได้ ⛔ ไม่ใช่ white-space:nowrap (จะล้นช่อง) */
+    const nb = await bp.evaluate(() => {
+      const e = document.querySelector('tr.prow .sz');
+      return e ? e.textContent : '';
+    });
+    t('⑫ บรรทัดรหัส/ขนาดคั่นด้วยช่องว่างไม่ตัดบรรทัด ⛔ ไม่ตัดกลางท่อน',
+      /รหัส\u00A0/.test(nb) && /\u00A0ชิ้น\/\u2060หีบ/.test(nb),
+      nb.replace(/\u00A0/g, '␣').replace(/\u2060/g, '⁀').slice(0, 70));
 
     /* ======================================================================
      * ⑪  อ่านอย่างเดียว
