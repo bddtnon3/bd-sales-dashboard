@@ -90,6 +90,13 @@ header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0
 .bpan .act{margin-top:12px;display:flex;gap:10px;flex-wrap:wrap}
 .bpan .act button{background:none;border:none;color:var(--uni);font:700 15px/1 inherit;cursor:pointer;
   text-decoration:underline;padding:4px}
+ 
+.bnote{margin-top:12px;background:var(--uni-soft);border:1px solid var(--uni-line);border-radius:12px;
+  padding:11px 15px;font-size:14.5px;color:var(--uni-dark);font-weight:700;line-height:1.5;
+  display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.bnote b{font-weight:800}
+.bnote button{background:#fff;border:1.5px solid var(--uni-line);border-radius:999px;
+  padding:11px 16px;font:700 14px/1 inherit;color:var(--uni);cursor:pointer}
 .sorted{background:var(--uni)!important;color:#fff!important}
 .sorted small{color:#fff!important;opacity:.8}
 .pl-tbl th.sv{cursor:pointer;user-select:none}
@@ -220,6 +227,7 @@ footer{background:#fff;border-top:1px solid var(--line);margin-top:36px;padding:
       <div class="act"><button type="button" id="bAll">ดูทุกแบรนด์</button></div>
     </div>
   </div>
+  <div class="bnote" id="bnote" style="display:none"></div>
   <div class="cnt" id="cnt"></div>
   <div id="list"></div>
 
@@ -443,10 +451,62 @@ function drawBrands(){
     el.onclick=function(){
       var b=el.dataset.b,i=V.br.indexOf(b);
       if(i>=0)V.br.splice(i,1);else V.br.push(b);
+      BH.q="";    
       V.show=PAGE;drawBrands();draw();};});
+  bNote();
 }
-function brandAll(){V.br=[];V.show=PAGE;drawBrands();draw();}
+function brandAll(){BH.q="";V.br=[];V.show=PAGE;drawBrands();draw();}
 function brandToggle(){$("bPan").classList.toggle("on");}
+
+ 
+var BH={q:"",hit:"",many:[]};
+function bNorm(s){
+   
+  return String(s||"").toLowerCase().normalize("NFD")
+    .replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9\u0E00-\u0E7F]+/g,"");
+}
+function prBrandHint(){
+  var m=/(?:^|&)b=([^&]*)/.exec(String(location.hash||"").replace(/^#/,""));
+  if(!m)m=/(?:^|&)b=([^&]*)/.exec(String(location.search||"").replace(/^\?/,""));
+  if(!m)return "";
+  try{return decodeURIComponent(m[1].replace(/\+/g," "));}catch(e){return m[1];}
+}
+function prBrandPick(hint,names){
+  var h=bNorm(hint);if(!h)return {hit:"",many:[]};
+  var n=names.map(function(b){return {b:b,k:bNorm(b)};});
+  var tier=[function(x){return x.k===h;},                  
+            function(x){return x.k.indexOf(h)===0;},       
+            function(x){return x.k.indexOf(h)>=0;}];       
+  for(var i=0;i<tier.length;i++){
+    var m=n.filter(tier[i]);
+    if(m.length===1)return {hit:m[0].b,many:[]};
+    if(m.length>1)return {hit:"",many:m.map(function(x){return x.b;})};
+  }
+  return {hit:"",many:[]};
+}
+function prBrandApply(){
+  BH.q=prBrandHint();if(!BH.q)return;
+  var r=prBrandPick(BH.q,Object.keys(brandList()));
+  BH.hit=r.hit;BH.many=r.many;
+  if(r.hit)V.br=[r.hit];
+}
+function bNote(){
+  var el=$("bnote");
+   
+  if(!BH.q){el.style.display="none";el.innerHTML="";return;}
+  el.style.display="";
+  if(BH.hit&&V.br.length===1&&V.br[0]===BH.hit){
+    el.innerHTML='🏷 กำลังดูเฉพาะแบรนด์ <b>'+esc(BH.hit)+'</b>'+
+      '<button type="button" id="bnAll">ดูทุกแบรนด์</button>';
+    $("bnAll").onclick=brandAll;return;
+  }
+   
+  if(BH.hit){el.innerHTML='🏷 เดือนนี้ไม่มีราคาของแบรนด์ <b>'+esc(BH.hit)+
+    '</b> — กำลังแสดงทุกแบรนด์';return;}
+  if(BH.many.length){el.innerHTML='🏷 แบรนด์ที่กดมาตรงกับหลายแบรนด์ (<b>'+
+    esc(BH.many.join(" · "))+'</b>) — กำลังแสดงทุกแบรนด์ เลือกเองได้ที่ปุ่มเลือกแบรนด์ด้านบน';return;}
+  el.innerHTML='🏷 ไม่พบแบรนด์ที่กดมาในราคาเดือนนี้ — กำลังแสดงทุกแบรนด์';
+}
 
  
 function cell(lab,val,sub,cls){
@@ -591,6 +651,12 @@ $("bAll").onclick=brandAll;
 $("sortS").onchange=function(){
   var v=this.value.split("|");
   V.sort=v[0]||null;V.dir=v[0]?+v[1]:-1;V.show=PAGE;draw();};
+ 
+window.addEventListener("hashchange",function(){
+  if(!P.rounds.length)return;
+  V.br=[];BH={q:"",hit:"",many:[]};
+  prBrandApply();V.show=PAGE;drawBrands();draw();window.scrollTo(0,0);
+});
 
 (async function(){
   try{
@@ -604,6 +670,8 @@ $("sortS").onchange=function(){
       return;
     }
     V.i=nowIdx();
+     
+    prBrandApply();
     drawRounds();drawCats();drawBrands();drawSortSel();draw();
     $("foot").style.display="";
   }catch(ex){

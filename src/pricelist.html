@@ -115,6 +115,15 @@ header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0
 .bpan .act{margin-top:12px;display:flex;gap:10px;flex-wrap:wrap}
 .bpan .act button{background:none;border:none;color:var(--uni);font:700 15px/1 inherit;cursor:pointer;
   text-decoration:underline;padding:4px}
+/* แถบบอกว่ากำลังกรองแบรนด์อยู่ (มาจากการกดโลโก้แบรนด์ในหน้าใบสมัคร)
+   ⚠️ รายการที่ถูกกรองต้อง **บอกเสมอว่ากรองอยู่** ไม่งั้นลูกค้าอ่านว่า "ศูนย์มีของแค่นี้"
+      — กฎเดียวกับแถบ "ซ่อนที่ส่งครบแล้ว" ของหน้าสต็อคกลางในเวปหลัก */
+.bnote{margin-top:12px;background:var(--uni-soft);border:1px solid var(--uni-line);border-radius:12px;
+  padding:11px 15px;font-size:14.5px;color:var(--uni-dark);font-weight:700;line-height:1.5;
+  display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.bnote b{font-weight:800}
+.bnote button{background:#fff;border:1.5px solid var(--uni-line);border-radius:999px;
+  padding:11px 16px;font:700 14px/1 inherit;color:var(--uni);cursor:pointer}
 .sorted{background:var(--uni)!important;color:#fff!important}
 .sorted small{color:#fff!important;opacity:.8}
 .pl-tbl th.sv{cursor:pointer;user-select:none}
@@ -247,6 +256,7 @@ footer{background:#fff;border-top:1px solid var(--line);margin-top:36px;padding:
       <div class="act"><button type="button" id="bAll">ดูทุกแบรนด์</button></div>
     </div>
   </div>
+  <div class="bnote" id="bnote" style="display:none"></div>
   <div class="cnt" id="cnt"></div>
   <div id="list"></div>
 
@@ -500,10 +510,81 @@ function drawBrands(){
     el.onclick=function(){
       var b=el.dataset.b,i=V.br.indexOf(b);
       if(i>=0)V.br.splice(i,1);else V.br.push(b);
+      BH.q="";   /* ลูกค้าเลือกเองแล้ว — เลิกพูดถึงแบรนด์ที่กดมาจากลิงก์ */
       V.show=PAGE;drawBrands();draw();};});
+  bNote();
 }
-function brandAll(){V.br=[];V.show=PAGE;drawBrands();draw();}
+function brandAll(){BH.q="";V.br=[];V.show=PAGE;drawBrands();draw();}
 function brandToggle(){$("bPan").classList.toggle("on");}
+
+/* ---------- แบรนด์ที่กดมาจากหน้าใบสมัคร (โลโก้แต่ละอันลิงก์มาที่นี่) ----------
+ * เจ้าของสั่ง 21 ธ.ค. 69: *"บนโลโก้แบรนด์แต่ละอันให้ลิงก์ไปยังหน้าแคตตาล็อกราคาสินค้า …
+ * ขึ้นเป็นลิงก์ที่ทำให้ลูกค้ากดดูได้"*
+ *
+ * 🔑 ใช้ **hash** (`#b=breeze`) เป็นหลัก ไม่ใช่ `?b=` — hash ไม่เคยถูกส่งไปถึงเซิร์ฟเวอร์เลย
+ *    จึงรอดทั้ง rewrite ของ /UnileverBDpricelist และแคช CDN แน่นอน โดยไม่ต้องไปเชื่อว่า
+ *    rewrite จะพ่วง query string มาให้ (วัดจากเครื่องนี้ไม่ได้ ⇒ ไม่เอามาเป็นทางเดียว)
+ *    ส่วน `?b=` ยังรับไว้ด้วย เผื่อมีคนแชร์ลิงก์แบบนั้น
+ *
+ * ⚠️⚠️ ชื่อแบรนด์ในไฟล์ราคาหัวเสือ (ช่อง B) เป็น **ภาษาอังกฤษ** — วัดจากไฟล์จริงแล้ว:
+ *    `VIM` · `KNORR` · `VASELINE` · `CITRA` (ดู HANDOFF.md §ชื่อสินค้าที่โชว์)
+ *    ส่วนหน้าใบสมัครเขียนชื่อไทย (วิม · คนอร์ · วาสลีน · ซิตร้า) ⇒ **ลิงก์ต้องพกคีย์อังกฤษ
+ *    ไม่ใช่ชื่อไทย** ไม่งั้นกดมาแล้วเจอหน้าว่าง
+ *
+ * ⚠️ และเราไม่รู้ตัวสะกดอังกฤษของทุกแบรนด์ในไฟล์ (POND'S? PONDS? BEST FOODS?) ⇒ **ห้ามเดา**:
+ *    จับคู่กับแบรนด์ที่ไฟล์รอบนี้มีจริง โดยกว้างขึ้นทีละชั้น และ **ชั้นที่กว้างกว่าจะรับก็ต่อเมื่อ
+ *    ชี้แบรนด์เดียว** (กฎเดียวกับ spOrdFind / pmFileHit ของเวปหลัก) — ชี้หลายตัว หรือไม่เจอเลย
+ *    ⇒ **โชว์ทุกแบรนด์แล้วบอกเหตุผล ไม่ใช่หน้าว่าง และไม่ใช่เดาเอาตัวแรก** */
+var BH={q:"",hit:"",many:[]};
+function bNorm(s){
+  /* ตัดทุกอย่างที่ไม่ใช่ตัวอักษร/ตัวเลขออก แล้วลดรูปสระกำกับของอักษรโรมัน
+     ⇒ POND'S = ponds · TRESEMMÉ = tresemme · BEST FOODS = bestfoods · Pro-Max = promax
+     ⚠️ ภาษาไทยไม่ถูกแตะ (วัดแล้ว: NFD ไม่แยกอักษรไทยเลย) */
+  return String(s||"").toLowerCase().normalize("NFD")
+    .replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9\u0E00-\u0E7F]+/g,"");
+}
+function prBrandHint(){
+  var m=/(?:^|&)b=([^&]*)/.exec(String(location.hash||"").replace(/^#/,""));
+  if(!m)m=/(?:^|&)b=([^&]*)/.exec(String(location.search||"").replace(/^\?/,""));
+  if(!m)return "";
+  try{return decodeURIComponent(m[1].replace(/\+/g," "));}catch(e){return m[1];}
+}
+function prBrandPick(hint,names){
+  var h=bNorm(hint);if(!h)return {hit:"",many:[]};
+  var n=names.map(function(b){return {b:b,k:bNorm(b)};});
+  var tier=[function(x){return x.k===h;},                 /* ตรงเป๊ะ */
+            function(x){return x.k.indexOf(h)===0;},      /* ขึ้นต้นด้วย */
+            function(x){return x.k.indexOf(h)>=0;}];      /* มีคำนี้อยู่ */
+  for(var i=0;i<tier.length;i++){
+    var m=n.filter(tier[i]);
+    if(m.length===1)return {hit:m[0].b,many:[]};
+    if(m.length>1)return {hit:"",many:m.map(function(x){return x.b;})};
+  }
+  return {hit:"",many:[]};
+}
+function prBrandApply(){
+  BH.q=prBrandHint();if(!BH.q)return;
+  var r=prBrandPick(BH.q,Object.keys(brandList()));
+  BH.hit=r.hit;BH.many=r.many;
+  if(r.hit)V.br=[r.hit];
+}
+function bNote(){
+  var el=$("bnote");
+  /* ล้างข้อความทิ้งด้วย ไม่ใช่แค่ซ่อน — ข้อความที่ไม่จริงแล้วไม่ควรค้างอยู่ใน DOM */
+  if(!BH.q){el.style.display="none";el.innerHTML="";return;}
+  el.style.display="";
+  if(BH.hit&&V.br.length===1&&V.br[0]===BH.hit){
+    el.innerHTML='🏷 กำลังดูเฉพาะแบรนด์ <b>'+esc(BH.hit)+'</b>'+
+      '<button type="button" id="bnAll">ดูทุกแบรนด์</button>';
+    $("bnAll").onclick=brandAll;return;
+  }
+  /* เลือกไว้ได้ตอนเปิดหน้า แต่พอเปลี่ยนเดือนแล้วรอบนั้นไม่มีแบรนด์นี้ — ต้องบอก ไม่ใช่เงียบ */
+  if(BH.hit){el.innerHTML='🏷 เดือนนี้ไม่มีราคาของแบรนด์ <b>'+esc(BH.hit)+
+    '</b> — กำลังแสดงทุกแบรนด์';return;}
+  if(BH.many.length){el.innerHTML='🏷 แบรนด์ที่กดมาตรงกับหลายแบรนด์ (<b>'+
+    esc(BH.many.join(" · "))+'</b>) — กำลังแสดงทุกแบรนด์ เลือกเองได้ที่ปุ่มเลือกแบรนด์ด้านบน';return;}
+  el.innerHTML='🏷 ไม่พบแบรนด์ที่กดมาในราคาเดือนนี้ — กำลังแสดงทุกแบรนด์';
+}
 
 /* หนึ่งช่องตัวเลขในตาราง — data-l คือป้ายที่จอแคบเอาไปขึ้นหน้าตัวเลข (ดู @media) */
 function cell(lab,val,sub,cls){
@@ -677,6 +758,15 @@ $("bAll").onclick=brandAll;
 $("sortS").onchange=function(){
   var v=this.value.split("|");
   V.sort=v[0]||null;V.dir=v[0]?+v[1]:-1;V.show=PAGE;draw();};
+/* ⚠️ เปลี่ยนเฉพาะ hash เบราว์เซอร์ **ไม่โหลดหน้าใหม่** ⇒ สคริปต์ทั้งก้อนไม่ได้รันอีกรอบ
+   ถ้าไม่ดักตรงนี้ คนที่กดลิงก์แบรนด์อื่นตอนอยู่หน้านี้อยู่แล้ว (หรือกดย้อนกลับ/เดินหน้า)
+   จะเห็นหน้าจอค้างอยู่ที่แบรนด์เดิมโดยที่ URL เปลี่ยนไปแล้ว — ค้างเงียบ ๆ ไม่มีอะไรฟ้อง
+   ⚠️ หน้านี้ไม่มีลิงก์ #anchor ในหน้าเลย (ตรวจแล้ว) การล้างตัวกรองทุกครั้งที่ hash ขยับจึงปลอดภัย */
+window.addEventListener("hashchange",function(){
+  if(!P.rounds.length)return;
+  V.br=[];BH={q:"",hit:"",many:[]};
+  prBrandApply();V.show=PAGE;drawBrands();draw();window.scrollTo(0,0);
+});
 
 (async function(){
   try{
@@ -690,6 +780,9 @@ $("sortS").onchange=function(){
       return;
     }
     V.i=nowIdx();
+    /* ⚠️ ต้องอยู่ **ก่อน** drawBrands() — drawBrands ตัดแบรนด์ที่ไม่มีในรอบนี้ออกจาก V.br
+       ถ้าใส่ทีหลังจะโดนตัดทิ้งทันที */
+    prBrandApply();
     drawRounds();drawCats();drawBrands();drawSortSel();draw();
     $("foot").style.display="";
   }catch(ex){

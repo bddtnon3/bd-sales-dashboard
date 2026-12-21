@@ -6538,6 +6538,55 @@ code, never printed.
   ⚠️ Verified by reverting each of the 8 guards: drawing every round fails 12 checks, the old chip
   label 7, the old blue box 12, the `รอบราคา` heading 3, the `nowIdx` fallback 2, cutting `P.rounds`
   5, the footer's round wording 3, and a heading long enough to wrap the chips 1.
+  **🏷 Every brand logo on the application page links into this catalogue, filtered to that brand**
+  (`bKey`/`PRICE_URL` in `src/join.html` · `BH`/`bNorm`/`prBrandHint`/`prBrandPick`/`prBrandApply`/
+  `bNote` in `src/pricelist.html`, owner 21 Dec 26 with a phone screenshot of the brand grid:
+  *"บนโลโก้แบรนด์แต่ละอันให้ลิงก์ไปยังหน้าแคตตาล็อกราคาสินค้า … ขึ้นเป็นลิงก์ที่ทำให้ลูกค้ากดดูได้"*).
+  📏 Measured first: **the application page carried no link to the catalogue at all** — a shop owner
+  who wanted a price had nowhere to press. Each `.bchip` is now an `<a>` with a blue **ดูราคา →**
+  line under the Thai name, so the card reads as tappable.
+  ⚠️⚠️ **The link must carry the ENGLISH brand key, never the Thai name on the card.** The หัวเสือ
+  file writes column B in English — `VIM` · `KNORR` · `VASELINE` · `CITRA`, measured on the real
+  file (`HANDOFF.md` §ชื่อสินค้าที่โชว์) — while the card says วิม · คนอร์ · วาสลีน · ซิตร้า, so a
+  Thai key would land on an empty page.
+  🔑 **The key is the logo's own filename stem** (`breeze.jpg` → `breeze`), so no second brand list
+  exists to drift out of step; `k:"…"` on a `BGROUPS` entry pins one that ever differs.
+  ⚠️ **And we do not know every brand's exact spelling in the file** (`POND'S`? `PONDS`?
+  `BEST FOODS`?) — so the catalogue **does not match on a hard-coded string**. `prBrandPick`
+  resolves the key against the brands the file actually carries, in three widening tiers (exact →
+  starts-with → contains), **each accepted only when exactly one brand matches** — the
+  `spOrdFind`/`pmFileHit` rule. `bNorm` lowercases, strips combining accents via NFD and drops every
+  non-alphanumeric, so `ponds` finds `POND'S` and `tresemme` finds `TRESEMMÉ` (Thai is untouched:
+  measured, NFD decomposes no Thai character). Three rules, each one this file's own: a key that
+  points at **more than one** brand picks nothing and **names them all** (ไม่เดา); a brand the round
+  does not carry shows **every** brand with the reason in words, **never an empty page**; and a
+  filtered list **always says it is filtered** with a ดูทุกแบรนด์ button beside it (the `cstHidWhy`
+  rule — a silent filter reads as *"the depot only stocks this"*).
+  🔗 **The key travels in the `#hash`, not `?b=`** — a hash never reaches the server, so it survives
+  the `/UnileverBDpricelist` rewrite and any CDN cache with nothing to verify on a host this session
+  cannot reach (`?b=` is still accepted for a link someone shares that way). ⚠️ That makes a
+  **`hashchange` listener load-bearing**: a URL that differs only by hash does not reload the page,
+  so without it the screen stays on the previous brand while the address bar says otherwise —
+  silently. Found by the test, not by reading. The catalogue has no `#` anchors of its own (checked),
+  so clearing the filter on every hash change is safe.
+  ⚠️ **No `target="_blank"`**: most customers open the page inside the Facebook or LINE in-app
+  browser, where a new tab often has no back button — the browser's own back is the way home.
+  ⚠️ The band names the brand **as the price file writes it** (`BREEZE`), matching the chips and the
+  rows; carrying the Thai name in the URL as well would be a second source of truth and would put
+  attacker-chosen text on the page.
+  Prove it with **`node test/browser/joinlink.test.cjs`** (40 checks, self-contained: made-up codes
+  and prices, real brand names only because the logos and Thai names are already committed in
+  `src/join.html`). It serves both pages on one origin, **clicks a real logo link** and asserts the
+  catalogue filters to that brand. ⚠️ Verified by reverting each of the 12 guards: not making the
+  logos links fails 12 checks, dropping the key from the href 8, the ดูราคา line 1, adding
+  `target="_blank"` 7, not reading the key at all 16, dropping the normalisation 2, dropping the
+  exact tier 8, guessing the first of several matches 2, dropping the band 8, dropping the
+  `hashchange` listener 3, dropping the `?b=` fallback 1, and reading the key **after**
+  `drawBrands()` (which filters it straight back out) 14.
+  ⚠️ Five of those first read as "nothing covers this" because the suite **died** when a reverted
+  guard removed the link or the band — `page.click` and `waitForURL` throw. Both are guarded with
+  `pg.$()` and `.catch(() => {})` now, so a reverted guard **reports** (the `borrow`/`butgt` lesson,
+  again — it has to be applied while writing the test, not while reverting).
 - `vercel.json` — `rewrites` only (the pretty links for the catalogue, the application form and `/admin`).
   Keep it to `rewrites`: `builds`/`routes` would disable Vercel's zero-config handling of `api/*`.
 - `api/price.js` — manager upload + role-aware read of the two price files (separate blobs).

@@ -72,10 +72,16 @@ header{background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:
 .blist{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .blist.n2{grid-template-columns:repeat(2,1fr);max-width:470px}
 /* keep this white — the gradient-heavy logos are matted onto white to stay small */
-.bchip{background:#fff;border:1px solid var(--line);border-radius:13px;padding:9px 8px 7px;text-align:center}
+/* ⚠️ เป็น <a> ไม่ใช่ <div> — ทุกโลโก้ลิงก์ไปหน้าแคตาลอคราคาของแบรนด์นั้น (เจ้าของสั่ง 21 ธ.ค. 69)
+   display:block + color:inherit ทำให้หน้าตาเหมือนเดิมเป๊ะ เพิ่มมาแค่บรรทัด "ดูราคา →" */
+.bchip{background:#fff;border:1px solid var(--line);border-radius:13px;padding:9px 8px 7px;text-align:center;
+  display:block;text-decoration:none;color:inherit}
+.bchip:hover{border-color:var(--uni-line);box-shadow:0 4px 14px rgba(31,54,199,.10)}
+.bchip:active{background:var(--uni-soft)}
 .bmark{height:56px;display:flex;align-items:center;justify-content:center;margin-bottom:5px}
 .bmark img{max-height:56px;max-width:100%;width:auto;object-fit:contain;border-radius:5px}
 .bth{font-size:12px;color:var(--muted);font-weight:600}
+.bgo{font-size:11.5px;font-weight:800;color:var(--uni);margin-top:3px}
 @media(max-width:640px){.blist{grid-template-columns:repeat(3,1fr)}.blist.n2{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:420px){.blist{grid-template-columns:repeat(2,1fr)}}
 
@@ -258,7 +264,7 @@ footer{background:#fff;border-top:1px solid var(--line);margin-top:44px;padding:
 
   <div class="brands">
     <h3>สินค้าที่เราจัดจำหน่าย</h3>
-    <div class="bsub">แบรนด์ในเครือยูนิลีเวอร์ แบ่งตามหมวดสินค้า</div>
+    <div class="bsub">แบรนด์ในเครือยูนิลีเวอร์ แบ่งตามหมวดสินค้า · <b>กดที่แบรนด์เพื่อดูราคา</b></div>
     <div id="blist"></div>
   </div>
 
@@ -485,6 +491,19 @@ var BGROUPS=[
  {t:"🍲 อาหาร",b:[{th:"คนอร์",f:"knorr.png"},{th:"เบสท์ฟู้ด",f:"bestfoods.jpg"}]},
  {t:"🚿 ทำความสะอาดสุขภัณฑ์",b:[{th:"โปรแมกซ์",f:"promax.jpg"},{th:"วิม",f:"vim.jpg"}]}
 ];
+/* ---- ทุกโลโก้ลิงก์ไปหน้าแคตาลอคราคา กรองไว้ที่แบรนด์นั้นแล้ว (เจ้าของสั่ง 21 ธ.ค. 69) ----
+ * *"บนโลโก้แบรนด์แต่ละอันให้ลิงก์ไปยังหน้าแคตตาล็อกราคาสินค้า … ขึ้นเป็นลิงก์ที่ทำให้ลูกค้ากดดูได้"*
+ *
+ * 🔑 คีย์แบรนด์ = **ชื่อไฟล์โลโก้** (ตัดนามสกุล) จะได้ไม่ต้องพิมพ์ชื่อแบรนด์ซ้ำเป็นลิสต์ที่สอง
+ *    ซึ่งวันหนึ่งจะเพี้ยนจากกัน — ไฟล์ราคาหัวเสือเขียนแบรนด์เป็น **อังกฤษ** (VIM · KNORR ·
+ *    VASELINE · CITRA วัดจากไฟล์จริง ดู HANDOFF.md) ตรงกับชื่อไฟล์โลโก้พอดี
+ *    ถ้าวันไหนแบรนด์ไหนไม่ตรง ใส่ `k:"..."` กำกับเฉพาะแบรนด์นั้นได้
+ * ⚠️ หน้าแคตาลอค **ไม่เดา**: จับคู่ไม่ได้หรือตรงหลายตัว มันจะโชว์ราคาทุกแบรนด์พร้อมบอกเหตุผล
+ *    ไม่ใช่หน้าว่าง ⇒ ลิงก์ที่คีย์เพี้ยนทำให้ลูกค้าเห็นน้อยลงไม่ได้
+ * ⚠️ **ไม่ใส่ target="_blank"** — ลูกค้าส่วนใหญ่เปิดหน้านี้จากในแอป Facebook/LINE ซึ่งการเปิด
+ *    แท็บใหม่มักได้หน้าต่างที่ไม่มีปุ่มย้อนกลับ ทางเดิมคือปุ่ม back ของเบราว์เซอร์เอง */
+var PRICE_URL="/UnileverBDpricelist";
+function bKey(b){return b.k||String(b.f||"").replace(/\.[a-z0-9]+$/i,"");}
 (function(){
   var h="";
   for(var i=0;i<BGROUPS.length;i++){
@@ -492,9 +511,10 @@ var BGROUPS=[
     h+='<div class="bgrp"><h4>'+g.t+'</h4><div class="blist'+(g.b.length===2?" n2":"")+'">';
     for(var j=0;j<g.b.length;j++){
       var b=g.b[j];
-      h+='<div class="bchip"><div class="bmark">'+
+      h+='<a class="bchip" href="'+PRICE_URL+'#b='+encodeURIComponent(bKey(b))+
+         '" aria-label="ดูราคาสินค้าแบรนด์'+b.th+'"><div class="bmark">'+
          '<img src="/img/brand/'+b.f+'" alt="'+b.th+'" loading="lazy">'+
-         '</div><div class="bth">'+b.th+'</div></div>';
+         '</div><div class="bth">'+b.th+'</div><div class="bgo">ดูราคา →</div></a>';
     }
     h+='</div></div>';
   }
