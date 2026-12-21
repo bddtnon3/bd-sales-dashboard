@@ -108,6 +108,15 @@ const ORIGIN='https://bd-upall.test/';
  const hs=await ev(a=>window.__sniff('x-hs.xlsx',a),mkb64([{name:'HS Nov',rows:hsRows}]));
  t('🔎 แยกออกจากหัวตารางในไฟล์: ไฟล์ราคาหัวเสือ',hs.k==='pricehs',JSON.stringify(hs));
 
+ /* 📅 ใบ Drop ที่ชื่อไฟล์เป็นเลขรันนิ่งล้วน (เจ้าของแจ้ง 21 ธ.ค. 69 ว่า dcode ตั้งชื่อแบบนี้)
+    — ต้องยังแยกออกจากหัวตารางได้ และ ⛔ ห้ามไปเข้ากฎชื่อไฟล์ของหมวดอื่น */
+ const dropB=mkb64([{name:'Sheet1',rows:[
+   ['Daily Drop Report',null,null,'19-Dec-26'],['CUSTOMER',null,null,'15389839'],[],
+   ['Material','Material Description','Order Quantity','Drop Quantity']]}]);
+ const dn=await ev(a=>window.__sniff('20251219000913.xlsx',a),dropB);
+ t('📅 ใบ Drop ชื่อเป็นเลขมั่ว ยังแยกออกจากหัวตารางได้',
+   dn.k==='drop'&&dn.how==='หัวตารางในไฟล์',JSON.stringify(dn));
+
  /* ---------- 2) ใบสั่งของ vs ใบเปล่า — ฟอร์มเดียวกัน ตัดสินจากชื่อไฟล์เท่านั้น ---------- */
  const form=[{name:'Home_Care',rows:[
    ['วันที่สั่งสินค้า','01/09/2026'],
