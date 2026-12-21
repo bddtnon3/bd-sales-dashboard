@@ -2055,6 +2055,127 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
     FEEDS.filter(x => !x.open).map(x => x.r).join(","));
 }
 
+/* ⑯ feed `catalog` ของบีดี — รายชื่อสินค้าจาก Product Master (เพิ่ม 21 ธ.ค. 69)
+   ให้หน้าจับคู่สินค้าฝั่ง Choice ดึงเองแทนการอัพไฟล์ · ⛔ ไม่มีราคา/ทุน · ไม่แตะ bd-data-* */
+{
+  const fs = await import("node:fs");
+  const snap = await import("../lib/snapshot.js");
+  const cat = await import("../api/ptncat.js");
+  const pub = await import("../api/ptnpub.js");
+  process.env.AUTH_SECRET = "test-secret-for-partner-only";
+  const { sign, expiry } = await import("../lib/auth.js");
+  const tk = (role, name) => sign({ u: name || role, role, name: name || role, exp: expiry() });
+
+  /* ⑯a เอื้อมไม่ถึง */
+  const code = fs.readFileSync(new URL("../api/ptncat.js", import.meta.url), "utf8")
+    .replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  t("⑯ api/ptncat.js ไม่แตะ bd-data-* และไม่ import newestReal/snapPut/jrnPut",
+    code.indexOf("bd-data-") < 0 && !/newestReal|snapPut|jrnPut/.test(code), "");
+  t("⑯ ลิสต์ FORCAT_PREFIX เส้นเดียว",
+    /FORCAT_PREFIX/.test(code) && !/FORPTN_PREFIX|FORSAL_PREFIX|FORPRO_PREFIX|PRICE(HS|BUM)_PREFIX/.test(code), "");
+  t("⑯ token import จาก api/partner.js · ไม่มี CORS", /from\s+"\.\/partner\.js"/.test(code) &&
+    !/timingSafeEqual/.test(code) && !/access-control-allow/i.test(code), "");
+  const P = Object.keys(snap).filter(k => /_PREFIX$/.test(k)).map(k => snap[k]).filter(v => typeof v === "string");
+  t("⑯ bd-forcat- ไม่ชนกับ prefix อื่น (ไม่มีใครเป็นคำนำหน้าของใคร)",
+    P.filter(p => p !== snap.FORCAT_PREFIX).every(p => p.indexOf(snap.FORCAT_PREFIX) !== 0 && snap.FORCAT_PREFIX.indexOf(p) !== 0),
+    P.join(","));
+
+  /* ⑯b allow-list ของแถว */
+  t("⑯ pickRow ตัดเหลือ 6 ช่อง (ช่องเกิน เช่นราคา ไม่หลุด)",
+    JSON.stringify(cat.pickRow(["99990001", "สินค้า ก", 0, 0, 12, "Active", 999.5], 1, 1)) ===
+    JSON.stringify(["99990001", "สินค้า ก", 0, 0, 12, "Active"]), "");
+  t("⑯ pickRow ขนาดบรรจุ 1/ไม่รู้ ⇒ null ⛔ ไม่ใช่ 1 · index นอกช่วง ⇒ -1",
+    JSON.stringify(cat.pickRow(["99990001", "x", 5, -3, 1, ""], 1, 1)) === JSON.stringify(["99990001", "x", -1, -1, null, ""]), "");
+  const cc = pub.cleanCatRows([["99990001", "ก", "บรีส", "HC", 12, "Active"], ["99990001", "ซ้ำ", "", "", 6, ""],
+    ["bad code!", "x", "", "", 1, ""], ["99990002", "ข", "บรีส", "", "abc", "New"]]);
+  t("⑯ cleanCatRows ตัดรหัสซ้ำ/รหัสผิดรูป · แบรนด์เป็นเลขลำดับ · ขนาดอ่านไม่ออก ⇒ null",
+    cc.rows.length === 2 && cc.brands.length === 1 && cc.rows[1][2] === 0 && cc.rows[1][4] === null && cc.rows[1][3] === -1,
+    JSON.stringify(cc));
+
+  /* ⑯c ตัวเผยแพร่ */
+  const mk = n => Array.from({ length: n }, (_, i) => ["9999" + String(i).padStart(4, "0"), "สินค้า " + i, "บรีส", "HC", 12, "Active"]);
+  const pio = (pre) => { const st = { puts: [], dels: [], recs: [] };
+    const blobs = (pre || []).slice();
+    return [st, { put: async (k, b) => { st.puts.push(k); st.recs.push(JSON.parse(b)); blobs.push({ pathname: k, url: "u" + blobs.length, uploadedAt: new Date(Date.now() + blobs.length).toISOString() }); return { url: "x" }; },
+      list: async (q) => ({ blobs: blobs.filter(b => b.pathname.indexOf((q && q.prefix) || "") === 0) }),
+      del: async (u) => { st.dels.push(u); }, fetch: async () => ({ ok: false }) }]; };
+  const keepBlob = process.env.BLOB_READ_WRITE_TOKEN;
+  process.env.BLOB_READ_WRITE_TOKEN = "test-blob-token-not-real";
+  const pubPost = async (body, token, pre) => { const res = mkRes(); const [st, io] = pio(pre);
+    try { await pub.run(mkReq({ method: "POST", body, headers: token ? { authorization: "Bearer " + token } : {} }), res, io); }
+    catch (e) { res.code = 500; res.body = { error: "crashed", why: String(e && e.message) }; }
+    return [res, st]; };
+  const MGR = tk("manager", "ผู้จัดการ");
+  t("⑯ ไม่มี token ⇒ 401 · บัญชีเซลล์ ⇒ 403",
+    (await pubPost({ feed: "catalog", rows: mk(200) }))[0].code === 401 &&
+    (await pubPost({ feed: "catalog", rows: mk(200) }, tk("sales", "CT11")))[0].code === 403, "");
+  t("⑯ ไม่มี rows ⇒ 400", (await pubPost({ feed: "catalog" }, MGR))[0].code === 400, "");
+  {
+    const [r, st] = await pubPost({ feed: "catalog", rows: mk(pub.CROWMAX + 1) }, MGR);
+    t("⑯ แถวเกิน CROWMAX ⇒ 413 และไม่เขียนอะไร", r.code === 413 && st.puts.length === 0, r.code);
+  }
+  {
+    const [r, st] = await pubPost({ feed: "catalog", rows: mk(pub.CMIN - 1) }, MGR);
+    t("⑯ แถวน้อยกว่า CMIN ⇒ 409 ⛔ ไม่เขียนทับของดี", r.code === 409 && st.puts.length === 0, r.code);
+  }
+  {
+    const pre = [1, 2, 3].map(i => ({ pathname: "bd-forcat-cat-" + i + ".json", url: "old" + i, uploadedAt: "2026-12-0" + i + "T00:00:00Z" }))
+      .concat([{ pathname: "bd-forpro-2026-12-08-1.json", url: "pro", uploadedAt: "2026-12-01T00:00:00Z" }]);
+    const [r, st] = await pubPost({ feed: "catalog", rows: mk(150), file: "Product_Master_21122026.xlsx",
+      file_date: "2026-12-21", master_total: 34267, mode: "known" }, MGR, pre);
+    const rec = st.recs[0] || {};
+    t("⑯ เขียนก้อนใต้ bd-forcat- และตอบ n", r.code === 200 && st.puts.length === 1 &&
+      st.puts[0].indexOf("bd-forcat-") === 0 && r.body.n === 150, r.code + " " + JSON.stringify(r.body));
+    t("⑯ ก้อนเก็บแบบย่อ cols/brands/categories · ไม่มีช่องราคา/ทุน",
+      JSON.stringify(rec.cols) === JSON.stringify(pub.CAT_COLS) && rec.brands.length === 1 &&
+      !/price|cost|ราคา|ทุน/i.test(JSON.stringify(rec.cols)), "");
+    t("⑯ หมุนสำเนาเหลือ CKEEP ใบ และ ⛔ ไม่ลบก้อนของเส้นอื่น",
+      st.dels.length === 1 && st.dels.indexOf("pro") < 0, JSON.stringify(st.dels));
+  }
+
+  /* ⑯d ประตู */
+  const REC = { feed: "catalog", cols: pub.CAT_COLS, brands: ["บรีส"], categories: ["HC"],
+    rows: [["99990001", "สินค้า ก", 0, 0, 12, "Active", 55], ["99990002", "สินค้า ข", -1, -1, null, "New"]],
+    n: 2, file_date: "2026-12-21", master_total: 34267, up: 1766000000000 };
+  const doorStore = (rec, opt) => { const o = opt || {};
+    const blobs = rec ? [{ pathname: "bd-forcat-cat-1.json", url: "https://x/c.json", uploadedAt: "2026-12-21T00:00:00Z" }] : [];
+    return [async (q) => ({ blobs: blobs.filter(b => b.pathname.indexOf((q && q.prefix) || "") === 0) }),
+      async () => o.unreadable ? { ok: false } : { ok: true, json: async () => rec }]; };
+  const door = async (req, rec, opt) => { const res = mkRes(); const [l, g] = doorStore(rec, opt);
+    try { await cat.run(req, res, l, g); } catch (e) { res.code = 500; res.body = { error: "crashed" }; }
+    return res; };
+  t("⑯ POST ⇒ 405", (await door(auth({ method: "POST", query: {} }), REC)).code === 405, "");
+  { const k = process.env.PARTNER_TOKEN_IN; delete process.env.PARTNER_TOKEN_IN;
+    const r = await door(auth({ query: {} }), REC); process.env.PARTNER_TOKEN_IN = k;
+    t("⑯ ไม่ตั้ง PARTNER_TOKEN_IN ⇒ 501", r.code === 501, r.code); }
+  t("⑯ ไม่มี token / token ผิด ⇒ 401", (await door(mkReq({ query: {} }), REC)).code === 401 &&
+    (await door(mkReq({ query: {}, headers: { authorization: "Bearer wrong" } }), REC)).code === 401, "");
+  { const fc = FEEDS.filter(x => x.r === "catalog")[0]; const was = fc.open; fc.open = false;
+    const r = await door(auth({ query: {} }), REC); fc.open = was;
+    t("⑯ ปิดสวิตช์ ⇒ 503 feed_not_open (ขับกิ่งนี้เสมอ ไม่ผูกกับค่าจริง)", r.code === 503 && r.body.error === "feed_not_open", r.code); }
+  { const r = await door(auth({ query: {} }), null);
+    t("⑯ ยังไม่เผยแพร่ ⇒ 503 not_published_yet ⛔ ไม่มี rows", r.code === 503 && r.body.error === "not_published_yet" && !("rows" in r.body), r.code); }
+  { const r = await door(auth({ query: {} }), REC, { unreadable: true });
+    t("⑯ อ่านไม่ได้ ⇒ 503 ⛔ ไม่มี rows", r.code === 503 && !("rows" in r.body), r.code + " " + JSON.stringify(r.body)); }
+  { const r = await door(auth({ query: {} }), Object.assign({}, REC, { rows: [] }));
+    t("⑯ ก้อนว่าง ⇒ 503 published_empty ⛔ ไม่ใช่ 200 rows:[]", r.code === 503 && r.body.error === "published_empty", r.code); }
+  { const r = await door(auth({ query: {} }), REC); const b = r.body || {};
+    t("⑯ 200 + rows ตัดเหลือ 6 ช่อง + complete_through เป็นข้อความวันที่",
+      r.code === 200 && b.row_count === 2 && b.rows[0].length === 6 && b.complete_through === "2026-12-21" &&
+      r.hdr["cache-control"] === "no-store", r.code + " " + JSON.stringify(b).slice(0, 200));
+    envShape("⑯ catalog", b, ["cols", "brands", "categories"]);
+    t("⑯ ไม่มีคำว่าราคา/ทุนในคำตอบ", !/"(price|cost)/i.test(JSON.stringify(b)), ""); }
+  const fc = FEEDS.filter(x => x.r === "catalog")[0];
+  t("⑯ FEEDS มีเส้น catalog เปิดแล้ว · needs ว่าง", !!fc && fc.open === true && !fc.needs, JSON.stringify(fc));
+  const vj = JSON.parse(fs.readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+  const rw = vj.rewrites || [];
+  const iC = rw.findIndex(x => x.source === "/api/partner/v1/catalog"), iG = rw.findIndex(x => x.source === "/api/partner/v1/:r");
+  t("⑯ vercel.json rewrite catalog → /api/ptncat อยู่ก่อนเส้นรวม",
+    iC >= 0 && rw[iC].destination === "/api/ptncat" && iC < iG, iC + "<" + iG);
+  process.env.BLOB_READ_WRITE_TOKEN = keepBlob;
+  if (keepBlob === undefined) delete process.env.BLOB_READ_WRITE_TOKEN;
+}
+
 let p = 0, f = 0;
 A.forEach(([ok, n, x]) => { if (ok) { p++; console.log("  ✓ " + n); } else { f++; console.log("  ✗ " + n + (x ? "  → " + x : "")); } });
 console.log("\n" + (f === 0 ? "ALL PASS (" + p + " checks)" : f + " FAILED of " + (p + f)));

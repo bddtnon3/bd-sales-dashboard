@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { put, list, del } from "@vercel/blob";
 import { verify, bearer } from "../lib/auth.js";
-import { FORPTN_PREFIX, FORSAL_PREFIX, FORPRO_PREFIX, newestUnder } from "../lib/snapshot.js";
+import { FORPTN_PREFIX, FORSAL_PREFIX, FORPRO_PREFIX, FORCAT_PREFIX, newestUnder } from "../lib/snapshot.js";
 /* ⚠️ ตารางชื่อช่องเดิม/ใหม่ของทุก feed อยู่ใน `api/partner.js` ที่เดียว (one rulebook) */
 import { stockField, promoField, ROW_CAPS, YEAR_MIN, YEAR_MAX } from "./partner.js";
 
@@ -631,6 +631,55 @@ async function runPromo(req, res, io, claims, body) {
     bum_loaded: rec.bum_loaded, dropped_rounds: dropped });
 }
 
+/* 📚 เส้นที่สี่ — `feed:"catalog"` รายชื่อสินค้าจากไฟล์ Product Master (21 ธ.ค. 69)
+   แถวที่รับ: [รหัส, ชื่อ, แบรนด์, หมวด, ขนาดบรรจุ, สถานะ] ⛔ ไม่มีช่องราคาหรือทุนให้ส่งเลย
+   เก็บแบบย่อ: แบรนด์/หมวด เป็นเลขลำดับใน brands[]/categories[] (34k แถวซ้ำชื่อเดิมเยอะมาก) */
+export const CROWMAX = ROW_CAPS.catalog_publish;
+export const CKEEP = 3;
+export const CMIN = 100;   /* น้อยกว่านี้ = ไม่ใช่ Product Master ทั้งไฟล์ ⇒ ไม่เขียนทับของดี */
+export const CAT_COLS = ["code", "name", "brand", "category", "pack_size", "status"];
+export function cleanCatRows(src) {
+  const brands = [], cats = [], bi = new Map(), ci = new Map(), rows = [], seen = new Set();
+  const ix = (v, arr, m) => { const k = S(v, 60).trim(); if (!k) return -1;
+    if (!m.has(k)) { m.set(k, arr.length); arr.push(k); } return m.get(k); };
+  for (const r of src) {
+    if (!Array.isArray(r)) continue;
+    const code = S(r[0], 20).trim();
+    if (!/^[A-Za-z0-9]{4,20}$/.test(code) || seen.has(code)) continue;
+    seen.add(code);
+    const ps = Number(r[4]);
+    rows.push([code, S(r[1], 160).trim(), ix(r[2], brands, bi), ix(r[3], cats, ci),
+      Number.isInteger(ps) && ps > 1 && ps < 100000 ? ps : null, S(r[5], 12).trim()]);
+  }
+  return { rows, brands, categories: cats };
+}
+async function runCatalog(req, res, io, claims, body) {
+  const src = Array.isArray(body.rows) ? body.rows : null;
+  if (!src) return res.status(400).json({ ok: false, error: "ต้องมี rows เป็น array" });
+  if (src.length > CROWMAX)
+    return res.status(413).json({ ok: false, error: "แถวเกิน " + CROWMAX });
+  const c = cleanCatRows(src);
+  if (c.rows.length < CMIN)
+    return res.status(409).json({ ok: false, error: "แถวที่อ่านได้น้อยเกินไป — ไม่เขียนทับข้อมูลเดิม", n: c.rows.length });
+  const fd = ymd(body.file_date);
+  const rec = { feed: "catalog", cols: CAT_COLS, brands: c.brands, categories: c.categories,
+    rows: c.rows, n: c.rows.length, file: S(body.file, 120), file_date: fd || null,
+    master_total: (() => { const t = N(body.master_total); return t !== null && t >= 0 ? t : null; })(),
+    mode: S(body.mode, 20), by: S(claims && claims.name, 60), up: Date.now() };
+  try {
+    await io.put(FORCAT_PREFIX + "cat-" + Date.now() + ".json", JSON.stringify(rec),
+      { access: "public", contentType: "application/json", addRandomSuffix: true });
+  } catch (e) {
+    return res.status(500).json({ ok: false, error: String((e && e.message) || e) });
+  }
+  try {
+    const { blobs } = await io.list({ prefix: FORCAT_PREFIX });
+    blobs.sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));
+    for (const b of blobs.slice(CKEEP)) await io.del(b.url);
+  } catch { /* best-effort */ }
+  return res.status(200).json({ ok: true, feed: "catalog", n: rec.n, brands: c.brands.length });
+}
+
 /* ⚠️ `run` รับ put/list/del เข้ามาเพื่อให้ชุดทดสอบขับได้ทุกกิ่ง รวมทั้งการหมุนสำเนา
    ⛔ ห้ามเปลี่ยนให้เรียกของจริงตรง ๆ — กิ่ง "ว่าง = ปฏิเสธ" และการหมุนเหลือ KEEP ใบ
    จะไม่มีด่านไหนพิสูจน์ได้ (แบบเดียวกับ `api/ptnstock.js`) */
@@ -661,6 +710,7 @@ export async function run(req, res, io) {
      เดียวกับเส้นยอดขาย: payload ที่ไม่บอกชื่อ feed = ของเส้นสต็อก ซึ่งเป็นพฤติกรรมเดิม
      ทุกตัวอักษร ⇒ แท็บแอดมินที่เปิดค้างไว้ก่อน deploy ยังเผยแพร่สต็อกได้เหมือนเดิม */
   if (String(body.feed || "") === "promo") return runPromo(req, res, io, claims, body);
+  if (String(body.feed || "") === "catalog") return runCatalog(req, res, io, claims, body);
 
   const src = Array.isArray(body.rows) ? body.rows : null;
   if (!src) return res.status(400).json({ error: "ต้องมี rows เป็น array" });
