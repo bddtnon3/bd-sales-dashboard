@@ -4406,9 +4406,11 @@ async function ptnForce(){
   PTNV.busy=0;ptnPaint();
   if(!PTNV.err)await ptnLoad();
 }
+ 
+function ptnCanSee(){const r=tabRole();return r==="manager"||r==="sup";}
 function renderPartner(){
   const bd=document.getElementById("ptnBody");if(!bd)return;
-  if(tabRole()!=="manager"){
+  if(!ptnCanSee()){
     const tb=document.getElementById("ptnTabs");if(tb)tb.innerHTML="";
     bd.innerHTML='<div class="panel">บัญชีนี้เปิดส่วนนี้ไม่ได้</div>';return;
   }
@@ -5163,7 +5165,7 @@ const TAB_GROUPS=[
     {t:"safe",nm:"สำรอง & กู้ข้อมูล",role:"manager"}]},
    
   {k:"ptn",nm:"🤝 คู่ค้า Choice",tabs:[
-    {t:"ptn",nm:"คู่ค้า Choice",role:"manager"}]},
+    {t:"ptn",nm:"คู่ค้า Choice",role:["manager","sup"]}]},
    
 ];
 function tabRole(){return (S.user&&S.user.role)||"";}

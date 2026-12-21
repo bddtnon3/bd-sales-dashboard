@@ -241,7 +241,7 @@ function READ(o) {
     const fall = await ev(() => tabSupOf('หมวดที่ไม่มีอยู่จริง'));
     t('① หมวดที่ไม่อยู่ในตารางปุ่มใหญ่ ตกไป 📎 อื่น ๆ เอง ⛔ ไม่หายไปไหน', fall === 'etc', fall);
     t('① อยู่บนเว็บแอดมินด้วย', g.admin === true);
-    t('① แท็บเดียว role manager เท่านั้น', g.tabs.join(',') === 'ptn:manager', g.tabs.join(','));
+    t('① แท็บเดียว role manager + sup', g.tabs.join(',') === 'ptn:manager,sup', g.tabs.join(','));
     const seen = await ev(() => {
       const out = {};
       for (const r of ['manager', 'sales', 'sup', 'wh', 'ds']) {
@@ -251,8 +251,11 @@ function READ(o) {
       S.user = { id: 'manager', role: 'manager', name: 'ผู้จัดการ', code: '' };
       return out;
     });
-    t('① เฉพาะ manager เห็นแท็บนี้ — เซลล์/ซุป/คลัง/สายส่ง ไม่เห็นเลย',
-      seen.manager === true && !seen.sales && !seen.sup && !seen.wh && !seen.ds, JSON.stringify(seen));
+    /* 👤 เจ้าของสั่ง 21 ธ.ค. 69 ให้ sup เห็นด้วย — แต่ **เซลล์ห้ามเห็น** และทีมคลัง/สายส่ง
+       ไม่ได้ถูกเอ่ยถึง จึงยังไม่เห็น (team role ที่ไม่ถูกระบุชื่อ = ไม่ผ่าน `tabOk`) */
+    t('① manager + sup เห็นแท็บนี้ — เซลล์/คลัง/สายส่ง ไม่เห็นเลย',
+      seen.manager === true && seen.sup === true && !seen.sales && !seen.wh && !seen.ds,
+      JSON.stringify(seen));
     const deny = await ev(async () => {
       S.user = { id: 'CT11', role: 'sales', name: 'เซลล์', code: '209611' };
       window.PTNV = { sec: 'pipe', q: '', d: null, busy: 0, err: '', load: 0 };
@@ -264,6 +267,21 @@ function READ(o) {
     t('① บัญชีเซลล์เปิดตรง ๆ ก็ถูกปฏิเสธในฟังก์ชัน ⛔ ไม่ใช่แค่ซ่อนปุ่ม',
       /บัญชีนี้เปิดส่วนนี้ไม่ได้/.test(deny.h), txt(deny.h).slice(0, 80));
     t('① และไม่ยิงอะไรออกไปเลยตอนถูกปฏิเสธ', deny.posts === 0, deny.posts);
+    /* 👤 …และหัวหน้าเซลล์ต้องได้ "หน้าจริง" ไม่ใช่แค่เห็นปุ่มแล้วเปิดไม่ได้ (เจ้าของสั่ง 21 ธ.ค. 69) */
+    const sup = await ev(async () => {
+      S.user = { id: 'sup', role: 'sup', name: 'หัวหน้าเซลล์', code: '' };
+      window.PTNV = { sec: 'pipe', q: '', d: null, busy: 0, err: '', load: 0 };
+      renderPartner();
+      const h = document.getElementById('ptnBody').innerHTML;
+      const tb = (document.getElementById('ptnTabs') || {}).innerHTML || '';
+      S.user = { id: 'manager', role: 'manager', name: 'ผู้จัดการ', code: '' };
+      return { h: h, tabs: tb };
+    });
+    t('① หัวหน้าเซลล์ (sup) เปิดได้จริง — ไม่ขึ้นข้อความปฏิเสธ และมีแท็บย่อยครบ',
+      !/บัญชีนี้เปิดส่วนนี้ไม่ได้/.test(sup.h) && (sup.tabs.match(/ptnSetSec\(/g) || []).length === 5,
+      txt(sup.h).slice(0, 80) + ' | tabs=' + (sup.tabs.match(/ptnSetSec\(/g) || []).length);
+    /* ⚡ ดึงเดี๋ยวนี้ ยังเป็นของเจ้าของคนเดียว — ข้ามรอบ 10 นาทีที่เป็นมารยาทกับเครื่องคู่ค้า */
+    t('① …แต่ปุ่ม ⚡ ดึงเดี๋ยวนี้ ไม่ขึ้นให้ sup', !/ptnForce/.test(sup.h), txt(sup.h).slice(0, 60));
   }
 
   /* ════════════ ② 🔌 สถานะท่อ — สามคำถามแยกกัน ════════════
