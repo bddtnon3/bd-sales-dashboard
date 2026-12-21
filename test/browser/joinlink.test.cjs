@@ -103,7 +103,9 @@ const nOf = (brand) => PRODS.filter((p) => p.b === brand).length;
       noteShown: !!bn && bn.style.display !== 'none',
       note: bn ? bn.innerText || '' : '',
       noteBtn: !!(bn && bn.querySelector('button')),
-      chipsOn: [...document.querySelectorAll('#bChips .bchip.on')].map((x) => x.dataset.b),
+      /* ⚠️ `[data-b]` สำคัญ — 21 ธ.ค. 69 เพิ่มชิป "ทุกแบรนด์" ซึ่งติดไฟเมื่อ **ไม่ได้** กรองอะไร
+         ถ้าไม่กรองออก ชิปนั้นจะถูกนับว่า "มีแบรนด์ติ๊กอยู่" ทั้งที่ความหมายตรงข้ามกันเลย */
+      chipsOn: [...document.querySelectorAll('#bChips .bchip.on[data-b]')].map((x) => x.dataset.b),
     };
   });
   /* ⚠️ ต้องแนบ ?t= ทุกครั้ง — ถ้าต่างกันแค่ hash เบราว์เซอร์จะ **ไม่โหลดหน้าใหม่**

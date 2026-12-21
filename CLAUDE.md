@@ -6587,6 +6587,65 @@ code, never printed.
   guard removed the link or the band — `page.click` and `waitForURL` throw. Both are guarded with
   `pg.$()` and `.catch(() => {})` now, so a reverted guard **reports** (the `borrow`/`butgt` lesson,
   again — it has to be applied while writing the test, not while reverting).
+  **📊 On a phone it is a REAL TABLE, not one card per product** (the whole `@media(max-width:760px)`
+  block + `thead`/`colgroup`/`--hh`/`.pro-m`/`tr.brandrow`, owner 21 Dec 26 with a phone screenshot
+  he had drawn red column rules across: *"ในหน้าราคาสินค้าช่วยแบ่งจำแนกแบรนด์ให้กดดูง่ายง่าย และทำหน้า
+  ตารางสินค้าเป็นแดชบอร์ดตารางลงมาแบบนี้ ไม่ใช่รายการสินค้าเป็นป๊อบอัพแต่ละสินค้า มันเทียบยาก …
+  รายการสินค้ามันอยู่ด้านซ้ายสุด ราคาทุนอยู่ขวาถัดมา และขวาไปอีกเป็นราคาขาย และขวาไปอีกเป็นกำไร
+  มันต้องไล่ไปแบบนี้แล้วเทียบลงมาไล่ตามสินค้า บนหัวตารางใส่ฟิลเตอร์ให้กดไล่ดูได้จากราคาสูงสุดลงมา
+  หรือกำไรสูงสุดลงมาต่ำสุด … แยกสินค้าแต่ละชุดออกให้ไล่ดูรายการได้ง่ายง่าย"*).
+  📏 **Measured at 390px before anything was written, and the measurement says it is a phone-only
+  fault**: `thead` was **`display:none`**, so there was **no column header to tap at all** on a
+  phone, and each product unfolded into a **350 px card** — 12 products made a **5,151 px** page, so
+  comparing two products meant scrolling the whole screen, which is exactly the *"เทียบยาก"* he
+  named. ⚠️ **On a computer it was already the six-column table in his own column order**, so say
+  that plainly rather than claiming the order was changed; what moved is the phone.
+  ⇒ the same table now renders at every width: **4 columns on a phone** (สินค้า · ทุนร้าน ·
+  แนะนำขาย · กำไร — six will not fit in the 358 px a 390 px screen leaves), **6 on a desktop**,
+  from **one set of markup** with CSS choosing — so the two can never state different numbers.
+  Measured after: **115 px per product** and a 2,907 px page, headers tappable, no sideways scroll.
+  Six rules: the two promo columns are **hidden, never dropped** — their values move into small
+  gold 🎉 lines inside the แนะนำขาย and กำไร cells (`.pro-m`, hidden on desktop so a figure can
+  never print twice), and the sort dropdown stays on the phone because those two columns have no
+  header there; **⛔ never make it `overflow-x:auto`**, which would push the กำไร column — the one
+  he opens the page for — off the edge, where a Windows mouse cannot reach it (the project's own
+  🖱 rule); the sticky offset is **measured** (`hdH()` → `--hh`), because the site header is 90 px
+  at 390 px against 65 px on a desktop, so a hard-coded number is wrong on one of them; a **brand
+  band** (`tr.brandrow`) sits under each category band, **only when that category holds more than
+  one brand** (the DT Discount `two` rule — a second level that divides nothing is noise) and its
+  count comes from **the whole result set, not the page being shown**; the brand chips are
+  **open by default** with a ทุกแบรนด์ chip and a `BR_TOP` (10) + *"▾ อีก N แบรนด์"* expander, since
+  ~19 chips at 390 px is a 300 px wall in front of the table; and **a ticked brand is always among
+  the visible chips** even when it ranks below `BR_TOP`, or a customer arriving from a brand logo
+  cannot clear the filter.
+  ⚠️⚠️ **The first attempt shipped two real layout faults and the test passed anyway** — it measured
+  **one row**, whose prices were two digits. Measured across every number: **`148.75`** (an ordinary
+  6×2600 g detergent) **spilled 4 px out of its column onto the neighbour**, and **`🎉 169.00`**
+  wrapped. ⇒ the widths are now **62 / 72 / 72 px with `.v` at 14 px**, every number cell carries
+  `overflow-wrap:anywhere` so an extreme value **wraps inside its cell instead of painting over the
+  next one**, and the suite now scans **every number in the table**. ⚠️ **Spill must be measured
+  with a `Range`** — a `<td>` is `overflow:visible`, so the text runs outside while
+  `scrollWidth === clientWidth` (the ใบยืมสินค้า lesson, hit again).
+  ⚠️ **`table-layout:fixed` was measured as making no difference** (identical 150/62/72/72 with it
+  removed): what actually carries the weight is the **`<colgroup>`** and **`overflow-wrap:anywhere`**.
+  It is kept only so the declared widths stay a command rather than a hint — **⛔ do not read it as a
+  third layer of protection**; the comment above it says so.
+  Prove it with **`node test/browser/pltable.test.cjs`** (45 checks, self-contained with made-up
+  codes, names and prices — no real price file, so these guards run every time).
+  ⚠️ Verified by reverting each of the 16 guards: hiding `thead` on the phone again fails 7 checks,
+  the card fold 6, the `<colgroup>` 3, not hiding the promo columns 8, not moving the promo value
+  into `.pro-m` 2, letting `.pro-m` show on desktop 1, the short header labels 1, a hard-coded 65 px
+  sticky offset 2, the brand band 3, the "more than one brand" rule 1, counting from the page shown
+  1, the chips opening collapsed 1, the ทุกแบรนด์ chip 1, the expander 4, keeping a ticked brand
+  visible 1, and hiding `/ชิ้น` on the phone 1.
+  ⚠️ Two of those first reported **0 failures, and in both cases the fixture was the bug, not the
+  guard**: the `/ชิ้น` one needed a product with a three-digit gain in baht, and the brand-count one
+  needed `V.show` dropped below the result count (`PAGE` is 300, so 25 products never page).
+  **"0 พัง ⇒ ตรวจเทสต์ก่อน"**, every time.
+  ⚠️ Two sibling suites moved with the rule: `pricelist.test.cjs`'s mobile block asserted the card
+  fold and the `#bBtn` tap, and `joinlink.test.cjs` counted `.bchip.on` — which the new ทุกแบรนด์
+  chip now sets when **nothing** is filtered, the opposite meaning. A test that disagrees with the
+  rule that changed is the test that must change.
 - `vercel.json` — `rewrites` only (the pretty links for the catalogue, the application form and `/admin`).
   Keep it to `rewrites`: `builds`/`routes` would disable Vercel's zero-config handling of `api/*`.
 - `api/price.js` — manager upload + role-aware read of the two price files (separate blobs).

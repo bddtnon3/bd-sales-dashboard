@@ -67,7 +67,9 @@ header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0
 .pl-tbl thead th:first-child{border-top-left-radius:15px}
 .pl-tbl thead th:last-child{border-top-right-radius:15px}
 .pl-tbl tbody tr:last-child td{border-bottom:none}
-.pl-tbl{width:100%;border-collapse:collapse}
+ 
+.pl-tbl{width:100%;border-collapse:collapse;table-layout:fixed}
+.pl-tbl col.cw,.pl-tbl col.cws,.pl-tbl col.cwg,.pl-tbl col.cwp{width:132px}
  
  
 .sortsel{display:none;margin-top:12px;align-items:center;gap:10px}
@@ -108,17 +110,18 @@ header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0
   display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
 .sortnote button{background:#fff;border:1.5px solid var(--uni-line);border-radius:10px;
   padding:8px 14px;font:700 14.5px/1 inherit;color:var(--uni);cursor:pointer}
-.pl-tbl th{position:sticky;top:65px;z-index:20;background:var(--uni-soft);color:var(--uni-dark);
+ 
+.pl-tbl th{position:sticky;top:var(--hh,65px);z-index:20;background:var(--uni-soft);color:var(--uni-dark);
   font-size:13.5px;font-weight:800;text-align:right;padding:12px 14px;line-height:1.35;
   border-bottom:2px solid var(--uni-line);white-space:nowrap}
 .pl-tbl th:first-child{text-align:left}
 .pl-tbl th small{display:block;font-size:11.5px;font-weight:700;opacity:.75}
+ 
+.pl-tbl th .thS{display:none}
 .pl-tbl td{padding:14px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle;
   font-variant-numeric:tabular-nums}
 .pl-tbl td:first-child{text-align:left}
 .pl-tbl tr.prow:hover td{background:var(--bg)}
- 
-.pl-tbl .cnum{width:132px}
 .pl-tbl .nmcell b{font-size:18px;font-weight:800;display:block;line-height:1.35}
 .pl-tbl .nmcell .sz{font-size:15px;color:var(--muted);margin-top:3px;line-height:1.6}
  
@@ -135,6 +138,15 @@ header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0
 .pl-tbl .c-cost{background:var(--uni-soft)}
 .pl-tbl .dash{font-size:20px;color:var(--line);font-weight:700}
 .pl-tbl .ask{font-size:16px;color:var(--muted);font-weight:700}
+ 
+.pl-tbl .pro-m{display:none;font-size:13px;font-weight:800;color:var(--gold);
+  margin-top:4px;line-height:1.25}
+ 
+.pl-tbl tr.brandrow td{background:var(--bg);border-top:1px solid var(--line);
+  border-bottom:1px solid var(--line);padding:9px 14px;font-size:14px;font-weight:800;
+  color:var(--ink);text-align:left}
+.pl-tbl tr.brandrow:hover td{background:var(--bg)}
+.pl-tbl tr.brandrow td span{font-weight:700;color:var(--muted);font-size:12.5px;margin-left:9px}
 .pl-tbl tr.catrow td{background:#fff;border-bottom:1px solid var(--uni-line);
   padding:20px 14px 8px;font-size:16px;font-weight:800;color:var(--uni);text-align:left}
 .pl-tbl tr.noterow td{padding:0 14px 13px;border-bottom:1px solid var(--line);text-align:left;
@@ -164,29 +176,40 @@ footer{background:#fff;border-top:1px solid var(--line);margin-top:36px;padding:
 
  
 @media(max-width:760px){
-  .wrapt{border:none;background:none;box-shadow:none;overflow:visible}
-  .pl-tbl,.pl-tbl tbody,.pl-tbl tr,.pl-tbl td{display:block;width:auto}
-  .pl-tbl thead{display:none}
-  .pl-tbl tr.prow{background:#fff;border:1px solid var(--line);border-radius:16px;
-    padding:16px 15px 8px;margin-bottom:14px;box-shadow:0 1px 2px rgba(16,28,134,.04)}
-  .pl-tbl tr.prow td{border:none;padding:0;text-align:left}
-  .pl-tbl td.nmcell{padding-bottom:12px;border-bottom:1px solid var(--line)!important}
-  .pl-tbl td.cnum{display:flex;align-items:baseline;justify-content:space-between;gap:14px;
-    width:auto;border-radius:12px;padding:10px 13px;margin-top:8px}
-  .pl-tbl td.cnum:before{content:attr(data-l);font-size:14.5px;font-weight:700;color:var(--muted);
-    flex:0 0 auto;white-space:nowrap}
-  .pl-tbl td.c-cost:before{color:var(--uni-dark)}
-  .pl-tbl td.c-gain:before{color:var(--good)}
-  .pl-tbl td.c-pro:before{color:var(--gold)}
-  .pl-tbl td.cnum>div{text-align:right}
-  .pl-tbl .v{font-size:24px}
-  .pl-tbl tr.catrow{padding:0;margin:26px 0 10px}
-  .pl-tbl tr.catrow td{border:none;background:none;padding:0}
-  .pl-tbl tr.noterow{padding:0 2px;margin:-8px 0 14px}
-  .pl-tbl tr.noterow td{border:none;padding:0}
+   
+  .pl-tbl col.cw{width:62px}
+  .pl-tbl col.cws{width:72px}
+  .pl-tbl col.cwg{width:72px}
+  .pl-tbl col.cwp{width:0}
+  .pl-tbl .pro-col{display:none}        
+  .pl-tbl .pro-m{display:block}
+  .pl-tbl th .thL,.pl-tbl th .arw{display:none}
+  .pl-tbl th .thS{display:inline}
+  .pl-tbl th{padding:9px 6px;font-size:12px;white-space:normal;line-height:1.3}
+  .pl-tbl th:first-child{padding-left:11px}
+  .pl-tbl th small{display:none}
+  .pl-tbl th .ar{font-size:13px;margin-top:2px}
+  .pl-tbl td{padding:11px 5px}
+  .pl-tbl td:first-child{padding-left:11px}
+   
+  .pl-tbl td.cnum{overflow-wrap:anywhere}
+   
+  .pl-tbl .nmcell{overflow-wrap:anywhere}
+  .pl-tbl .nmcell b{font-size:14px;line-height:1.3}
+  .pl-tbl .nmcell .sz{font-size:11px;line-height:1.55;margin-top:3px}
+  .pl-tbl .nmcell .br{font-size:10.5px;padding:1px 8px;margin-top:4px}
+  .pl-tbl .v{font-size:14px}
+  .pl-tbl .u{font-size:10.5px;line-height:1.3;margin-top:2px}
+  .pl-tbl .u .uw{display:none}
+  .pl-tbl .pro-m{font-size:11px;margin-top:3px}
+  .pl-tbl .dash{font-size:16px}
+  .pl-tbl .ask{font-size:11.5px;line-height:1.3;display:block}
+  .pl-tbl tr.catrow td{padding:16px 11px 7px;font-size:14.5px}
+  .pl-tbl tr.brandrow td{padding:7px 11px;font-size:12.5px}
+  .pl-tbl tr.brandrow td span{margin-left:7px;font-size:11.5px}
+  .pl-tbl tr.noterow td{padding:0 11px 11px;font-size:12px}
+  .nt-pk{padding:6px 10px}
   .top h1{font-size:21px}
-  .filt{top:62px}
-  .pl-tbl th{position:static}
   .sortsel{display:flex}
 }
 </style>
@@ -222,7 +245,8 @@ footer{background:#fff;border-top:1px solid var(--line);margin-top:36px;padding:
   </div>
   <div class="bbar">
     <button type="button" class="bbtn" id="bBtn">เลือกแบรนด์ ▾</button>
-    <div class="bpan" id="bPan">
+    
+    <div class="bpan on" id="bPan">
       <div class="bchips" id="bChips"></div>
       <div class="act"><button type="button" id="bAll">ดูทุกแบรนด์</button></div>
     </div>
@@ -346,6 +370,12 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
   return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function $(id){return document.getElementById(id);}
 function todayISO(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+ 
+function hdH(){
+  var el=document.querySelector("header");
+  if(el)document.documentElement.style.setProperty("--hh",
+    Math.round(el.getBoundingClientRect().height)+"px");
+}
 
 var P={items:{},rounds:[],up:0};
 var V={i:0,q:"",cat:"all",show:300,br:[],sort:null,dir:-1};    
@@ -436,19 +466,36 @@ function brandList(){
   });
   return s;
 }
+ 
+var BR_TOP=10;
+var BR={all:false};
 function drawBrands(){
   var s=brandList(),names=Object.keys(s).sort(function(a,b){return s[b]-s[a]||a.localeCompare(b);});
    
   V.br=V.br.filter(function(b){return s[b];});
-  var n=V.br.length;
-  $("bBtn").innerHTML='เลือกแบรนด์ ▾'+(n?'<span class="cnt2">'+n+'</span>':
+  var n=V.br.length,open=$("bPan").classList.contains("on");
+  $("bBtn").innerHTML='เลือกแบรนด์ '+(open?'▴':'▾')+(n?'<span class="cnt2">'+n+'</span>':
     '<span style="color:var(--muted);font-weight:700">ทุกแบรนด์</span>');
-  $("bChips").innerHTML=names.map(function(b){
-    return '<button type="button" class="bchip'+(V.br.indexOf(b)>=0?' on':'')+'" data-b="'+esc(b)+'">'+
-      esc(b)+' <small>'+s[b]+'</small></button>';}).join("")||
+  var vis;
+  if(BR.all||names.length<=BR_TOP+1)vis=names;
+  else{
+    vis=names.slice(0,BR_TOP);
+     
+    names.forEach(function(b){if(V.br.indexOf(b)>=0&&vis.indexOf(b)<0)vis.push(b);});
+  }
+  var rest=names.length-vis.length;
+  $("bChips").innerHTML=(names.length?
+    '<button type="button" class="bchip'+(n?'':' on')+'" data-all="1">ทุกแบรนด์ <small>'+
+      names.length+'</small></button>':'')+
+    vis.map(function(b){
+      return '<button type="button" class="bchip'+(V.br.indexOf(b)>=0?' on':'')+'" data-b="'+esc(b)+'">'+
+        esc(b)+' <small>'+s[b]+'</small></button>';}).join("")+
+    (rest>0?'<button type="button" class="bchip" data-more="1">▾ อีก '+rest+' แบรนด์</button>':'')||
     '<span style="color:var(--muted)">ไม่มีแบรนด์ให้เลือก</span>';
   Array.prototype.forEach.call($("bChips").querySelectorAll(".bchip"),function(el){
     el.onclick=function(){
+      if(el.dataset.more){BR.all=true;drawBrands();return;}    
+      if(el.dataset.all){brandAll();return;}
       var b=el.dataset.b,i=V.br.indexOf(b);
       if(i>=0)V.br.splice(i,1);else V.br.push(b);
       BH.q="";    
@@ -456,7 +503,7 @@ function drawBrands(){
   bNote();
 }
 function brandAll(){BH.q="";V.br=[];V.show=PAGE;drawBrands();draw();}
-function brandToggle(){$("bPan").classList.toggle("on");}
+function brandToggle(){$("bPan").classList.toggle("on");drawBrands();}
 
  
 var BH={q:"",hit:"",many:[]};
@@ -509,9 +556,9 @@ function bNote(){
 }
 
  
-function cell(lab,val,sub,cls){
+function cell(lab,val,sub,cls,extra){
   return '<td class="cnum '+cls+'" data-l="'+lab+'"><div>'+val+
-    (sub?'<span class="u">'+sub+'</span>':'')+'</div></td>';
+    (sub?'<span class="u">'+sub+'</span>':'')+(extra||'')+'</div></td>';
 }
 function num(v){return '<span class="v">'+baht(v)+'</span>';}
 function dash(){return '<span class="dash">—</span>';}
@@ -535,16 +582,22 @@ function rowHtml(r){
   var h='<tr class="prow"><td class="nmcell"><b>'+esc(nm)+'</b>'+
     '<div class="sz">'+sz.join(' · ')+'</div>'+
     ((r.it.b&&nm.indexOf(r.it.b)<0)?'<span class="br">'+esc(r.it.b)+'</span>':'')+'</td>';
+   
+  var gpOk=!!(r.m.rspP&&r.gp&&!r.gp.unsure);
   h+=cell('ราคาที่ศูนย์เสนอขาย',r.m.ntt?num(r.m.ntt):dash(),'','c-cost');
-  h+=cell('ราคาแนะนำขาย',r.m.rspN?num(r.m.rspN):dash(),'','c-rsp');
+  h+=cell('ราคาแนะนำขาย',r.m.rspN?num(r.m.rspN):dash(),'','c-rsp',
+    r.m.rspP?'<span class="pro-m">🎉 '+baht(r.m.rspP)+'</span>':'');
+   
+  var per=function(v){return baht(v)+' บ.<span class="uw">/ชิ้น</span>';};
   if(r.g&&!r.g.unsure)
-    h+=cell('ร้านได้กำไร','<span class="v">'+r.g.pct.toFixed(0)+'%</span>',baht(r.g.baht)+' บ./ชิ้น','c-gain');
+    h+=cell('ร้านได้กำไร','<span class="v">'+r.g.pct.toFixed(0)+'%</span>',per(r.g.baht),'c-gain',
+      gpOk?'<span class="pro-m">🎉 '+r.gp.pct.toFixed(0)+'%</span>':'');
   else
-    h+=cell('ร้านได้กำไร',(r.g&&r.g.unsure)?'<span class="ask">สอบถาม</span>':dash(),'','c-gain');
-  h+=cell('🎉 ราคาช่วงโปร',r.m.rspP?num(r.m.rspP):dash(),'','c-pro');
-  h+=cell('🎉 กำไรช่วงโปร',
-    (r.m.rspP&&r.gp&&!r.gp.unsure)?'<span class="v">'+r.gp.pct.toFixed(0)+'%</span>':dash(),
-    (r.m.rspP&&r.gp&&!r.gp.unsure)?baht(r.gp.baht)+' บ./ชิ้น':'','c-pro');
+    h+=cell('ร้านได้กำไร',(r.g&&r.g.unsure)?'<span class="ask">สอบถาม</span>':dash(),'','c-gain',
+      gpOk?'<span class="pro-m">🎉 '+r.gp.pct.toFixed(0)+'%</span>':'');
+  h+=cell('🎉 ราคาช่วงโปร',r.m.rspP?num(r.m.rspP):dash(),'','c-pro pro-col');
+  h+=cell('🎉 กำไรช่วงโปร',gpOk?'<span class="v">'+r.gp.pct.toFixed(0)+'%</span>':dash(),
+    gpOk?per(r.gp.baht):'','c-pro pro-col');
   h+='</tr>';
    
   var nt=[];
@@ -557,30 +610,52 @@ function rowHtml(r){
   if(nt.length)h+='<tr class="noterow"><td colspan="6">'+nt.join('<br>')+'</td></tr>';
   return h;
 }
-function th(k,lab,sub){
+ 
+function th(k,lab,sh,sub,cls){
   var on=V.sort===k;
-  return '<th class="cnum sv'+(on?' sorted':'')+'" data-s="'+k+'">'+lab+
+  return '<th class="cnum sv'+(cls?' '+cls:'')+(on?' sorted':'')+'" data-s="'+k+'">'+
+    '<span class="thL">'+lab+'</span><span class="thS">'+(sh||lab)+'</span>'+
     (sub?'<small>'+sub+'</small>':'')+
-    '<span class="ar">'+(on?(V.dir===-1?'▼ มากไปน้อย':'▲ น้อยไปมาก'):'↕')+'</span></th>';
+    '<span class="ar">'+(on?(V.dir===-1?'▼':'▲'):'↕')+
+    '<span class="arw">'+(on?(V.dir===-1?' มากไปน้อย':' น้อยไปมาก'):'')+'</span></span></th>';
 }
 function thead(){
-  return '<thead><tr><th>สินค้า</th>'+
-    th('ntt','ราคาที่ศูนย์<br>เสนอขาย','รวม VAT แล้ว')+
-    th('rspN','ราคาแนะนำ<br>ให้ร้านตั้งขาย','')+
-    th('gain','ร้านได้กำไร','')+
-    th('rspP','🎉 ราคา<br>ช่วงโปร','')+
-    th('gainP','🎉 กำไร<br>ช่วงโปร','')+
+   
+  return '<colgroup><col><col class="cw"><col class="cws"><col class="cwg">'+
+    '<col class="cwp"><col class="cwp"></colgroup>'+
+    '<thead><tr><th>สินค้า</th>'+
+    th('ntt','ราคาที่ศูนย์<br>เสนอขาย','ทุนร้าน','รวม VAT แล้ว')+
+    th('rspN','ราคาแนะนำ<br>ให้ร้านตั้งขาย','แนะนำขาย','')+
+    th('gain','ร้านได้กำไร','กำไร','')+
+    th('rspP','🎉 ราคา<br>ช่วงโปร','','','pro-col')+
+    th('gainP','🎉 กำไร<br>ช่วงโปร','','','pro-col')+
     '</tr></thead>';
 }
 function draw(){
   var R=rows(),host=$("list");
   $("cnt").textContent=R.length?("พบ "+R.length.toLocaleString("th-TH")+" รายการ"):"";
   if(!R.length){host.innerHTML='<div class="empty">ไม่พบสินค้าที่ค้นหา — ลองพิมพ์สั้นลง เลือก "ทุกหมวดสินค้า" หรือกด "ดูทุกแบรนด์"</div>';return;}
-  var show=R.slice(0,V.show),h="",lastCat=null;
+  var show=R.slice(0,V.show),h="",lastCat=null,lastBr=null;
+   
+  var gn={},bpc={};
+  R.forEach(function(r){
+    var cc=r.it.c||"",bb=r.it.b||"";
+    gn[cc+"|"+bb]=(gn[cc+"|"+bb]||0)+1;
+    (bpc[cc]=bpc[cc]||{})[bb]=1;
+  });
   show.forEach(function(r){
+    var cc=r.it.c||"",bb=r.it.b||"";
      
-    if(!V.sort&&r.it.c!==lastCat){lastCat=r.it.c;
-      h+='<tr class="catrow"><td colspan="6">'+esc(catTh(lastCat))+'</td></tr>';}
+    if(!V.sort){
+      if(cc!==lastCat){lastCat=cc;lastBr=null;
+        h+='<tr class="catrow"><td colspan="6">'+esc(catTh(cc))+'</td></tr>';}
+       
+      if(bb!==lastBr&&Object.keys(bpc[cc]||{}).length>1){
+        lastBr=bb;
+        h+='<tr class="brandrow"><td colspan="6">🏷 '+esc(bb||"ไม่ระบุแบรนด์")+
+          ' <span>'+(gn[cc+"|"+bb]||0)+' รายการ</span></td></tr>';
+      }
+    }
     h+=rowHtml(r);
   });
   host.innerHTML=
@@ -657,6 +732,8 @@ window.addEventListener("hashchange",function(){
   V.br=[];BH={q:"",hit:"",many:[]};
   prBrandApply();V.show=PAGE;drawBrands();draw();window.scrollTo(0,0);
 });
+hdH();
+window.addEventListener("resize",hdH);
 
 (async function(){
   try{
@@ -674,6 +751,7 @@ window.addEventListener("hashchange",function(){
     prBrandApply();
     drawRounds();drawCats();drawBrands();drawSortSel();draw();
     $("foot").style.display="";
+    hdH();    
   }catch(ex){
     $("list").innerHTML='<div class="empty">⚠️ '+esc(ex.message)+
       '<br><br>กรุณาลองรีเฟรชหน้านี้อีกครั้ง หรือติดต่อเซลล์ประจำสายของร้านท่าน</div>';

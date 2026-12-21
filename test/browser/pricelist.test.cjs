@@ -247,16 +247,24 @@ function payload(){
  mp.on('pageerror',e=>errs.push('phone: '+e));
  await mp.goto('http://127.0.0.1:'+PORT+'/',{waitUntil:'networkidle'});
  await mp.waitForTimeout(350);
+ /* ⚠️ 21 ธ.ค. 69: จอแคบ **เลิกกางเป็นการ์ดแล้ว** — เป็นตารางจริง 4 คอลัมน์เหมือนจอคอม
+    เจ้าของสั่งเอง (*"ไม่ใช่รายการสินค้าเป็นป๊อบอัพแต่ละสินค้า มันเทียบยาก"*)
+    ด่านชุดเต็มอยู่ใน pltable.test.cjs ซึ่งรันได้โดยไม่ต้องมีไฟล์ราคาจริง
+    ตรงนี้เหลือไว้แค่ยืนยันกับ **ไฟล์จริง** ว่าที่ 390px ยังไม่ล้นจอและคอลัมน์ครบ */
  const mv=await mp.evaluate(()=>({
    sortSel:getComputedStyle(document.querySelector('.sortsel')).display,
    thead:getComputedStyle(document.querySelector('.pl-tbl thead')).display,
    over:document.documentElement.scrollWidth>document.documentElement.clientWidth,
+   vis:[...[...document.querySelectorAll('.pl-tbl tr.prow')][0].querySelectorAll('td')]
+     .filter(td=>getComputedStyle(td).display!=='none').length,
    labels:[...document.querySelectorAll('.pl-tbl tr.prow')][0].querySelectorAll('td.cnum').length}));
- t('มือถือ: ตารางกางเป็นการ์ด หัวตารางถูกซ่อน',mv.thead==='none',mv.thead);
- t('⚠️ มือถือ: จึงต้องมีช่องเลือกการเรียงแทน ไม่งั้นเรียงไม่ได้เลย',mv.sortSel!=='none',mv.sortSel);
+ t('มือถือ: ยังเป็นตารางจริง หัวตารางไม่ถูกซ่อน (กดเรียงได้)',mv.thead!=='none',mv.thead);
+ t('มือถือ: เห็น 4 คอลัมน์ — สินค้า · ทุน · ขาย · กำไร',mv.vis===4,mv.vis);
+ t('⚠️ มือถือ: ยังต้องมีช่องเลือกการเรียง เพราะสองคอลัมน์โปรไม่มีหัวให้กด',mv.sortSel!=='none',mv.sortSel);
  t('มือถือ: ไม่ล้นขอบจอ',!mv.over,'ok');
- t('มือถือ: ยังมีครบ 5 ช่องราคาต่อสินค้า',mv.labels===5,mv.labels);
- t('มือถือ: ทุกช่องมีป้ายกำกับว่าเป็นราคาอะไร (จอแคบไม่มีหัวตารางให้ดู)',
+ t('มือถือ: ยังมีครบ 5 ช่องราคาต่อสินค้าใน DOM (สองช่องโปรแค่ถูกซ่อน ⛔ ไม่ได้ตัดทิ้ง)',
+   mv.labels===5,mv.labels);
+ t('มือถือ: ทุกช่องยังพกชื่อเต็มของคอลัมน์ไว้ (หัวตารางจอแคบใช้คำย่อ)',
    await mp.evaluate(()=>[...document.querySelectorAll('.pl-tbl tr.prow')][0]
      .querySelectorAll('td.cnum').length===
      [...document.querySelectorAll('.pl-tbl tr.prow')][0]
@@ -273,9 +281,15 @@ function payload(){
  });
  t('มือถือ: เลือกการเรียงจากช่องแล้วเรียงจริง',msort.ok,'บนสุด '+msort.top.join(' · '));
  t('มือถือ: ช่องเรียงมีครบทุกคอลัมน์ ทั้งสองทิศ',msort.n===11,msort.n+' ตัวเลือก');
- t('มือถือ: ติ๊กแบรนด์ได้',await mp.evaluate(()=>{
-   document.getElementById('bBtn').click();
-   return document.querySelectorAll('#bChips .bchip').length>=20;}),'ok');
+ /* ชิปแบรนด์เปิดค้างไว้ตั้งแต่แรกแล้ว (เจ้าของสั่ง 21 ธ.ค. 69) — ที่เหลือเกิน BR_TOP
+    อยู่หลังปุ่ม "▾ อีก N แบรนด์" กดทีเดียวครบ */
+ t('มือถือ: เห็นชิปแบรนด์โดยไม่ต้องกดอะไรก่อน',await mp.evaluate(()=>
+   getComputedStyle(document.querySelector('.bpan')).display!=='none'&&
+   document.querySelectorAll('#bChips .bchip').length>=10),'ok');
+ t('มือถือ: กดกางแล้วเห็นแบรนด์ครบ',await mp.evaluate(()=>{
+   const m=[...document.querySelectorAll('#bChips .bchip')].filter(e=>e.dataset.more)[0];
+   if(m)m.click();
+   return document.querySelectorAll('#bChips .bchip[data-b]').length>=20;}),'ok');
 
  t('ไม่มี JavaScript error ทั้งจอคอมและมือถือ',errs.length===0,errs.join(' | '));
 
