@@ -6499,6 +6499,45 @@ code, never printed.
   reachable from the `.sortsel` dropdown instead. Prove it with
   **`node test/browser/pricelist.test.cjs`** (40 checks in a real browser at 1280 and 390,
   including that the page only ever calls `/api/pricelist`).
+  **📅 The month buttons show TWO months — the one in force and the next — and nothing explains the
+  price round** (`drawRounds`/`prMonTh`/`prWhen`, owner 21 Dec 26 with a phone screenshot of the page:
+  *"แก้ไขในหน้าแคตาลอคสินค้าหน่อย มันขึ้น text บางอย่างที่ลูกค้าไม่จำเป็นต้องรู้ เช่นรอบตัดราคาต่างๆ
+  และเดือนให้เห็นแค่เดือนนี้กับเดือนหน้า ไม่ต้องให้ดูย้อนหลัง"*). The หัวเสือ file carries **4 round
+  blocks** (columns O · Y · AI · AS), so the page used to draw 4 chips — two of them in the past — over
+  a blue box reading *"ราคาชุดนี้ใช้ช่วง … · รอบของบริษัทยูนิลีเวอร์ตัดวันที่ 25 ของเดือนก่อน ไม่ใช่
+  วันที่ 1"*. That sentence is the system's own mechanics, which the 🔒 house rule keeps off every
+  screen, and it was on the **customer-facing** one.
+  ⚠️⚠️ **NEVER shorten `P.rounds` itself** — `prM(it,i)` reads `it.m[i]`, the index of the price array
+  inside the file, so cutting the list shifts every index and the page shows **another month's price
+  under a chip that says "ตอนนี้"**, silently. Only the **buttons drawn** are cut; `V.i` stays the
+  file's real index. (Proved: implementing it the cutting way fails 5 checks, with last month's
+  15.00 rendered under `ธ.ค. 2569 · ตอนนี้`.) ⚠️ The old rounds are still in the payload the page
+  downloads — just unreachable from the screen. Cutting them for real means doing it in
+  `api/pricelist.js`, which needs a **third copy of `prWindow`** and a re-index of every item's `m`;
+  do not do it without measuring first.
+  Five rules: the chip's word is read from **the round's real window against today** (`prWhen` →
+  `now`/`next`/`past`), ⛔ never from the calendar month — the round cuts on the **25th**, so from the
+  25th to the 31st "เดือนนี้" is not the month in force (on 26 Dec the live round is `Jan'27`), which
+  is why the words are **ตอนนี้ / ถัดไป** and never "เดือนนี้/เดือนหน้า" (the กฎข้อ 30 family: a label
+  that claims a temporary status will be wrong by itself one day); the box under the chips appears
+  **only when there is something to act on** — nothing at all for the month in force, *"ยังไม่เริ่มใช้
+  — เริ่มวันที่ …"* for the next one (a customer must not quote it today), and *"หมดอายุแล้ว … สอบถาม
+  เซลล์"* when the file is so old that no round covers today (ไม่รู้ ≠ ใช่ — it must **never** read
+  "ตอนนี้"); the month is shown in **Thai** (`ธ.ค. 2569`), since `Nov'26` was the only English left on
+  a page written for elderly shop owners; the footer's *"อาจเปลี่ยนตามรอบของบริษัทยูนิลีเวอร์"* is now
+  *"อาจมีการเปลี่ยนแปลง"* — same fact, no round talk; and **`nowIdx()` falls back to the FIRST round**
+  when the whole file is in the future, not the last — with 4 chips a customer could click back, with
+  2 they would be stuck on the furthest price.
+  📱 The heading in front of the chips is the single word **เดือน** because it is measured: at 390px
+  `ดูราคาเดือน` and `ราคาเดือน` both push the second chip onto a line of its own, while `เดือน`
+  leaves the pair on one line (last chip's right edge **345/390**).
+  Prove it with **`node test/browser/plrounds.test.cjs`** (36 checks, self-contained with made-up
+  codes, prices and brand names — the repo is public, and unlike `pricelist.test.cjs` it needs no
+  real file, so these guards actually run). ⚠️ Its round labels are built from the machine's own
+  today, never hard-coded, or it would fail by itself next month (the `salesOldMonths` lesson).
+  ⚠️ Verified by reverting each of the 8 guards: drawing every round fails 12 checks, the old chip
+  label 7, the old blue box 12, the `รอบราคา` heading 3, the `nowIdx` fallback 2, cutting `P.rounds`
+  5, the footer's round wording 3, and a heading long enough to wrap the chips 1.
 - `vercel.json` — `rewrites` only (the pretty links for the catalogue, the application form and `/admin`).
   Keep it to `rewrites`: `builds`/`routes` would disable Vercel's zero-config handling of `api/*`.
 - `api/price.js` — manager upload + role-aware read of the two price files (separate blobs).

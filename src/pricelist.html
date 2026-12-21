@@ -45,7 +45,7 @@ header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0
   padding:9px 17px;font-size:13.5px;font-weight:700;white-space:nowrap}
 .hd a.join:hover{background:var(--uni-dark)}
 
-/* ---------- แถบหัวเรื่อง + รอบราคา ---------- */
+/* ---------- แถบหัวเรื่อง + ปุ่มเลือกเดือน ---------- */
 .top{padding:22px 0 4px}
 .top h1{font-size:25px;line-height:1.3;letter-spacing:-.4px;font-weight:800}
 .top h1 b{color:var(--uni)}
@@ -251,7 +251,7 @@ footer{background:#fff;border-top:1px solid var(--line);margin-top:36px;padding:
   <div id="list"></div>
 
   <div class="note" id="foot" style="display:none">
-    📌 <b>ราคานี้เป็นราคาแนะนำ</b> อาจเปลี่ยนตามรอบของบริษัทยูนิลีเวอร์ · ราคาที่ศูนย์เสนอขายรวม VAT แล้ว ·
+    📌 <b>ราคานี้เป็นราคาแนะนำ</b> อาจมีการเปลี่ยนแปลง · ราคาที่ศูนย์เสนอขายรวม VAT แล้ว ·
     สินค้าบางรายการมีจำนวนจำกัดหรือสั่งขั้นต่ำเป็นหีบ · สั่งซื้อหรือสอบถามเพิ่มเติม ติดต่อเซลล์ประจำสายของร้านท่าน
     หรือติดต่อศูนย์ในเวลาทำการ
   </div>
@@ -398,7 +398,12 @@ function nowIdx(){
   for(i=0;i<P.rounds.length;i++){var w=prWindow(P.rounds[i]);if(w&&t>=w.from&&t<=w.to)return i;}
   var best=-1;
   P.rounds.forEach(function(l,k){var w=prWindow(l);if(w&&w.to<t)best=k;});
-  return best>=0?best:(P.rounds.length?P.rounds.length-1:0);
+  /* ⚠️ ไม่มีรอบไหนจบไปก่อนวันนี้เลย = ไฟล์ทั้งไฟล์เป็นของอนาคต (อัพล่วงหน้าไว้)
+     ⇒ ต้องตกที่ **รอบแรก** ซึ่งเป็นรอบที่ใกล้ที่สุด ⛔ ไม่ใช่รอบสุดท้ายที่ไกลที่สุด
+     (ไฟล์หัวเสือเรียงรอบจากซ้ายไปขวาตามเวลา คอลัมน์ O · Y · AI · AS — price.test.cjs ยึดไว้)
+     เดิมตกที่รอบสุดท้าย ซึ่งไม่เป็นไรตอนที่ปุ่มขึ้นครบทุกรอบ เพราะลูกค้ากดกลับมาเองได้
+     แต่ตอนนี้ปุ่มเหลือสองอัน (ดู drawRounds) ลูกค้าจะกดกลับมาไม่ได้เลย */
+  return best>=0?best:0;
 }
 function rows(){
   var q=V.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -595,19 +600,61 @@ function draw(){
   Array.prototype.forEach.call(host.querySelectorAll("th.sv"),function(el){
     el.onclick=function(){sortBy(el.dataset.s);};});
 }
+/* ---------- แถบเลือกเดือน ----------
+   เจ้าของสั่ง 21 ธ.ค. 69 พร้อมภาพหน้าจอจริงบนมือถือ: *"แก้ไขในหน้าแคตาลอคสินค้าหน่อย มันขึ้น
+   text บางอย่างที่ลูกค้าไม่จำเป็นต้องรู้ เช่นรอบตัดราคาต่างๆ และเดือนให้เห็นแค่เดือนนี้กับ
+   เดือนหน้า ไม่ต้องให้ดูย้อนหลัง"* ⇒ สองเรื่อง:
+   ① กล่องสีฟ้าที่เขียนว่า *"รอบของบริษัทยูนิลีเวอร์ตัดวันที่ 25 ของเดือนก่อน ไม่ใช่วันที่ 1"*
+      **หายไปจากหน้าปกติ** — มันอธิบายกลไกภายใน ไม่ใช่สิ่งที่ลูกค้าต้องลงมือทำอะไรกับมัน
+      (กฎประจำโปรเจกต์: หน้าจอไม่เล่าวิธีทำงานของระบบ บอกเฉพาะสิ่งที่คนอ่านต้องใช้)
+   ② ปุ่มเหลือ **สองเดือน**: เดือนที่ใช้อยู่ + เดือนถัดไป ⛔ ไม่มีย้อนหลัง
+
+   ⚠️⚠️ **ห้ามตัด `P.rounds` ให้สั้นลงเด็ดขาด** — `prM(it,i)` อ่าน `it.m[i]` ตรง ๆ คือดัชนี
+   ของอาร์เรย์ราคาในไฟล์ ตัดลิสต์เมื่อไหร่ดัชนีเลื่อนทันที แล้วราคาที่โชว์จะกลายเป็นของอีกรอบ
+   **แบบเงียบ ๆ** (ลูกค้าเห็นราคาเดือนที่แล้วโดยหน้าจอเขียนว่า "ตอนนี้") ⇒ ตัดเฉพาะ
+   **ปุ่มที่วาด** ส่วน `V.i` ยังเป็นดัชนีจริงของไฟล์เสมอ
+   ⚠️ ข้อมูลรอบเก่ายังอยู่ใน payload ที่หน้านี้โหลด (แค่ไม่มีปุ่มให้กด) — ถ้าวันหนึ่งต้องการให้
+      "เอื้อมไม่ถึงจริง ๆ" ต้องตัดที่ `api/pricelist.js` ซึ่งแปลว่าต้องก๊อปกฎ prWindow ไปไว้ที่
+      ที่สาม และต้องตัด `it.m` ของทุกรายการให้ดัชนีตรงกัน ⛔ อย่าทำโดยไม่วัดก่อน
+   ⚠️ ป้ายบนปุ่มคิดจาก **ช่วงวันที่จริงของรอบเทียบกับวันนี้** ⛔ ไม่ใช่เดือนตามปฏิทิน เพราะรอบ
+      ตัดวันที่ 25 ⇒ ระหว่างวันที่ 25-31 คำว่า "เดือนนี้" จะไม่ตรงกับปฏิทิน (26 ธ.ค. รอบที่
+      ใช้อยู่จริงคือ Jan'27) ⇒ ใช้คำว่า **ตอนนี้ / ถัดไป** ซึ่งจริงตามข้อมูลเสมอ
+      (กฎเดิม: ข้อความที่อ้างสถานะชั่วคราวจะผิดเองวันหนึ่ง)
+   ⚠️ ไฟล์ราคาเก่าจนไม่มีรอบไหนครอบวันนี้ ⇒ `nowIdx()` คืนรอบที่หมดอายุแล้ว **ต้องเขียนว่า
+      หมดอายุ ⛔ ห้ามเขียนว่า "ตอนนี้"** (ไม่รู้ ≠ ใช่ · คำกล่าวต้องไม่แรงกว่าที่ข้อมูลรองรับ) */
+function prMonTh(lab){
+  var r=prRoundOf(lab);
+  return r?(MON_TH[r.m-1]+" "+(r.y+543)):String(lab||"");
+}
+function prWhen(k){                       /* รอบนี้อยู่ตรงไหนเทียบกับวันนี้: now / next / past */
+  var w=prWindow(P.rounds[k]),t=todayISO();
+  if(!w)return "";
+  if(t<w.from)return "next";
+  if(t>w.to)return "past";
+  return "now";
+}
 function drawRounds(){
-  var now=nowIdx();
-  $("rnd").innerHTML='<span class="lb">รอบราคา</span>'+P.rounds.map(function(l,k){
-    return '<button data-i="'+k+'" class="'+(k===V.i?"on":"")+'">'+esc(l)+(k===now?" · รอบนี้":"")+'</button>';
+  var now=nowIdx(),vis=[now];
+  if(now+1<P.rounds.length)vis.push(now+1);         /* เดือนถัดไป เฉพาะที่ไฟล์มีให้จริง */
+  if(vis.indexOf(V.i)<0)V.i=now;                    /* กันค้างอยู่รอบที่ไม่มีปุ่มให้กดกลับ */
+  /* ป้ายสั้น ๆ คำเดียว — วัดที่ 390px แล้ว: "ดูราคาเดือน"/"ราคาเดือน" ดันปุ่มที่สองตกบรรทัด
+     ส่วน "เดือน" อยู่บรรทัดเดียวพอดี (ขอบขวาปุ่มสุดท้าย 345/390) */
+  $("rnd").innerHTML='<span class="lb">เดือน</span>'+vis.map(function(k){
+    var wh=prWhen(k),sfx=wh==="now"?" · ตอนนี้":wh==="next"?" · ถัดไป":"";
+    return '<button data-i="'+k+'" class="'+(k===V.i?"on":"")+'">'+esc(prMonTh(P.rounds[k]))+sfx+'</button>';
   }).join("");
   Array.prototype.forEach.call($("rnd").querySelectorAll("button"),function(b){
     b.onclick=function(){V.i=+b.dataset.i;V.show=PAGE;drawRounds();drawCats();drawBrands();draw();window.scrollTo(0,0);};
   });
-  var w=prWindow(P.rounds[V.i]);
-  if(w){
+  /* กล่องใต้ปุ่มขึ้น **เฉพาะตอนที่มีเรื่องต้องบอก** — ราคาที่ใช้อยู่ตอนนี้ไม่ต้องอธิบายอะไรเลย */
+  var wh=prWhen(V.i),w=prWindow(P.rounds[V.i]);
+  if(w&&wh==="next"){
     $("win").style.display="";
-    $("win").innerHTML='ราคาชุดนี้ใช้ช่วง <b>'+fmtDate(w.from)+' – '+fmtDate(w.to)+'</b>'+
-      (V.i===now?' (รอบปัจจุบัน)':'')+' · รอบของบริษัทยูนิลีเวอร์ตัดวันที่ 25 ของเดือนก่อน ไม่ใช่วันที่ 1';
+    $("win").innerHTML='📅 ราคาชุดนี้<b>ยังไม่เริ่มใช้</b> — เริ่มวันที่ <b>'+fmtDate(w.from)+'</b>';
+  }else if(w&&wh==="past"){
+    $("win").style.display="";
+    $("win").innerHTML='⚠️ ราคาชุดนี้<b>หมดอายุแล้ว</b> (ใช้ถึง '+fmtDate(w.to)+
+      ') — กรุณาสอบถามเซลล์ประจำสายของร้านท่าน';
   }else $("win").style.display="none";
 }
 function drawCats(){

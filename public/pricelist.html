@@ -224,7 +224,7 @@ footer{background:#fff;border-top:1px solid var(--line);margin-top:36px;padding:
   <div id="list"></div>
 
   <div class="note" id="foot" style="display:none">
-    📌 <b>ราคานี้เป็นราคาแนะนำ</b> อาจเปลี่ยนตามรอบของบริษัทยูนิลีเวอร์ · ราคาที่ศูนย์เสนอขายรวม VAT แล้ว ·
+    📌 <b>ราคานี้เป็นราคาแนะนำ</b> อาจมีการเปลี่ยนแปลง · ราคาที่ศูนย์เสนอขายรวม VAT แล้ว ·
     สินค้าบางรายการมีจำนวนจำกัดหรือสั่งขั้นต่ำเป็นหีบ · สั่งซื้อหรือสอบถามเพิ่มเติม ติดต่อเซลล์ประจำสายของร้านท่าน
     หรือติดต่อศูนย์ในเวลาทำการ
   </div>
@@ -348,7 +348,8 @@ function nowIdx(){
   for(i=0;i<P.rounds.length;i++){var w=prWindow(P.rounds[i]);if(w&&t>=w.from&&t<=w.to)return i;}
   var best=-1;
   P.rounds.forEach(function(l,k){var w=prWindow(l);if(w&&w.to<t)best=k;});
-  return best>=0?best:(P.rounds.length?P.rounds.length-1:0);
+   
+  return best>=0?best:0;
 }
 function rows(){
   var q=V.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -535,19 +536,39 @@ function draw(){
   Array.prototype.forEach.call(host.querySelectorAll("th.sv"),function(el){
     el.onclick=function(){sortBy(el.dataset.s);};});
 }
+ 
+function prMonTh(lab){
+  var r=prRoundOf(lab);
+  return r?(MON_TH[r.m-1]+" "+(r.y+543)):String(lab||"");
+}
+function prWhen(k){                        
+  var w=prWindow(P.rounds[k]),t=todayISO();
+  if(!w)return "";
+  if(t<w.from)return "next";
+  if(t>w.to)return "past";
+  return "now";
+}
 function drawRounds(){
-  var now=nowIdx();
-  $("rnd").innerHTML='<span class="lb">รอบราคา</span>'+P.rounds.map(function(l,k){
-    return '<button data-i="'+k+'" class="'+(k===V.i?"on":"")+'">'+esc(l)+(k===now?" · รอบนี้":"")+'</button>';
+  var now=nowIdx(),vis=[now];
+  if(now+1<P.rounds.length)vis.push(now+1);          
+  if(vis.indexOf(V.i)<0)V.i=now;                     
+   
+  $("rnd").innerHTML='<span class="lb">เดือน</span>'+vis.map(function(k){
+    var wh=prWhen(k),sfx=wh==="now"?" · ตอนนี้":wh==="next"?" · ถัดไป":"";
+    return '<button data-i="'+k+'" class="'+(k===V.i?"on":"")+'">'+esc(prMonTh(P.rounds[k]))+sfx+'</button>';
   }).join("");
   Array.prototype.forEach.call($("rnd").querySelectorAll("button"),function(b){
     b.onclick=function(){V.i=+b.dataset.i;V.show=PAGE;drawRounds();drawCats();drawBrands();draw();window.scrollTo(0,0);};
   });
-  var w=prWindow(P.rounds[V.i]);
-  if(w){
+   
+  var wh=prWhen(V.i),w=prWindow(P.rounds[V.i]);
+  if(w&&wh==="next"){
     $("win").style.display="";
-    $("win").innerHTML='ราคาชุดนี้ใช้ช่วง <b>'+fmtDate(w.from)+' – '+fmtDate(w.to)+'</b>'+
-      (V.i===now?' (รอบปัจจุบัน)':'')+' · รอบของบริษัทยูนิลีเวอร์ตัดวันที่ 25 ของเดือนก่อน ไม่ใช่วันที่ 1';
+    $("win").innerHTML='📅 ราคาชุดนี้<b>ยังไม่เริ่มใช้</b> — เริ่มวันที่ <b>'+fmtDate(w.from)+'</b>';
+  }else if(w&&wh==="past"){
+    $("win").style.display="";
+    $("win").innerHTML='⚠️ ราคาชุดนี้<b>หมดอายุแล้ว</b> (ใช้ถึง '+fmtDate(w.to)+
+      ') — กรุณาสอบถามเซลล์ประจำสายของร้านท่าน';
   }else $("win").style.display="none";
 }
 function drawCats(){
