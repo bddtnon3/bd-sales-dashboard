@@ -1295,7 +1295,8 @@ t('🛟 ...และปุ่มตรวจไม่ใช่กรอบปร
    CSTOCK.key['B20261128-02|2026-12-02|CT11']={it:{'64849613':{sc:7,sp:0}},by:'sup',at:9};
    CSTOCK.key['B20261118-01|2026-11-06|CT11']={it:{'64849613':{sc:3,sp:0}},by:'sup',at:9};
    /* วันล่วงหน้าของ "ใบที่เปิดอยู่" — ต้องยังนับให้ แม้ปฏิทินจะตัดใบอื่นออกไปแล้ว */
-   CSTOCK.key['B20261118-01|2026-12-03|CT11']={it:{'64849613':{sc:4,sp:0}},by:'sup',at:9};
+   const FUT=(()=>{const d=new Date();d.setDate(d.getDate()+5);return ymdOf(d);})();
+   CSTOCK.key['B20261118-01|'+FUT+'|CT11']={it:{'64849613':{sc:4,sp:0}},by:'sup',at:9};
    __as('sales','209611','CT11 · เซลล์');
    SP.sid='B20261118-01';SP.view='slip';SP.sec='rep';SP.day='';SP.cm='2026-11';renderSpord();
    const all=spRepJobsAll('CT11').map(j=>j.sid+'/'+j.d);
@@ -1321,7 +1322,7 @@ t('🛟 ...และปุ่มตรวจไม่ใช่กรอบปร
    const out={all:all,one:one,mine:mine,every:every,todo:todo,btns:cells.length,oth:oth,txt:txt,
      hd:hd,p05:paint('2026-11-05'),p06:paint('2026-11-06'),shown:m?+m[1]:-1,
      nOth:spMeOther('CT11','B20261118-01'),sid:SP.sid,day:SP.day};
-   delete CSTOCK.key['B20261118-01|2026-12-03|CT11'];
+   delete CSTOCK.key['B20261118-01|'+FUT+'|CT11'];
    delete CSTOCK.key['B20261118-01|2026-11-06|CT11'];
    return out;
  });
