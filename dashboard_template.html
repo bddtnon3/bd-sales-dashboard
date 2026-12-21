@@ -5093,7 +5093,7 @@ function ptnPaint(){
   if(bd)bd.innerHTML=ptnBodyHtml()+
     '<div class="ptn-foot"><button class="btn-ghost btn-mini" onclick="ptnLoad()"'+(PTNV.busy?" disabled":"")+
     '>🔄 อ่านสำเนาใหม่</button>'+
-    (bdOwner()?'<button class="btn-ghost btn-mini" onclick="ptnForce()"'+(PTNV.busy?" disabled":"")+
+    (ptnCanForce()?'<button class="btn-ghost btn-mini" onclick="ptnForce()"'+(PTNV.busy?" disabled":"")+
       ' title="ดึงข้อมูลล่าสุดจาก Choice ทันที">⚡ ดึงเดี๋ยวนี้</button>':"")+
     '</div>';
 }
@@ -5111,11 +5111,11 @@ async function ptnLoad(){
   }catch(e){PTNV.err=String((e&&e.message)||e);}
   PTNV.busy=0;PTNV.load=1;ptnPaint();
 }
-/* ⚡ ยิงเดี๋ยวนี้ — **ของเจ้าของคนเดียว** เพราะมันข้ามรอบ 10 นาทีที่มีไว้เป็นมารยาทกับเครื่องของเขา
-   (หลักเดียวกับปุ่มดาวน์โหลด/นำเข้าของหน้า 🛡: งานประจำของแอดมิน vs ของเจ้าของเอง)
-   ⚠️ เซิร์ฟเวอร์เช็ก role เองอยู่แล้ว ปุ่มนี้แค่ไม่ขึ้นให้คนที่กดไม่ได้ */
+/* ⚡ ยิงเดี๋ยวนี้ — ใครกดได้อยู่ที่ `ptnCanForce()` ที่เดียว (ดูด้านล่าง)
+   ⚠️ เซิร์ฟเวอร์เช็ก role เองอยู่แล้ว (`FORCE_ROLES` ใน `api/ptnpull.js`) ปุ่มนี้แค่ไม่ขึ้น
+   ให้คนที่กดไม่ได้ และยังเช็กซ้ำในฟังก์ชัน ⛔ ไม่พึ่งการซ่อนปุ่มอย่างเดียว */
 async function ptnForce(){
-  if(!bdOwner()){alert("บัญชีนี้ใช้ส่วนนี้ไม่ได้");return;}
+  if(!ptnCanForce()){alert("บัญชีนี้ใช้ส่วนนี้ไม่ได้");return;}
   if(PTNV.busy)return;
   PTNV.busy=1;PTNV.err="";ptnPaint();
   try{
@@ -5132,6 +5132,15 @@ async function ptnForce(){
    แอดมิน 1-4 เป็น role `manager` อยู่แล้วจึงรวมอยู่ในนี้ · เซลล์/คลัง/สายส่ง ไม่เห็น
    ⚠️ ด่านจริงอยู่ที่ `api/ptnpull.js` (`act=read`/`act=sellin`) — อันนี้คือการไม่วาดหน้าให้ */
 function ptnCanSee(){const r=tabRole();return r==="manager"||r==="sup";}
+/* ⚡ ใครกด "ดึงเดี๋ยวนี้" ได้ — **คนละคำถามกับ `ptnCanSee()` ⛔ ห้ามยุบรวมสองอัน** แม้วันนี้
+   คำตอบจะต่างกันแค่แอดมิน: อันบนถามว่า *"ใครดูข้อมูลได้"* อันนี้ถามว่า *"ใครข้ามรอบ 10 นาที
+   ที่เป็นมารยาทกับเครื่องของ Choice ได้"* ⇒ วันที่เปิดให้ใครดูเพิ่ม ต้องไม่ลากปุ่มนี้ไปด้วยเอง
+   เจ้าของเคาะเอง 21 ธ.ค. 69: *"ให้ sup กดปุ่มดึงเดี๋ยวนี้ได้ด้วย"* ⇒ **เจ้าของ + sup**
+   ⚠️ แอดมิน 1-4 **ยังไม่ได้ปุ่มนี้** — เจ้าของไม่ได้สั่ง ⛔ ห้ามเปิดเองเพราะ "ก็ดูได้อยู่แล้ว"
+   ⚠️ ฝั่งเซิร์ฟเวอร์ (`FORCE_ROLES`) กว้างกว่าตรงนี้ คือรับ role `manager` ทั้งก้อน ซึ่งเป็น
+   แบบนั้นมาตั้งแต่เส้นนี้ขึ้น ⛔ ไม่หดให้แคบลงเพราะไม่มีใครสั่ง — และมันไม่ใช่เรื่องความปลอดภัย
+   (คำตอบของโหมดดึงไม่มีเนื้อข้อมูล) ปุ่มนี้คือมารยาทกับเครื่องของเขา ไม่ใช่ด่านข้อมูล */
+function ptnCanForce(){return bdOwner()||tabRole()==="sup";}
 function renderPartner(){
   const bd=document.getElementById("ptnBody");if(!bd)return;
   if(!ptnCanSee()){

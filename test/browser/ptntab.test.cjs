@@ -280,8 +280,8 @@ function READ(o) {
     t('① หัวหน้าเซลล์ (sup) เปิดได้จริง — ไม่ขึ้นข้อความปฏิเสธ และมีแท็บย่อยครบ',
       !/บัญชีนี้เปิดส่วนนี้ไม่ได้/.test(sup.h) && (sup.tabs.match(/ptnSetSec\(/g) || []).length === 5,
       txt(sup.h).slice(0, 80) + ' | tabs=' + (sup.tabs.match(/ptnSetSec\(/g) || []).length);
-    /* ⚡ ดึงเดี๋ยวนี้ ยังเป็นของเจ้าของคนเดียว — ข้ามรอบ 10 นาทีที่เป็นมารยาทกับเครื่องคู่ค้า */
-    t('① …แต่ปุ่ม ⚡ ดึงเดี๋ยวนี้ ไม่ขึ้นให้ sup', !/ptnForce/.test(sup.h), txt(sup.h).slice(0, 60));
+    /* ⚡ ดึงเดี๋ยวนี้ — เจ้าของสั่งเปิดให้ sup เอง 21 ธ.ค. 69 (ดูด่านเต็มใน §⑩) */
+    t('① …และ sup เห็นปุ่ม ⚡ ดึงเดี๋ยวนี้ ด้วย', /ptnForce/.test(sup.h), txt(sup.h).slice(0, 60));
   }
 
   /* ════════════ ② 🔌 สถานะท่อ — สามคำถามแยกกัน ════════════
@@ -548,7 +548,10 @@ function READ(o) {
       rd.length === 1 && rd[0].indexOf('act=read') > 0 && rd[0].indexOf('|GET') > 0, rd.join(' '));
   }
 
-  /* ════════════ ⑩ ⚡ ดึงเดี๋ยวนี้ — ของเจ้าของคนเดียว ════════════ */
+  /* ════════════ ⑩ ⚡ ดึงเดี๋ยวนี้ — เจ้าของ + sup ════════════
+     ⚠️ คนละคำถามกับ "ใครดูข้อมูลได้" (§①) ⛔ ห้ามยุบรวม: อันนั้นคือสิทธิ์ดูข้อมูล
+     อันนี้คือการข้ามรอบ 10 นาทีที่เป็นมารยาทกับเครื่องของ Choice
+     ⇒ แอดมิน 1-4 **ดูได้แต่ยังไม่ได้ปุ่มนี้** เพราะเจ้าของไม่ได้สั่ง */
   {
     const own = await ev(() => {
       S.user = { id: 'manager', role: 'manager', name: 'ผู้จัดการ', code: '' };
@@ -577,6 +580,24 @@ function READ(o) {
     t('⑩ เจ้าของกดแล้วยิง `force=1` แล้วอ่านสำเนาใหม่ต่อ',
       forced.length === 2 && forced[0].indexOf('force=1') > 0 && forced[1].indexOf('act=read') > 0,
       forced.join(' '));
+    /* 👤 เจ้าของสั่งเปิดให้ sup เอง 21 ธ.ค. 69: *"ให้ sup กดปุ่มดึงเดี๋ยวนี้ได้ด้วย"* */
+    const sf = await ev(async () => {
+      S.user = { id: 'sup', role: 'sup', name: 'หัวหน้าเซลล์', code: '' };
+      ptnPaint();
+      const h = document.getElementById('ptnBody').innerHTML;
+      window.__posts = []; window.__alert = '';
+      const oa = window.alert; window.alert = (m) => { window.__alert = String(m); };
+      await ptnForce();
+      window.alert = oa;
+      const p = window.__posts.slice(), al = window.__alert;
+      S.user = { id: 'manager', role: 'manager', name: 'ผู้จัดการ', code: '' };
+      ptnPaint();
+      return { h: h, posts: p, al: al };
+    });
+    t('⑩ sup เห็นปุ่ม ⚡ ดึงเดี๋ยวนี้ ด้วย', /ดึงเดี๋ยวนี้/.test(sf.h), txt(sf.h).slice(0, 60));
+    t('⑩ sup กดแล้วยิง `force=1` จริง ⛔ ไม่โดนปฏิเสธในฟังก์ชัน',
+      sf.posts.length === 2 && sf.posts[0].indexOf('force=1') > 0 && !sf.al,
+      sf.posts.join(' ') + ' | ' + sf.al);
     t('⑩ ปุ่มไม่มีคำอธิบายหลังบ้าน (แค่ชื่อปุ่ม)',
       !/ไม่มีปุ่มไหนบนหน้านี้แก้ข้อมูลของใคร|กฎข้อ/.test(txt(own)), '');
   }

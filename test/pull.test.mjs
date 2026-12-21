@@ -238,6 +238,13 @@ const NOW = Date.parse("2026-12-15T10:00:00+07:00");
   t("⑤ เซลล์กด force ไม่ได้ (ยังติดคูลดาวน์)", io2.net.length === m1, io2.net.length);
   await call(io2, { force: "1" }, TOKEN_MGR, NOW + 1000);
   t("⑤ ผู้จัดการ force ได้", io2.net.length > m1, io2.net.length);
+  /* 👤 เจ้าของสั่งเปิดให้ sup เอง 21 ธ.ค. 69 — ⚠️ คนละลิสต์กับ `SEE_ROLES` ⛔ ห้ามยุบรวม */
+  const m2 = io2.net.length;
+  await call(io2, { force: "1" }, TOKEN_SUP, NOW + 2000);
+  t("⑤ หัวหน้าเซลล์ force ได้ด้วย (ยังติดคูลดาวน์อยู่)", io2.net.length > m2, io2.net.length);
+  const m3 = io2.net.length;
+  await call(io2, { force: "1" }, TOKEN_REP, NOW + 3000);
+  t("⑤ …แต่เซลล์ยังกดไม่ได้เหมือนเดิม", io2.net.length === m3, io2.net.length);
 }
 
 /* ───────── ⑥ เก็บเนื้อตามตัวอักษร — ⛔ ไม่คำนวณ ไม่เติม ไม่ clamp ───────── */

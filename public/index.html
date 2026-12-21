@@ -4373,7 +4373,7 @@ function ptnPaint(){
   if(bd)bd.innerHTML=ptnBodyHtml()+
     '<div class="ptn-foot"><button class="btn-ghost btn-mini" onclick="ptnLoad()"'+(PTNV.busy?" disabled":"")+
     '>🔄 อ่านสำเนาใหม่</button>'+
-    (bdOwner()?'<button class="btn-ghost btn-mini" onclick="ptnForce()"'+(PTNV.busy?" disabled":"")+
+    (ptnCanForce()?'<button class="btn-ghost btn-mini" onclick="ptnForce()"'+(PTNV.busy?" disabled":"")+
       ' title="ดึงข้อมูลล่าสุดจาก Choice ทันที">⚡ ดึงเดี๋ยวนี้</button>':"")+
     '</div>';
 }
@@ -4393,7 +4393,7 @@ async function ptnLoad(){
 }
  
 async function ptnForce(){
-  if(!bdOwner()){alert("บัญชีนี้ใช้ส่วนนี้ไม่ได้");return;}
+  if(!ptnCanForce()){alert("บัญชีนี้ใช้ส่วนนี้ไม่ได้");return;}
   if(PTNV.busy)return;
   PTNV.busy=1;PTNV.err="";ptnPaint();
   try{
@@ -4408,6 +4408,8 @@ async function ptnForce(){
 }
  
 function ptnCanSee(){const r=tabRole();return r==="manager"||r==="sup";}
+ 
+function ptnCanForce(){return bdOwner()||tabRole()==="sup";}
 function renderPartner(){
   const bd=document.getElementById("ptnBody");if(!bd)return;
   if(!ptnCanSee()){
