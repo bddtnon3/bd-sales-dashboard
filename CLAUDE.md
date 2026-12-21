@@ -3278,9 +3278,51 @@ code, never printed.
   เลยสักตัว"** plus the day and where the button is. ⚠️ A silent `🕓 รอผล` on a day whose file was
   uploaded always means one of these three — never guess at a fourth. Prove it with
   **`node test/merge-safety.test.mjs`** (415 checks, TEST 36) and
-  **`node test/browser/nodrop.test.cjs`** (42 checks, §9). ⚠️ Verified by reverting each guard:
+  **`node test/browser/nodrop.test.cjs`** (59 checks, §9). ⚠️ Verified by reverting each guard:
   `mergeOrderDays` fails 4 checks, the `du`/`dayHasDrop` tie-break 2, pairing `vals` with `rounds` 1,
   unioning `rounds` on an equal `ru` 1, `ymdReal` 4, and splitting the two error messages 3.
+  **📅 …and on 21 Dec 26 the date stopped coming from the filename at all** (`xlAnyDate`/`DROP_LBL`,
+  owner with a screenshot of the report's own header — `Daily Drop Report | 19-Dec-26` — asking
+  *"ใบ drop ให้ระบบอ่านจากวันที่ในไฟล์เลยได้ไหม ไม่ต้องเปลี่ยนชื่อไฟล์แล้ว ให้อ่านเองเลย ชื่อไฟล์เป็นเลขมั่ว ๆ"*).
+  **Half the job was already done and saying so mattered**: `upSniff` identifies a Drop file from
+  its own headers (`Material` + `Material Description`), so a random filename never stopped the file
+  being recognised — only the **date** came from the name. 🔑 **And reading it from the file is
+  safer, not merely more convenient**: `fnameDate` reads the first 8-digit run as DDMMYYYY with no
+  other test, so a running number like `report_12052026.xlsx` yields **2026-05-12**, which *is* a
+  real date and therefore passes `ymdReal` — the round is then filed under a wrong day in silence,
+  the exact bug class of 3 Dec 26.
+  The date now comes from a **four-rung ladder, and the log always says which rung was used**:
+  ① the row carrying the label **`Daily Drop Report`** (the form states its own day ⇒ beats
+  everything) · ② the filename · ③ any other date in the header block · ④ the legacy whole-sheet
+  `YYYY-MM-DD` scan, kept so old files read **byte-for-byte as before**. ⚠️ Rung ① disagreeing with
+  the filename is **reported on the log, never silent** — but the form wins, because it is the
+  primary source.
+  **`xlAnyDate` is the one reader of a date cell** and takes only two shapes — a `Date` (so every
+  caller must read with **`cellDates:true`**) and text. ⛔⛔ **A bare number is never a date, and
+  that is the sharpest guard here**: with `cellDates:true` a genuine date cell arrives as a `Date`,
+  so anything still numeric was **not** formatted as a date by Excel — while the real form carries
+  `CUSTOMER 15389839` one row below, and a 5-digit document number falls squarely inside the
+  2000–2100 serial range (**measured: 46012 → 21 ธ.ค. 2025**), which would hand back a wrong date
+  that looks completely real. ⚠️ The first version of this *did* convert serials, with a range
+  check — the range check was **the same test as `ymdReal` written twice**, so it was deleted;
+  refusing numbers outright is the rule that bites. Text is accepted only where it is
+  **unambiguous**: ISO, or a month name (`19-Dec-26` · `19 Dec 2026` · `Dec 19, 2026`), or
+  `dd/mm/yyyy` **when the first number is over 12** — ⛔ `05/12/2026` is refused and **named in the
+  error**, because guessing between 5 Dec and 12 May produces a wrong answer indistinguishable from
+  a right one. ⚠️ Months are English only, as **measured on the real form**; a 2-digit year is read
+  as CE and ⛔ never converted from BE (`2569` fails `ymdReal`'s 2000–2100 wall, which is correct).
+  ⚠️ The header block is searched **only above the `Material` row**: a real form has a delivery-date
+  column, and without that bound a data row's date becomes the round's date (reverting it fails 3).
+  Prove it with §10 of **`node test/browser/nodrop.test.cjs`** (59 checks) and the Drop case in
+  **`upall.test.cjs`** (60). ⚠️ Verified by reverting each of the 9 guards: the form beating the
+  filename fails 3 checks, refusing bare numbers 2, refusing the ambiguous `dd/mm` 2, the month-name
+  reader 7, `cellDates:true` 1, the "which rung" log line 3, the disagreement warning 1, naming the
+  unreadable value in the error 1, and bounding the scan to the header block 3.
+  ⚠️ **And the first revert run reported `BUILD FAIL` and a `0`, both of them the harness's own
+  fault** — one substitution left an unclosed `if(0){`, and the number guard measured 0 because the
+  suite had been run against a **stale `public/index.html`**: the last edit landed after
+  `node build.cjs`. Rebuild before reading any revert count (the rule this project already had, hit
+  again).
   **A blank form uploaded today must beat the round the centre last ordered on** (`poRoundFor`,
   owner 25 Nov 26: *"ผมอัพของวันที่ 25 ผมต้องการให้หน้าการสั่งของเซลล์ ขึ้นอัพเดตด้วยเลยในวันนั้นๆ"*).
   In the morning the centre has not ordered yet, so `ordServedAt` returned yesterday's round and it

@@ -3406,7 +3406,7 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
         <input id="fileOrder" type="file" accept=".xlsx,.xlsm,.xls" multiple class="hidden">
       </div>
       <div class="up-row" data-group="order">
-        <label class="drop up-drop" for="fileDrop">❌ <b>ใบ Drop</b><small>อัพเมื่อได้ผลตอนเย็น · ไฟล์ชื่อ Drop 03072026.xlsx (วันที่จากชื่อไฟล์)</small></label>
+        <label class="drop up-drop" for="fileDrop">❌ <b>ใบ Drop</b><small>อัพเมื่อได้ผลตอนเย็น · <b>อัพไฟล์ที่ได้มาเลย ไม่ต้องเปลี่ยนชื่อไฟล์</b> — ระบบอ่านวันที่จากแถว <b>Daily Drop Report</b> ในไฟล์เอง · ถ้าไฟล์ไม่มีแถวนั้น ค่อยตั้งชื่อเป็น Drop 03072026.xlsx</small></label>
         <input id="fileDrop" type="file" accept=".xlsx,.xlsm,.xls" multiple class="hidden">
       </div>
       <div class="up-row" data-group="psib">
@@ -13823,6 +13823,51 @@ function ymdReal(s){
   if(y<2000||y>2100||mo<1||mo>12||d<1||d>31)return false;
   const t=new Date(Date.UTC(y,mo-1,d));
   return t.getUTCFullYear()===y&&t.getUTCMonth()===mo-1&&t.getUTCDate()===d;
+}
+/* ============================================================================
+ * 📅 อ่าน "วันที่" จากค่าเซลล์ Excel หนึ่งช่อง — คืน "YYYY-MM-DD" หรือ "" ถ้าอ่านไม่ออก
+ *
+ * เจ้าของสั่ง 21 ธ.ค. 69 (ใบ Drop): *"ให้ระบบอ่านจากวันที่ในไฟล์เลยได้ไหม ไม่ต้องเปลี่ยนชื่อไฟล์
+ * แล้ว ให้อ่านเองเลย ชื่อไฟล์เป็นเลขมั่ว ๆ"* — หัวกระดาษของใบเขียนว่า `Daily Drop Report | 19-Dec-26`
+ *
+ * รับ 2 ทรง:
+ *   ① `Date` — ⚠️ **ผู้เรียกต้องอ่านไฟล์ด้วย `cellDates:true`** ช่องที่ Excel จัดรูปแบบเป็นวันที่
+ *      จึงมาถึงเป็น `Date` ไม่ใช่ตัวเลข serial ดิบ
+ *   ② ข้อความ
+ * ⛔⛔ **ตัวเลขเปล่า ๆ ไม่นับเป็นวันที่เด็ดขาด** และนี่คือด่านที่สำคัญที่สุดของฟังก์ชันนี้:
+ *    ด้วย `cellDates:true` ช่องที่เป็นวันที่จริงจะมาเป็น `Date` อยู่แล้ว ⇒ อะไรที่ยัง**เป็นตัวเลข**
+ *    แปลว่า Excel **ไม่ได้**จัดรูปแบบมันเป็นวันที่ ⇒ มันไม่ใช่วันที่ · หัวกระดาษของใบจริงมี
+ *    `CUSTOMER 15389839` อยู่แถวถัดไป และไฟล์อื่นอาจมีเลขเอกสาร 5 หลักซึ่ง**ตกอยู่ในช่วง
+ *    serial ของปี 2000–2100 พอดี** (เช่น 46012 → 30 ม.ค. 2026) ⇒ แปลงให้เมื่อไหร่ก็ได้
+ *    "วันที่ที่ดูเหมือนจริง" มาแบบเงียบ ๆ ซึ่งแยกไม่ออกจากคำตอบที่ถูก
+ *
+ * 🔑 ทรงข้อความรับเฉพาะที่ **ไม่กำกวม** เท่านั้น:
+ *   `2026-12-19` (ISO) · `19-Dec-26` / `19 Dec 2026` / `Dec 19, 2026` (มีชื่อเดือน จึงรู้แน่ว่า
+ *   ตัวไหนวันตัวไหนเดือน) · และ `19/12/2026` **เฉพาะเมื่อเลขตัวแรกมากกว่า 12**
+ * ⛔ `05/12/2026` อ่านได้สองทาง (5 ธ.ค. หรือ 12 พ.ค.) ⇒ **คืน "" ไม่เดา** แล้วปล่อยให้ชั้นถัดไป
+ *    ตัดสิน — เก็บผิดวันเงียบ ๆ คือบั๊กเดียวกับ 3 ธ.ค. 69 ที่ `ymdReal` ถูกเพิ่มมาเพื่อกัน
+ * ⛔ ปี 2 หลักอ่านเป็น ค.ศ. เสมอ (`26` → 2026) **ไม่แปลง พ.ศ. ให้** — ไฟล์ของยูนิลีเวอร์เป็น
+ *    อังกฤษและเป็น ค.ศ. · `2569` จะตก `ymdReal` (เกิน 2100) แล้วคืน "" ซึ่งถูกแล้ว
+ * ⚠️ เดือนรับเฉพาะชื่อย่อภาษาอังกฤษ ตามที่**วัดจากไฟล์จริง** ไม่ได้ใส่ไทยไว้เผื่อ (กฎ: ไม่เพิ่มกฎ
+ *    ที่ยังไม่เคยเห็นของจริง) — ถ้าวันหนึ่งไฟล์เป็นไทย ข้อความ error จะบอกค่าที่เจอให้เอง
+ * ==========================================================================*/
+const XD_MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+function xlAnyDate(v){
+  const mk=(y,m,d)=>{const s=String(y).padStart(4,"0")+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+    return ymdReal(s)?s:"";};
+  const yr=x=>String(x).length===4?+x:2000+(+x);
+  if(v==null||v==="")return "";
+  if(typeof v==="number")return "";   /* ⛔ ตัวเลขเปล่าไม่ใช่วันที่ — ดูเหตุผลเต็มในบันทึกหัวฟังก์ชัน */
+  if(v instanceof Date)return isNaN(v.getTime())?"":(ymdReal(ymdOf(v))?ymdOf(v):"");
+  const s=String(v).trim();if(!s)return "";
+  let m=/^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);                        if(m)return mk(m[1],m[2],m[3]);
+  m=/^(\d{1,2})[\s\-\/.]+([A-Za-z]{3,})[\s\-\/.]+(\d{2}|\d{4})$/.exec(s);
+  if(m){const mo=XD_MON[m[2].slice(0,3).toLowerCase()];if(mo)return mk(yr(m[3]),mo,m[1]);return "";}
+  m=/^([A-Za-z]{3,})[\s\-\/.]+(\d{1,2}),?[\s\-\/.]+(\d{2}|\d{4})$/.exec(s);
+  if(m){const mo=XD_MON[m[1].slice(0,3).toLowerCase()];if(mo)return mk(yr(m[3]),mo,m[2]);return "";}
+  m=/^(\d{1,2})[\-\/.](\d{1,2})[\-\/.](\d{4})$/.exec(s);
+  if(m&&+m[1]>12)return mk(m[3],m[2],m[1]);                             /* ตัวแรก > 12 ⇒ ไม่กำกวม */
+  return "";
 }
 /* ============================================================================
  * 🔤 หาคอลัมน์จาก "ข้อความหัวตาราง" โดยไม่สนตัวพิมพ์เล็ก/ใหญ่ — ใช้ร่วมกันทุกตัวอ่านไฟล์
@@ -29677,9 +29722,29 @@ function psiRipe(ymd){
   return ds.some(x=>x>=lim);
 }
 
-/* Daily Drop Report parser (clean table: Material / Material Description) */
+/* Daily Drop Report parser (clean table: Material / Material Description)
+ * ============================================================================
+ * 📅 **วันที่ของรอบนี้อ่านจากในไฟล์ก่อน ไม่ใช่จากชื่อไฟล์** (เจ้าของสั่ง 21 ธ.ค. 69:
+ *    *"ให้ระบบอ่านจากวันที่ในไฟล์เลยได้ไหม … ชื่อไฟล์เป็นเลขมั่ว ๆ"*)
+ *
+ * 🔑 และนี่**ปลอดภัยกว่าของเดิม ไม่ใช่แค่สะดวกกว่า**: `fnameDate` อ่านเลข 8 ตัวแรกในชื่อไฟล์เป็น
+ *    วันเดือนปี**เสมอ** ⇒ ชื่อที่เป็นเลขรันนิ่งอย่าง `..._12052026.xlsx` จะได้ `2026-05-12`
+ *    ซึ่ง "เป็นวันที่จริง" จึงผ่าน `ymdReal` แล้ว**เก็บผลใบ Drop ไว้ใต้วันที่ผิดแบบเงียบ ๆ** —
+ *    บั๊กตระกูลเดียวกับที่เจอ 3 ธ.ค. 69 เป๊ะ ๆ
+ *
+ * ลำดับความน่าเชื่อถือ 4 ชั้น (ชั้นบนชนะ) และ**บอกบนล็อกเสมอว่าใช้ชั้นไหน**:
+ *   ① แถวที่มีป้าย `Daily Drop Report` ในหัวกระดาษ — ใบประกาศวันของตัวเอง ⇒ ชนะทุกอย่าง
+ *   ② ชื่อไฟล์ (คนตั้งเอง)
+ *   ③ วันที่อื่นในหัวกระดาษ (เหนือแถวหัวตาราง) — ไม่มีป้ายกำกับ จึงอ่อนกว่าชื่อไฟล์
+ *   ④ สแกน `YYYY-MM-DD` ที่ไหนก็ได้ทั้งชีท — ของเดิม เก็บไว้เพื่อให้ไฟล์เก่าอ่านได้เหมือนเดิมทุกไบต์
+ * ⚠️ ชั้น ① กับชื่อไฟล์ไม่ตรงกัน ⇒ **ฟ้องบนล็อก ไม่เงียบ** (แต่ไม่ throw — ใบเป็นฝ่ายถูก)
+ * ⚠️ ค้นป้ายเฉพาะแถว **เหนือหัวตาราง** เท่านั้น จึงไม่มีทางไปหยิบวันที่จากแถวข้อมูล
+ * ==========================================================================*/
+const DROP_LBL=/daily\s*drop\s*report/i;
 function parseDrop(name,buf){
-  const wb=XLSX.read(buf,{type:"array"});let rdate=null;const items={},dropNames={};let dropVal=0;const lines=[];
+  /* cellDates:true — ช่องวันที่ในหัวกระดาษจะมาเป็น Date แทน serial ดิบ (ตัวอ่านรับทั้งสองทรง) */
+  const wb=XLSX.read(buf,{type:"array",cellDates:true});let rdate=null;const items={},dropNames={};let dropVal=0;const lines=[];
+  let lblDate="",hdrDate="",rawBad="";
   let sawHdr=false;   /* เจอคอลัมน์ Material ในชีทไหนสักชีทไหม — แยก "ไม่ใช่ไฟล์ Drop" ออกจาก "ไม่มีของโดนดรอป" */
   wb.SheetNames.forEach(sn=>{
     const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1});
@@ -29690,6 +29755,23 @@ function parseDrop(name,buf){
     }
     if(hdr<0)return;
     sawHdr=true;
+    /* 📅 บล็อกหัวกระดาษ = ทุกแถวเหนือแถวหัวตาราง (ของจริงมี 2 แถว: ชื่อรายงาน + CUSTOMER) */
+    for(let i=0;i<hdr;i++){
+      const r=rows[i]||[];
+      const isLbl=r.some(x=>DROP_LBL.test(String(x==null?"":x)));
+      for(let j=0;j<r.length;j++){
+        const d=xlAnyDate(r[j]);
+        if(d){if(isLbl&&!lblDate)lblDate=d;if(!hdrDate)hdrDate=d;continue;}
+        /* ค่าบนแถวป้ายที่อ่านเป็นวันที่ไม่ได้ — เก็บไว้บอกในข้อความ error ⇒ คนอ่านรู้ว่าติดตรงไหน
+           ① ข้อความที่มีตัวเลข เช่นรูปแบบกำกวม `05/12/2026` ที่ตั้งใจไม่เดา
+           ② ตัวเลขเปล่าที่ตกอยู่ในช่วง serial ปี 2000–2100 — แปลว่าช่องนั้น**ไม่ได้ถูกจัดรูปแบบ
+              เป็นวันที่ในไฟล์** จึงไม่รับ (ดู xlAnyDate) แต่ต้องบอกให้รู้ ไม่ใช่เงียบว่า "ไม่มีวันที่" */
+        if(isLbl&&!rawBad){
+          if(typeof r[j]==="string"&&/\d/.test(r[j])&&!DROP_LBL.test(r[j]))rawBad=String(r[j]).trim().slice(0,32);
+          else if(typeof r[j]==="number"&&r[j]>=36526&&r[j]<=73051)rawBad="ตัวเลข "+r[j]+" ซึ่งช่องนั้นไม่ได้ตั้งเป็นรูปแบบวันที่ในไฟล์";
+        }
+      }
+    }
     const HH=(rows[hdr]||[]).map(x=>String(x==null?"":x).trim());
     const ixD=hdrFind(HH);     /* 🔤 ไม่สนตัวพิมพ์ — ดูบันทึกที่ hdrNorm */
     const cMat=ixD("Material"),cDesc=ixD("Material Description");
@@ -29709,14 +29791,25 @@ function parseDrop(name,buf){
   });
   /* keep only rows that actually have a drop (Q>0) */
   Object.keys(items).forEach(c=>{if((items[c].q||0)<=0)delete items[c];});
-  const date=fnameDate(name)||rdate;
-  if(!date)throw new Error("ระบุวันที่ไม่ได้ (ตั้งชื่อไฟล์เช่น Drop 03072026.xlsx)");
-  /* ⚠️ fnameDate อ่านเลข 8 ตัวแรกเป็น **วันเดือนปี** เสมอ ไฟล์ที่ตั้งชื่อกลับทาง (ปีเดือนวัน)
-     เช่น `..._20261202.xlsx` จึงได้ "1202-61-20" ซึ่งไม่ใช่วันที่จริง แล้วผลใบ Drop จะถูกเก็บ
-     ไว้ใต้วันที่มั่ว ๆ **เงียบ ๆ** ส่วนวันจริงก็ไม่เคยได้ hasResult → สถานะค้าง "รอผล" ตลอดไป
-     ฟ้องแล้วไม่เก็บอะไรเลย ดีกว่าเก็บผิดวัน (กฎเดียวกับหัวตารางหาย = throw) */
-  if(!ymdReal(date))throw new Error('อ่านวันที่จากชื่อไฟล์ "'+name+'" ได้เป็น "'+date+
-    '" ซึ่งไม่ใช่วันที่จริง — ชื่อไฟล์ต้องเป็น วัน/เดือน/ปี ติดกัน เช่น Drop 02122026.xlsx (2 ธ.ค. 2026) แล้วอัพใหม่');
+  /* 📅 เลือกวันที่ตามลำดับ 4 ชั้นที่อธิบายไว้หัวฟังก์ชัน — และจำไว้ว่าใช้ชั้นไหน เพื่อบอกบนล็อก */
+  const fnRaw=fnameDate(name), fnOk=(fnRaw&&ymdReal(fnRaw))?fnRaw:"";
+  let date="",dsrc="";
+  if(lblDate){date=lblDate;dsrc="ในไฟล์ · แถว Daily Drop Report";}
+  else if(fnOk){date=fnOk;dsrc="ชื่อไฟล์";}
+  else if(hdrDate){date=hdrDate;dsrc="ในไฟล์ · หัวกระดาษ";}
+  else if(rdate&&ymdReal(rdate)){date=rdate;dsrc="ในไฟล์ · สแกนทั้งชีท";}
+  if(!date){
+    /* ⚠️ fnameDate อ่านเลข 8 ตัวแรกเป็น **วันเดือนปี** เสมอ ไฟล์ที่ตั้งชื่อกลับทาง (ปีเดือนวัน)
+       เช่น `..._20261202.xlsx` จึงได้ "1202-26-20" ซึ่งไม่ใช่วันที่จริง แล้วผลใบ Drop จะถูกเก็บ
+       ไว้ใต้วันที่มั่ว ๆ **เงียบ ๆ** ส่วนวันจริงก็ไม่เคยได้ hasResult → สถานะค้าง "รอผล" ตลอดไป
+       ฟ้องแล้วไม่เก็บอะไรเลย ดีกว่าเก็บผิดวัน (กฎเดียวกับหัวตารางหาย = throw) */
+    if(fnRaw)throw new Error('อ่านวันที่จากชื่อไฟล์ "'+name+'" ได้เป็น "'+fnRaw+
+      '" ซึ่งไม่ใช่วันที่จริง และในไฟล์ก็ไม่มีวันที่ให้อ่าน'+(rawBad?' (แถวหัวกระดาษเขียนว่า "'+rawBad+'" ซึ่งอ่านเป็นวันที่ไม่ได้แน่ชัด)':'')+
+      ' — ชื่อไฟล์ต้องเป็น วัน/เดือน/ปี ติดกัน เช่น Drop 02122026.xlsx (2 ธ.ค. 2026) แล้วอัพใหม่');
+    throw new Error("ระบุวันที่ไม่ได้ — ในไฟล์ไม่มีแถว \"Daily Drop Report\" พร้อมวันที่"+
+      (rawBad?' (เจอ "'+rawBad+'" แต่อ่านเป็นวันที่ไม่ได้แน่ชัด)':"")+
+      " และชื่อไฟล์ก็ไม่มีวันที่ — ตั้งชื่อไฟล์เป็น Drop 03072026.xlsx แล้วอัพใหม่");
+  }
   /* "ไม่ใช่ไฟล์ Drop" กับ "เป็นไฟล์ Drop แต่รอบนี้ไม่มีของโดนดรอปเลย" เป็นคนละเรื่องกัน
      ของเดิมฟ้องข้อความเดียวว่าไฟล์ผิดรูปแบบ ซึ่งไม่จริงและทำให้ไปหาผิดทาง */
   if(!sawHdr)throw new Error("ไม่พบคอลัมน์ Material ในไฟล์นี้ — ไม่ใช่ไฟล์ Daily Drop Report (เช็กว่าอัพถูกไฟล์ไหม)");
@@ -29742,6 +29835,14 @@ function parseDrop(name,buf){
   Object.keys(dropNames).forEach(c=>{if(!ORDERS.names[c])ORDERS.names[c]=dropNames[c];});
   if(!ORDERS.dates.includes(date))ORDERS.dates.push(date);ORDERS.dates.sort();
   ulog("✅ "+name+" (ใบ Drop) → drop "+Object.keys(items).length+" รายการ · วัน "+fmtDate(date));
+  /* 📅 บอกเสมอว่าวันที่มาจากไหน — ไม่ใช่แค่ตอนผิด: ถ้าวันที่เพี้ยน คนอ่านจะได้รู้ทันทีว่าไปแก้ตรงไหน */
+  ulog("&nbsp;&nbsp;↳ 📅 วันที่ของรอบนี้อ่านจาก <b>"+dsrc+"</b>"+
+    (dsrc==="ชื่อไฟล์"?" — ไฟล์นี้ไม่มีแถว \"Daily Drop Report\" พร้อมวันที่ จึงยังต้องพึ่งชื่อไฟล์อยู่":""));
+  /* ⚠️ ใบกับชื่อไฟล์บอกคนละวัน — **ใบเป็นฝ่ายถูก** (ใบประกาศวันของตัวเอง) แต่ห้ามเงียบ
+     เพราะถ้าคนตั้งชื่อไฟล์ไว้ถูกแล้วใบผิด จะได้เห็นและตรวจเองได้ (ระบบรายงาน คนตัดสิน) */
+  if(lblDate&&fnOk&&fnOk!==lblDate)
+    ulog("&nbsp;&nbsp;↳ ⚠️ <b>ชื่อไฟล์บอกวันที่ไม่ตรงกับในใบ</b> — ในใบ "+fmtDate(lblDate)+
+      " · ชื่อไฟล์ "+fmtDate(fnOk)+" ⇒ <b>ใช้วันที่ในใบ</b> ถ้าในใบผิด ให้แก้ไฟล์แล้วอัพใหม่");
   initOrder();ORD.date=date;{const t=document.getElementById("orderDateTxt");if(t)t.textContent=fmtDate(date);}
   if(!document.getElementById("orderView").classList.contains("hidden"))renderOrder();
   pgBust();syncToServer();

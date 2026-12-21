@@ -235,6 +235,77 @@ const D1='2026-11-19';   /* มีใบ Drop จริงอยู่แล้�
      keys==='2026-11-19,2026-11-20,2026-12-02',keys);
  }
 
+ /* ---------- 10) 📅 วันที่ของใบ Drop อ่านจาก "ในไฟล์" ก่อนชื่อไฟล์ ----------
+    เจ้าของสั่ง 21 ธ.ค. 69 พร้อมภาพหัวกระดาษของใบจริง (`Daily Drop Report | 19-Dec-26`):
+    *"ให้ระบบอ่านจากวันที่ในไฟล์เลยได้ไหม ไม่ต้องเปลี่ยนชื่อไฟล์แล้ว … ชื่อไฟล์เป็นเลขมั่ว ๆ"*
+    ⚠️ ชื่อไฟล์ที่เป็นเลขรันนิ่งอันตรายกว่าที่เห็น — บางเลขอ่านเป็น "วันที่จริง" ได้ด้วย
+       (`report_12052026` → 2026-05-12) แล้วผลจะถูกเก็บใต้วันที่ผิดแบบเงียบ ๆ */
+ {
+   const HDR=['Material','Material Description','Order Quantity','Delivery quantity','Drop Quantity','Drop Value'];
+   const ROW=['1001','สินค้า ก',10,7,3,555.5];
+   const r=await ev(([HDR,ROW])=>{
+     const mk=rows=>{const ws=XLSX.utils.aoa_to_sheet(rows,{cellDates:true});
+       const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Sheet1');
+       return XLSX.write(wb,{type:'array',bookType:'xlsx',cellDates:true});};
+     const run=(nm,rows)=>{const s0=window.__sync,lg=[],old=window.ulog;
+       window.ulog=m=>lg.push(String(m));
+       try{parseDrop(nm,mk(rows));return{err:'',log:lg.join('\n'),synced:window.__sync-s0};}
+       catch(e){return{err:String(e.message||e),log:lg.join('\n'),synced:window.__sync-s0};}
+       finally{window.ulog=old;}};
+     /* หัวกระดาษทรงเดียวกับใบจริง: ชื่อรายงาน + วันที่ แล้วแถว CUSTOMER ที่มีรหัส 8 หลัก */
+     const head=d=>[['Daily Drop Report',null,null,d],
+                    ['CUSTOMER',null,null,15389839,'บริษัท สมมติ จำกัด'],[],HDR,ROW];
+     return {
+       txt :run('20251219000913.xlsx',head('19-Dec-26')),
+       dat :run('20251219000913.xlsx',head(new Date(2026,11,19))),
+       warn:run('report_12052026.xlsx',head('19-Dec-26')),
+       /* ตัวเลขเปล่าที่ตกในช่วง serial ของปี 2025 พอดี (46012 = 21 ธ.ค. 2025) — ห้ามกลายเป็นวันที่ */
+       num :run('report_30042026.xlsx',[['Daily Drop Report',null,null,46012],
+                                        ['CUSTOMER',null,null,15389839],[],HDR,ROW]),
+       amb :run('xx_15389839.xlsx',head('05/12/2026')),
+       dmy :run('xx_15389839.xlsx',head('19/12/2026')),
+       iso :run('xx_15389839.xlsx',head('2026-12-19')),
+       eng :run('xx_15389839.xlsx',head('Dec 19, 2026')),
+       /* ไฟล์ที่ไม่มีหัวกระดาษเลย ต้องกลับไปใช้ชื่อไฟล์เหมือนเดิมทุกไบต์ */
+       old :run('Drop 02122026.xlsx',[HDR,ROW]),
+       /* 🔑 แถวข้อมูลมีช่องวันที่จริงของ Excel (เช่นคอลัมน์วันส่งของ) และหัวกระดาษไม่มีวันที่
+          ⇒ ต้อง **ไม่** หยิบวันของแถวข้อมูลมาเป็นวันของรอบ — ไม่รู้ ดีกว่ารู้ผิด */
+       deep:run('xx_15389839.xlsx',[['Daily Drop Report',null,null,''],
+                 ['CUSTOMER',null,null,15389839],[],HDR.concat(['Delivery Date']),
+                 ROW.concat([new Date(2027,0,5)])])};
+   },[HDR,ROW]);
+   const dayOf=d=>ev(x=>{const o=(ORDERS.data||{})[x];return o&&o.hasResult?Object.keys(o.dropped||{}).join(','):'(ไม่มี)';},d);
+
+   t('🔑 ชื่อไฟล์เป็นเลขมั่ว แต่ใบบอกวันเอง → อ่านได้ปกติ',r.txt.err===''&&r.txt.synced===1,r.txt.err);
+   t('...เก็บไว้ใต้วันที่ในใบ (19 ธ.ค. 2026)',(await dayOf('2026-12-19'))==='1001');
+   t('...และล็อกบอกว่าวันที่มาจากไหน',
+     /วันที่ของรอบนี้อ่านจาก/.test(r.txt.log)&&/Daily Drop Report/.test(r.txt.log),r.txt.log.slice(-160));
+   t('🔑 ช่องวันที่เป็นวันที่จริงของ Excel (ไม่ใช่ข้อความ) ก็อ่านได้',
+     r.dat.err===''&&/19 ธ\.ค\./.test(r.dat.log),r.dat.err||r.dat.log.slice(0,120));
+   t('🔑 ชื่อไฟล์อ่านเป็นวันที่จริงได้แต่คนละวันกับในใบ → <b>ใบชนะ</b>',
+     r.warn.err===''&&/19 ธ\.ค\./.test(r.warn.log)&&!/12 พ\.ค\./.test(r.warn.log.split('\n')[0]),r.warn.log.slice(0,140));
+   t('...และฟ้องว่าชื่อไฟล์ไม่ตรงกับในใบ ไม่เงียบ',
+     /ชื่อไฟล์บอกวันที่ไม่ตรงกับในใบ/.test(r.warn.log),r.warn.log.slice(-160));
+   t('🛟 ไม่มีอะไรไปโผล่ใต้วันที่ของชื่อไฟล์ (2026-05-12)',(await dayOf('2026-05-12'))==='(ไม่มี)');
+   t('🛟 ตัวเลขเปล่าในหัวกระดาษไม่กลายเป็นวันที่ — ตกไปใช้ชื่อไฟล์แทน',
+     r.num.err===''&&/ชื่อไฟล์/.test(r.num.log)&&(await dayOf('2026-04-30'))==='1001',r.num.log.slice(-120));
+   t('🛟 รหัสลูกค้า 8 หลักก็ไม่กลายเป็นวันที่',
+     !/9839|4400|ไม่ใช่วันที่จริง/.test(r.txt.log)&&r.txt.err==='',r.txt.log.slice(0,80));
+   t('🔑 รูปแบบกำกวม 05/12/2026 → ไม่เดา และฟ้องพร้อมบอกค่าที่เจอ',
+     r.amb.err!==''&&/05\/12\/2026/.test(r.amb.err)&&r.amb.synced===0,r.amb.err.slice(0,140));
+   t('🔑 19/12/2026 (ตัวแรก > 12 จึงไม่กำกวม) อ่านได้',r.dmy.err===''&&/19 ธ\.ค\./.test(r.dmy.log),r.dmy.err);
+   t('🔑 2026-12-19 (ISO) อ่านได้',r.iso.err===''&&/19 ธ\.ค\./.test(r.iso.log),r.iso.err);
+   t('🔑 Dec 19, 2026 อ่านได้',r.eng.err===''&&/19 ธ\.ค\./.test(r.eng.log),r.eng.err);
+   t('🛟 ไฟล์ทรงเดิมที่ไม่มีหัวกระดาษ ยังอ่านจากชื่อไฟล์ได้เหมือนเดิม',
+     r.old.err===''&&/ชื่อไฟล์/.test(r.old.log),r.old.err||r.old.log.slice(-100));
+   t('🛟 วันที่ในแถวข้อมูล (เช่นวันส่งของ) ไม่ถูกหยิบมาเป็นวันของรอบ — ฟ้องแทน',
+     r.deep.err!==''&&r.deep.synced===0,r.deep.err.slice(0,120));
+   t('...และไม่มีอะไรไปโผล่ใต้วันนั้น (2027-01-05)',(await dayOf('2027-01-05'))==='(ไม่มี)');
+   const keys=await ev(()=>Object.keys(ORDERS.data).sort().join(','));
+   t('🛟 ไม่มีวันที่แปลกปลอมโผล่เข้ามาเลย',
+     keys==='2026-04-30,2026-11-19,2026-11-20,2026-12-02,2026-12-19',keys);
+ }
+
  let bad=0;A.forEach(([c,n,x])=>{if(!c)bad++;console.log((c?'  ✓ ':'  ✗ FAIL: ')+n+(x&&!c?' → '+x:''));});
  const real=errs.filter(e=>!/localStorage/.test(e));
  if(real.length){console.log('PAGE ERRORS:');real.forEach(e=>console.log('   '+e));bad+=real.length;}
