@@ -241,7 +241,7 @@ function READ(o) {
     const fall = await ev(() => tabSupOf('หมวดที่ไม่มีอยู่จริง'));
     t('① หมวดที่ไม่อยู่ในตารางปุ่มใหญ่ ตกไป 📎 อื่น ๆ เอง ⛔ ไม่หายไปไหน', fall === 'etc', fall);
     t('① อยู่บนเว็บแอดมินด้วย', g.admin === true);
-    t('① แท็บเดียว role manager เท่านั้น', g.tabs.join(',') === 'ptn:manager', g.tabs.join(','));
+    t('① แท็บเดียว role manager + sup', g.tabs.join(',') === 'ptn:manager,sup', g.tabs.join(','));
     const seen = await ev(() => {
       const out = {};
       for (const r of ['manager', 'sales', 'sup', 'wh', 'ds']) {
@@ -251,8 +251,11 @@ function READ(o) {
       S.user = { id: 'manager', role: 'manager', name: 'ผู้จัดการ', code: '' };
       return out;
     });
-    t('① เฉพาะ manager เห็นแท็บนี้ — เซลล์/ซุป/คลัง/สายส่ง ไม่เห็นเลย',
-      seen.manager === true && !seen.sales && !seen.sup && !seen.wh && !seen.ds, JSON.stringify(seen));
+    /* 👤 เจ้าของสั่ง 21 ธ.ค. 69 ให้ sup เห็นด้วย — แต่ **เซลล์ห้ามเห็น** และทีมคลัง/สายส่ง
+       ไม่ได้ถูกเอ่ยถึง จึงยังไม่เห็น (team role ที่ไม่ถูกระบุชื่อ = ไม่ผ่าน `tabOk`) */
+    t('① manager + sup เห็นแท็บนี้ — เซลล์/คลัง/สายส่ง ไม่เห็นเลย',
+      seen.manager === true && seen.sup === true && !seen.sales && !seen.wh && !seen.ds,
+      JSON.stringify(seen));
     const deny = await ev(async () => {
       S.user = { id: 'CT11', role: 'sales', name: 'เซลล์', code: '209611' };
       window.PTNV = { sec: 'pipe', q: '', d: null, busy: 0, err: '', load: 0 };
@@ -264,6 +267,21 @@ function READ(o) {
     t('① บัญชีเซลล์เปิดตรง ๆ ก็ถูกปฏิเสธในฟังก์ชัน ⛔ ไม่ใช่แค่ซ่อนปุ่ม',
       /บัญชีนี้เปิดส่วนนี้ไม่ได้/.test(deny.h), txt(deny.h).slice(0, 80));
     t('① และไม่ยิงอะไรออกไปเลยตอนถูกปฏิเสธ', deny.posts === 0, deny.posts);
+    /* 👤 …และหัวหน้าเซลล์ต้องได้ "หน้าจริง" ไม่ใช่แค่เห็นปุ่มแล้วเปิดไม่ได้ (เจ้าของสั่ง 21 ธ.ค. 69) */
+    const sup = await ev(async () => {
+      S.user = { id: 'sup', role: 'sup', name: 'หัวหน้าเซลล์', code: '' };
+      window.PTNV = { sec: 'pipe', q: '', d: null, busy: 0, err: '', load: 0 };
+      renderPartner();
+      const h = document.getElementById('ptnBody').innerHTML;
+      const tb = (document.getElementById('ptnTabs') || {}).innerHTML || '';
+      S.user = { id: 'manager', role: 'manager', name: 'ผู้จัดการ', code: '' };
+      return { h: h, tabs: tb };
+    });
+    t('① หัวหน้าเซลล์ (sup) เปิดได้จริง — ไม่ขึ้นข้อความปฏิเสธ และมีแท็บย่อยครบ',
+      !/บัญชีนี้เปิดส่วนนี้ไม่ได้/.test(sup.h) && (sup.tabs.match(/ptnSetSec\(/g) || []).length === 5,
+      txt(sup.h).slice(0, 80) + ' | tabs=' + (sup.tabs.match(/ptnSetSec\(/g) || []).length);
+    /* ⚡ ดึงเดี๋ยวนี้ — เจ้าของสั่งเปิดให้ sup เอง 21 ธ.ค. 69 (ดูด่านเต็มใน §⑩) */
+    t('① …และ sup เห็นปุ่ม ⚡ ดึงเดี๋ยวนี้ ด้วย', /ptnForce/.test(sup.h), txt(sup.h).slice(0, 60));
   }
 
   /* ════════════ ② 🔌 สถานะท่อ — สามคำถามแยกกัน ════════════
@@ -530,7 +548,10 @@ function READ(o) {
       rd.length === 1 && rd[0].indexOf('act=read') > 0 && rd[0].indexOf('|GET') > 0, rd.join(' '));
   }
 
-  /* ════════════ ⑩ ⚡ ดึงเดี๋ยวนี้ — ของเจ้าของคนเดียว ════════════ */
+  /* ════════════ ⑩ ⚡ ดึงเดี๋ยวนี้ — เจ้าของ + sup ════════════
+     ⚠️ คนละคำถามกับ "ใครดูข้อมูลได้" (§①) ⛔ ห้ามยุบรวม: อันนั้นคือสิทธิ์ดูข้อมูล
+     อันนี้คือการข้ามรอบ 10 นาทีที่เป็นมารยาทกับเครื่องของ Choice
+     ⇒ แอดมิน 1-4 **ดูได้แต่ยังไม่ได้ปุ่มนี้** เพราะเจ้าของไม่ได้สั่ง */
   {
     const own = await ev(() => {
       S.user = { id: 'manager', role: 'manager', name: 'ผู้จัดการ', code: '' };
@@ -559,6 +580,24 @@ function READ(o) {
     t('⑩ เจ้าของกดแล้วยิง `force=1` แล้วอ่านสำเนาใหม่ต่อ',
       forced.length === 2 && forced[0].indexOf('force=1') > 0 && forced[1].indexOf('act=read') > 0,
       forced.join(' '));
+    /* 👤 เจ้าของสั่งเปิดให้ sup เอง 21 ธ.ค. 69: *"ให้ sup กดปุ่มดึงเดี๋ยวนี้ได้ด้วย"* */
+    const sf = await ev(async () => {
+      S.user = { id: 'sup', role: 'sup', name: 'หัวหน้าเซลล์', code: '' };
+      ptnPaint();
+      const h = document.getElementById('ptnBody').innerHTML;
+      window.__posts = []; window.__alert = '';
+      const oa = window.alert; window.alert = (m) => { window.__alert = String(m); };
+      await ptnForce();
+      window.alert = oa;
+      const p = window.__posts.slice(), al = window.__alert;
+      S.user = { id: 'manager', role: 'manager', name: 'ผู้จัดการ', code: '' };
+      ptnPaint();
+      return { h: h, posts: p, al: al };
+    });
+    t('⑩ sup เห็นปุ่ม ⚡ ดึงเดี๋ยวนี้ ด้วย', /ดึงเดี๋ยวนี้/.test(sf.h), txt(sf.h).slice(0, 60));
+    t('⑩ sup กดแล้วยิง `force=1` จริง ⛔ ไม่โดนปฏิเสธในฟังก์ชัน',
+      sf.posts.length === 2 && sf.posts[0].indexOf('force=1') > 0 && !sf.al,
+      sf.posts.join(' ') + ' | ' + sf.al);
     t('⑩ ปุ่มไม่มีคำอธิบายหลังบ้าน (แค่ชื่อปุ่ม)',
       !/ไม่มีปุ่มไหนบนหน้านี้แก้ข้อมูลของใคร|กฎข้อ/.test(txt(own)), '');
   }

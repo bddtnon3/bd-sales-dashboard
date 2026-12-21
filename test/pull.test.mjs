@@ -26,6 +26,8 @@ const snap = await import("../lib/snapshot.js");
 
 const TOKEN_MGR = auth.sign({ u: "manager", role: "manager", name: "ผู้จัดการฝ่ายขาย", exp: Date.now() + 9e8 });
 const TOKEN_REP = auth.sign({ u: "209611", role: "sales", name: "เซลล์ทดสอบ", exp: Date.now() + 9e8 });
+/* 👤 หัวหน้าเซลล์ — เจ้าของเปิดให้เห็นข้อมูลฝั่ง Choice 21 ธ.ค. 69 (เซลล์ยังห้ามเห็น) */
+const TOKEN_SUP = auth.sign({ u: "sup", role: "sup", name: "หัวหน้าเซลล์", exp: Date.now() + 9e8 });
 
 /* ---- ของปลอมแทน req/res ของ Vercel ---- */
 function mkRes() {
@@ -236,6 +238,13 @@ const NOW = Date.parse("2026-12-15T10:00:00+07:00");
   t("⑤ เซลล์กด force ไม่ได้ (ยังติดคูลดาวน์)", io2.net.length === m1, io2.net.length);
   await call(io2, { force: "1" }, TOKEN_MGR, NOW + 1000);
   t("⑤ ผู้จัดการ force ได้", io2.net.length > m1, io2.net.length);
+  /* 👤 เจ้าของสั่งเปิดให้ sup เอง 21 ธ.ค. 69 — ⚠️ คนละลิสต์กับ `SEE_ROLES` ⛔ ห้ามยุบรวม */
+  const m2 = io2.net.length;
+  await call(io2, { force: "1" }, TOKEN_SUP, NOW + 2000);
+  t("⑤ หัวหน้าเซลล์ force ได้ด้วย (ยังติดคูลดาวน์อยู่)", io2.net.length > m2, io2.net.length);
+  const m3 = io2.net.length;
+  await call(io2, { force: "1" }, TOKEN_REP, NOW + 3000);
+  t("⑤ …แต่เซลล์ยังกดไม่ได้เหมือนเดิม", io2.net.length === m3, io2.net.length);
 }
 
 /* ───────── ⑥ เก็บเนื้อตามตัวอักษร — ⛔ ไม่คำนวณ ไม่เติม ไม่ clamp ───────── */
@@ -401,7 +410,7 @@ const NOW = Date.parse("2026-12-15T10:00:00+07:00");
   const io = mkIo({ meta: { status: 200, body: META_OK() }, sales: { status: 200, body: SALES_OK() } });
   await call(io, {}, TOKEN_MGR, NOW);
   const n = io.net.length;
-  const res = await call(io, { act: "read" }, TOKEN_REP, NOW);
+  const res = await call(io, { act: "read" }, TOKEN_SUP, NOW);
   t("⑫ อ่านกระจก ⛔ ไม่ยิงออกไปหาคู่ค้าเลย", io.net.length === n, io.net.length);
   const fs = (res.body || {}).feeds || {};
   t("⑫ เส้นที่ดึงได้แล้ว ⇒ state ok พร้อมเนื้อ", (fs.sales || {}).state === "ok" && !!((fs.sales || {}).rec || {}).body,
@@ -652,6 +661,50 @@ const NOW = Date.parse("2026-12-15T10:00:00+07:00");
   await P.fetchFeed(io, "https://x.example", "tok", "/api/partner/v1/meta", 1000);
   t("⑱ base ลงท้าย /api/partner/v1 ⇒ ไม่ซ้อนสองชั้น", seen[0] === "https://x.example/api/partner/v1/meta", seen[0]);
   t("⑱ base เป็นแค่โดเมน ⇒ เหมือนเดิม", seen[1] === "https://x.example/api/partner/v1/meta", seen[1]);
+}
+
+/* ───────── ⑲ 👤 ใครอ่านข้อมูลฝั่ง Choice ได้ — เจ้าของสั่ง 21 ธ.ค. 69 ─────────
+   *"ข้อมูลในฝั่ง Choice ทั้งหมด ให้ขึ้นในเวป manger , sup , admin ให้เข้าดูได้ทุกแอคเค้า
+     แต่เซลล์ ไม่ให้เห็น"*
+   ⛔⛔ ด่านต้องอยู่ที่ **เซิร์ฟเวอร์** ไม่ใช่แค่ซ่อนแท็บ — ไม่งั้นบัญชีเซลล์ยิงเส้นนี้ตรง ๆ
+      ก็ได้ข้อมูลคู่ค้าไปครบ (กฎของโปรเจกต์เอง: ซ่อนหน้าแต่ยังส่งข้อมูล = ละคร)
+   ⚠️ **คุมเฉพาะโหมดที่พกข้อมูลจริง** — โหมดดึง (`act=pull`) ยังเปิดให้ทุกบัญชีโดยตั้งใจ
+      เพราะคำตอบมีแต่รหัสสถานะ/จำนวนแถว และ "คนแรกที่เปิดเว็บดึงให้ทุกคน" แบบ api/heal.js */
+{
+  const io = mkIo({ meta: { status: 200, body: META_OK() }, sales: { status: 200, body: SALES_OK() } });
+  await call(io, {}, TOKEN_MGR, NOW);
+
+  const rdRep = await call(io, { act: "read" }, TOKEN_REP, NOW);
+  t("⑲ เซลล์อ่านกระจกไม่ได้ ⇒ 403", rdRep.code === 403, rdRep.code);
+  t("⑲ …และไม่มีเนื้อข้อมูลติดกลับไปเลย",
+    !(rdRep.body || {}).feeds && !(rdRep.body || {}).last && (rdRep.body || {}).ok === false,
+    JSON.stringify(rdRep.body).slice(0, 120));
+  const slRep = await call(io, { act: "sellin", from: "2026-12-13", to: "2026-12-14" }, TOKEN_REP, NOW);
+  t("⑲ เซลล์อ่านยอด sell-in ไม่ได้ ⇒ 403", slRep.code === 403, slRep.code);
+  t("⑲ …และไม่มีแถวติดกลับไป", !(slRep.body || {}).rows && !(slRep.body || {}).days,
+    JSON.stringify(slRep.body).slice(0, 120));
+  /* ⛔ ข้อความปฏิเสธห้ามบรรยายว่าใครเปิดได้บ้าง (กฎ UI ไม่เล่าสิทธิ์) */
+  t("⑲ ข้อความปฏิเสธสั้น ไม่บอกว่าใครเปิดได้",
+    /บัญชีนี้เปิดส่วนนี้ไม่ได้/.test(String((rdRep.body || {}).why || "")) &&
+    !/manager|sup|แอดมิน/.test(String((rdRep.body || {}).why || "")),
+    String((rdRep.body || {}).why || ""));
+
+  const rdSup = await call(io, { act: "read" }, TOKEN_SUP, NOW);
+  t("⑲ หัวหน้าเซลล์ (sup) อ่านกระจกได้", rdSup.code === 200 && !!(rdSup.body || {}).feeds, rdSup.code);
+  /* ⚠️ io ก้อนนี้ยังไม่มีใครเผยแพร่ sell-in ⇒ ได้ **503 "ยังไม่เผยแพร่"** ซึ่งถูกต้อง
+     สิ่งที่ด่านนี้พิสูจน์คือ **ผ่านด่าน role มาถึงชั้นข้อมูลแล้ว** ⛔ ไม่ได้โดน 403 เหมือนเซลล์
+     (§⑰ เป็นคนพิสูจน์ว่า 200 พร้อมเนื้อ โดยใช้ io ที่มีก้อนเผยแพร่ไว้จริง) */
+  const slSup = await call(io, { act: "sellin", from: "2026-12-13", to: "2026-12-14" }, TOKEN_SUP, NOW);
+  t("⑲ …และยอด sell-in ก็ผ่านด่าน role (ไม่โดน 403 — ที่ได้ 503 เพราะยังไม่มีก้อนเผยแพร่)",
+    slSup.code !== 403 && slSup.code !== 401, slSup.code);
+
+  /* ⚠️ โหมดดึงยังเปิดให้เซลล์ — ⛔ แต่คำตอบต้องไม่มีเนื้อข้อมูลของคู่ค้าติดไป */
+  const io2 = mkIo({ meta: { status: 200, body: META_OK() }, sales: { status: 200, body: SALES_OK() } });
+  const pl = await call(io2, {}, TOKEN_REP, NOW);
+  const blob = JSON.stringify(pl.body || {});
+  t("⑲ โหมดดึงยังเปิดให้ทุกบัญชี (คนแรกที่เปิดเว็บดึงให้ทุกคน)", pl.code === 200, pl.code);
+  t("⑲ …และคำตอบของโหมดดึงไม่มีเนื้อข้อมูลของคู่ค้าเลย",
+    blob.indexOf('"body"') < 0 && blob.indexOf('"rows":[') < 0, blob.slice(0, 160));
 }
 
 /* ---- สรุป ---- */
