@@ -1145,6 +1145,65 @@ tr.sp-backl>td{background:#fff;font-size:13px}
    ⇒ ห้ามใช้สีแดงของ `.ptn-b` กับมัน · สีต้องพูดเรื่องเดียวกับไอคอนสถานะ 🔵/🟠/🟢 */
 .ptn-i{color:#1F5FA8;font-weight:800}
 .ptn-foot{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-top:14px}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * 📦 หน้าสต็อก — ใช้ร่วมกัน **ทั้งสต็อกของบีดีและสต็อกร้าน Choice**
+ *    (ทั้งสองตารางใส่คลาส `stk-tbl` อยู่แล้ว แต่เดิม **ไม่มี CSS สักบรรทัด** จึงตกไปใช้
+ *     สไตล์ตารางกลางของเว็บ ⇒ แก้ที่นี่ที่เดียว ได้ทั้งสองหน้า)
+ *
+ * เจ้าของสั่ง 22 ธ.ค. 69: *"ตอนนี้ถ้าไล่ดูในมือถือมันดูสต้อคยาก ปรับหน้าให้มันไล่ดูทีละ
+ *   รายการได้ง่าย ๆ หน่อย ทั้งสตอคบีดี และ choice … **แต่ขอให้แสดงผลแบบไล่ลงเป็นรายการ
+ *   ไปแบบนี้เหมือนเดิมนะ** … ช่องเสิจดูสินค้า เห็นง่าย ๆ ตอนนี้มันกลืนไปกับหน้าอื่นเลย …
+ *   ปรับให้หน้าสต้อคอ่านง่าย แยกสีชัดเจน เลื่อนง่าย"*
+ *
+ * 📏 วัดก่อนแก้ ที่จอ 390px: ตารางกว้าง **1,089px ในกรอบ 320px** ⇒ ต้องเลื่อนข้าง 769px
+ *    และ **8 จาก 10 คอลัมน์อยู่นอกจอ** — รวม "ขายได้ตอนนี้" กับ "✅ คงเหลือล่าสุด"
+ *    ซึ่งเป็นสองตัวเลขที่หน้านี้มีไว้เพื่อตอบ ⇒ บนมือถือหน้านี้แทบใช้งานไม่ได้
+ *
+ * ⚠️ "ไล่ลงเป็นรายการเหมือนเดิม" คือข้อบังคับ ⛔ ห้ามเปลี่ยนเป็นกริด/การ์ดสองคอลัมน์
+ *    สิ่งที่ทำคือ **พับหนึ่งแถว = หนึ่งการ์ด** แล้วยังไล่ลงทีละรายการเหมือนเดิมทุกประการ
+ * ⚠️ บนจอคอมต้องเป็นตารางเหมือนเดิมเป๊ะ — ของเดิมอ่านง่ายอยู่แล้ว ไม่มีอะไรต้องแก้
+ * ═══════════════════════════════════════════════════════════════════════════ */
+.stk-tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.stk-tbl th,.stk-tbl td{padding:8px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
+.stk-tbl thead th{position:sticky;top:0;background:#F2F6FC;font-weight:800;color:var(--ink);z-index:1}
+.stk-tbl tbody tr:hover>td{background:#F7FAFF}
+/* 🎨 แยกสีให้ชัด — เจ้าของขอ "แยกสีชัดเจน"
+   แถบสีซ้ายอ่านได้เร็วกว่าพื้นหลังจาง ๆ เพราะตาจับขอบได้ก่อนจับเฉดสี */
+.stk-tbl tr.stk-low>td{background:#FDF3F3}
+.stk-tbl tr.stk-low>td:first-child{box-shadow:inset 4px 0 0 var(--bad)}
+.stk-tbl tr.stk-tr>td:first-child{box-shadow:inset 4px 0 0 var(--blue)}
+.stk-tbl td.stk-key{font-weight:800}
+
+/* 🔍 ช่องค้นหา — ของเดิมขอบเทาจาง 1px กว้าง 244px ⇒ "กลืนไปกับหน้าอื่น" ตามที่เจ้าของว่า
+   ⚠️ ฟอนต์ 16px ไม่ใช่ความสวย: ต่ำกว่า 16px ซาฟารีบนไอโฟนจะ **ซูมหน้าจอเข้าเอง**
+      ตอนกดช่องกรอก แล้วผู้ใช้ต้องถอยออกมาเองทุกครั้ง ⛔ ห้ามลดลงต่ำกว่านี้ */
+.stk-find{position:relative;margin:0 0 4px}
+.stk-find::before{content:"🔍";position:absolute;left:13px;top:50%;transform:translateY(-50%);
+  font-size:15px;pointer-events:none;line-height:1}
+.stk-find input{width:100%;padding:12px 14px 12px 40px;border:2px solid var(--blue);
+  border-radius:12px;font-size:16px;font-family:inherit;background:#fff;color:var(--ink);
+  box-shadow:0 1px 3px rgba(31,54,199,.08)}
+.stk-find input::placeholder{color:#8A93A3;font-size:14px}
+.stk-find input:focus{outline:none;border-color:var(--uni,#1F36C7);
+  box-shadow:0 0 0 3px rgba(31,54,199,.14)}
+
+/* 🖱 การ์ดสรุปที่ "กดแล้วกรองได้" — เจ้าของสั่ง: *"ในหน้าที่มีแสดงของหมด ให้ปรับให้เวลา
+   กดที่ตัวมัน จะขึ้นแสดงตัวที่หมดอย่างเดียวด้วย"*
+   ⚠️ เป็น <button> จริง ⛔ ไม่ใช่ <div onclick> — คีย์บอร์ดและโปรแกรมอ่านหน้าจอต้องกดได้
+   ⚠️ ต้องเขียน font/color/text-align ทับเอง เพราะ <button> ไม่สืบทอดมาจาก body */
+button.card{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%;display:block}
+button.card:hover{border-color:#B9C6E8;box-shadow:0 4px 14px rgba(31,54,199,.10)}
+button.card.on{border-color:var(--blue);background:#F4F8FE;box-shadow:0 0 0 2px rgba(31,54,199,.16)}
+button.card .pick{display:block;margin-top:6px;font-size:11.5px;font-weight:800;color:var(--blue)}
+button.card.on .pick::before{content:"✓ "}
+/* 🎨 แถบสีหัวการ์ด — ต้องเป็น "คลาส" ⛔ ห้ามเป็น inline style ที่ส่งเข้าไปใน class="…"
+   🐞 ของเดิมส่งสตริง `" style="border-top:…` เข้าไปต่อท้าย class ⇒ มันปิด class="
+      ของตัวเองแล้วเปิด style=" ⇒ คำว่า ` on` ที่เติมทีหลังตกไปอยู่ใน style ไม่ใช่ class
+      ⇒ การ์ด "หมด/ติดลบ" กับ "กำลังขนส่ง" ไม่เคยขึ้นกรอบว่ากำลังดูอยู่เลย (วัดแล้ว 22 ธ.ค. 69)
+   🔑 กฎ: ห้ามประกอบสตริงที่ "ปิดแอตทริบิวต์ของตัวเอง" — ให้ส่งชื่อคลาสเท่านั้น */
+button.card.card-low{border-top:3px solid var(--bad)}
+button.card.card-tr{border-top:3px solid var(--blue)}
 @media(max-width:720px){
   .ptn-t thead{display:none}
   .ptn-t tbody tr{display:block;margin-bottom:9px;border:1.5px solid var(--line);border-radius:11px;
@@ -1155,6 +1214,69 @@ tr.sp-backl>td{background:#fff;font-size:13px}
   .ptn-t tbody td:before{content:attr(data-l);float:left;margin-right:10px;font-weight:700;
     color:#5A6678;text-align:left}
   .ptn-foot .btn-mini{min-height:40px}
+
+  /* 📱 สต็อก: หนึ่งแถว = หนึ่งการ์ด ไล่ลงทีละรายการ (ใช้ทั้งบีดีและ Choice)
+     ⚠️ ใช้ flex + order เพื่อเอา **ชื่อสินค้า** ขึ้นเป็นหัวการ์ด แล้วดันรหัสลงมาเป็น
+        บรรทัดรอง — คนมองหาสินค้าด้วยชื่อ ไม่ใช่ด้วยรหัส 8 หลัก
+        (`nth-child(1)`=รหัส `nth-child(2)`=สินค้า เป็นจริงทั้งสองตาราง ส่วนคอลัมน์ที่เหลือ
+         จำนวนไม่คงที่ — ต้นทุนขึ้นเฉพาะผู้จัดการ · "บนแอป" ขึ้นเมื่อมีไฟล์ที่สอง —
+         จึงห้ามอ้าง nth-child กับคอลัมน์ท้าย ๆ เด็ดขาด) */
+  /* 📏 วัดรอบแรกได้ 307px ต่อหนึ่งสินค้า (ผู้จัดการเห็น 10 บรรทัด) = เห็นได้ 3 ตัวต่อจอ
+        ซึ่งยังขัดกับคำว่า "เลื่อนง่าย" ⇒ จัดใหม่เป็น 3 ชั้นตามที่คนใช้งานจริงมองหา:
+          ① ชื่อสินค้า + รหัส        — "ใช่ตัวที่หาหรือเปล่า"
+          ② ขายได้ตอนนี้ · คงเหลือล่าสุด — สองกล่องใหญ่ คือคำถามที่เปิดหน้านี้มาถาม
+          ③ ที่เหลือเป็นชิปเล็กเรียงต่อกัน — รายละเอียดที่ดูเมื่อต้องการ
+     ⚠️ ชั้น ② อ้างด้วย **คลาส** `stk-now`/`stk-key` ⛔ ไม่ใช่ nth-child — จำนวนคอลัมน์
+        ไม่คงที่ (ต้นทุนขึ้นเฉพาะผู้จัดการ · "บนแอป" ขึ้นเมื่อมีไฟล์ที่สอง) */
+  .stk-tbl{display:block}
+  .stk-tbl thead{display:none}
+  .stk-tbl tbody{display:block}
+  .stk-tbl tbody tr{display:flex;flex-wrap:wrap;align-items:flex-start;gap:0 7px;
+    margin-bottom:9px;padding:9px 11px;
+    border:1.5px solid var(--line);border-left-width:5px;border-left-color:var(--line);
+    border-radius:12px;background:#fff}
+  .stk-tbl tbody tr.stk-low{border-left-color:var(--bad);background:#FEF7F7}
+  .stk-tbl tbody tr.stk-tr{border-left-color:var(--blue)}
+  /* ③ ชิปรายละเอียด — ป้ายกับค่าอยู่บรรทัดเดียวกัน แล้วไหลต่อกันไป */
+  .stk-tbl tbody td{flex:0 1 auto;display:block;border:0;padding:3px 0 0;text-align:left;
+    white-space:normal;overflow-wrap:anywhere;background:transparent!important;
+    box-shadow:none!important;font-size:12.5px;color:var(--ink);font-weight:700}
+  /* ⚠️ `color:var(--ink)` ข้างบนเป็น (0,3,1) จึง **ชนะ** `.up`/`.down` (0,1,0) และฆ่าสี
+     แดง/เขียวของตัวเลขทิ้งทั้งหมด — เจอตอนดูภาพจริง ไม่ใช่ตอนอ่านโค้ด และมันค้านคำสั่ง
+     "แยกสีชัดเจน" ของเจ้าของตรง ๆ ⇒ ต้องเขียนคืนด้วยความเจาะจงที่สูงกว่า
+     (บทเรียนเดียวกับ `.sp-zone .upload-btn` ที่ทำให้ปุ่มบันทึกเป็นน้ำเงินบนน้ำเงิน) */
+  .stk-tbl tbody td.down{color:var(--bad)}
+  .stk-tbl tbody td.up{color:var(--good)}
+  .stk-tbl tbody td::before{content:attr(data-l) " ";font-weight:600;color:#7A8498;font-size:12px}
+  /* ① ชื่อสินค้า = หัวการ์ด · รหัส = บรรทัดรอง */
+  .stk-tbl tbody td:nth-child(2){flex:1 1 100%;order:-3;font-weight:800;font-size:14.5px;
+    line-height:1.4;padding:0}
+  .stk-tbl tbody td:nth-child(1){flex:1 1 100%;order:-2;color:#8A93A3;font-size:12px;
+    font-weight:600;padding:1px 0 0}
+  .stk-tbl tbody td:nth-child(2)::before{content:none}
+  .stk-tbl tbody td:nth-child(1)::before{content:"รหัส "}
+  /* ② สองตัวเลขหลัก — กล่องใหญ่ครึ่งใบ ป้ายอยู่บนค่า */
+  /* ⚠️ `order:-1` จำเป็น ⛔ ห้ามถอด — ในตารางจริงช่องพวกนี้อยู่ "ท้ายแถว" (หลังขนาดบรรจุ
+     สต็อกปิดวัน ต้นทุน ขนส่ง จัดสรร) ถ้าไม่ดันขึ้นมา flex จะวางชิปรายละเอียดก่อน
+     แล้วสองกล่องหลักจะแตกคนละบรรทัดแทนที่จะอยู่คู่กัน (เจอจากการดูภาพจริง ไม่ใช่จากอ่านโค้ด) */
+  .stk-tbl tbody td.stk-now,.stk-tbl tbody td.stk-key{order:-1;flex:1 1 calc(50% - 4px);
+    margin-top:7px;padding:6px 9px;border-radius:9px;background:rgba(18,32,74,.045)!important;
+    font-size:17px;font-weight:800;line-height:1.25}
+  .stk-tbl tbody td.stk-now::before,.stk-tbl tbody td.stk-key::before{display:block;
+    font-size:11.5px;font-weight:700;line-height:1.5;margin-bottom:1px}
+  .stk-tbl tbody tr>td[colspan]{flex:1 1 100%;text-align:center}
+  .stk-tbl tbody tr>td[colspan]::before{content:none}
+  /* ตารางสต็อกพับเป็นการ์ดแล้ว จึงไม่ต้องมีกรอบเลื่อนข้างอีก
+     ⚠️ ใช้คลาส `stk-w` ที่ใส่เองทั้งสองที่ ⛔ ไม่ใช่ `:has()` — เบราว์เซอร์เก่ากว่า
+        ซาฟารี 15.4 ไม่รู้จัก `:has()` แล้วจะเหลือกรอบเลื่อนข้างค้างไว้รอบการ์ด */
+  .tblwrap.stk-w{overflow:visible}
+  /* การ์ดสรุปบนมือถือ: 2 ช่องต่อแถว และกระชับ — ของเดิมเรียงลงมา 4 ใบ
+     กินพื้นที่ ~400px ก่อนจะถึงรายการสินค้า ซึ่งคือสิ่งที่เจ้าของบ่นว่าเลื่อนยาก */
+  #stockCards.cards,#ptnStkCards.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #stockCards .card,#ptnStkCards .card{padding:10px 11px}
+  #stockCards .card .k,#ptnStkCards .card .k{font-size:11.5px;line-height:1.35}
+  #stockCards .card .v,#ptnStkCards .card .v{font-size:22px}
+  #stockCards .card .s,#ptnStkCards .card .s{font-size:11px;line-height:1.35}
 }
 .sp-heal{margin-top:12px;padding:11px;border:1.5px solid #9BD3AE;border-radius:12px;background:#F1FAF4}
 .sp-heal-h{font-size:13.5px;font-weight:800;color:#14683C;line-height:1.5}
@@ -2963,7 +3085,11 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
 
     <div id="stockView" class="hidden">
       <div class="controls">
-        <div class="ctl"><label>ค้นหาสินค้า (พิมพ์คีย์เวิร์ด เช่น บรีส / 110 / อ)</label><input id="stockSearch" placeholder="🔍 พิมพ์ชื่อ/รหัส/ตัวเลข — เว้นวรรคเพื่อกรองหลายคำ" oninput="renderStock()" style="padding:9px 12px;border:1.5px solid var(--line);border-radius:9px;font-size:14px;min-width:230px"></div>
+        <!-- 🔍 ช่องค้นหา — เจ้าของ 22 ธ.ค. 69: "ตอนนี้มันกลืนไปกับหน้าอื่นเลย"
+             ของเดิมขอบเทาจาง 1px กว้าง 244px หน้าตาเหมือนช่องกรอกอื่น ๆ ทั้งหน้า
+             ⚠️ `flex:1 1 100%` ให้มันกินเต็มบรรทัดของตัวเอง ⛔ ไม่ใช่เบียดอยู่ข้างชิปคลัง -->
+        <div class="ctl" style="flex:1 1 100%"><label>ค้นหาสินค้า (พิมพ์คีย์เวิร์ด เช่น บรีส / 110 / อ)</label>
+          <div class="stk-find"><input id="stockSearch" type="search" placeholder="พิมพ์ชื่อ หรือ รหัสสินค้า — เว้นวรรคเพื่อกรองหลายคำ" oninput="renderStock()"></div></div>
         <div class="ctl"><label>คลัง</label>
           <div class="seg" id="stockWh">
             <button data-w="sale" class="on">🛒 คลังขาย (Sound)</button>
@@ -2971,7 +3097,12 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
             <button data-w="damage">🛠 ของเสีย (Damaged)</button>
           </div>
         </div>
-        <div class="ctl"><label>&nbsp;</label><label class="chk"><input type="checkbox" id="stockZero" onchange="renderStock()"> เฉพาะคงเหลือ ≤ 0 (หมด/ติดลบ)</label></div>
+        <!-- ⚠️ ช่องติ๊กนี้ถามคำถามเดียวกับการ์ด "หมด / ติดลบ" ⇒ ต้องสั่ง `stkSetView` เหมือนกัน
+             ⛔ ห้ามกลับไปเป็น onchange="renderStock()" แล้วให้ตัววาดอ่าน `checked` เอง —
+                ตัววาดเป็นคนตั้ง checked ⇒ รอบถัดไปอ่านค่าค้างแล้วล็อกมุมมองไว้ตลอดกาล
+             ⚠️ ไม่ต้องกันเรื่อง toggle ที่นี่ — ตัววาดซิงค์ `checked` ตาม `view` ทุกครั้ง
+                ⇒ ค่าที่ส่งมาตอนผู้ใช้ติ๊กจะตรงข้ามกับ `view` เสมอ (ดูคอมเมนต์ของ `stkSetView`) -->
+        <div class="ctl"><label>&nbsp;</label><label class="chk"><input type="checkbox" id="stockZero" onchange="stkSetView(this.checked?'low':'all')"> เฉพาะคงเหลือ ≤ 0 (หมด/ติดลบ)</label></div>
         <div class="ctl" id="stockValWrap" style="display:none"><label>&nbsp;</label><label class="chk"><input type="checkbox" id="stockVal" checked onchange="renderStock()"> 💰 แสดงต้นทุน (ต้นทุนต่อหีบ/ต้นทุนรวม)</label></div>
         <div class="spacer"></div>
       </div>
@@ -4506,7 +4637,7 @@ function bkHtml(){
 const PTN_SECS=[["pipe","🔌 สถานะท่อ"],["cmp","⚖️ เทียบ sell-in / sell-out"],
   ["stock","📦 สต็อกร้าน Choice"],["promo","🎁 โปรของ Choice"],["sales","💰 ขายออกของ Choice"]];
 const PTN_QMAX=300;          /* เพดานแถวที่วาด — ⛔ จำนวนจริงอ่านจาก rows.length เสมอ */
-let PTNV={sec:"pipe",q:"",d:null,busy:0,err:"",load:0};
+let PTNV={sec:"pipe",q:"",d:null,busy:0,err:"",load:0,low:0};
 function ptnSetSec(k){PTNV.sec=k;ptnPaint();}
 function ptnFeedOf(r){const F=(PTNV.d&&PTNV.d.feeds)||{};return F[r]||{state:"never"};}
 function ptnRecOf(r){const f=ptnFeedOf(r);return (f.state==="ok"&&f.rec)?f.rec:null;}
@@ -4652,27 +4783,35 @@ function ptnStockTbl(){
   if(!rows.length)return "";
   const nil=v=>v===null||typeof v==="undefined";
   const isLow=r=>!nil(r.available_pieces)&&+r.available_pieces<=0;
-  const hit=rows.filter(r=>bdHit(PTNV.q,[r.code||"",r.name||"",r.brand||""]));
+  /* 🖱 กดการ์ด "หมด/ติดลบ" แล้วเหลือเฉพาะที่หมด — เหมือนหน้าสต็อกของบีดีเป๊ะ ๆ
+     เจ้าของสั่งครั้งเดียวสำหรับ "หน้าที่มีแสดงของหมด" ⇒ ต้องได้ทั้งสองหน้า
+     ⚠️ `PTNV.low` อยู่บน PTNV ซึ่งเป็นตัวแปรของหน้า ⛔ ไม่เคยเข้า state และไม่ sync */
+  const low=!!PTNV.low;
+  const hit=rows.filter(r=>bdHit(PTNV.q,[r.code||"",r.name||"",r.brand||""])&&(!low||isLow(r)));
   const cut=hit.slice(0,PTN_QMAX);
   const lowCnt=rows.filter(isLow).length;
   const noPs=rows.filter(r=>!(+r.pack_size>1)).length;
-  let h='<div class="cards">'+
-    '<div class="card"><div class="k">สินค้าในร้าน Choice</div><div class="v">'+rows.length.toLocaleString()+'</div><div class="s">รายการ</div></div>'+
-    '<div class="card" style="border-top:3px solid var(--bad)"><div class="k" style="color:var(--bad)">หมด / ติดลบ</div><div class="v down">'+lowCnt.toLocaleString()+'</div><div class="s">ขายได้ตอนนี้ 0 หรือติดลบ</div></div>'+
+  let h='<div class="cards" id="ptnStkCards">'+
+    '<button type="button" class="card'+(low?"":" on")+'" onclick="ptnStkLow(0)"><div class="k">สินค้าในร้าน Choice</div><div class="v">'+rows.length.toLocaleString()+'</div><div class="s">รายการ</div>'+
+      '<span class="pick">'+(low?"กดเพื่อดูทั้งหมด":"ดูอยู่ — กดอีกครั้งเพื่อดูทั้งหมด")+'</span></button>'+
+    '<button type="button" class="card'+(low?" on":"")+'" style="border-top:3px solid var(--bad)" onclick="ptnStkLow(1)"><div class="k" style="color:var(--bad)">หมด / ติดลบ</div><div class="v down">'+lowCnt.toLocaleString()+'</div><div class="s">ขายได้ตอนนี้ 0 หรือติดลบ</div>'+
+      '<span class="pick">'+(low?"ดูอยู่ — กดอีกครั้งเพื่อดูทั้งหมด":"กดเพื่อดูเฉพาะที่หมด")+'</span></button>'+
     '<div class="card"><div class="k">ผลค้นหา</div><div class="v">'+hit.length.toLocaleString()+'</div><div class="s">รายการที่แสดง</div></div></div>';
   h+='<h3>รายการสต็อก — ร้าน Choice</h3><div class="psub">ทุกช่องเป็น <b>ลัง/ชิ้น</b> · '+
     '<b>คงเหลือในคลัง</b> = ของในคลังหลักของ Choice · <b>ขายได้ตอนนี้</b> = หักที่ลูกค้าจองแล้ว'+
     (hit.length>cut.length?' · แสดง '+cut.length.toLocaleString()+' จาก '+hit.length.toLocaleString()+' รายการ':"")+'</div>'+
     (noPs?'<div class="psub" style="margin-top:4px">⚠️ <b>'+noPs.toLocaleString()+' รายการยังไม่รู้ขนาดบรรจุ</b> — แสดงเป็นชิ้น และติด <b>*</b> ไว้</div>':"");
-  const body=cut.map(r=>{const low=isLow(r),gone=r.in_zort===false;
-    return '<tr'+(low?' style="background:#FDF3F3"':'')+'><td>'+anaEsc(String(r.code||""))+'</td>'+
-      '<td style="text-align:left">'+anaEsc(r.name||"-")+(gone?' <span class="pill b">ไม่มีในระบบคลัง</span>':"")+'</td>'+
-      '<td style="text-align:right">'+((+r.pack_size>1)?Math.round(+r.pack_size):"-")+'</td>'+
-      '<td style="text-align:right">'+ptnCsPc(r.qty_pieces,r.pack_size)+'</td>'+
-      '<td style="text-align:right" class="'+(low?'down':'')+'"><b>'+ptnCsPc(r.available_pieces,r.pack_size)+'</b></td></tr>';}).join("");
-  return h+'<div class="tblwrap"><table class="stk-tbl ptn-stk"><thead><tr><th style="text-align:left">รหัส</th><th style="text-align:left">สินค้า</th>'+
+  /* ⚠️ `data-l` ทุกช่อง — บนมือถือ CSS เอาไปทำป้ายกำกับหน้าตัวเลข (เหมือนตารางของบีดี) */
+  const body=cut.map(r=>{const lw=isLow(r),gone=r.in_zort===false;
+    return '<tr class="'+(lw?"stk-low":"")+'"><td data-l="รหัส">'+anaEsc(String(r.code||""))+'</td>'+
+      '<td data-l="สินค้า" style="text-align:left">'+anaEsc(r.name||"-")+(gone?' <span class="pill b">ไม่มีในระบบคลัง</span>':"")+'</td>'+
+      '<td data-l="ขนาดบรรจุ" style="text-align:right">'+((+r.pack_size>1)?Math.round(+r.pack_size):"-")+'</td>'+
+      '<td data-l="คงเหลือในคลัง" class="stk-now" style="text-align:right">'+ptnCsPc(r.qty_pieces,r.pack_size)+'</td>'+
+      '<td data-l="ขายได้ตอนนี้" class="stk-key '+(lw?'down':'')+'" style="text-align:right"><b>'+ptnCsPc(r.available_pieces,r.pack_size)+'</b></td></tr>';}).join("");
+  const none=low?'ไม่มีสินค้าที่หมดในผลค้นหานี้':'ไม่พบสินค้าที่ค้นหา';
+  return h+'<div class="tblwrap stk-w"><table class="stk-tbl ptn-stk"><thead><tr><th style="text-align:left">รหัส</th><th style="text-align:left">สินค้า</th>'+
     '<th style="text-align:right">ขนาดบรรจุ</th><th style="text-align:right">คงเหลือในคลัง</th><th style="text-align:right">ขายได้ตอนนี้</th></tr></thead><tbody>'+
-    (body||'<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px">ไม่พบสินค้าที่ค้นหา</td></tr>')+'</tbody></table></div>';
+    (body||'<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px">'+none+'</td></tr>')+'</tbody></table></div>';
 }
 /* หัวข้อของทุกหน้าย่อย — ⚠️ ทิศทางต้องเขียนกำกับเสมอ (กฎข้อ 16: 6 เส้น 3 ชื่อ) */
 function ptnSideBand(){
@@ -4698,9 +4837,18 @@ function ptnStamp(sec){
   return '<div class="psub">📅 อัปเดตล่าสุด '+anaEsc(fmtDateTime(+c.at||0))+' ('+anaEsc(ptnAgoTxt(+c.at||0))+')'+
     (p&&p.from?' · ช่วงวันที่ '+anaEsc(p.from)+' ถึง '+anaEsc(p.to):"")+'</div>';
 }
+/* 🔍 ช่องค้นหาของทุกหน้าย่อยคู่ค้า — ใช้ `.stk-find` ชุดเดียวกับหน้าสต็อกของบีดี
+   เจ้าของสั่งให้ช่องค้น "เห็นง่าย ๆ" ซึ่งเป็นเรื่องของทั้งเว็บ ⛔ ไม่ใช่เฉพาะหน้าบีดี */
 function ptnSearchBox(ph){
-  return '<div class="ptn-find"><input id="ptnQ" type="search" placeholder="'+anaEsc(ph)+'" value="'+
+  return '<div class="stk-find"><input id="ptnQ" type="search" placeholder="'+anaEsc(ph)+'" value="'+
     anaEsc(PTNV.q)+'" oninput="ptnFind(this.value)"></div>';
+}
+/* กดการ์ด "หมด/ติดลบ" บนหน้าสต็อกร้าน Choice — เขียนทับเฉพาะ `#ptnList` เหมือน `ptnFind`
+   ⛔ ไม่วาดทั้งหน้าใหม่ ไม่งั้นเคอร์เซอร์ในช่องค้นจะเด้ง (กฎ dtFreeLive/spNoLive) */
+function ptnStkLow(v){
+  PTNV.low=!!v;
+  const el=document.getElementById("ptnList");
+  if(el)el.innerHTML=ptnStockTbl();
 }
 /* ⚠️ ค้นด้วย `bdHit` ที่เดียวของเว็บ และ **เขียนทับเฉพาะ `#ptnList`** ⛔ ไม่วาดทั้งหน้าใหม่
    (ไม่งั้นเคอร์เซอร์ในช่องค้นจะเด้ง — กฎเดียวกับ `dtFreeLive`/`spNoLive`) */
@@ -5868,7 +6016,12 @@ const TAB_GROUPS=[
   {k:"psib",nm:"📥 สถานะออเดอร์ (ซื้อ)",tabs:[
     {t:"psib",nm:"คลังรับของเข้า",role:["manager","sales","sup","wh","ds"]}]},
   {k:"stock",nm:"📦 สต็อก",tabs:[
-    {t:"stock",nm:"สต็อคปัจจุบัน",role:["manager","sales"]},
+    /* 👤 `sup` เข้ามาดูสต็อกของบีดีได้ — เจ้าของสั่ง 22 ธ.ค. 69:
+       *"ปรับให้เวปซุปสามารถเข้าไปดูสต็อคของบีดีได้หน่อยสิ"*
+       ⚠️ `sup` เป็น team role ⇒ ต้องเขียนชื่อลงไปตรง ๆ ไม่งั้น `tabOk` ปฏิเสธ (กฎ tabOk)
+       ⚠️ เปิดเฉพาะหน้านี้ ⛔ ไม่ได้เปิด 📊 รายงานสต็อค (เป็นข้อมูลต้นทุน manager เท่านั้น)
+          และ ⛔ ไม่ได้เปิด 🧊 สต็อคกลาง (คนละเรื่อง — ใบตัดบิล ไม่ใช่สต็อกคลัง) */
+    {t:"stock",nm:"สต็อคปัจจุบัน",role:["manager","sales","sup"]},
     {t:"strep",nm:"📊 รายงานสต็อค",role:"manager"},
     {t:"cstock",nm:"🧊 สต็อคกลาง (เดิม)",role:["manager","sales"]}]},
   /* 💰 ราคา & ทุน — สองไฟล์ที่ Unilever ส่งมาทุกเดือน
@@ -15090,7 +15243,21 @@ function renderBorrow(){
 /* ====================== STOCK (สต็อก) ====================== */
 /* vsec = ดูมูลค่าแบบไหน (หมวด/แบรนด์/สินค้า) · vcat/vbr = กดเจาะเข้าไปดูข้างใน
    อยู่บน STK ซึ่งไม่ได้ซิงค์ขึ้นระบบ — เป็นแค่สิ่งที่เลือกดูบนเครื่องนี้ */
-let STK={wh:"sale",rwh:"sale",vsec:"cat",vcat:"",vbr:"",only:"all"};
+/* `view` = การ์ดสรุปใบไหนถูกเลือกอยู่ — เจ้าของสั่ง 22 ธ.ค. 69 ว่า *"ในหน้าที่มีแสดงของหมด
+   ให้ปรับให้เวลากดที่ตัวมัน จะขึ้นแสดงตัวที่หมดอย่างเดียวด้วย"*
+   ⚠️ **ช่องติ๊ก "เฉพาะคงเหลือ ≤ 0" เดิมยังอยู่ และต้องตรงกับการ์ดเสมอ** — สองตัวควบคุม
+      เรื่องเดียวกันที่ไม่ตรงกัน คือสิ่งที่ทำให้คนไม่เชื่อหน้าจอ (กฎ one rulebook, never two)
+      ⇒ `STK.view` เป็นเจ้าของความจริงที่เดียว ส่วนช่องติ๊กถูกตั้งค่าตามมันทุกครั้งที่วาด
+   ⚠️ อยู่บน `STK` ซึ่ง **ไม่เคยเข้า state ที่ sync** ⇒ แตะอะไรบนหน้านี้ไม่กระทบข้อมูลเลย */
+let STK={wh:"sale",rwh:"sale",vsec:"cat",vcat:"",vbr:"",only:"all",view:"all"};
+/* กดการ์ดใบเดิมซ้ำ = เลิกกรอง · ช่องติ๊กเดิมเรียกตัวนี้ด้วย โดยส่งค่าที่ `this.checked` บอก
+   ⚠️ เคยมีพารามิเตอร์ที่สอง (`set`) ไว้บังคับ "ตั้งตรง ๆ ห้าม toggle" สำหรับช่องติ๊ก —
+      **ถอดออกแล้วเพราะพิสูจน์ได้ว่าไม่มีทางถูกเรียกใช้** (ถอดออกแล้วชุดทดสอบไม่พังสักข้อ):
+      ตัววาดตั้ง `zb.checked = (view==="low")` ทุกครั้ง ⇒ ตอนผู้ใช้ติ๊ก ค่าที่ส่งมาจะ
+      "ตรงข้ามกับ view เสมอ" ⇒ เงื่อนไข toggle ไม่มีวันเป็นจริง
+   🔑 สิ่งที่รับน้ำหนักจริงคือ **บรรทัดซิงค์ `zb.checked` ใน `renderStock`** ⛔ ไม่ใช่ตัวนี้
+      (กฎเดิม: โค้ดตายที่หน้าตาเหมือนด่าน แย่กว่าไม่มีด่าน — อย่าเขียนให้คนอ่านคิดว่ากันไว้สองชั้น) */
+function stkSetView(v){STK.view=(STK.view===v&&v!=="all")?"all":v;renderStock();}
 document.getElementById("stockWh").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;STK.wh=b.dataset.w;setSeg("stockWh","w",STK.wh);renderStock();});
 document.getElementById("strWh").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;strSetWh(b.dataset.w);});
 function cspcTotal(s){const m=String(s||"").split("/");const cs=parseInt(m[0])||0,pc=parseInt(m[1])||0;return cs*1000+pc;} /* rough magnitude for sort */
@@ -16017,36 +16184,58 @@ function renderStock(){
   const whRows=rows.filter(r=>r.wh===STK.wh);   /* file order preserved */
   stkChips(whRows);
   const q=(document.getElementById("stockSearch").value||"").trim().toLowerCase();
-  const lowOnly=document.getElementById("stockZero").checked;
   const isLow=r=>("lo" in r)?r.lo:stkLow(r.i);
-  const only=STK.only||"all";
-  const list=whRows.filter(r=>stkSearchMatch(r,q)&&(!lowOnly||isLow(r))&&stkOnlyHit(r,only));
+  const isTr=r=>{const t=stkParse(r.po);return t.cs>0||t.pc>0;};
+  /* ⚠️⚠️ ช่องติ๊กเดิมกับการ์ดถามคำถามเดียวกัน ⇒ ต้องมีเจ้าของคำตอบคนเดียวคือ `STK.view`
+     🐞 ของเดิมอ่าน `zb.checked` ตอนวาด แล้วดัน `STK.view` ให้เป็น "low" ตาม — แต่ตัววาดเอง
+        เป็นคนตั้ง `checked` ไว้ ⇒ รอบถัดไปอ่านค่าค้างแล้วดันกลับเป็น "low" ตลอดกาล
+        ⇒ กดการ์ดซ้ำเพื่อเลิกกรองไม่ได้ และการ์ดอีกสองใบตายไปด้วย (วัดแล้ว 22 ธ.ค. 69)
+     🔑 ตอนนี้ช่องติ๊กเป็น "ปุ่ม" ที่สั่ง `stkSetView` เหมือนการ์ด (ดู onchange ของ #stockZero)
+        ส่วนตรงนี้ "สะท้อน" สถานะอย่างเดียว ⛔ ห้ามอ่านมันกลับมาตัดสินใจอีก */
+  const zb=document.getElementById("stockZero");
+  const view=STK.view||"all";
+  if(zb)zb.checked=(view==="low");
+  const list=whRows.filter(r=>stkSearchMatch(r,q)&&stkOnlyHit(r,STK.only||"all")
+    &&(view!=="low"||isLow(r))&&(view!=="tr"||isTr(r)));
   const lowCnt=whRows.filter(isLow).length;
   /* 🚚 ของที่กำลังวิ่งเข้าคลัง — นับรายการ ไม่ใช่รวมลังข้ามรหัส (กฎ ลัง/ชิ้น) */
-  const trCnt=whRows.filter(r=>{const t=stkParse(r.po);return t.cs>0||t.pc>0;}).length;
-  document.getElementById("stockCards").innerHTML=`
-    <div class="card"><div class="k">สินค้าใน${stkWhTh(STK.wh,1)}</div><div class="v">${whRows.length.toLocaleString()}</div><div class="s">รายการ</div></div>
-    <div class="card" style="border-top:3px solid var(--bad)"><div class="k" style="color:var(--bad)">หมด / ติดลบ</div><div class="v down">${lowCnt.toLocaleString()}</div><div class="s">ขายได้ตอนนี้ 0 หรือติดลบ</div></div>
-    <div class="card" style="border-top:3px solid var(--blue)"><div class="k">🚚 กำลังขนส่งเข้าคลัง</div><div class="v">${trCnt.toLocaleString()}</div><div class="s">รายการที่ของกำลังมา</div></div>
-    <div class="card"><div class="k">ผลค้นหา</div><div class="v">${list.length.toLocaleString()}</div><div class="s">รายการที่แสดง</div></div>`;
+  const trCnt=whRows.filter(isTr).length;
+  /* 🖱 การ์ดสามใบแรกเป็นปุ่มกรอง ใบสุดท้าย (ผลค้นหา) ไม่ใช่ — มันคือ "ผลลัพธ์" ไม่ใช่ตัวกรอง
+     ⚠️ ต้องเป็น <button type="button"> ⛔ ไม่ใช่ <div onclick> (คีย์บอร์ด/โปรแกรมอ่านหน้าจอ)
+     ⚠️ ข้อความ `.pick` ต้องบอกว่า "กดแล้วได้อะไร" ⛔ ไม่ใช่ปล่อยให้เดาว่าการ์ดกดได้ */
+  /* ⚠️ `cls` คือ "ชื่อคลาส" ล้วน ⛔ ห้ามส่งสตริงที่มี `"` เข้ามา (ดูคอมเมนต์ที่ button.card.card-low) */
+  const cd=(on,act,cls,k,v,s,pick)=>`<button type="button" class="card${
+    cls?" "+cls:""}${on?" on":""}"${
+    act?` onclick="stkSetView('${act}')"`:""}><div class="k">${k}</div><div class="v${
+    on&&act==="low"?" down":""}">${v}</div><div class="s">${s}</div>${
+    pick?`<span class="pick">${on?"ดูอยู่ — กดอีกครั้งเพื่อดูทั้งหมด":pick}</span>`:""}</button>`;
+  document.getElementById("stockCards").innerHTML=
+    cd(view==="all","all","","สินค้าใน"+stkWhTh(STK.wh,1),whRows.length.toLocaleString(),"รายการ","กดเพื่อดูทั้งหมด")+
+    cd(view==="low","low","card-low",'<span style="color:var(--bad)">หมด / ติดลบ</span>',
+      `<span class="down">${lowCnt.toLocaleString()}</span>`,"ขายได้ตอนนี้ 0 หรือติดลบ","กดเพื่อดูเฉพาะที่หมด")+
+    cd(view==="tr","tr","card-tr","🚚 กำลังขนส่งเข้าคลัง",
+      trCnt.toLocaleString(),"รายการที่ของกำลังมา","กดเพื่อดูเฉพาะที่ของกำลังมา")+
+    `<div class="card"><div class="k">ผลค้นหา</div><div class="v">${list.length.toLocaleString()}</div><div class="s">รายการที่แสดง</div></div>`;
   const isMgr=S.user&&S.user.role==="manager";
   document.getElementById("stockValWrap").style.display=isMgr?"":"none";
   const showVal=isMgr&&document.getElementById("stockVal").checked;
   const hasIsl=stkIslOn();
-  const rowsH=list.slice(0,800).map(r=>{const low=isLow(r);
+  /* ⚠️ ทุก <td> ต้องมี `data-l` — บนมือถือ CSS เอาค่านี้ไปทำป้ายกำกับหน้าตัวเลข
+     ถ้าลืมช่องไหน ช่องนั้นจะกลายเป็นตัวเลขลอย ๆ ที่ไม่มีใครรู้ว่าคืออะไร */
+  const rowsH=list.slice(0,800).map(r=>{const low=isLow(r),tr=isTr(r);
     const x=stkIslRow(r),ps=stkPs(r.c,r.wh);
     const tag=!x?"":(/posm/i.test(x.t||"")?'<span class="pill w">🪧 สื่อหน้าร้าน</span>'
       :(x.m?'<span class="pill g">บนแอป</span>':'<span class="pill b">ไม่ขึ้นบนแอป</span>'));
-    return `<tr${low?' style="background:#FDF3F3"':''}><td>${r.c}</td><td style="text-align:left">${anaEsc(r.n||(x&&x.n)||"-")}</td>`+
-      `<td style="text-align:right">${ps||"-"}</td>`+
-      `<td style="text-align:right">${r.e||"-"}</td>`+
-      `${showVal?`<td style="text-align:right">${(r.j||0)>0?THB(r.j):"-"}</td>`:""}`+
-      `${showVal?`<td style="text-align:right">${(r.v||0)>0?THB(r.v):"-"}</td>`:""}`+
-      `<td style="text-align:right" class="${(r.po&&r.po!=="0"&&r.po!=="0/0")?'up':''}">${r.po||"-"}</td>`+
-      `<td style="text-align:right">${r.h||"-"}</td>`+
-      `<td style="text-align:right" class="${low?'down':''}">${r.i||"-"}</td>`+
-      `<td style="text-align:right"><b>${stkBalTxt(r)}</b></td>`+
-      `${hasIsl?`<td style="text-align:left">${tag}</td>`:""}</tr>`;}).join("");
+    return `<tr class="${low?"stk-low":(tr?"stk-tr":"")}"><td data-l="รหัส">${r.c}</td><td data-l="สินค้า" style="text-align:left">${anaEsc(r.n||(x&&x.n)||"-")}</td>`+
+      `<td data-l="ขนาดบรรจุ" style="text-align:right">${ps||"-"}</td>`+
+      `<td data-l="สต็อกปิดวัน" style="text-align:right">${r.e||"-"}</td>`+
+      `${showVal?`<td data-l="ต้นทุนต่อหีบ" style="text-align:right">${(r.j||0)>0?THB(r.j):"-"}</td>`:""}`+
+      `${showVal?`<td data-l="ต้นทุนรวม" style="text-align:right">${(r.v||0)>0?THB(r.v):"-"}</td>`:""}`+
+      `<td data-l="🚚 กำลังขนส่ง" style="text-align:right" class="${(r.po&&r.po!=="0"&&r.po!=="0/0")?'up':''}">${r.po||"-"}</td>`+
+      `<td data-l="📦 จัดสรรแล้ว" style="text-align:right">${r.h||"-"}</td>`+
+      `<td data-l="ขายได้ตอนนี้" style="text-align:right" class="stk-now ${low?'down':''}">${r.i||"-"}</td>`+
+      `<td data-l="✅ คงเหลือล่าสุด" class="stk-key" style="text-align:right"><b>${stkBalTxt(r)}</b></td>`+
+      `${hasIsl?`<td data-l="บนแอป" style="text-align:left">${tag}</td>`:""}</tr>`;}).join("");
   const cols=7+(showVal?2:0)+(hasIsl?1:0);
   /* ⚠️ รหัสที่ยังไม่รู้ขนาดลัง = ช่อง "คงเหลือล่าสุด" บวกดิบ ๆ และติดดาวไว้
      ต้องนับแล้วบอกเป็นตัวเลข ไม่ใช่ปล่อยให้ดาวโผล่เป็นร้อยแถวโดยไม่มีคำอธิบาย (กฎ obHead) */
@@ -16061,7 +16250,7 @@ function renderStock(){
       <b>✅ คงเหลือล่าสุด</b> = ขายได้ตอนนี้ + ของที่กำลังมา${
       hasIsl?"":" · <b>ขนาดบรรจุ</b> ต้องมีไฟล์ Inventory Summary Listing ก่อน"}${
       isMgr?" · ผู้จัดการเห็นเพิ่ม: ต้นทุนต่อหีบ · ต้นทุนรวม":""} · เรียงตามไฟล์ · สูงสุด 800 แถว</div>${psNote}
-    <div class="tblwrap"><table class="stk-tbl"><thead><tr><th style="text-align:left">รหัส</th><th style="text-align:left">สินค้า</th>`+
+    <div class="tblwrap stk-w"><table class="stk-tbl"><thead><tr><th style="text-align:left">รหัส</th><th style="text-align:left">สินค้า</th>`+
       `<th style="text-align:right">ขนาดบรรจุ</th><th style="text-align:right">สต็อกปิดวัน</th>`+
       `${showVal?'<th style="text-align:right">ต้นทุนต่อหีบ</th>':""}${showVal?'<th style="text-align:right">ต้นทุนรวม</th>':""}`+
       `<th style="text-align:right">🚚 กำลังขนส่ง</th><th style="text-align:right">📦 จัดสรรแล้ว</th>`+

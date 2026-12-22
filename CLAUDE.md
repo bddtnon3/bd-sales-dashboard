@@ -2212,7 +2212,7 @@ array/object เอง และชุดทดสอบกวาดทั้ง
 ⚠️ พิสูจน์ด่านด้วยการถอดออกทีละอัน: แท็บเปิดให้ `sup` **3 checks พัง** · `ptnCanSee` ยอมให้ `sup`
 วาดหน้า **1** · ด่าน role ของ `act=read` **3** · ของ `act=sellin` **1**.
 ⚠️ **`promotrk.test.cjs` ล็อกรายชื่อกลุ่มที่ `sup` เห็นไว้ตรง ๆ** (ตอนนี้
-`promo,psib,otrk,spord,dtd,ptn`) ⇒ เปิดหมวดไหนให้ `sup` เพิ่ม ต้องแก้ที่นั่นด้วยเสมอ —
+`promo,psib,stock,otrk,spord,dtd,ptn` — `stock` เข้ามา 22 ธ.ค. 69) ⇒ เปิดหมวดไหนให้ `sup` เพิ่ม ต้องแก้ที่นั่นด้วยเสมอ —
 **ชุดทดสอบที่ขัดกับกฎที่เพิ่งเปลี่ยน คือชุดทดสอบที่ต้องแก้** ⛔ ไม่ใช่เหตุผลให้ถอยโค้ดกลับ.
 ⚠️⚠️ **สามบทเรียนจากการเขียนชุดทดสอบรอบนี้ (กฎข้อ 74):** ① **"ถอดด่านแล้ว 0 พัง" ⇒ ตรวจสองอย่าง
 ก่อนสรุปว่าไม่มีใครตรวจ** — รอบนี้เจอ 10 อัน และ **ทั้งสิบเป็นเทสอ่อนหรือการถอดด่านที่เขียนผิด
@@ -2733,7 +2733,9 @@ special order through `api/spord.js`, and `sup` can only write one promotion at 
 **`api/promo.js`** (plus a slide through `api/promoimg.js`). `tabOk` therefore **denies a team role
 every tab that does not name it** — the old rule let any ungated tab through, which would have shown
 the warehouse the whole site — so a tab a team role must see needs an explicit `role:[…]` array, as
-the two promotion tabs now carry. Each lands on its own page at login, not `sales` (`TEAM_HOME`:
+the two promotion tabs now carry — and as **📦 สต็อคปัจจุบัน** does since 22 Dec 26, when the owner
+opened BD's own stock to the supervisor (*"ปรับให้เวปซุปสามารถเข้าไปดูสต็อคของบีดีได้หน่อยสิ"*);
+⛔ 📊 รายงานสต็อค (cost data) and 🧊 สต็อคกลาง were **not** opened. Each lands on its own page at login, not `sales` (`TEAM_HOME`:
 `wh`/`ds` → `spord`, `sup` → `promo`). 26 accounts in all
 (`bd@admin1`…`bd@admin4` — the owner set the scheme himself and asked for it to run 1-4 in step, so
 **keep adding them as `admin<N>`/`bd@admin<N>`**, never a one-off name; the same goes for
@@ -4537,6 +4539,75 @@ code, never printed.
   ไม่รู้ ≠ ใช่ filter rule 4, and `pickNewerISL` 2 merge-safety checks. ⚠️ Two sibling suites moved
   with the redesign: `savesize` counts the synced sections (22 → **23**) and `stockdc` asserts the
   column description, which is now the macro's wording.
+  **📱 …and on a phone BOTH stock tables are one card per product — BD's and Choice's, from one
+  stylesheet** (`.stk-tbl`, `.stk-find`, `STK.view`/`stkSetView`, `PTNV.low`/`ptnStkLow`, owner
+  22 Dec 26 with three phone screenshots: *"ปรับให้เวปซุปสามารถเข้าไปดูสต็อคของบีดีได้หน่อยสิ และ
+  ตอนนี้ถ้าไล่ดูในมือถือมันดูสต้อคยาก ปรับหน้าให้มันไล่ดูทีละรายการได้ง่ายๆหน่อย ทั้งสตอคบีดี และ
+  choice ในเวปบีดีเลย … **แต่ขอให้แสดงผลแบบไล่ลงเป็นรายการไปแบบนี้เหมือนเดิมนะ** … ปรับให้ช่องเสิจ
+  ดูสินค้า เห็นง่ายๆ ตอนนี้มันกลืนไปกับหน้าอื่นเลย และในหน้าที่มีแสดงของหมด ให้ปรับให้เวลากดที่ตัวมัน
+  จะขึ้นแสดงตัวที่หมดอย่างเดียวด้วย ปรับให้หน้าสต้อคอ่านง่าย แยกสีชัดเจน เลื่อนง่าย ลองมองจากมนุษ
+  ที่ใช้งานเลยว่าเค้ามองและต้องการยังไง"*).
+  📏 **Measured at 390px before anything was written**: the BD table is **1,089px inside a 320px
+  box ⇒ 769px of sideways scroll**, with **8 of its 10 columns off-screen** — including
+  **ขายได้ตอนนี้ and ✅ คงเหลือล่าสุด, the two figures the page exists for**; the search box is
+  244×37px behind a 1px pale-grey border at 14px; and **no card is clickable at all**. On a Windows
+  mouse that horizontal scroll is unreachable, which is this file's own 🖱 rule.
+  🔑 **`.stk-tbl` is shared by `renderStock` and `ptnStockTbl` and had no CSS rule of its own** —
+  so one stylesheet fixes both pages, and ⛔ never fork it. Measured after: **320/320, no sideways
+  scroll on either page**, card height 185px (manager) / 163px (sup), desktop unchanged at 1,094px
+  and still a real table. ⚠️ The phone fold is `display:block` + `thead{display:none}` + a flex row
+  per `<tr>`, so **every `<td>` must carry `data-l`** (the label is `::before content:attr(data-l)`)
+  and `.tblwrap.stk-w` must be `overflow:visible` or the wrapper still scrolls.
+  ⚠️ **`order:-1` on `.stk-now`/`.stk-key` is load-bearing**: those two cells sit at the END of the
+  real `<tr>`, so without it they wrap *below* the detail chips instead of pairing side by side.
+  ⛔ **`:has()` is not used** (unsupported before Safari 15.4) — the wrapper carries an explicit
+  `stk-w` class instead.
+  🎨 **A table-wide `color` rule kills the red/green numbers** — `.stk-tbl tbody td{color:var(--ink)}`
+  is (0,3,1) and beats `.down`/`.up` (0,1,0), so the colours are restored at
+  `.stk-tbl tbody td.down/.up`. Found by looking at the screenshot, not by reading the code, and it
+  directly contradicted the owner's own *"แยกสีชัดเจน"* (same class as `.sp-zone .upload-btn`
+  painting a save button blue on blue). A row that is out of stock takes a red left bar and a pink
+  background; one with goods in transit a blue bar; **out-of-stock wins when a row is both**.
+  🔍 **The search box is `.stk-find`** on both pages: magnifier, **2px blue border**, and **16px
+  font — which stops iOS Safari zooming the whole page on focus**, a real cause of "เลื่อนยาก".
+  🖱 **The summary cards are real `<button>`s that filter** (⛔ not `<div onclick>` — keyboard and
+  screen readers), press again to clear, and each carries a `.pick` line saying what pressing does.
+  ⚠️ **ผลค้นหา is deliberately NOT a button** — it is a result, not a filter.
+  🐞 **Two real bugs were found by exercising the clicks, neither visible by reading:**
+  **① the `.on` class was landing inside `style`** — the top-border colour was passed as the string
+  `'" style="border-top:…'`, which **closes its own `class="` and opens a `style="`**, so the ` on`
+  appended after it was swallowed and the two coloured cards never showed they were selected
+  ⇒ the colour is a **class** (`card-low`/`card-tr`) now, and ⛔ never build a string that closes
+  its own attribute. **② the old ☑ "เฉพาะคงเหลือ ≤ 0" checkbox fought the card**: the render sets
+  `zb.checked` from `view`, and the render *also read `zb.checked` back* to force `view="low"` —
+  so after one press the view locked on `low` **for ever** and the other two cards were dead.
+  ⇒ `STK.view` is the only owner; the checkbox now calls `stkSetView` like a card and the render
+  only **reflects** it. ⛔ Never read `zb.checked` back at render time again.
+  ⚠️ A `set` parameter added to `stkSetView` to stop the checkbox toggling was **deleted again**:
+  reverting it failed **0 checks**, and it is genuinely unreachable because the render keeps the box
+  in sync, so the value it sends always disagrees with `view` ⇒ the toggle can never fire. The line
+  that really carries the weight is **the `zb.checked` sync in `renderStock`** (reverting *that*
+  fails 2), and the comment says so — dead code that looks like a guard is worse than no guard.
+  👤 **`sup` can open 📦 สต็อคปัจจุบัน** (`role:["manager","sales","sup"]` — a team role must be
+  named explicitly or `tabOk` denies it). ⛔ **Not opened: 📊 รายงานสต็อค** (cost data, manager
+  only) **and 🧊 สต็อคกลาง** (bill-cut slips, a different thing) — say that plainly rather than
+  implying the whole group opened. ⚠️ `promotrk.test.cjs` locks the group list a `sup` sees, so it
+  moved with this (now `promo,psib,stock,otrk,spord,dtd,ptn`).
+  Prove it with **`node test/browser/stockui.test.cjs`** (71 checks, self-contained with made-up
+  codes and quantities — the repo is public, so the depot's real stock never enters it).
+  ⚠️ Verified by reverting each of the 12 guards: the row classes fail **6** checks, the `.stk-find`
+  box 5, the checkbox read-back (the old bug) 5, the checkbox calling `renderStock` 4, the inline
+  `style` card colour (the other old bug) 3, `order:-1` 2, the `.down`/`.up` restore 2, `data-l` 2,
+  `role:"sup"` 2, the phone fold 2, the `zb.checked` sync 2, and `.tblwrap.stk-w` 1.
+  ⚠️⚠️ **Three lessons from writing that suite, all of them this project's own rules.**
+  ① **`tabOk` takes the tab OBJECT, not a key string** — passing a string makes `x.role` undefined,
+  so every non-team role passes every tab and every team role fails every tab ⇒ **4 of §①'s checks
+  passed while proving nothing**; there is a check now that the three tab objects were really found.
+  ② **A selector that matches on text matched the wrong button** — the "ทั้งหมด" card contains the
+  word "หมด", so `/หมด/` found it first and the measurement reported the Choice filter broken when
+  the code was correct; both suites now match on the `onclick` attribute. ③ **`!!document
+  .querySelector('button.on')` proves nothing** when one card always carries `.on` — assert *which*
+  one.
   **📊 รายงานสต็อค is its own tab** (`strep`/`renderStockRep`/`stkValHtml`/`stkValGrp`/`stkValAgg`),
   between สต็อคปัจจุบัน and สต็อคกลาง. The owner asked for the value breakdown on 26 Nov 26 —
   *"ให้ขึ้นโชว์มูลค่ารวมของสินค้าหน่อย และทำให้กดแยกดูมูลค่ารายหมวด รายแบรนด์ได้ด้วยนะ"* — and the
