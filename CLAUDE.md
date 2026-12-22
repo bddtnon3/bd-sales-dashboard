@@ -525,7 +525,7 @@ unblurred code, so it cannot silently become a guard that always passes. All EXI
 📦 Sizes were measured too: the four new photos are 137–154 KB at 720px wide (≥1.8× the largest size
 they are ever displayed at), and the two legacy background photos were re-encoded **484 → 324 KB**
 and **212 → 166 KB** with no visible change, since the page now carries five more images.
-Prove it with **`node test/browser/joinimg.test.cjs`** (62 checks, no real file needed — the photos
+Prove it with **`node test/browser/joinimg.test.cjs`** (85 checks, no real file needed — the photos
 are BD's own stock and the owner asked for them to be public).
 ⚠️ Verified by reverting each of the 12 guards: `--muted` back to the paler value fails 1 check,
 the old `opacity:.14` 4, the opaque-bottomed curtain 4, removing the gallery 3, fading the gallery
@@ -539,6 +539,90 @@ landing on a guard that was genuinely too loose, and the measurement behind it i
 ของเดิมทั้งคู่ = 2–3** ⇒ **the curtain, not the opacity, was what made the photo invisible**, because
 the old gradient ended at a fully opaque `#F7F9FE`. ⛔ The two must be changed together; fixing
 either one alone does not make the photo visible.
+
+### 🔺 รอบสอง 22 ธ.ค. 69 — "ยังจางไปหน่อย" · รูปคลังถูกครอปสองชั้น · ฟอร์มใช้ฟอนต์ผิดมาตลอด
+The owner, with three desktop screenshots, in one message: *"background มันจางไปหน่อย ปรับให้ชัดขึ้น
+หน่อย และรูปหน้าคลังตรงหัวที่ติดป้ายบริษัท ปรับให้เห็นชัดขึ้นหน่อยนะ ตอนนี้มันขาด ๆ เห็นไม่เต็มคลัง
+ส่วนในมือถือปรับแก้ให้ขนาดเหมาะสม ส่วนของการบริการปรับส่วนนี้ให้ text มันดูคนเขียนกว่านี้หน่อย
+อันนี้มันดูโรบอท เหมือน scammer แปลก ๆ"*.
+**① The background went 5× and the lever was NOT `--muted`** (`--on-photo`). Measured across the
+whole page: making `--muted` darker for the whole site only buys **opacity .52** before a `.sub`
+falls under AA, while giving **just the text that sits directly on the photo** its own darker colour
+buys **opacity .84** — and it leaves the captions inside white cards muted as the design intends.
+So `--on-photo:#2E3547` is a second variable, used by exactly five styles (`.hero p` · `h2+.sub` ·
+`.brands>.bsub` · `.dc .ov span` · `.dcstat em`), and ⛔ **it must never be collapsed into `--muted`**.
+📏 `opacity .30 → .84`, curtain `.70–.83 → .44–.59`: the screen moves by **77 (390px) / 89 (1280px)**
+against the old **15 / 17** — 5.1–5.2× — while the **worst-case contrast over the whole scrolled page
+went 4.70 → 4.74**, i.e. it did not cost anything. ⛔ `.90` fails 4 checks and a lighter `#353C4E` at
+the same opacity fails 3, so this is the ceiling, measured from both sides.
+⛔ **And "lift the photo's darks with a stronger filter" measured WORSE on both axes** —
+`brightness(1.30) contrast(.52)` at opacity .70 gives visibility 54 and contrast 4.10, against 61 and
+4.44 for the existing filter at the same opacity ⇒ `saturate(.5) brightness(1.18) contrast(.62)` is
+already the right filter; leave it alone.
+**② The warehouse-front band was cropped twice** (`.dcmini img`). `dc-front.jpg` was itself a
+1200×448 crop of the 1200×900 original, and the CSS then applied `height:152px` + `object-fit:cover`
+on top ⇒ measured, a desktop visitor saw **45% of the file = ~22% of the original**; a phone saw 96%,
+**so this was a desktop fault, not a mobile one**. Now the file is a **1200×640** crop (y 150–790 of
+the original, keeping the Unilever logo and the company sign at y 222–395) and the band carries
+`aspect-ratio:1200/640` ⇒ **100% of the file at both widths** (481px desktop · 188px phone).
+⛔ Never put a pixel `height` back on that image, and when re-cropping, the logo and the sign must
+survive — they are the only two things in the photo that prove whose warehouse it is.
+**③ 🐞 Every form control had been rendering in the browser's own font at 13.33px, not the page's
+Sarabun at 15px** — `font:15px/1.5 inherit` is **invalid CSS** (a CSS-wide keyword cannot be a
+component of a shorthand), so the browser drops the whole declaration silently. Measured in a real
+browser: **28 controls on the join page** (21 input · 2 textarea · 2 select · 3 button) in **Arial
+13.33px**, the address textarea in **monospace**. That is the real cause of "ขนาดบนมือถือไม่เหมาะสม".
+⇒ written as `font-size` / `line-height` / `font-family` separately, and the fields are **16px**,
+below which **Safari on iPhone zooms the whole page on every tap**. ⛔ Never write a `font:` shorthand
+ending in `inherit` again. ⚠️ The same invalid pattern is still in **`src/pricelist.html` (5 places,
+5 controls)** and in **`dashboard_template.html` (many)** — measured, not guessed, and left alone
+this round because the owner asked about the join page; it is a real defect on both.
+**④ The service copy was rewritten because it read like a scam ad, and the diagnosis is reusable**:
+all four cards had the same shape (a claim plus three short clauses) and boasted things a reader
+cannot check — *"ไม่ผ่านคนกลาง"*, *"ราคาสำหรับร้านค้าจริง"* — which is exactly the register Thai
+scam ads use. The rule applied: **every sentence must carry a fact the reader can verify from this
+same page** (the 6 districts, the warehouse at บางบัวทอง, จันทร์–เสาร์, the brand logos that open the
+price catalogue, the rep per route), and **no two cards may share a sentence shape**. The gallery
+caption now answers the real worry head on — *"รูปพวกนี้ถ่ายในคลังของเราเอง ไม่ใช่รูปจากอินเทอร์เน็ต"*.
+⛔⛔ **And the new copy must never mention the price round** (*"รอบตัดราคา" / "วันที่ 25"*): the owner
+took that off the customer catalogue on 21 ธ.ค. 69 because *"ลูกค้าไม่จำเป็นต้องรู้"*, and the apply
+page is a customer page too — §⑬ guards it.
+⚠️ Prove it with **`node test/browser/joinimg.test.cjs`** (85 checks), whose §⑥ was rebuilt this
+round and is the part worth reading before touching any contrast measurement anywhere in this repo.
+⚠️⚠️ **Five harness bugs, each of which made a correct page look broken** — this is the most
+expensive lesson of the round and every one cost a measurement cycle:
+**① hide the text with an inline style, ⛔ never `*{color:transparent!important}`** — a stylesheet
+rule with higher specificity and `!important` wins, so the harness sampled the text's own colour and
+reported 2.82 on a page that was fine; **② an emoji is a colour glyph and cannot be made transparent**
+⇒ it is the darkest pixel in its box every time (measured 1.29 while the same text read 8.6–8.7) ⇒
+skip the leading emoji run; **③ an element's box includes padding and borders** — the active tab's
+3px blue underline sat inside its `<a>` box ⇒ use the **text's own box from a `Range`, measured per
+line rect**; **④ the header is `position:sticky` and covers content scrolled under it** ⇒ clip every
+rect to below the sticky bar — and `elementFromPoint` at the line's centre is **not enough**, because
+the bar takes only the top 3–4px; **⑤ the background is `position:fixed`** ⇒ the same paragraph sits
+over a different part of the photo at every scroll position, so **measuring the first viewport is not
+measuring the page** — the worst case was mid-page both times.
+🔑 **The test that catches all five: if the measurement says the page that is already live FAILS,
+the harness is wrong, not the page.** Run the baseline first, every time.
+⚠️ Verified by reverting each of the 16 guards: opacity back to `.30` fails 4 checks, the old curtain
+4, an opaque-bottomed curtain 4, collapsing `--on-photo` into `--muted` 3, `.hero p` back to `--muted`
+3, `h2+.sub` back 3, dragging the white-card captions dark too 1, a pixel `height` on the band 2,
+the invalid `font:` shorthand 4, a correctly-written 15px 2, the old card copy 1, the old service
+sub 1, the old gallery caption 1, the old warehouse-band sentence 1, mentioning the price round 1,
+and re-cropping the photo back to 1200×448 1.
+⚠️⚠️ **Two of those reverted to "0 พัง" on the first run, and both were real holes, not loose
+guards** — the rule "0 พัง ⇒ check the revert first" led straight to them:
+**① "the curtain must not be opaque at the bottom" was in the suite's HEADER COMMENT but had no
+code.** It passed last round only because, at the old values, an opaque bottom also dropped the
+whole-screen maximum below the threshold; with the curtain now starting at `.44` the maximum lives
+in the top half and never moves. ⇒ §③ now measures **the bottom quarter of the viewport
+separately** (measured: current **48–68** · opaque bottom **19–33** ⇒ threshold 40). That is the
+owner's own complaint from the previous round, which had quietly become unguarded.
+**② "the file itself must cover enough of the building" had no guard either** — §⑪ proves the
+*frame* does not crop the file again, which still passes if the file is put back to a thin
+1200×448 letterbox, because the frame simply gets shorter with it. ⇒ §⑪ now also compares
+`dc-front.jpg` against **`warehouse-door.jpg`, the uncropped original** (old 50% · new 71% ⇒
+threshold 65%). 🔑 "เห็นไม่เต็มคลัง" has two causes and one guard only ever covered one of them.
 
 ## Admin site (`/admin`) + 🧾 DCODE (owner's order, 10 Nov 26)
 *"สร้างเวปแยกใช้งานกันระหว่างเซลล์และแอดมิน แต่ข้อมูลยังส่งเชื่อมกันได้อยู่ … เวปแอดมินจะเอาแค่หัวข้อ

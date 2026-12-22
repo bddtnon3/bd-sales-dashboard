@@ -18,6 +18,15 @@
      แค่ 5 ระดับก็ตก ⇒ รูปโกดังจาง ๆ ที่เจ้าของสั่งจะใส่ให้ "เห็น" ไม่ได้เลย
      ตัวใหม่ 5.62:1 ⇒ เหลือที่ให้พื้นหลังเข้มลงได้ ~20 ระดับโดยยังผ่านเกณฑ์ */
   --ink:#141A2E; --muted:#5B6479; --line:#E4E8F2; --bg:#F7F9FE; --white:#fff;
+  /* ⚠️⚠️ ตัวหนังสือรองที่ "วางบนรูปโดยตรง" (ไม่มีการ์ดขาวรองอยู่ข้างล่าง) ต้องเข้มกว่า --muted
+     เจ้าของสั่ง 22 ธ.ค. 69 ว่า "background มันจางไปหน่อย ปรับให้ชัดขึ้นหน่อย"
+     📏 วัดแล้วว่าคันโยกที่ได้ผลคือตัวนี้ ⛔ ไม่ใช่การทำ --muted ทั้งเว็บให้เข้ม:
+        วัดทั้งหน้าแบบเลื่อนจอ จุดที่ติดเพดานคือ "คำโปรยใต้หัวข้อ" ตรงจุดที่รูปมืดที่สุด
+        ⇒ ทำ --muted เข้มทั้งเว็บ: ดันได้แค่ opacity .52 (เห็นรูป 43/10.3 ที่จอ 1280)
+        ⇒ ทำเฉพาะตัวที่วางบนรูป: ดันได้ถึง opacity .84 (เห็นรูป 89/21.5) โดยยังผ่าน AA
+        และคำบรรยายในการ์ดขาวยังคง "รอง" ตามดีไซน์เดิม ไม่ถูกลากไปเข้มด้วย
+     ⛔ ห้ามใช้ค่าอ่อนกว่านี้: วัดแล้ว #353C4E ที่ opacity เท่ากัน ตก 3 จุด (ต่ำสุด 4.21) */
+  --on-photo:#2E3547;
   --good:#1E9E5A; --gold:#C8901A; --gold-soft:#FFF8E8; --bad:#D64545;
   --shadow:0 1px 3px rgba(16,28,134,.07),0 10px 34px rgba(16,28,134,.08);
 }
@@ -33,15 +42,24 @@ img{max-width:100%;display:block}
       ต่างกัน **มากสุด 3 ระดับจาก 255** (เฉลี่ย 0.1) ทั้งจอ 390px และ 1280px
       ⇒ งานคือ "ทำให้เห็น" ไม่ใช่ "เพิ่มรูป" — บอกเจ้าของแบบนั้น ไม่ใช่เคลมว่าใส่ให้ใหม่
    ⚠️ ม่านชั้นล่าง (::after) ของเดิมทึบ 100% ที่ก้นจอ ⇒ ครึ่งล่างของทุกจอไม่มีรูปอยู่เลย
-      ตัวใหม่จบที่ .83 ⇒ รูปอยู่ตลอดความสูงจอ
+      ⇒ ม่านต้องจบต่ำกว่า 1.00 เสมอ ⛔ ห้ามกลับไปทึบที่ก้นจอ (ค่าปัจจุบันอยู่ที่บรรทัดจริงข้างล่าง)
    ⚠️ ตำแหน่ง 8% 26% ไม่ใช่ความชอบ: จอมือถือ cover จะย่อรูปตามความสูง แล้วเหลือให้เห็นแค่
       แถบแนวตั้งกลางภาพ ~35% ซึ่ง "center" จะตัดป้ายชื่อบริษัทกับโลโก้ยูนิลีเวอร์ทิ้งทั้งคู่
-   ⛔ ห้ามถอด brightness/contrast ออกโดยคิดว่าเป็นแค่ความสวย — มันคือด่านคอนทราสต์ตัวอักษร */
+   ⛔ ห้ามถอด brightness/contrast ออกโดยคิดว่าเป็นแค่ความสวย — มันคือด่านคอนทราสต์ตัวอักษร
+   🔺 รอบสอง 22 ธ.ค. 69 เจ้าของบอกว่า "ยังจางไปหน่อย" ⇒ .30/ม่าน .70–.83 → .84/ม่าน .44–.59
+      📏 วัดทั้งหน้าแบบเลื่อนทีละจอ (เพราะรูปเป็น position:fixed ⇒ ตัวหนังสือเลื่อนไปทับรูป
+         คนละส่วนในแต่ละตำแหน่ง ⇒ วัดแค่จอแรกคือวัดไม่ครบ):
+         เห็นรูป (ต่างจาก "ไม่มีรูป") 390px 15/2.6 → 77/14.3 · 1280px 17/3.9 → 89/21.5
+         คอนทราสต์ต่ำสุดทั้งหน้า 4.70 → 4.68 (เกณฑ์ 4.5) ⇒ ยังผ่านทุกจุด
+      ⛔ ดันต่อไม่ได้แล้ว: opacity .90 ตก 4 จุด (ต่ำสุด 4.19) แม้ตัวหนังสือจะเข้มเท่ากัน
+      ⛔ และ "ยกส่วนมืดของรูปด้วยฟิลเตอร์แรงขึ้น" วัดแล้ว **แย่ลงทั้งสองทาง** —
+         brightness 1.30/contrast .52 ที่ opacity .70 ได้เห็นรูป 54 คอนทราสต์ 4.10
+         ขณะที่ฟิลเตอร์เดิมที่ opacity เท่ากันได้ 61 และ 4.44 ⇒ ฟิลเตอร์ชุดนี้เลือกมาดีแล้ว */
 body::before{content:"";position:fixed;inset:0;z-index:-2;
   background:url('/img/warehouse-door.jpg') 8% 26% / cover no-repeat;
-  opacity:.30;filter:saturate(.5) brightness(1.18) contrast(.62)}
+  opacity:.84;filter:saturate(.5) brightness(1.18) contrast(.62)}
 body::after{content:"";position:fixed;inset:0;z-index:-1;
-  background:linear-gradient(180deg,rgba(247,249,254,.70) 0%,rgba(247,249,254,.78) 45%,rgba(247,249,254,.83) 100%)}
+  background:linear-gradient(180deg,rgba(247,249,254,.44) 0%,rgba(247,249,254,.515) 45%,rgba(247,249,254,.59) 100%)}
 .wrap{max-width:940px;margin:0 auto;padding:0 18px}
 
 /* ---------- header + page tabs ---------- */
@@ -67,10 +85,11 @@ header{background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:
   border:1px solid var(--uni-line);border-radius:999px;padding:6px 15px;font-size:13px;font-weight:700;margin-bottom:16px}
 .hero h1{font-size:34px;line-height:1.25;letter-spacing:-.6px;font-weight:800}
 .hero h1 b{color:var(--uni)}
-.hero p{color:var(--muted);font-size:16px;margin:14px auto 0;max-width:560px}
+.hero p{color:var(--on-photo);font-size:16px;margin:14px auto 0;max-width:560px}
 .hero .btns{margin-top:26px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 .btn{background:var(--uni);color:#fff;border:none;border-radius:12px;padding:14px 30px;
-  font:700 16px/1 inherit;text-decoration:none;display:inline-block;box-shadow:0 8px 22px rgba(31,54,199,.24)}
+  font-weight:700;font-size:16px;line-height:1;font-family:inherit;
+  text-decoration:none;display:inline-block;box-shadow:0 8px 22px rgba(31,54,199,.24)}
 .btn:hover{background:var(--uni-dark)}
 .btn.ghost{background:#fff;color:var(--uni);border:1.5px solid var(--uni-line);box-shadow:none}
 .shot{margin:26px 0 0;border-radius:20px;overflow:hidden;box-shadow:var(--shadow);background:#fff}
@@ -79,7 +98,7 @@ header{background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:
 .brands{margin:34px 0 0;background:#fff;border:1px solid var(--line);border-radius:20px;
   padding:24px 20px;box-shadow:var(--shadow)}
 .brands>h3{text-align:center;font-size:14px;font-weight:800;margin-bottom:4px}
-.brands>.bsub{text-align:center;font-size:12.5px;color:var(--muted);margin-bottom:20px}
+.brands>.bsub{text-align:center;font-size:12.5px;color:var(--on-photo);margin-bottom:20px}
 .bgrp{margin-top:18px}
 .bgrp:first-of-type{margin-top:0}
 .bgrp h4{font-size:13px;font-weight:800;color:var(--uni);display:flex;align-items:center;gap:8px;margin-bottom:10px}
@@ -103,7 +122,7 @@ header{background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:
 /* ---------- sections ---------- */
 section{padding:40px 0}
 h2{font-size:24px;font-weight:800;letter-spacing:-.3px;text-align:center}
-h2+.sub{text-align:center;color:var(--muted);margin-top:8px;font-size:15px}
+h2+.sub{text-align:center;color:var(--on-photo);margin-top:8px;font-size:15px}
 .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:26px}
 .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px 18px;box-shadow:var(--shadow)}
 .card .ic{width:42px;height:42px;border-radius:12px;background:var(--uni-soft);color:var(--uni);
@@ -119,11 +138,11 @@ h2+.sub{text-align:center;color:var(--muted);margin-top:8px;font-size:15px}
 .dc .ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
   text-align:center;padding:20px;background:linear-gradient(180deg,rgba(255,255,255,.80),rgba(255,255,255,.90))}
 .dc .ov b{font-size:19px}
-.dc .ov span{color:var(--muted);font-size:14px;margin-top:6px;max-width:520px}
+.dc .ov span{color:var(--on-photo);font-size:14px;margin-top:6px;max-width:520px}
 .dcstat{display:flex;gap:26px;margin-top:14px;flex-wrap:wrap;justify-content:center}
 .dcstat div{text-align:center}
 .dcstat i{display:block;font-style:normal;font-size:19px;font-weight:800;color:var(--uni)}
-.dcstat em{font-style:normal;font-size:12px;color:var(--muted)}
+.dcstat em{font-style:normal;font-size:12px;color:var(--on-photo)}
 
 /* แถบหน้าโกดัง — อยู่หัวหน้าใบสมัคร (เจ้าของสั่งให้ใส่คลังในหน้าสมัครด้วย)
    ⚠️ ⛔ ห้ามทำเป็น .dc (รูปอยู่ใต้ม่านขาว แล้ววางตัวหนังสือทับ) — ลองแล้ววัดแล้ว:
@@ -131,15 +150,29 @@ h2+.sub{text-align:center;color:var(--muted);margin-top:8px;font-size:15px}
       บนจอมือถือสูง 118px กลายเป็นกล่องเทา ๆ ที่ดูไม่ออกว่าเป็นอะไรเลย
       ⇒ แถบนี้ต้องเป็น "รูปชัดเต็ม ๆ แล้วตัวหนังสืออยู่ใต้รูปบนพื้นขาว"
       ได้สองอย่างพร้อมกัน: รูปชัด 100% และคอนทราสต์ตัวหนังสือไม่ถูกแตะเลย
-   ⚠️ ใช้ dc-front.jpg ซึ่งครอปหน้าโกดังเป็นแนวนอนไว้แล้ว ⛔ ไม่ใช่ warehouse-door.jpg
-      ของเดิมเป็น 4:3 พอ object-fit:cover ลงกรอบเตี้ย ๆ จะตัดป้ายชื่อบริษัทหายทั้งป้าย */
+   ⚠️ ใช้ dc-front.jpg ซึ่งครอปหน้าโกดังมาให้พอดีกับแถบแล้ว ⛔ ไม่ใช่ warehouse-door.jpg
+      ตัวเต็มเป็น 4:3 ⇒ ถ้าเอามาวางตรง ๆ แถบจะสูง 677px บนจอคอม ซึ่งเกินไปสำหรับหัวหน้าฟอร์ม
+      ⚠️ และเวลาครอปใหม่ ต้องเหลือ "โลโก้ยูนิลีเวอร์ + ป้ายชื่อบริษัท" ไว้เสมอ (อยู่ราว y 222–395
+         ของรูปเต็ม) เพราะนั่นคือสองอย่างเดียวในรูปที่พิสูจน์ว่าเป็นคลังของบีดีจริง */
 .dcmini{margin-top:18px;background:#fff;border:1px solid var(--line);border-radius:18px;
   overflow:hidden;box-shadow:var(--shadow)}
-.dcmini img{width:100%;height:152px;object-fit:cover;object-position:center 42%}
+/* ⚠️⚠️ ต้องเป็น aspect-ratio ⛔ ห้ามกลับไปใส่ height เป็นพิกเซลตายตัว
+   เจ้าของ 22 ธ.ค. 69: "รูปหน้าคลังตรงหัวที่ติดป้ายบริษัท ตอนนี้มันขาด ๆ เห็นไม่เต็มคลัง"
+   📏 วัดของเดิมก่อนแก้ แล้วพบว่ามันถูก "ครอปสองชั้น":
+      ① ไฟล์ dc-front.jpg เองเป็นการครอปจากรูปเต็ม 1200×900 ลงมาเหลือ 1200×448
+      ② แล้ว height:152px + object-fit:cover ยังครอปซ้ำอีกชั้น
+         ⇒ จอคอม กรอบ 902×152 เทียบรูป 1200×448 ⇒ เห็นแค่ **45% ของไฟล์** = ~22% ของรูปเต็ม
+         (จอมือถือเห็น 96% เพราะกรอบแคบ ⇒ ปัญหานี้อยู่ที่จอคอม ไม่ใช่มือถือ)
+   ✅ แก้สองชั้นพร้อมกัน: ครอปใหม่เป็น 1200×640 (y 150–790 ของรูปเต็ม — ได้ทั้งโลโก้ยูนิลีเวอร์
+      ป้ายบริษัท ประตู กองของ และพื้น) แล้วให้กรอบใช้สัดส่วนเดียวกับไฟล์ ⇒ **เห็น 100% ของไฟล์**
+      ความสูงที่ได้: จอคอม 481px · มือถือ 189px (ของเดิม 152/126)
+   ⚠️ คง object-fit:cover ไว้เป็นตาข่าย เผื่อวันหนึ่งมีคนเปลี่ยนไฟล์เป็นสัดส่วนอื่น
+      จะได้ไม่ยืดรูปเบี้ยว — แต่ตราบใดที่ไฟล์ยังเป็น 1200×640 มันจะไม่ตัดอะไรเลย */
+.dcmini img{width:100%;height:auto;aspect-ratio:1200/640;object-fit:cover;object-position:center}
 .dcmini .cap{padding:11px 16px 13px;text-align:center}
 .dcmini .cap b{display:block;font-size:15.5px}
 .dcmini .cap span{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
-@media(max-width:560px){.dcmini img{height:126px}.dcmini .cap b{font-size:14px}.dcmini .cap span{font-size:11.5px}}
+@media(max-width:560px){.dcmini .cap b{font-size:14px}.dcmini .cap span{font-size:11.5px}}
 
 /* ---------- ของจริงจากคลัง (เจ้าของส่งรูปมาเอง 22 ธ.ค. 69) ----------
    "รูปสินค้าใหญ่ ๆ เอาไว้ประกอบเป็นรูปชัด ๆ เลยก็ได้ ว่าเราขายจริง มีออเดอร์จริง"
@@ -168,8 +201,18 @@ h2+.sub{text-align:center;color:var(--muted);margin-top:8px;font-size:15px}
 .f label{font-size:13.5px;font-weight:700}
 .f label i{font-style:normal;color:var(--bad)}
 .f .hint{font-size:12px;color:var(--muted);font-weight:400}
+/* ⚠️⚠️ ⛔ ห้ามเขียนคำสั่งย่อ font ที่ลงท้ายด้วย inherit อีก — มันผิดไวยากรณ์ CSS
+      (inherit เป็นคีย์เวิร์ดกลางของ CSS จะเอามาเป็นชิ้นส่วนในคำสั่งย่อไม่ได้)
+      ⇒ เบราว์เซอร์ **ทิ้งทั้งบรรทัด** แล้วใช้ค่าตั้งต้นของตัวเองแทน แบบเงียบ ๆ
+   📏 วัดในเบราว์เซอร์จริงก่อนแก้: ช่องกรอกทุกช่องของหน้านี้ขึ้นเป็น **Arial 13.33px**
+      ไม่ใช่ Sarabun 15px อย่างที่เขียนไว้ (ช่องที่อยู่ร้านเป็น monospace ด้วยซ้ำ)
+      รวม 28 จุดในหน้านี้ — input 21 · textarea 2 · select 2 · button 3
+      ⇒ นี่คือต้นเหตุจริงของ "ขนาดบนมือถือไม่เหมาะสม" ที่เจ้าของทักมา 22 ธ.ค. 69
+   ✅ เขียนแยกเป็น font-size / line-height / font-family เสมอ
+   📱 และช่องกรอกต้อง **ไม่ต่ำกว่า 16px**: ต่ำกว่านั้น Safari บนไอโฟนจะซูมทั้งหน้าทุกครั้ง
+      ที่แตะช่อง แล้วผู้ใช้ต้องถ่างนิ้วย่อกลับเอง ทุกช่อง ทั้งใบ */
 .f input,.f select,.f textarea{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:11px;
-  font:15px/1.5 inherit;background:#fff;color:var(--ink)}
+  font-size:16px;line-height:1.5;font-family:inherit;background:#fff;color:var(--ink)}
 .f textarea{resize:vertical;min-height:82px}
 .f input:focus,.f select:focus,.f textarea:focus{outline:none;border-color:var(--uni);box-shadow:0 0 0 3px rgba(31,54,199,.1)}
 .f.bad input,.f.bad select,.f.bad textarea,.f.bad .drop,.f.bad .yn{border-color:var(--bad)}
@@ -194,7 +237,7 @@ h2+.sub{text-align:center;color:var(--muted);margin-top:8px;font-size:15px}
 .prev{position:relative;border-radius:13px;overflow:hidden;border:1px solid var(--line);display:none}
 .prev img{width:100%;max-height:260px;object-fit:cover}
 .prev .rm2{position:absolute;top:9px;right:9px;background:rgba(20,26,46,.82);color:#fff;border:none;
-  border-radius:9px;padding:7px 13px;font:600 13px/1 inherit}
+  border-radius:9px;padding:7px 13px;font-weight:600;font-size:13px;line-height:1;font-family:inherit}
 .prev .sz{position:absolute;left:9px;bottom:9px;background:rgba(20,26,46,.72);color:#fff;
   border-radius:8px;padding:5px 10px;font-size:11.5px}
 
@@ -202,7 +245,7 @@ h2+.sub{text-align:center;color:var(--muted);margin-top:8px;font-size:15px}
 .loc{display:flex;gap:9px;flex-wrap:wrap}
 .loc input{flex:1;min-width:200px}
 .locbtn{background:var(--uni);color:#fff;border:none;border-radius:11px;padding:0 18px;
-  font:700 14px/1 inherit;white-space:nowrap;min-height:47px}
+  font-weight:700;font-size:14px;line-height:1;font-family:inherit;white-space:nowrap;min-height:47px}
 .locbtn:hover{background:var(--uni-dark)}
 .locbtn:disabled{opacity:.6}
 .how{margin-top:8px;background:#F7F9FE;border:1px solid var(--line);border-radius:12px;padding:12px 15px}
@@ -231,7 +274,7 @@ h2+.sub{text-align:center;color:var(--muted);margin-top:8px;font-size:15px}
 
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .submit{width:100%;margin-top:24px;padding:16px;background:var(--uni);color:#fff;border:none;border-radius:13px;
-  font:800 17px/1 inherit;box-shadow:0 10px 26px rgba(31,54,199,.26)}
+  font-weight:800;font-size:17px;line-height:1;font-family:inherit;box-shadow:0 10px 26px rgba(31,54,199,.26)}
 .submit:hover:not(:disabled){background:var(--uni-dark)}
 .submit:disabled{opacity:.6;box-shadow:none;cursor:default}
 .pdpa{font-size:12px;color:var(--muted);margin-top:14px;text-align:center;line-height:1.7}
@@ -311,12 +354,21 @@ footer{background:#fff;border-top:1px solid var(--line);margin-top:44px;padding:
 
   <section id="why">
     <h2>ทำไมร้านค้าถึงสั่งกับ บีดี ดิสทริบิวชั่น</h2>
-    <div class="sub">เราเป็นผู้จัดจำหน่ายที่ได้รับแต่งตั้งจากยูนิลีเวอร์ ดูแลพื้นที่นนทบุรีโดยตรง</div>
+    <div class="sub">เราเป็นผู้จัดจำหน่ายของยูนิลีเวอร์ในนนทบุรี คลังอยู่ที่บางบัวทอง ทำงานจันทร์ถึงเสาร์</div>
+    <!-- ✍️ ข้อความสี่ใบนี้เขียนใหม่ 22 ธ.ค. 69 — เจ้าของบอกว่าของเดิม "ดูโรบอท เหมือน scammer แปลก ๆ"
+         📏 ของเดิมเสียตรงไหน: ทั้งสี่ใบเป็นประโยคทรงเดียวกันหมด (คำโฆษณา + วลีสั้น ๆ สามวลี)
+            และอวดด้วยคำที่ตรวจไม่ได้ — "ไม่ผ่านคนกลาง" "ราคาสำหรับร้านค้าจริง" ซึ่งเป็นสำนวน
+            ที่โฆษณาหลอกลวงใช้กันจนคนไทยอ่านแล้วระแวงโดยอัตโนมัติ
+         ✅ กฎที่ใช้เขียนใหม่: ทุกประโยคต้องมี "ของจริงที่ผู้อ่านตรวจเองได้จากหน้านี้" —
+            6 อำเภอ · คลังที่บางบัวทอง · จันทร์–เสาร์ · โลโก้แบรนด์ที่กดดูราคาได้ · เซลล์ประจำสาย
+            และทรงประโยคต้องไม่ซ้ำกันทั้งสี่ใบ ⛔ ห้ามใส่คำว่า "ที่สุด" หรือ "รับประกัน"
+         ⛔⛔ ห้ามพูดถึง "รอบตัดราคาวันที่ 25" ที่นี่ — เจ้าของสั่งเมื่อ 21 ธ.ค. 69 ให้เอาเรื่อง
+            รอบตัดราคาออกจากหน้าแคตตาล็อก เพราะ "ลูกค้าไม่จำเป็นต้องรู้" ⇒ หน้านี้ก็เช่นกัน -->
     <div class="cards">
-      <div class="card"><div class="ic">🚚</div><b>ส่งถึงหน้าร้าน</b><span>มีรถส่งประจำสายทั่วนนทบุรี ไม่ต้องไปรับเอง ไม่ต้องเสียค่าขนส่ง</span></div>
-      <div class="card"><div class="ic">🏷️</div><b>ราคาตัวแทนจำหน่าย</b><span>รับตรงจากศูนย์ ไม่ผ่านคนกลาง ได้ราคาสำหรับร้านค้าจริง</span></div>
-      <div class="card"><div class="ic">🎁</div><b>โปรโมชั่นจากยูนิลีเวอร์</b><span>ของแถมในบิลและรายการส่งเสริมการขายรอบใหม่ทุกเดือน</span></div>
-      <div class="card"><div class="ic">👤</div><b>มีเซลล์ประจำสาย</b><span>มีพนักงานขายดูแลร้านของคุณโดยเฉพาะ สั่งของ–เช็คของ ได้ตลอด</span></div>
+      <div class="card"><div class="ic">🚚</div><b>ส่งถึงหน้าร้าน</b><span>รถเราวิ่งเป็นสายอยู่แล้วทั่วนนทบุรี ร้านคุณอยู่สายไหน ก็ลงของถึงหน้าร้านตามรอบนั้น ไม่คิดค่าส่ง</span></div>
+      <div class="card"><div class="ic">🏷️</div><b>ราคาตัวแทนจำหน่าย</b><span>เรารับจากยูนิลีเวอร์มาเอง แล้วขายให้ร้านค้าในราคาตัวแทน กดดูราคาจากโลโก้แบรนด์ด้านบนได้เลย ยังไม่ต้องสมัคร</span></div>
+      <div class="card"><div class="ic">🎁</div><b>ของแถมหน้าบิล</b><span>เดือนไหนยูนิลีเวอร์มีของแถม เราใส่ให้ในบิลตามนั้น ไม่ต้องเอ่ยปากขอ และเซลล์จะบอกให้รู้ทุกครั้งที่มีรายการใหม่</span></div>
+      <div class="card"><div class="ic">👤</div><b>เซลล์คนเดิมทุกรอบ</b><span>แต่ละสายมีเซลล์ดูแลประจำ เป็นคนเดิม จะสั่งของ ถามของ หรือเช็กว่าของไปถึงไหนแล้ว ทักคนเดิมได้ตลอด</span></div>
     </div>
   </section>
 
@@ -325,7 +377,7 @@ footer{background:#fff;border-top:1px solid var(--line);margin-top:44px;padding:
       <img src="/img/warehouse-inside.jpg" alt="ภายในศูนย์กระจายสินค้า" loading="lazy">
       <div class="ov">
         <b>ศูนย์กระจายสินค้าของเรา · บางบัวทอง นนทบุรี</b>
-        <span>สต็อกสินค้าพร้อมส่งทุกวันทำการ จัดของตามใบสั่งของร้านค้าและกระจายออกตามสายวิ่ง</span>
+        <span>ของอยู่ในคลังนี้จริง ๆ ทุกเช้าทีมคลังจัดของตามใบสั่งของแต่ละร้าน แล้วขึ้นรถออกไปตามสาย</span>
         <div class="dcstat">
           <div><i>08.00–17.00 น.</i><em>เวลาทำการ</em></div>
           <div><i>จันทร์–เสาร์</i><em>หยุดทุกวันอาทิตย์</em></div>
@@ -340,7 +392,7 @@ footer{background:#fff;border-top:1px solid var(--line);margin-top:44px;padding:
           เป็นข้อมูลภายในของยูนิลีเวอร์ ไม่ใช่ของบีดี และรีโปนี้เป็นสาธารณะ -->
   <section class="proof" style="padding-top:12px">
     <h2>ของจริงจากคลังของเรา</h2>
-    <div class="sub">ภาพถ่ายในศูนย์กระจายสินค้าของเราเอง — สต็อกยกพาเลท จัดของออกให้ร้านค้าทุกวันทำการ</div>
+    <div class="sub">รูปพวกนี้ถ่ายในคลังของเราเอง ไม่ใช่รูปจากอินเทอร์เน็ต</div>
     <div class="pgrid">
       <figure class="pshot">
         <img src="/img/stock-breeze-pail.jpg" width="720" height="960" loading="lazy"
@@ -378,11 +430,11 @@ footer{background:#fff;border-top:1px solid var(--line);margin-top:44px;padding:
        พื้นหลังจาง ๆ (body::before) ติดมาทุกหน้าอยู่แล้ว แต่จาง ๆ อย่างเดียวพิสูจน์อะไรไม่ได้
        ⇒ แถบนี้คือรูปที่ "เห็นชัด" ของหน้านี้ และตัวหนังสืออยู่ใต้รูป ไม่ทับรูป -->
   <div class="dcmini">
-    <img src="/img/dc-front.jpg" width="1200" height="448" loading="lazy"
+    <img src="/img/dc-front.jpg" width="1200" height="640" loading="lazy"
          alt="หน้าศูนย์กระจายสินค้าของ บริษัท บีดี ดิสทริบิวชั่น จำกัด">
     <div class="cap">
       <b>คลังสินค้าของเราที่บางบัวทอง นนทบุรี</b>
-      <span>ผู้จัดจำหน่ายสินค้ายูนิลีเวอร์ · มีคลังและทีมส่งของเป็นของตัวเอง</span>
+      <span>ที่อยู่กับเวลาทำการอยู่ท้ายหน้านี้ อยากแวะมาดูเองก่อนตัดสินใจก็ได้</span>
     </div>
   </div>
 
