@@ -475,6 +475,70 @@ button), and two yes/no answers — tax invoice and the ⭐ star-shop programme.
 assets; `public/img/brand/*.png` are the individual brand logos shown grouped by category.
 Keep the brands the owner excluded — Lipton, closeup, aviance, TONI&GUY, Unilever Food Solutions —
 out of it. Opening hours are 08.00–17.00, Mon–Sat, closed Sunday.
+**🏭 The warehouse photos — a faint background on BOTH views, plus a clear proof gallery**
+(`body::before`/`::after` · `.proof`/`.pgrid`/`.pshot` · `.dcmini`, owner 22 Dec 26 with six photos
+from the depot: *"ในหน้าเวปสมัครเป็นคู่ค้า และหน้าเราคืออะไร ช่วยใส่รูปคลังของร้านเพื่อเป็น background
+จาง ๆ ให้เห็นว่าเรามีตัวตนจริง … รูปสินค้าใหญ่ ๆ เอาไว้ประกอบเป็นรูปชัด ๆ เลยก็ได้ ว่าเราขายจริง
+มีออเดอร์จริง"*).
+📏 **Measured before anything was written, and two of the three findings reversed the premise.**
+**① Two of his six photos are already on the page** — `42.jpg` and `46.jpg` are byte-for-byte the
+same shots as `warehouse-door.jpg` and `warehouse-inside.jpg`, so only **four** were new; say that
+rather than claiming all six were added. **② The faint background was already in the code and was
+invisible**: `opacity:.14` under a curtain of `.93 → .97 → 100%` leaves about 1% through, and
+comparing the rendered screen with and without the image differs by **at most 3 levels out of 255**
+(mean 0.1) at 390px and at 1280px alike ⇒ the job was *make it visible*, not *add it*. ⚠️ That
+curtain was also **fully opaque at the bottom of the viewport**, so the lower half of every screen
+had no photo in it at all.
+⛔⛔ **And raising the opacity alone was impossible — `--muted` had no headroom.** `#666F85` on
+`#F7F9FE` is **4.77:1**, barely over the 4.5:1 floor, so darkening the page by even ~5 levels puts
+every grey line on the page under it. ⇒ `--muted` is now **`#5B6479` (5.62:1)**, which buys ~20
+levels of room; **⛔ never put the paler value back** — reverting it alone fails a contrast check.
+The background is `opacity:.30` + `brightness(1.18) contrast(.62)` (the filter is a **guard**, not
+decoration: it lifts the photo's darks so it tints rather than darkens) under a curtain that now
+ends at `.83`. Measured after: the screen moves by **14–17 levels**, ~5× the old reading, on both
+views at both widths, **and every piece of text on both views still passes WCAG AA**, measured
+against the real rendered pixel behind it rather than against the declared `--bg`.
+⚠️ `background-position` is **`8% 26%`, not `center`**: on a phone `cover` scales the 4:3 photo by
+height and leaves only a ~35% vertical slice visible, and `center` crops away both the company sign
+and the Unilever logo — the only two things in the photo that prove anything.
+**🖼 The clear half is `.proof`** — four new photos (บรีสเมติก pails · บรีส cases · ซันไลต์ · วาสลีน),
+4-up on a desktop and 2-up on a phone, at **full opacity with no filter**. ⛔ Faint and clear are two
+different jobs here and must never be collapsed: the suite asserts the gallery images are *not*
+faded and the background *is*. **The apply page gets `.dcmini`**, a landscape crop of the shop front
+(`dc-front.jpg`) above the form. ⚠️ It is deliberately **not** a `.dc` band: measured, `.dc` puts the
+photo under `opacity .55` plus a white curtain of `.80–.90`, leaving 5–11%, which at 118px tall on a
+phone is a grey box nobody can read — so the photo is clear and the caption sits **below** it, which
+also takes the contrast question off the table entirely. ⚠️ `dc-front.jpg` exists because
+`object-fit:cover` on the original 4:3 shot crops the company sign out of any short band.
+🔒 **Two things were removed from the photos before they were committed, because this repo and this
+page are both public.** The Vaseline carton carries a **Unilever factory label** (Material Code ·
+Batch · Process Order · GTIN · QR · barcode) — that is Unilever's internal data, not BD's, so it is
+blurred, and the suite proves it stayed blurred. ⚠️ The blur is measured by **high-frequency energy**
+(the region's difference from a further-blurred copy of itself), ⛔ never by `standard_deviation`:
+calibrated on the real file, high-frequency reads **98 blurred · 1202 for sharp print · 1198 for
+plain cardboard** (a 12× gap), while stddev reads 21.8 / 55.6 / 54.3 — only 2.5×, and it cannot tell
+printed text from cardboard texture at all, which is why the first version of that guard reported a
+failure on a correctly blurred image. A paired check proves the measure still reports *sharp* for an
+unblurred code, so it cannot silently become a guard that always passes. All EXIF is stripped
+(**the photos carried no GPS**, checked, but `-strip` runs anyway). ⚠️ The one person in
+`warehouse-inside.jpg` has their back to the camera and that photo was already live.
+📦 Sizes were measured too: the four new photos are 137–154 KB at 720px wide (≥1.8× the largest size
+they are ever displayed at), and the two legacy background photos were re-encoded **484 → 324 KB**
+and **212 → 166 KB** with no visible change, since the page now carries five more images.
+Prove it with **`node test/browser/joinimg.test.cjs`** (62 checks, no real file needed — the photos
+are BD's own stock and the owner asked for them to be public).
+⚠️ Verified by reverting each of the 12 guards: `--muted` back to the paler value fails 1 check,
+the old `opacity:.14` 4, the opaque-bottomed curtain 4, removing the gallery 3, fading the gallery
+images 2, dropping the phone grid 2, dropping `loading="lazy"` 2, dropping an `alt` 2, removing the
+apply band 3, putting the apply band back under a white curtain 2, pointing it at the uncropped
+4:3 photo 2 (+1 on the served-file check), and leaving the factory label unblurred 1.
+⚠️⚠️ **The visibility guard's threshold is 12 and it was 8 on the first pass — reverting the
+opacity alone still passed at 8.** That is the "0 พัง ⇒ check the revert, not the guard" rule
+landing on a guard that was genuinely too loose, and the measurement behind it is the real finding:
+**opacity ใหม่ + ม่านใหม่ = 14–16 · ถอด opacity อย่างเดียว = 9–10 · ถอดม่านอย่างเดียว = 4 ·
+ของเดิมทั้งคู่ = 2–3** ⇒ **the curtain, not the opacity, was what made the photo invisible**, because
+the old gradient ended at a fully opaque `#F7F9FE`. ⛔ The two must be changed together; fixing
+either one alone does not make the photo visible.
 
 ## Admin site (`/admin`) + 🧾 DCODE (owner's order, 10 Nov 26)
 *"สร้างเวปแยกใช้งานกันระหว่างเซลล์และแอดมิน แต่ข้อมูลยังส่งเชื่อมกันได้อยู่ … เวปแอดมินจะเอาแค่หัวข้อ

@@ -13,7 +13,8 @@
 :root{
    
   --uni:#1F36C7; --uni-dark:#101C86; --uni-soft:#EEF1FF; --uni-line:#D8DEFB;
-  --ink:#141A2E; --muted:#666F85; --line:#E4E8F2; --bg:#F7F9FE; --white:#fff;
+   
+  --ink:#141A2E; --muted:#5B6479; --line:#E4E8F2; --bg:#F7F9FE; --white:#fff;
   --good:#1E9E5A; --gold:#C8901A; --gold-soft:#FFF8E8; --bad:#D64545;
   --shadow:0 1px 3px rgba(16,28,134,.07),0 10px 34px rgba(16,28,134,.08);
 }
@@ -23,10 +24,11 @@ body{font-family:'Sarabun','Segoe UI',system-ui,sans-serif;color:var(--ink);back
   -webkit-font-smoothing:antialiased;line-height:1.6}
 img{max-width:100%;display:block}
  
-body::before{content:"";position:fixed;inset:0;z-index:-2;background:url('/img/warehouse-door.jpg') center 18% / cover no-repeat;
-  opacity:.14;filter:saturate(.55)}
+body::before{content:"";position:fixed;inset:0;z-index:-2;
+  background:url('/img/warehouse-door.jpg') 8% 26% / cover no-repeat;
+  opacity:.30;filter:saturate(.5) brightness(1.18) contrast(.62)}
 body::after{content:"";position:fixed;inset:0;z-index:-1;
-  background:linear-gradient(180deg,rgba(247,249,254,.93) 0%,rgba(247,249,254,.97) 40%,#F7F9FE 100%)}
+  background:linear-gradient(180deg,rgba(247,249,254,.70) 0%,rgba(247,249,254,.78) 45%,rgba(247,249,254,.83) 100%)}
 .wrap{max-width:940px;margin:0 auto;padding:0 18px}
 
  
@@ -99,15 +101,32 @@ h2+.sub{text-align:center;color:var(--muted);margin-top:8px;font-size:15px}
  
 .dc{position:relative;border-radius:20px;overflow:hidden;margin-top:8px;
   border:1px solid var(--line);box-shadow:var(--shadow)}
-.dc img{width:100%;height:250px;object-fit:cover;opacity:.42;filter:saturate(.7)}
+.dc img{width:100%;height:250px;object-fit:cover;opacity:.55;filter:saturate(.7)}
 .dc .ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  text-align:center;padding:20px;background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(255,255,255,.93))}
+  text-align:center;padding:20px;background:linear-gradient(180deg,rgba(255,255,255,.80),rgba(255,255,255,.90))}
 .dc .ov b{font-size:19px}
 .dc .ov span{color:var(--muted);font-size:14px;margin-top:6px;max-width:520px}
 .dcstat{display:flex;gap:26px;margin-top:14px;flex-wrap:wrap;justify-content:center}
 .dcstat div{text-align:center}
 .dcstat i{display:block;font-style:normal;font-size:19px;font-weight:800;color:var(--uni)}
 .dcstat em{font-style:normal;font-size:12px;color:var(--muted)}
+
+ 
+.dcmini{margin-top:18px;background:#fff;border:1px solid var(--line);border-radius:18px;
+  overflow:hidden;box-shadow:var(--shadow)}
+.dcmini img{width:100%;height:152px;object-fit:cover;object-position:center 42%}
+.dcmini .cap{padding:11px 16px 13px;text-align:center}
+.dcmini .cap b{display:block;font-size:15.5px}
+.dcmini .cap span{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+@media(max-width:560px){.dcmini img{height:126px}.dcmini .cap b{font-size:14px}.dcmini .cap span{font-size:11.5px}}
+
+ 
+.pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:24px}
+.pshot{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+.pshot img{width:100%;aspect-ratio:4/5;height:auto;object-fit:cover}
+.pshot figcaption{padding:9px 11px 11px;font-size:12.5px;font-weight:700;line-height:1.35}
+.pshot figcaption em{display:block;font-style:normal;font-weight:600;font-size:11.5px;color:var(--muted);margin-top:2px}
+@media(max-width:640px){.pgrid{grid-template-columns:repeat(2,1fr);gap:10px}}
 
  
 .formwrap{background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);
@@ -293,6 +312,34 @@ footer{background:#fff;border-top:1px solid var(--line);margin-top:44px;padding:
     </div>
   </section>
 
+  
+  <section class="proof" style="padding-top:12px">
+    <h2>ของจริงจากคลังของเรา</h2>
+    <div class="sub">ภาพถ่ายในศูนย์กระจายสินค้าของเราเอง — สต็อกยกพาเลท จัดของออกให้ร้านค้าทุกวันทำการ</div>
+    <div class="pgrid">
+      <figure class="pshot">
+        <img src="/img/stock-breeze-pail.jpg" width="720" height="960" loading="lazy"
+             alt="ถังบรีสเมติกวางซ้อนเต็มพาเลทในคลังสินค้าของ บีดี ดิสทริบิวชั่น">
+        <figcaption>บรีส เมติก ถัง 7,500 ก.<em>วางเต็มพาเลท</em></figcaption>
+      </figure>
+      <figure class="pshot">
+        <img src="/img/stock-breeze-case.jpg" width="720" height="960" loading="lazy"
+             alt="ลังบรีสน้ำยาซักผ้าเรียงเต็มพาเลทบนชั้นวางในคลังสินค้า">
+        <figcaption>บรีส น้ำยาซักผ้า เพียวขาว<em>จัดเป็นพาเลทบนชั้นวาง</em></figcaption>
+      </figure>
+      <figure class="pshot">
+        <img src="/img/stock-sunlight.jpg" width="720" height="960" loading="lazy"
+             alt="ลังซันไลต์ผลิตภัณฑ์ทำความสะอาดพื้นขนาด 3.8 ลิตร เรียงเต็มพาเลท">
+        <figcaption>ซันไลต์ ล้างพื้น 3.8 ลิตร<em>ยกลัง ยกพาเลท</em></figcaption>
+      </figure>
+      <figure class="pshot">
+        <img src="/img/stock-vaseline.jpg" width="720" height="960" loading="lazy"
+             alt="ลังวาสลีนสกินเอ็กซ์เพิร์ทเรียงเต็มพาเลทบนชั้นวางในคลังสินค้า">
+        <figcaption>วาสลีน สกินเอ็กซ์เพิร์ท<em>สินค้าใหม่เข้าคลัง</em></figcaption>
+      </figure>
+    </div>
+  </section>
+
   <section style="padding-top:0;text-align:center">
     <a class="btn" href="#/apply">📝 สมัครเป็นร้านค้าคู่ค้า</a>
   </section>
@@ -302,6 +349,16 @@ footer{background:#fff;border-top:1px solid var(--line);margin-top:44px;padding:
 
 <div id="vApply" style="display:none">
 <div class="wrap">
+  
+  <div class="dcmini">
+    <img src="/img/dc-front.jpg" width="1200" height="448" loading="lazy"
+         alt="หน้าศูนย์กระจายสินค้าของ บริษัท บีดี ดิสทริบิวชั่น จำกัด">
+    <div class="cap">
+      <b>คลังสินค้าของเราที่บางบัวทอง นนทบุรี</b>
+      <span>ผู้จัดจำหน่ายสินค้ายูนิลีเวอร์ · มีคลังและทีมส่งของเป็นของตัวเอง</span>
+    </div>
+  </div>
+
   <div class="formwrap">
     <div class="ft"><div class="n">✓</div><h2>ใบสมัครร้านค้าคู่ค้า</h2></div>
     <div class="lead">กรอกข้อมูลให้ครบ แล้วทีมงานจะติดต่อกลับภายใน 1–2 วันทำการ</div>
