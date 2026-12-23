@@ -2081,16 +2081,25 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
     P.join(","));
 
   /* ⑯b allow-list ของแถว */
-  t("⑯ pickRow ตัดเหลือ 6 ช่อง (ช่องเกิน เช่นราคา ไม่หลุด)",
+  t("⑯ pickRow ตัดเหลือ 7 ช่อง (ราคาที่หลงมาในช่องที่ 7 ไม่หลุด)",
     JSON.stringify(cat.pickRow(["99990001", "สินค้า ก", 0, 0, 12, "Active", 999.5], 1, 1)) ===
-    JSON.stringify(["99990001", "สินค้า ก", 0, 0, 12, "Active"]), "");
+    JSON.stringify(["99990001", "สินค้า ก", 0, 0, 12, "Active", ""]), "");
   t("⑯ pickRow ขนาดบรรจุ 1/ไม่รู้ ⇒ null ⛔ ไม่ใช่ 1 · index นอกช่วง ⇒ -1",
-    JSON.stringify(cat.pickRow(["99990001", "x", 5, -3, 1, ""], 1, 1)) === JSON.stringify(["99990001", "x", -1, -1, null, ""]), "");
+    JSON.stringify(cat.pickRow(["99990001", "x", 5, -3, 1, ""], 1, 1)) === JSON.stringify(["99990001", "x", -1, -1, null, "", ""]), "");
   const cc = pub.cleanCatRows([["99990001", "ก", "บรีส", "HC", 12, "Active"], ["99990001", "ซ้ำ", "", "", 6, ""],
     ["bad code!", "x", "", "", 1, ""], ["99990002", "ข", "บรีส", "", "abc", "New"]]);
   t("⑯ cleanCatRows ตัดรหัสซ้ำ/รหัสผิดรูป · แบรนด์เป็นเลขลำดับ · ขนาดอ่านไม่ออก ⇒ null",
     cc.rows.length === 2 && cc.brands.length === 1 && cc.rows[1][2] === 0 && cc.rows[1][4] === null && cc.rows[1][3] === -1,
     JSON.stringify(cc));
+  t("⑯ CAT_COLS มี 7 ช่อง · ช่องที่ 7 = lead_base_pack", pub.CAT_COLS.length === 7 && pub.CAT_COLS[6] === "lead_base_pack", JSON.stringify(pub.CAT_COLS));
+  const lb = pub.cleanCatRows([["99990001", "ก", "บรีส", "HC", 12, "Active", "ABC123def456GHI78"],
+    ["99990002", "ข", "บรีส", "HC", 12, "Active", "<script>"], ["99990003", "ค", "บรีส", "HC", 12, "Active"]]);
+  t("⑯ cleanCatRows: ตระกูลสินค้าถูกรูปเก็บไว้ · ขยะ ⇒ \"\" · แถวเก่า 6 ช่อง ⇒ \"\" ⛔ ไม่ทิ้งแถว",
+    lb.rows.length === 3 && lb.rows[0][6] === "ABC123def456GHI78" && lb.rows[1][6] === "" && lb.rows[2][6] === "", JSON.stringify(lb.rows));
+  t("⑯ pickRow ก้อนเก่า 6 ช่อง ⇒ ช่องที่ 7 = \"\" · ถูกรูปเก็บไว้ · ขยะตัดทิ้ง",
+    cat.pickRow(["99990001", "x", 0, 0, 12, ""], 1, 1)[6] === "" && cat.pickRow(["99990001", "x", 0, 0, 12, "", "LBP01"], 1, 1)[6] === "LBP01" &&
+    cat.pickRow(["99990001", "x", 0, 0, 12, "", "a b"], 1, 1)[6] === "" &&
+    cat.pickRow(["99990001", "x", 0, 0, 12, "", 999], 1, 1)[6] === "" && pub.lbpOf(1250) === "" && pub.lbpOf("ABC1") === "ABC1", "");
 
   /* ⑯c ตัวเผยแพร่ */
   const mk = n => Array.from({ length: n }, (_, i) => ["9999" + String(i).padStart(4, "0"), "สินค้า " + i, "บรีส", "HC", 12, "Active"]);
@@ -2161,7 +2170,7 @@ const auth = (r) => mkReq({ ...(r || {}), headers: { authorization: "Bearer " + 
     t("⑯ ก้อนว่าง ⇒ 503 published_empty ⛔ ไม่ใช่ 200 rows:[]", r.code === 503 && r.body.error === "published_empty", r.code); }
   { const r = await door(auth({ query: {} }), REC); const b = r.body || {};
     t("⑯ 200 + rows ตัดเหลือ 6 ช่อง + complete_through เป็นข้อความวันที่",
-      r.code === 200 && b.row_count === 2 && b.rows[0].length === 6 && b.complete_through === "2026-12-21" &&
+      r.code === 200 && b.row_count === 2 && b.rows[0].length === 7 && b.complete_through === "2026-12-21" &&
       r.hdr["cache-control"] === "no-store", r.code + " " + JSON.stringify(b).slice(0, 200));
     envShape("⑯ catalog", b, ["cols", "brands", "categories"]);
     t("⑯ ไม่มีคำว่าราคา/ทุนในคำตอบ", !/"(price|cost)/i.test(JSON.stringify(b)), ""); }

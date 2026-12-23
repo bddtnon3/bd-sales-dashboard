@@ -23463,7 +23463,7 @@ function renderCStock(){
  
 const PM_DCODE={code:"Item Code",nm:"Item Description",ps:"Pack Size",st:"Status",
   gw:"Gross Weight/CS",nw:"Net Weight/CS",w:"Width/CS",l:"Length/CS",h:"Height/CS",
-  br:"Brand Description",cat:"Category Description"};
+  br:"Brand Description",cat:"Category Description",lbp:"Lead Base Pack"};
  
 function pmKnownCodes(){
   const S={};
@@ -23503,7 +23503,7 @@ async function parseMasterDcode(name,A,hdr){
     all[code]={nm:T(r[C.nm]),st:st,
       ps:NUM(r,C.ps),gw:NUM(r,C.gw),nw:NUM(r,C.nw),
       w:NUM(r,C.w),l:NUM(r,C.l),h:NUM(r,C.h),
-      br:C.br>=0?T(r[C.br]):"",cat:C.cat>=0?T(r[C.cat]):""};
+      br:C.br>=0?T(r[C.br]):"",cat:C.cat>=0?T(r[C.cat]):"",lbp:C.lbp>=0?T(r[C.lbp]):""};
     total++;
   }
   if(!total)throw new Error("ไม่พบรายการสินค้าในไฟล์ master ของ dcode");
@@ -23560,7 +23560,7 @@ async function ptnCatPublish(name,all,keep,mode,total){
     if(typeof bdPost!=="function")return;
     const TH=/[\u0E00-\u0E7F]/;
     const row=c=>{const r=all[c]||{};return [c,String(r.nm||"").slice(0,160),r.br||"",r.cat||"",
-      r.ps>1?Math.round(r.ps):null,r.st||""];};
+      r.ps>1?Math.round(r.ps):null,r.st||"",r.lbp||""];};
     const keepSet={};(keep||[]).forEach(c=>{keepSet[c]=1;});
     let codes=Object.keys(all).filter(c=>keepSet[c]||(all[c].st==="Active"&&TH.test(all[c].nm||"")));
     let scope="wide";
