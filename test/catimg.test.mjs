@@ -21,6 +21,8 @@ const img = cleanImgMap({
 t("② เก็บเฉพาะลิงก์ไฟล์ของเราเอง", img["90000001"] && !img["90000002"], img);
 t("② ⛔ รหัสที่ไม่มีในรายการราคา ไม่ถูกส่งออก", !("90000003" in img), img);
 t("② ⛔ ลิงก์ไปไฟล์ราคา (ไม่ใช่รูป) ไม่ผ่าน", Object.keys(cleanImgMap({ "90000001": U("bd-pricebum-1.json") }, items)).length === 0, "");
+t("② ชื่อที่เก็บตัวพิมพ์ใหญ่/ส่วนสุ่มแปลก ๆ ยังผ่าน (ของเราเอง)", Object.keys(cleanImgMap({ "90000001": "https://AbC123.public.blob.vercel-storage.com/bd-catimg-90000001-1a2b3c4d-x_Y.9.jpg" }, items)).length === 1, "");
+t("② ⛔ ลิงก์มี ?query / โดเมนปลอมที่ลงท้ายคล้ายกัน ไม่ผ่าน", Object.keys(cleanImgMap({ "90000001": U("bd-catimg-90000001-1a2b3c4d.jpg?x=1"), "90000002": "https://x.public.blob.vercel-storage.com.evil.com/bd-catimg-90000002-1a2b3c4d.jpg" }, items)).length === 0, "");
 t("② ⛔ ลิงก์ไฟล์ข้อมูลหลัก ไม่ผ่าน", Object.keys(cleanImgMap({ "90000001": U("bd-data-1.json") }, items)).length === 0, "");
 t("② ของเสีย/ว่าง → {}", JSON.stringify(cleanImgMap(null, items)) === "{}" && JSON.stringify(cleanImgMap({ a: 1 }, null)) === "{}", "");
 
@@ -51,7 +53,9 @@ const ci = code("catimg.js");
 const iRole = ci.indexOf('claims.role !== "manager"'), iGet = ci.indexOf('req.method === "GET"');
 t("⑤ api/catimg.js ผู้จัดการเท่านั้น (ตรวจก่อนทำอะไร)", iRole > 0 && iRole < iGet, [iRole, iGet]);
 const fetches = ci.match(/fetch\s*\(/g) || [];
-t("⑤ ⛔ api/catimg.js ยิงออกไปที่เดียวคือเว็บ Choice (ไม่โหลดตัวรูป)", fetches.length === 1 && /fetch\(String\(base\)/.test(ci) && /PARTNER_BASE_CHOICE/.test(ci), fetches.length);
+t("⑤ ⛔ api/catimg.js ยิงออกไปแค่เว็บ Choice (ไม่โหลดตัวรูป)", fetches.length === 2 && (ci.match(/fetch\(root \+ "\/api\//g) || []).length === 2 && /const root = String\(base\)/.test(ci) && /PARTNER_BASE_CHOICE/.test(ci), fetches.length);
+t("⑤ ⛔ token ไปใน header เท่านั้น ไม่อยู่ใน URL", /authorization: "Bearer " \+ tok/.test(ci) && !/[?&]token=/.test(ci), "");
+t("⑤ เส้นคู่ค้าใช้ไม่ได้ ⇒ ตกไปทางสาธารณะ (ไม่ใช่ตอบว่าไม่มีรูป)", ci.indexOf('"/api/partner/v1/images"') > 0 && ci.indexOf('"/api/partner/v1/images"') < ci.indexOf('"/api/wholesale/catalog?img=1"'), "");
 t("⑤ ⛔ api/catimg.js ไม่ลบอะไรเลย", !/\bdel\s*\(/.test(ci) && !/import \{[^}]*\bdel\b/.test(ci), "");
 t("⑤ stamp: อ่านใบหัวเสือพลาด = ไม่เขียน", /if \(hs\.fail\) return res\.status\(503\)/.test(ci) && ci.indexOf("hs.fail") < ci.indexOf("PRICEHS_PREFIX + Date.now()"), "");
 t("⑤ ⛔ api/catimg.js ไม่แตะ BUM", ci.indexOf("PRICEBUM") < 0, "");

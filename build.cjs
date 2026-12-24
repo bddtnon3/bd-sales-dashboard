@@ -309,6 +309,8 @@ async function loadData(){
     try{bdPtnGo();}catch(e){}
     /* 📤 ส่งสต็อก + โปรที่อยู่ในระบบแล้วให้คู่ค้า (แอดมินเท่านั้น · เว้น 3 ชม./เครื่อง) */
     try{bdPtnPubGo();}catch(e){}
+    /* 🖼 ผู้จัดการเข้าเว็บ ⇒ เตรียมรูปสินค้าหน้าราคาลูกค้าวันละครั้ง (เบื้องหลัง ไม่รอ · ดู ciSyncDaily) */
+    try{if(S.user&&S.user.role==="manager"&&typeof ciSyncDaily==="function")ciSyncDaily();}catch(e){}
   }catch(ex){bdLoadFail("ต่อเซิร์ฟเวอร์ไม่ได้: "+ex.message);}
 }
 /* หน้าทับที่บอกว่าอ่านข้อมูลไม่ได้ + ปุ่มลองใหม่ — ไม่ล็อกเอาท์ (token ยังดีอยู่)

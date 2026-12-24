@@ -31877,7 +31877,7 @@ async function ciJson(r){const j=await r.json().catch(()=>({}));if(!r.ok)throw n
 let _ciBusy=false;
 /* codes = รหัสในใบหัวเสือ · quiet = ทำเงียบ ๆ (รอบรายวันตอนเปิดเว็บ) */
 async function ciSyncGo(codes,quiet){
-  if(_ciBusy||typeof TOKEN==="undefined"||!TOKEN||!codes||!codes.length)return;
+  if(_ciBusy||typeof TOKEN==="undefined"||!TOKEN||!codes||!codes.length)return false;
   _ciBusy=true;
   const H={"Authorization":"Bearer "+TOKEN},say=m=>{if(!quiet)ulog(m);};
   try{
@@ -31907,14 +31907,20 @@ async function ciSyncGo(codes,quiet){
     const st=await ciJson(await fetch("/api/catimg",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},H),body:JSON.stringify({action:"stamp"})}));
     if(todo.length)say("✅ รูปสินค้าหน้าราคาลูกค้า: เพิ่ม/อัปเดต "+ok+" รูป · มีรูปแล้วทั้งหมด "+(st.n||0)+" รายการ"+
       (no?" · ข้าม "+no+" รูปที่ไม่ใช่แบบกรอบของ Choice":"")+(bad?" · ไม่สำเร็จ "+bad+" รูป (จะลองใหม่รอบหน้า)":""));
-  }catch(ex){say("⚠️ ยังเตรียมรูปสินค้าให้หน้าราคาลูกค้าไม่ได้: "+ex.message+" — ไฟล์ราคาบันทึกแล้วตามปกติ");}
+    return !bad;
+  }catch(ex){say("⚠️ ยังเตรียมรูปสินค้าให้หน้าราคาลูกค้าไม่ได้: "+ex.message+" — ไฟล์ราคาบันทึกแล้วตามปกติ");return false;}
   finally{_ciBusy=false;}
 }
-/* วันละครั้งตอนผู้จัดการเปิดเว็บ — รูปใหม่จาก Choice ขึ้นเองโดยไม่ต้องรออัปไฟล์หัวเสือ */
+/* วันละครั้งตอนผู้จัดการเข้าเว็บ — รูปใหม่จาก Choice ขึ้นเองโดยไม่ต้องรออัปไฟล์หัวเสือ
+   ไม่ส่ง codes มา = อ่านรายการรหัสจากใบหัวเสือเอง · ⚠️ ประทับวันเมื่อทำสำเร็จเท่านั้น (พลาด = ลองใหม่ครั้งหน้าที่เข้าเว็บ) */
 function ciSyncDaily(codes){
   const d=new Date().toISOString().slice(0,10);
-  try{if(localStorage.getItem("bd_ci_day")===d)return;localStorage.setItem("bd_ci_day",d);}catch(e){return;}
-  setTimeout(()=>ciSyncGo(codes,true),15000);
+  try{if(localStorage.getItem("bd_ci_day")===d)return;}catch(e){return;}
+  setTimeout(async()=>{
+    let cs=codes;
+    if(!cs){try{cs=Object.keys((await ciJson(await fetch("/api/pricelist",{cache:"no-store"}))).items||{});}catch(e){return;}}
+    if(await ciSyncGo(cs,true)){try{localStorage.setItem("bd_ci_day",d);}catch(e){}}
+  },15000);
 }
 /* ---------- ส่งขึ้นเซิร์ฟเวอร์ (gzip เหมือน api/save.js) ---------- */
 async function prPush(payload,label){

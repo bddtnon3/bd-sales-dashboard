@@ -43,14 +43,36 @@ export default async function handler(req, res) {
     if (String(q.src || "") === "choice") {
       const base = process.env.PARTNER_BASE_CHOICE;
       if (!base) return res.status(501).json({ ok: false, error: "not_configured" });
+      const root = String(base).replace(/\/+$/, "");
+      /* ① เส้นคู่ค้า images — คีย์ด้วยรหัสบีดีแล้ว (คู่ที่ยืนยันในหน้าจับคู่ของ Choice ชนะ เช่นรหัสใหม่แทนโฉมเก่า)
+         token ไปใน header เท่านั้น · ใช้ไม่ได้ (ยังไม่เปิด/ล่ม) ⇒ ② หน้า wholesale สาธารณะ (จับด้วยรหัสเดียวกัน) */
+      const tok = process.env.PARTNER_TOKEN_OUT;
+      const t0 = Date.now();   /* ฟังก์ชันนี้มีเวลา 60 วิ (vercel.json) — สองทางรวมกันต้องไม่เกิน */
+      if (tok) {
+        try {
+          const r = await fetch(root + "/api/partner/v1/images", {
+            cache: "no-store", signal: AbortSignal.timeout(38_000),
+            headers: { authorization: "Bearer " + tok, accept: "application/json" },
+          });
+          const d = r.ok ? await r.json() : null;
+          if (d && d.ok && Array.isArray(d.rows)) {
+            const m = {};
+            for (const x of d.rows) if (x && x.code && !m[x.code]) m[x.code] = x.img;
+            const images = cleanSrcMap(m);
+            return res.json({ ok: true, via: "partner", images, n: Object.keys(images).length });
+          }
+        } catch { /* ตกไปใช้ทางสาธารณะ */ }
+      }
+      const left = 56_000 - (Date.now() - t0);
+      if (left < 15_000) return res.status(504).json({ ok: false, error: "เว็บ Choice ตอบช้า ลองใหม่อีกครั้ง" });
       try {
-        const r = await fetch(String(base).replace(/\/+$/, "") + "/api/wholesale/catalog?img=1", {
-          cache: "no-store", signal: AbortSignal.timeout(50_000),
+        const r = await fetch(root + "/api/wholesale/catalog?img=1", {
+          cache: "no-store", signal: AbortSignal.timeout(left),
         });
         if (!r.ok) return res.status(502).json({ ok: false, error: "เว็บ Choice ตอบ " + r.status });
         const d = await r.json();
         const images = cleanSrcMap(d && d.images);
-        return res.json({ ok: true, images, n: Object.keys(images).length });
+        return res.json({ ok: true, via: "public", images, n: Object.keys(images).length });
       } catch (e) {
         return res.status(502).json({ ok: false, error: "ติดต่อเว็บ Choice ไม่ได้" });
       }
