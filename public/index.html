@@ -967,6 +967,50 @@ tr.sp-backl>td{background:#fff;font-size:13px}
 #ptnBody{max-width:1100px}
 .ptn-wrap{margin-bottom:12px}
 .ptn-h{font-size:15px;font-weight:800;color:var(--ink);margin-bottom:7px}
+ 
+.pboth-btn{display:inline-block;margin:4px 0 10px;padding:9px 16px;border-radius:999px;border:1.5px solid var(--blue);
+  background:#fff;color:var(--blue);font-weight:800;font-size:14.5px;cursor:pointer;font-family:inherit}
+.pboth-btn .ch{color:#D02E29}
+.pboth-btn.on{background:#141B26;border-color:#141B26;color:#fff}
+.pboth-side .ch,.pboth-leg .ch,.pboth-t .ch{color:#D02E29}
+.pboth-side .bd,.pboth-leg .bd,.pboth-t .bd{color:var(--blue)}
+.pboth-side .tot{color:#141B26}
+.pboth-leg{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px;margin:0 0 8px;color:var(--ink)}
+.pboth-leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.pboth-leg i.ch{background:#D02E29}.pboth-leg i.bd{background:var(--blue)}.pboth-leg i.tot{background:#141B26}
+.pboth-leg .m{font-size:12.5px;color:var(--muted)}
+.pboth-f{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.pboth-f button{padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);
+  font-size:14px;cursor:pointer;font-family:inherit}
+.pboth-f button span{opacity:.7}
+.pboth-f button.on{background:#141B26;border-color:#141B26;color:#fff;font-weight:700}
+.pboth-t{width:100%;border-collapse:collapse;background:#fff}
+.pboth-t th{text-transform:none;letter-spacing:0;text-align:right;padding:9px 12px;font-size:13.5px;white-space:nowrap;border-bottom:3px solid var(--line);color:var(--ink)}
+.pboth-t th:first-child{text-align:left}
+.pboth-t th.ch{border-bottom-color:#D02E29}.pboth-t th.bd{border-bottom-color:var(--blue)}.pboth-t th.tot{border-bottom-color:#141B26;color:#141B26}
+.pboth-t td{padding:9px 12px;border-top:1px solid var(--line);text-align:right;white-space:nowrap;font-size:15px;
+  font-weight:700;font-variant-numeric:tabular-nums}
+.pboth-t td.nm{text-align:left;white-space:normal;font-weight:600;font-size:14px;color:var(--ink)}
+.pboth-t td .cd{font-size:12px;color:#8A93A3;font-family:monospace;font-weight:500}
+.pboth-t td.tot{color:#141B26;font-weight:800;font-size:16px;background:#F7F9FC}
+.pboth-t td .nil{color:#B5BDC9;font-weight:400}
+.pboth-t td .neg{color:#8A1C17}
+.pboth-t td sup{color:var(--muted);font-weight:600}
+.pboth-t td.none{text-align:center;color:var(--muted);font-weight:400;padding:16px}
+@media(max-width:760px){
+  .pboth-t thead{display:none}
+  .pboth-t,.pboth-t tbody{display:block;background:transparent}
+  .pboth-t tr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;border:1px solid var(--line);border-radius:12px;
+    padding:10px 12px;margin-bottom:8px;background:#fff}
+  .pboth-t td{display:block;border:0;padding:0;text-align:left;background:transparent!important;font-size:16px}
+  .pboth-t td.nm{grid-column:1/-1;font-weight:700;font-size:14.5px}
+  .pboth-t td.tot{text-align:right;font-size:18px}
+  .pboth-t td.none{grid-column:1/-1;text-align:center}
+  .pboth-t td[data-l]::before{content:attr(data-l);display:block;font-size:11.5px;font-weight:600;margin-bottom:2px}
+  .pboth-t td.ch::before{color:#D02E29}.pboth-t td.bd::before{color:var(--blue)}.pboth-t td.tot::before{color:#141B26}
+  .pboth-t tbody tr:hover{background:#fff}
+  .pboth-w{border:0;box-shadow:none;background:transparent;overflow:visible}
+}
 .ptn-side{margin-bottom:10px;padding:9px 11px;border:1.5px solid #BBD2F2;border-radius:11px;
   background:#F4F8FE;font-size:13px;line-height:1.7;color:var(--ink)}
 .ptn-note{margin-top:9px;padding:9px 11px;border:1.5px solid var(--line);border-radius:11px;
@@ -4089,6 +4133,86 @@ function ptnStockTbl(){
     (body||'<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px">'+none+'</td></tr>')+'</tbody></table></div>';
 }
  
+function ptnBothFmt(p,ps){
+  if(p===null||typeof p==="undefined"||p===""||!isFinite(+p))return "—";
+  const n=Math.round(+p),k=(+ps>1)?Math.round(+ps):0;
+  if(!k)return n.toLocaleString()+" ชิ้น";
+  const a=Math.abs(n),cs=Math.floor(a/k),pc=a-cs*k;
+  return (n<0?"-":"")+cs.toLocaleString()+"/"+pc;
+}
+function ptnBothJoin(chIn,bdIn,host){
+  const S=v=>String(v==null?"":v).trim();
+  const psOf=v=>{const n=+v;return isFinite(n)&&n>1?Math.round(n):null;};
+  const pcsOf=v=>(v===null||typeof v==="undefined"||v===""||!isFinite(+v))?null:Math.round(+v);
+  const ch=(Array.isArray(chIn)?chIn:[]).filter(r=>r&&S(r.code)).slice().sort((a,b)=>S(a.code)<S(b.code)?-1:S(a.code)>S(b.code)?1:0);
+  const bdBy=new Map();
+  (Array.isArray(bdIn)?bdIn:[]).forEach(b=>{if(b&&S(b.code)&&!bdBy.has(S(b.code)))bdBy.set(S(b.code),b);});
+  const claimed=new Set(),pair=new Map();
+  ch.forEach(c=>{const t=S(c.bd_code);if(t&&bdBy.has(t)&&!claimed.has(t)){pair.set(S(c.code),{b:bdBy.get(t),by:"link"});claimed.add(t);}});
+  ch.forEach(c=>{const k=S(c.code);if(S(c.bd_code)||pair.has(k))return;
+    if(bdBy.has(k)&&!claimed.has(k)){pair.set(k,{b:bdBy.get(k),by:"same"});claimed.add(k);}});
+  const sideCh=c=>{const ps=psOf(c.pack_size),pcs=c.in_zort===false?null:pcsOf(c.available_pieces);
+    return {code:S(c.code),name:S(c.name),pcs:pcs,ps:ps,text:ptnBothFmt(pcs,ps)};};
+  const sideBd=b=>{const ps=psOf(b.pack_size),pcs=pcsOf(b.available_pieces);
+    return {code:S(b.code),name:S(b.name),pcs:pcs,ps:ps,text:pcs!==null?ptnBothFmt(pcs,ps):(S(b.text)||"—")};};
+  const mk=(c,b,brand,by)=>{
+    const ref=host==="choice"?((c&&c.ps)||(b&&b.ps)||null):((b&&b.ps)||(c&&c.ps)||null);
+    const both=!!(c&&b);let tot=0,any=false,approx=false;
+    [c,b].forEach(x=>{if(!x)return;if(x.pcs===null){approx=true;return;}any=true;
+      const v=x.pcs>0?x.pcs:0;
+      if(ref&&x.ps)tot+=v*ref/x.ps;else{tot+=v;if(both&&ref)approx=true;}});
+    if(both&&!ref)approx=true;
+    const name=host==="choice"?((c&&c.name)||(b&&b.name)||""):((b&&b.name)||(c&&c.name)||"");
+    return {key:(c?"c:"+c.code:"")+(b?"|b:"+b.code:""),name:name,brand:brand,ch:c,bd:b,
+      total:any?Math.round(tot):null,totalPs:ref,approx:approx,by:by};
+  };
+  const out=[];
+  ch.forEach(c=>{const p=pair.get(S(c.code));
+    if(p)out.push(mk(sideCh(c),sideBd(p.b),S(c.brand)||S(p.b.brand),p.by));
+    else if(c.in_zort!==false)out.push(mk(sideCh(c),null,S(c.brand),""));});
+  bdBy.forEach((b,k)=>{if(claimed.has(k)||b.in_warehouse===false)return;out.push(mk(null,sideBd(b),S(b.brand),""));});
+  return out.sort((a,b)=>(a.brand||"~").localeCompare(b.brand||"~","th")||a.name.localeCompare(b.name,"th")||(a.key<b.key?-1:1));
+}
+ 
+function ptnBothBd(){
+  const idx=(typeof stkIdx==="function")?stkIdx():{};
+  return Object.keys(idx).map(c=>{
+    const r=idx[c]||{},ps=(typeof stkPs==="function"?stkPs(c,"sale"):0)||0;
+    const a=(typeof stkParse==="function")?stkParse(String(r.i==null?"":r.i)):{cs:0,pc:0};
+    return {code:c,name:String(r.n||((typeof prodName==="function")?prodName(c):"")||""),brand:String(r.br||""),
+      pack_size:ps>0?ps:null,available_pieces:ps>0?a.cs*ps+a.pc:null,text:String(r.i==null?"":r.i)};
+  });
+}
+function ptnBothOnly(k){PTNV.bonly=k;const el=document.getElementById("ptnList");if(el)el.innerHTML=ptnBothTbl();}
+function ptnBothToggle(){PTNV.both=!PTNV.both;ptnPaint();}
+function ptnBothTbl(){
+  const bd=ptnBothBd();
+  const all=ptnBothJoin((ptnRowsOf("stock")||[]).filter(r=>r&&typeof r==="object"),bd,"bd");
+  const c={all:all.length,both:0,ch:0,bd:0};
+  all.forEach(r=>{if(r.ch&&r.bd)c.both++;else if(r.ch)c.ch++;else c.bd++;});
+  const o=PTNV.bonly||"all";
+  const hit=all.filter(r=>(o==="all"||(o==="both"?(r.ch&&r.bd):o==="ch"?(r.ch&&!r.bd):(!r.ch&&r.bd)))&&
+    bdHit(PTNV.q,[r.name,r.brand,r.ch?r.ch.code:"",r.ch?r.ch.name:"",r.bd?r.bd.code:"",r.bd?r.bd.name:""]));
+  const cut=hit.slice(0,PTN_QMAX);
+  const nil='<span class="nil">—</span>';
+  const num=(x)=>x?('<span class="'+(x.pcs!==null&&x.pcs<0?"neg":"")+'">'+anaEsc(x.text)+'</span>'):nil;
+  const tot=r=>r.total===null?nil:anaEsc(ptnBothFmt(r.total,r.totalPs))+(r.approx?'<sup>*</sup>':"");
+  const codes=r=>{const a=r.ch&&r.ch.code,b=r.bd&&r.bd.code;
+    return (a&&b&&a!==b)?'<span class="ch">'+anaEsc(a)+'</span> · <span class="bd">'+anaEsc(b)+'</span>':anaEsc(a||b||"");};
+  let h=bd.length?"":'<div class="ptn-note">ℹ️ ยังไม่มีไฟล์สต็อกของบีดีในระบบ — ช่องบีดีจะขึ้นเมื่ออัพไฟล์สต็อก</div>';
+  h+='<div class="pboth-f">'+[["all","ทั้งหมด"],["both","มีทั้งสองฝั่ง"],["ch","เฉพาะ Choice"],["bd","เฉพาะบีดี"]].map(x=>
+    '<button type="button" class="'+(o===x[0]?"on":"")+'" onclick="ptnBothOnly(\''+x[0]+'\')">'+x[1]+' <span>'+(c[x[0]]||0).toLocaleString()+'</span></button>').join("")+'</div>';
+  const body=cut.map(r=>'<tr><td class="nm">'+anaEsc(r.name||"-")+'<div class="cd">'+codes(r)+'</div></td>'+
+    '<td class="ch" data-l="Choice">'+num(r.ch)+'</td><td class="bd" data-l="บีดี">'+num(r.bd)+'</td>'+
+    '<td class="tot" data-l="รวม">'+tot(r)+'</td></tr>').join("");
+  h+='<div class="tblwrap pboth-w"><table class="pboth-t"><thead><tr><th>สินค้า</th><th class="ch">Choice</th><th class="bd">บีดี</th><th class="tot">รวม</th></tr></thead><tbody>'+
+    (body||'<tr><td colspan="4" class="none">ไม่พบสินค้าที่ค้นหา</td></tr>')+'</tbody></table></div>';
+  const neg=cut.some(r=>(r.ch&&r.ch.pcs<0)||(r.bd&&r.bd.pcs<0)),apx=cut.some(r=>r.approx&&r.total!==null);
+  h+='<div class="psub pboth-n">'+(hit.length>cut.length?'<div>แสดง '+cut.length.toLocaleString()+' จาก '+hit.length.toLocaleString()+' รายการ — พิมพ์ค้นหาเพื่อหาตัวที่ต้องการ</div>':"")+
+    (neg?'<div>ยอดติดลบนับเป็น 0 ในช่องรวม</div>':"")+(apx?'<div>* ยอดรวมยังไม่ครบ — บางฝั่งยังไม่รู้จำนวนหรือขนาดบรรจุ</div>':"")+'</div>';
+  return h;
+}
+ 
 function ptnSideBand(){
   return '<div class="ptn-side">↔️ ตัวเลขในหมวดนี้เป็นของ <b>ร้าน Choice</b> ไม่ใช่ของบีดี</div>';
 }
@@ -4124,7 +4248,7 @@ function ptnStkLow(v){
   if(el)el.innerHTML=ptnStockTbl();
 }
  
-function ptnFind(v){PTNV.q=v;const el=document.getElementById("ptnList");if(el)el.innerHTML=(PTNV.sec==="cmp")?ptnCmpTbl():(PTNV.sec==="stock")?ptnStockTbl():ptnTbl(PTNV.sec);}
+function ptnFind(v){PTNV.q=v;const el=document.getElementById("ptnList");if(el)el.innerHTML=(PTNV.sec==="cmp")?ptnCmpTbl():(PTNV.sec==="stock")?(PTNV.both?ptnBothTbl():ptnStockTbl()):ptnTbl(PTNV.sec);}
  
 function ptnPipeHtml(){
   const D=PTNV.d||{},L=D.last||null,E=D.env||null,m=ptnMeta();
@@ -4195,9 +4319,24 @@ function ptnPipeHtml(){
 }
  
 function ptnStockHtml(){
-  let h=ptnSideBand()+ptnStamp("stock");
   const nd=ptnNoData("stock","สต็อก");
+  const on=!!PTNV.both&&!nd;
+  let h=on?'<div class="ptn-side pboth-side">🔀 กำลังดู<b>สต็อกรวมสองฝั่ง</b>: <b class="ch">แดง = ร้าน Choice</b> · <b class="bd">น้ำเงิน = คลังบีดี</b> · <b class="tot">ดำ = รวม</b></div>'
+    :ptnSideBand();
+  if(!on)h+=ptnStamp("stock");
   if(nd)return h+nd;
+   
+  h+='<button type="button" class="pboth-btn'+(on?" on":"")+'" onclick="ptnBothToggle()">'+
+    (on?'← กลับไปดูสต็อกร้าน Choice':'🔀 ดูสต็อกรวม <span class="ch">Choice</span> + บีดี')+'</button>';
+  if(on){
+    const up=(STOCKD&&+STOCKD.up)||0;
+    h+='<div class="pboth-leg"><span><i class="ch"></i><b class="ch">Choice</b> พร้อมขายในร้าน</span>'+
+      '<span><i class="bd"></i><b class="bd">บีดี</b> ขายได้ตอนนี้ในคลัง</span><span><i class="tot"></i><b>รวม</b> สองฝั่ง</span>'+
+      '<span class="m">· ทุกช่องเป็น ลัง/ชิ้น</span></div>';
+    const ca=+((ptnRecOf("stock")||{}).at)||0;
+    if(ca||up)h+='<div class="psub" style="margin:-2px 0 8px">🕒 '+(ca?'Choice '+anaEsc(fmtDateTime(ca)):"")+(ca&&up?" · ":"")+(up?'บีดี '+anaEsc(fmtDateTime(up)):"")+'</div>';
+    return h+ptnSearchBox("ค้นรหัสหรือชื่อสินค้า เช่น โอโม 2600")+'<div id="ptnList">'+ptnBothTbl()+'</div>';
+  }
   return h+ptnSearchBox("ค้นรหัสหรือชื่อสินค้า เช่น โอโม 2600")+'<div id="ptnList">'+ptnStockTbl()+'</div>';
 }
  
@@ -4585,6 +4724,8 @@ async function loadData(){
     try{bdPtnGo();}catch(e){}
      
     try{bdPtnPubGo();}catch(e){}
+     
+    try{if(S.user&&S.user.role==="manager"&&typeof ciSyncDaily==="function")ciSyncDaily();}catch(e){}
   }catch(ex){bdLoadFail("ต่อเซิร์ฟเวอร์ไม่ได้: "+ex.message);}
 }
  
@@ -23581,7 +23722,7 @@ function renderCStock(){
  
 const PM_DCODE={code:"Item Code",nm:"Item Description",ps:"Pack Size",st:"Status",
   gw:"Gross Weight/CS",nw:"Net Weight/CS",w:"Width/CS",l:"Length/CS",h:"Height/CS",
-  br:"Brand Description",cat:"Category Description"};
+  br:"Brand Description",cat:"Category Description",lbp:"Lead Base Pack"};
  
 function pmKnownCodes(){
   const S={};
@@ -23621,7 +23762,7 @@ async function parseMasterDcode(name,A,hdr){
     all[code]={nm:T(r[C.nm]),st:st,
       ps:NUM(r,C.ps),gw:NUM(r,C.gw),nw:NUM(r,C.nw),
       w:NUM(r,C.w),l:NUM(r,C.l),h:NUM(r,C.h),
-      br:C.br>=0?T(r[C.br]):"",cat:C.cat>=0?T(r[C.cat]):""};
+      br:C.br>=0?T(r[C.br]):"",cat:C.cat>=0?T(r[C.cat]):"",lbp:C.lbp>=0?T(r[C.lbp]):""};
     total++;
   }
   if(!total)throw new Error("ไม่พบรายการสินค้าในไฟล์ master ของ dcode");
@@ -23678,7 +23819,7 @@ async function ptnCatPublish(name,all,keep,mode,total){
     if(typeof bdPost!=="function")return;
     const TH=/[\u0E00-\u0E7F]/;
     const row=c=>{const r=all[c]||{};return [c,String(r.nm||"").slice(0,160),r.br||"",r.cat||"",
-      r.ps>1?Math.round(r.ps):null,r.st||""];};
+      r.ps>1?Math.round(r.ps):null,r.st||"",r.lbp||""];};
     const keepSet={};(keep||[]).forEach(c=>{keepSet[c]=1;});
     let codes=Object.keys(all).filter(c=>keepSet[c]||(all[c].st==="Active"&&TH.test(all[c].nm||"")));
     let scope="wide";
@@ -26504,6 +26645,146 @@ function parseBUM(name,buf){
     bm:{new:bmNew,old:bmOld}},"BUM");
 }
  
+ 
+var CI_VER="c1";
+var CI_XS=[0,40,100,200,300,400,512,600,700,820,900,980,1023];
+var CI_YS=[685,708,737,773,799,819,836,845,853,859,861,862,862];
+var CI_TPL=[226,20,42];
+var CI_LOGO={y0:36,x0:909,h:126,w:83,b64:"AAAAAAD//AAAAAAAAAAH///8AAAAAAAAB/////gAAAAAAAf/////4AAAAAAH//////8AAAAAA///////+AAAAAH////////AAAAAf////////AAAAD/////////gAAAP/////////gAAA//////////gAAH//////////AAAf/////////+AAB//////////4AAH//////////gAAf/////////+AAA//////////4AAD//////////gAAP/////////+AAA//////////4AAB//////////gAAH/////////+AAAf/////////4AAA//////wD//gAAD/////4AA//AAAH/////AAAf8AAAf////4AAAfgAAA/////gAAAPAAAB////8AAAAcAAAH////4AAAAAAAAP////gAAAAAAAA////+AAAAAAAAB////4AAAAAAAAD////wAAAAAAAAH////AAAAAAAAAP///+AAAAAAAAA////4AAAAAAAAB////wAAAAAAAAD////gAAAAAAAAH////AAAAAAAAAP///+AAAAAAAAAf///4AAAAAAAAA////wAAAAAAAAB////gAAAAAAAAD////AAAAAAAAAH///+AAAAAAAAAP///8AAAAAAAAAf///4AAAAAAAAA////wAAAAAAAAB////wAAAAAAAAD////gAAAAAAAAH////AAAAAAAAAP///+AAAAAAAAAf///+AAAAAAAAAf///8AAAAAAAAA////4AAAAAAAAB////4AAAAAAAAD////4AAAAAAAAD////wAAAAAAAAH////wAAAAAAAAP////wAAAAAAAAP////wAAADgAAAf////wAAAPgAAAf////wAAA/gAAA/////4AAH/gAAA/////+AA//gAAB//////8///gAAD//////////AAAD//////////AAAD//////////AAAH//////////AAAH//////////AAAH//////////AAAH//////////AAAH//////////AAAP//////////AAAH//////////AAAP//////////AAAH/////////+AAAH/////////8AAAH/////////wAAAD/////////AAAAD////////4AAAAB////////gAAAAA///////8AAAAAA///////gAAAAAAP/////8AAAAAAAD/////AAAAAAAAAf///gAAAAAAAAAB//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcAAAA/wAAAfwAD/AAAH/4AAD/4Af/gAA//4AAf/8D//wAD//4AB//8P//wAH//4AH//4f//gAf//wAP//4///AA///wAf//7///AD///gB//////+AH///AD//////8AP///AH//////4Af//+AP//////wA///8Af//9///gB///wA///7///AD///gB///3//+AH///AD///n//4AH//+AD//+P//wAP//4AH//8P//AAP//gAH//wf/4AAP/+AAH//Af/gAAP/4AAH/8AD8AAAH/gAAD/gADgAAAD4AAAA4AA"};
+function ciTop(x){for(var i=1;i<CI_XS.length;i++){if(x<=CI_XS[i]){var x0=CI_XS[i-1],x1=CI_XS[i];return CI_YS[i-1]+(CI_YS[i]-CI_YS[i-1])*(x-x0)/(x1-x0);}}return CI_YS[CI_YS.length-1];}
+function ciDilate(m,W,H,r,y0,y1){y0=y0||0;y1=y1||H;for(var k=0;k<r;k++){var n=m.slice();for(var y=y0;y<y1;y++){for(var x=0;x<W;x++){var i=y*W+x;if(m[i])continue;if((x>0&&m[i-1])||(x<W-1&&m[i+1])||(y>0&&m[i-W])||(y<H-1&&m[i+W]))n[i]=1;}}m=n;}return m;}
+function ciProcess(px,W,H){ 
+  if(W!==1024||H!==1024)return null;
+  var N=W*H,a=new Float32Array(N*3),wr=new Float32Array(N),cd=new Float32Array(N),sat=new Float32Array(N),val=new Float32Array(N);
+  for(var i=0;i<N;i++){var r=px[i*4],g=px[i*4+1],b=px[i*4+2];a[i*3]=r;a[i*3+1]=g;a[i*3+2]=b;
+    var mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn,h=0;
+    if(d>1e-6){if(mx===r){h=(g-b)/d;if(h<0)h+=6;}else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;}
+    var s=mx>0?d/Math.max(mx,1e-6):0,hd=Math.min(Math.abs(h),Math.abs(360-h));
+    wr[i]=Math.min(1,Math.max(0,(40-hd)/20))*Math.min(1,Math.max(0,(s-0.12)/0.25));sat[i]=s;val[i]=mx;
+    var dr=r-CI_TPL[0],dg=g-CI_TPL[1],db=b-CI_TPL[2];cd[i]=Math.sqrt(dr*dr+dg*dg+db*db);}
+  var top=new Float32Array(W);for(var x=0;x<W;x++)top[x]=ciTop(x);
+   
+  var bn=0,bh=0;for(var y=0;y<H;y++)for(var x=0;x<W;x++){if(y>=top[x]+20){bn++;if(wr[y*W+x]>0.5)bh++;}}
+  if(!bn||bh/bn<0.6)return null;
+  var region=new Uint8Array(N);
+  for(var y=0;y<H;y++)for(var x=0;x<W;x++)if(y>=top[x]-14)region[y*W+x]=1;
+   
+  var lab=new Uint8Array(N),colhas=new Uint8Array(W);
+  for(var y=26;y<=84;y++)for(var x=0;x<W;x++)if(cd[y*W+x]<60){lab[y*W+x]=1;colhas[x]=1;}
+  var run=new Uint8Array(W),start=-1;for(var x=26;x<600;x++)if(colhas[x]){start=x;break;}
+  if(start>=0){var gap=0,lo=-1,hi=-1;for(var x=start;x<600;x++){if(colhas[x]){gap=0;if(lo<0)lo=x;hi=x;}else{gap++;if(gap>24)break;}}for(var x=lo;x<=hi;x++)run[x]=1;}
+  for(var y=26;y<=84;y++)for(var x=0;x<W;x++){var i=y*W+x;if(lab[i]&&!run[x])lab[i]=0;}
+  lab=ciDilate(lab,W,H,3,0,100);
+  for(var i=0;i<N;i++)if(lab[i])region[i]=1;
+  var out=new Float32Array(a);
+  function blue(i,ww){var v=val[i]*0.92,s=Math.min(1,sat[i]),c=v*s,br=v-c,bg=v-c+0.4*c,bb=v;
+    out[i*3]=a[i*3]*(1-ww)+br*ww;out[i*3+1]=a[i*3+1]*(1-ww)+bg*ww;out[i*3+2]=a[i*3+2]*(1-ww)+bb*ww;}
+  for(var i=0;i<N;i++){var ww=wr[i]*region[i];if(ww>0)blue(i,ww);}
+   
+  var st=new Uint8Array(N),raw=atob(CI_LOGO.b64);
+  for(var k=0;k<CI_LOGO.h*CI_LOGO.w;k++){if((raw.charCodeAt(k>>3)>>(7-(k&7)))&1)st[(CI_LOGO.y0+Math.floor(k/CI_LOGO.w))*W+CI_LOGO.x0+(k%CI_LOGO.w)]=1;}
+  var LY0=CI_LOGO.y0-12,LY1=CI_LOGO.y0+CI_LOGO.h+12;
+  var near=ciDilate(st,W,H,6,LY0,LY1),lm=new Uint8Array(N);
+  for(var y=LY0;y<LY1;y++)for(var x=0;x<W;x++){var i=y*W+x;if(st[i]||(wr[i]>0.25&&near[i]&&cd[i]<90))lm[i]=1;}
+  lm=ciDilate(lm,W,H,3,LY0-4,LY1+4);
+  var y0=H,y1=-1,x0=W,x1=-1;for(var y=0;y<H;y++)for(var x=0;x<W;x++)if(lm[y*W+x]){if(y<y0)y0=y;if(y>y1)y1=y;if(x<x0)x0=x;if(x>x1)x1=x;}
+  if(y1>=0){y0=Math.max(y0-2,0);x0=Math.max(x0-2,0);y1=Math.min(y1+3,H);x1=Math.min(x1+3,W);
+    var sw=x1-x0,sh=y1-y0,sub=new Float32Array(sw*sh*3),mm=new Uint8Array(sw*sh),mean=[0,0,0],nm=0;
+    for(var y=0;y<sh;y++)for(var x=0;x<sw;x++){var gi=(y+y0)*W+x+x0,li=y*sw+x;mm[li]=lm[gi];for(var c=0;c<3;c++)sub[li*3+c]=out[gi*3+c];if(!lm[gi]){nm++;for(var c=0;c<3;c++)mean[c]+=out[gi*3+c];}}
+    for(var li=0;li<sw*sh;li++)if(mm[li])for(var c=0;c<3;c++)sub[li*3+c]=nm?mean[c]/nm:255;
+    var nxt=new Float32Array(sub);
+    for(var it=0;it<400;it++){for(var y=0;y<sh;y++)for(var x=0;x<sw;x++){var li=y*sw+x;if(!mm[li])continue;
+      var u=(y>0?li-sw:li),dn=(y<sh-1?li+sw:li),l=(x>0?li-1:li),rt=(x<sw-1?li+1:li);
+      for(var c=0;c<3;c++)nxt[li*3+c]=(sub[u*3+c]+sub[dn*3+c]+sub[l*3+c]+sub[rt*3+c])/4;}
+      var t=sub;sub=nxt;nxt=t;for(var li=0;li<sw*sh;li++)if(!mm[li])for(var c=0;c<3;c++)nxt[li*3+c]=sub[li*3+c];}
+    for(var y=0;y<sh;y++)for(var x=0;x<sw;x++){var li=y*sw+x;if(mm[li]){var gi=(y+y0)*W+x+x0;for(var c=0;c<3;c++)out[gi*3+c]=sub[li*3+c];}}}
+   
+  var hw=W>>1,hh=H>>1,red=new Uint8Array(hw*hh);
+  for(var y=0;y<hh;y++)for(var x=0;x<hw;x++){var gi=(2*y)*W+2*x;var ex=(y>=top[2*x]/2-12)||(y<85&&x>440);if(!ex&&cd[gi]<70)red[y*hw+x]=1;}
+  var labk=new Int32Array(hw*hh),nk=0,stk=new Uint8Array(hw*hh),stack=[];
+  for(var p0=0;p0<hw*hh;p0++){if(!red[p0]||labk[p0])continue;nk++;labk[p0]=nk;stack.length=0;stack.push(p0);var area=0,by0=hh,by1=0,bx0=hw,bx1=0,pts=[];
+    while(stack.length){var p=stack.pop(),py=(p/hw)|0,pxx=p%hw;area++;pts.push(p);if(py<by0)by0=py;if(py>by1)by1=py;if(pxx<bx0)bx0=pxx;if(pxx>bx1)bx1=pxx;
+      var nb=[py>0?p-hw:-1,py<hh-1?p+hw:-1,pxx>0?p-1:-1,pxx<hw-1?p+1:-1];for(var q=0;q<4;q++){var o=nb[q];if(o>=0&&red[o]&&!labk[o]){labk[o]=nk;stack.push(o);}}}
+    if(area<800)continue;
+    var sw2=bx1-bx0+1,sh2=by1-by0+1,inC=new Uint8Array(sw2*sh2);for(var k=0;k<pts.length;k++){var p=pts[k];inC[((p/hw|0)-by0)*sw2+(p%hw)-bx0]=1;}
+    var reach=new Uint8Array(sw2*sh2),st2=[];
+    for(var y=0;y<sh2;y++)for(var x=0;x<sw2;x++){if((y===0||y===sh2-1||x===0||x===sw2-1)&&!inC[y*sw2+x]&&!reach[y*sw2+x]){reach[y*sw2+x]=1;st2.push(y*sw2+x);}}
+    while(st2.length){var p=st2.pop(),py=(p/sw2)|0,pxx=p%sw2;var nb2=[py>0?p-sw2:-1,py<sh2-1?p+sw2:-1,pxx>0?p-1:-1,pxx<sw2-1?p+1:-1];for(var q=0;q<4;q++){var o=nb2[q];if(o>=0&&!inC[o]&&!reach[o]){reach[o]=1;st2.push(o);}}}
+    var fN=0,hN=0,wN=0;for(var li=0;li<sw2*sh2;li++){if(inC[li]||!reach[li]){fN++;if(!inC[li]){hN++;var gi=(2*((li/sw2|0)+by0))*W+2*((li%sw2)+bx0);if(Math.min(a[gi*3],a[gi*3+1],a[gi*3+2])>190)wN++;}}}
+    var white=hN?wN/hN:0,hole=hN/Math.max(fN,1),bw=sw2*2,bh2=sh2*2;
+    if(white>=0.7&&hole>=0.3&&hole<=0.55&&bw>=150&&bw<=260&&bh2>=55&&bh2<=135){for(var li=0;li<sw2*sh2;li++)if(inC[li]||!reach[li])stk[((li/sw2|0)+by0)*hw+(li%sw2)+bx0]=1;}}
+  var full=new Uint8Array(N),any=0;for(var y=0;y<H;y++)for(var x=0;x<W;x++)if(stk[(y>>1)*hw+(x>>1)]){full[y*W+x]=1;any=1;}
+  if(any){full=ciDilate(full,W,H,3);for(var i=0;i<N;i++)if(full[i]){var ww=wr[i];out[i*3]=a[i*3];out[i*3+1]=a[i*3+1];out[i*3+2]=a[i*3+2];if(ww>0)blue(i,ww);}}
+  var res=new Uint8ClampedArray(N*4);for(var i=0;i<N;i++){res[i*4]=out[i*3];res[i*4+1]=out[i*3+1];res[i*4+2]=out[i*3+2];res[i*4+3]=255;}
+  return res;}
+ 
+function ciHash(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193);}return (h>>>0).toString(16).padStart(8,"0");}
+ 
+async function ciOne(url){
+  const img=await new Promise((ok,no)=>{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>ok(i);i.onerror=()=>no(new Error("โหลดรูปไม่ได้"));i.src=url;});
+  if(!img.naturalWidth||img.naturalWidth!==img.naturalHeight)return null;
+  const c=document.createElement("canvas");c.width=1024;c.height=1024;
+  const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(img,0,0,1024,1024);
+  const o=ciProcess(x.getImageData(0,0,1024,1024).data,1024,1024);
+  if(!o)return null;
+  x.putImageData(new ImageData(o,1024,1024),0,0);
+  const t=document.createElement("canvas");t.width=512;t.height=512;
+  const tx=t.getContext("2d");tx.imageSmoothingQuality="high";tx.drawImage(c,0,0,512,512);
+  const blob=await new Promise(r=>t.toBlob(r,"image/jpeg",0.86));
+  if(!blob)return null;
+  const u8=new Uint8Array(await blob.arrayBuffer());let s="";
+  for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));
+  return btoa(s);
+}
+async function ciJson(r){const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j;}
+let _ciBusy=false;
+ 
+async function ciSyncGo(codes,quiet){
+  if(_ciBusy||typeof TOKEN==="undefined"||!TOKEN||!codes||!codes.length)return false;
+  _ciBusy=true;
+  const H={"Authorization":"Bearer "+TOKEN},say=m=>{if(!quiet)ulog(m);};
+  try{
+    const src=(await ciJson(await fetch("/api/catimg?src=choice",{headers:H}))).images||{};
+    const done=(await ciJson(await fetch("/api/catimg",{headers:H}))).done||{};
+    let skip={};try{skip=JSON.parse(localStorage.getItem("bd_ci_skip")||"{}")||{};}catch(e){}
+    const hOf=c=>ciHash(CI_VER+"|"+src[c]);
+    const todo=codes.filter(c=>src[c]&&(!done[c]||done[c].h!==hOf(c))&&skip[c]!==hOf(c));
+    let ok=0,no=0,bad=0;
+    if(todo.length)say("🖼 กำลังเตรียมรูปสินค้าให้หน้าราคาลูกค้า "+todo.length+" รูป…");
+    let k=0;
+    const worker=async()=>{
+      while(k<todo.length){
+        const c=todo[k++];
+        try{
+          const j=await ciOne(src[c]);
+          if(!j){no++;skip[c]=hOf(c);continue;}
+          const r=await fetch("/api/catimg",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},H),
+            body:JSON.stringify({code:c,h:hOf(c),jpg:j})});
+          if(r.ok)ok++;else bad++;
+        }catch(e){bad++;}
+        await new Promise(r=>setTimeout(r,20));
+      }
+    };
+    await Promise.all([worker(),worker(),worker()]);
+    try{localStorage.setItem("bd_ci_skip",JSON.stringify(skip));}catch(e){}
+    const st=await ciJson(await fetch("/api/catimg",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},H),body:JSON.stringify({action:"stamp"})}));
+    if(todo.length)say("✅ รูปสินค้าหน้าราคาลูกค้า: เพิ่ม/อัปเดต "+ok+" รูป · มีรูปแล้วทั้งหมด "+(st.n||0)+" รายการ"+
+      (no?" · ข้าม "+no+" รูปที่ไม่ใช่แบบกรอบของ Choice":"")+(bad?" · ไม่สำเร็จ "+bad+" รูป (จะลองใหม่รอบหน้า)":""));
+    return !bad;
+  }catch(ex){say("⚠️ ยังเตรียมรูปสินค้าให้หน้าราคาลูกค้าไม่ได้: "+ex.message+" — ไฟล์ราคาบันทึกแล้วตามปกติ");return false;}
+  finally{_ciBusy=false;}
+}
+ 
+function ciSyncDaily(codes){
+  const d=new Date().toISOString().slice(0,10);
+  try{if(localStorage.getItem("bd_ci_day")===d)return;}catch(e){return;}
+  setTimeout(async()=>{
+    let cs=codes;
+    if(!cs){try{cs=Object.keys((await ciJson(await fetch("/api/pricelist",{cache:"no-store"}))).items||{});}catch(e){return;}}
+    if(await ciSyncGo(cs,true)){try{localStorage.setItem("bd_ci_day",d);}catch(e){}}
+  },15000);
+}
+ 
 async function prPush(payload,label){
    
   if(payload.kind==="hs")PRICE.hs=Object.assign({},payload,{up:Date.now(),n:Object.keys(payload.items).length});
@@ -26528,6 +26809,8 @@ async function prPush(payload,label){
     ulog("✅ บันทึก "+label+" ขึ้นเซิร์ฟเวอร์แล้ว ("+j.n+" รายการ)");
      
     if(payload.kind==="bum"&&typeof ptnPromoGo==="function")ptnPromoGo();
+     
+    if(payload.kind==="hs"&&typeof ciSyncGo==="function")ciSyncGo(Object.keys(payload.items||{}));
     return true;
   }catch(ex){
     ulog("❌ บันทึก "+label+" ไม่สำเร็จ: "+ex.message+" — ข้อมูลเดิมบนเซิร์ฟเวอร์ยังอยู่ครบ");
@@ -26555,6 +26838,7 @@ async function prLoad(force){
     const j=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(j.error||("HTTP "+r.status));
     PRICE.hs=j.hs||null;PRICE.bum=j.bum||null;PRICE.loaded=true;
+    if(PRICE.hs&&PRICE.hs.items&&S&&S.user&&S.user.role==="manager"&&typeof ciSyncDaily==="function")ciSyncDaily(Object.keys(PRICE.hs.items));
   }catch(ex){PRICE.err=ex.message;PRICE.loaded=true;}
   _prLoading=false;
   prAfterLoad();

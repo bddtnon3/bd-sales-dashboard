@@ -1,5 +1,6 @@
 import { list } from "@vercel/blob";
 import { PRICEHS_PREFIX, newestUnder } from "../lib/snapshot.js";
+import { cleanImgMap } from "../lib/catimg.js";
 
 /* ============================================================================
  * PUBLIC PRICE CATALOGUE — read-only, no login
@@ -39,6 +40,8 @@ export default async function handler(req, res) {
       rounds: Array.isArray(d.rounds) ? d.rounds : [],
       up: d.up || 0,
       n: d.n || Object.keys(d.items || {}).length,
+      /* 🖼 รูปสินค้า — กรองซ้ำ: เฉพาะรหัสที่มีราคา + ลิงก์ไฟล์รูปของเราเองเท่านั้น */
+      img: cleanImgMap(d.img, d.items),
     });
   } catch (e) {
     res.status(500).json({ error: String((e && e.message) || e) });

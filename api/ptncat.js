@@ -11,7 +11,7 @@ const S = (v, n) => String(v == null ? "" : v).slice(0, n);
 const strs = a => Array.isArray(a) ? a.map(x => S(x, 60)) : [];
 
 /* แถวแบบย่อ [code,name,brandIdx,catIdx,pack_size,status] — ส่งต่อตามตัวอักษร
-   ⛔ ตัดเหลือ 6 ช่องเสมอ เผื่อก้อนเก่ามีช่องเกิน */
+   ⛔ ตัดเหลือ 7 ช่องเสมอ (ช่องที่ 7 = Lead Base Pack · ก้อนเก่า 6 ช่องได้ "") */
 export function pickRow(r, nb, nc) {
   if (!Array.isArray(r)) return null;
   const code = S(r[0], 20).trim();
@@ -19,7 +19,8 @@ export function pickRow(r, nb, nc) {
   const bi = Number.isInteger(r[2]) && r[2] >= 0 && r[2] < nb ? r[2] : -1;
   const ci = Number.isInteger(r[3]) && r[3] >= 0 && r[3] < nc ? r[3] : -1;
   const ps = Number.isInteger(r[4]) && r[4] > 1 ? r[4] : null;
-  return [code, S(r[1], 160), bi, ci, ps, S(r[5], 12)];
+  const lb = S(r[6], 20).trim();
+  return [code, S(r[1], 160), bi, ci, ps, S(r[5], 12), /^[A-Za-z0-9]{4,20}$/.test(lb) && /[A-Za-z]/.test(lb) ? lb : ""];
 }
 
 export default function handler(req, res) { return run(req, res, list, fetch); }

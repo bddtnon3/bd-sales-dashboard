@@ -10,6 +10,9 @@
     { "source": "/api/partner/v1/catalog", "destination": "/api/ptncat" },
     { "source": "/api/partner/v1/:r", "destination": "/api/partner?r=:r" }
   ],
+  "functions": {
+    "api/catimg.js": { "maxDuration": 60 }
+  },
   "crons": [
     { "path": "/api/mailbk", "schedule": "0 1 * * 1" }
   ]

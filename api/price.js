@@ -2,6 +2,7 @@ import { put, list, del } from "@vercel/blob";
 import { gunzipSync } from "node:zlib";
 import { verify, bearer } from "../lib/auth.js";
 import { PRICEHS_PREFIX, PRICEBUM_PREFIX, newestUnder } from "../lib/snapshot.js";
+import { listCatImgs, imgMapOf, cleanImgMap } from "../lib/catimg.js";
 
 /* ============================================================================
  * MONTHLY PRICE FILES — upload (manager) and read (any logged-in user)
@@ -117,6 +118,16 @@ export default async function handler(req, res) {
     by: String(claims.name || "").slice(0, 60),
     up: Date.now(),
   };
+
+  /* 🖼 ใบหัวเสือพกแผนที่รูปสินค้าไปด้วย (หน้าราคาลูกค้าอ่านแค่ใบนี้ใบเดียว) — เฉพาะ hs ไม่ใช่ BUM
+     list รูปไม่สำเร็จ ⇒ ใช้แผนที่จากใบหัวเสือก่อนหน้า (ไม่รู้ ≠ ไม่มีรูป) · ทั้งคู่พลาด ⇒ อัปราคาได้ตามปกติ ไม่มีรูป */
+  if (kind === "hs") {
+    try { rec.img = imgMapOf(await listCatImgs(list), rec.items); }
+    catch {
+      try { const prev = await newestUnder(PRICEHS_PREFIX, list, fetch); rec.img = cleanImgMap(prev.data && prev.data.img, rec.items); }
+      catch { rec.img = {}; }
+    }
+  }
 
   try {
     const blob = await put(spec.prefix + Date.now() + ".json", JSON.stringify(rec), {

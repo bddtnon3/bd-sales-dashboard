@@ -134,6 +134,10 @@ header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0
 .pl-tbl td:first-child{text-align:left}
 .pl-tbl tr.prow:hover td{background:var(--bg)}
 .pl-tbl .nmcell b{font-size:18px;font-weight:800;display:block;line-height:1.35}
+ 
+.pl-tbl .nmcell .nmw{display:flex;gap:12px;align-items:flex-start}
+.pl-tbl .nmcell .nmw>div{min-width:0;flex:1}
+.pl-tbl .nmcell .th{width:76px;height:76px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid #E5E7EB;flex:none}
 .pl-tbl .nmcell .sz{font-size:15px;color:var(--muted);margin-top:3px;line-height:1.6}
  
 .pl-tbl .nmcell .code{font-variant-numeric:tabular-nums;font-weight:800;color:var(--ink)}
@@ -209,6 +213,8 @@ footer{background:#fff;border-top:1px solid var(--line);margin-top:36px;padding:
   .pl-tbl td.cnum{overflow-wrap:anywhere}
    
   .pl-tbl .nmcell{overflow-wrap:anywhere}
+  .pl-tbl .nmcell .nmw{gap:8px}
+  .pl-tbl .nmcell .th{width:52px;height:52px;border-radius:6px}
   .pl-tbl .nmcell b{font-size:14px;line-height:1.3}
   .pl-tbl .nmcell .sz{font-size:11px;line-height:1.55;margin-top:3px}
   .pl-tbl .nmcell .br{font-size:10.5px;padding:1px 8px;margin-top:4px}
@@ -595,9 +601,13 @@ function rowHtml(r){
    
   var dm=dimTxt(r.it);
   if(dm)sz.push(dm);
-  var h='<tr class="prow"><td class="nmcell"><b>'+esc(nm)+'</b>'+
+  var nmIn='<b>'+esc(nm)+'</b>'+
     '<div class="sz">'+sz.join(' · ')+'</div>'+
-    ((r.it.b&&nm.indexOf(r.it.b)<0)?'<span class="br">'+esc(r.it.b)+'</span>':'')+'</td>';
+    ((r.it.b&&nm.indexOf(r.it.b)<0)?'<span class="br">'+esc(r.it.b)+'</span>':'');
+   
+  var im=P.img&&P.img[r.code];
+  var h='<tr class="prow"><td class="nmcell">'+
+    (im?'<div class="nmw"><img class="th" src="'+esc(im)+'" alt="" loading="lazy" decoding="async"><div>'+nmIn+'</div></div>':nmIn)+'</td>';
    
   var gpOk=!!(r.m.rspP&&r.gp&&!r.gp.unsure);
   h+=cell('ราคาที่ศูนย์เสนอขาย',r.m.ntt?num(r.m.ntt):dash(),'','c-cost');
@@ -758,6 +768,7 @@ window.addEventListener("resize",hdH);
     var d=await r.json().catch(function(){return {};});
     if(!r.ok)throw new Error(d.error||("โหลดราคาไม่สำเร็จ (HTTP "+r.status+")"));
     P.items=d.items||{};P.rounds=d.rounds||[];P.up=d.up||0;
+    P.img=(d.img&&typeof d.img==="object")?d.img:{};
     if(!P.rounds.length||!Object.keys(P.items).length){
       $("list").innerHTML='<div class="empty">ยังไม่มีราคาในระบบ — กรุณาติดต่อเซลล์ประจำสายของร้านท่าน</div>';
       return;

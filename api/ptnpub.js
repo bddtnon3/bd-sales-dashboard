@@ -637,7 +637,9 @@ async function runPromo(req, res, io, claims, body) {
 export const CROWMAX = ROW_CAPS.catalog_publish;
 export const CKEEP = 3;
 export const CMIN = 100;   /* น้อยกว่านี้ = ไม่ใช่ Product Master ทั้งไฟล์ ⇒ ไม่เขียนทับของดี */
-export const CAT_COLS = ["code", "name", "brand", "category", "pack_size", "status"];
+export const CAT_COLS = ["code", "name", "brand", "category", "pack_size", "status", "lead_base_pack"];
+// ⛔ ช่องที่ 7 (Lead Base Pack) = กลุ่มตระกูลสินค้าจาก Product Master · ใช้ "แนะนำ" รหัสปัจจุบันให้คนยืนยัน ห้ามจับคู่เอง
+export function lbpOf(v) { const t = S(v, 20).trim(); return /^[A-Za-z0-9]{4,20}$/.test(t) && /[A-Za-z]/.test(t) ? t : ""; }
 export function cleanCatRows(src) {
   const brands = [], cats = [], bi = new Map(), ci = new Map(), rows = [], seen = new Set();
   const ix = (v, arr, m) => { const k = S(v, 60).trim(); if (!k) return -1;
@@ -649,7 +651,7 @@ export function cleanCatRows(src) {
     seen.add(code);
     const ps = Number(r[4]);
     rows.push([code, S(r[1], 160).trim(), ix(r[2], brands, bi), ix(r[3], cats, ci),
-      Number.isInteger(ps) && ps > 1 && ps < 100000 ? ps : null, S(r[5], 12).trim()]);
+      Number.isInteger(ps) && ps > 1 && ps < 100000 ? ps : null, S(r[5], 12).trim(), lbpOf(r[6])]);
   }
   return { rows, brands, categories: cats };
 }
