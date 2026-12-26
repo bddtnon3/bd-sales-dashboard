@@ -348,8 +348,10 @@ guards the things that would cost money *across companies* if they broke — the
 no shop code or cost crossing sides, a closed feed answering 503 rather than an empty list, and §⑨,
 which has watched the customer catalogue since the BUM round.
 It also fails the build when **`public/` does not match a fresh `node build.cjs`** (the gap that
-could ship a template change the live site never receives) and when a comment or a quote of the owner
-survives into a served file. The ~40 browser suites stay manual: installing Chromium every run is
+could ship a template change the live site never receives), when a comment or a quote of the owner
+survives into a served file, and — since 26 Dec 26 — when an **invalid `font:` shorthand** comes back
+(`node test/browser/fonts.test.cjs --src`, the one browser suite with a pure-Node mode; see the
+🔤 section). The ~40 browser suites stay manual: installing Chromium every run is
 expensive and several need the owner's real files, which must never enter this public repo.
 
 - Data persists in **Vercel Blob** as a single JSON snapshot (prefix `bd-data-`).
@@ -574,9 +576,10 @@ browser: **28 controls on the join page** (21 input · 2 textarea · 2 select ·
 13.33px**, the address textarea in **monospace**. That is the real cause of "ขนาดบนมือถือไม่เหมาะสม".
 ⇒ written as `font-size` / `line-height` / `font-family` separately, and the fields are **16px**,
 below which **Safari on iPhone zooms the whole page on every tap**. ⛔ Never write a `font:` shorthand
-ending in `inherit` again. ⚠️ The same invalid pattern is still in **`src/pricelist.html` (5 places,
-5 controls)** and in **`dashboard_template.html` (many)** — measured, not guessed, and left alone
-this round because the owner asked about the join page; it is a real defect on both.
+ending in `inherit` again. ✅ **The same pattern was in the other two files too and was fixed on
+26 Dec 26** — see the 🔤 section below; the counts quoted here at the time ("5 places" / "many") were
+a grep estimate and the measured answer is **9 rules in `src/pricelist.html` and 6 in
+`dashboard_template.html`**.
 **④ The service copy was rewritten because it read like a scam ad, and the diagnosis is reusable**:
 all four cards had the same shape (a claim plus three short clauses) and boasted things a reader
 cannot check — *"ไม่ผ่านคนกลาง"*, *"ราคาสำหรับร้านค้าจริง"* — which is exactly the register Thai
@@ -623,6 +626,71 @@ owner's own complaint from the previous round, which had quietly become unguarde
 1200×448 letterbox, because the frame simply gets shorter with it. ⇒ §⑪ now also compares
 `dc-front.jpg` against **`warehouse-door.jpg`, the uncropped original** (old 50% · new 71% ⇒
 threshold 65%). 🔑 "เห็นไม่เต็มคลัง" has two causes and one guard only ever covered one of them.
+
+## 🔤 ช่องกรอกและปุ่มต้องใช้ฟอนต์และขนาดที่ออกแบบไว้ — ทั้งสามหน้า (26 ธ.ค. 69)
+The owner, after being told the same bug was still in the other two files: *"แก้ฟอนต์ในหน้าแคตตาล็อก
+กับเว็บหลักด้วยเลย"*. Guarded by **`node test/browser/fonts.test.cjs`** (27 checks, no real file
+needed — so it runs every time), whose **`--src` mode is pure Node and now runs in CI** beside the
+data-safety suites: the scanner lives in the suite, **not duplicated in the workflow**.
+⛔⛔ **The rule, once: `font: <size>/<line-height> inherit` is INVALID CSS.** `inherit` is a CSS-wide
+keyword and cannot be a *component* of a shorthand (only the whole value, `font:inherit`), so the
+browser **drops the entire declaration silently** — no error anywhere — and the control falls back to
+the browser's own font, because `input`/`select`/`button`/`textarea` **do not inherit the page font by
+themselves**. ✅ Always write `font-weight` / `font-size` / `line-height` / `font-family` separately.
+📏 **Measured in a real browser before anything was written, and the two pages were broken in two
+different ways — say which, rather than "the app was broken":**
+**① the catalogue has no global control rule at all** ⇒ **11 of its 11 controls rendered in
+Arial 13.3333px** while the CSS asked for 14–16.5px — **both the font and the size were lost**
+(the month chips, the search box, the category select, the sort select, the brand button, 5 brand
+chips, เลือกทั้งหมด).
+**② the staff app has had `button{font-family:inherit}` + `input,select{font-family:inherit}` since
+line 20–21** ⇒ it lost **only the size**: `.copy-again` 14→13.33 · `.copy-btn` 13.5→13.33 ·
+`.cal-status button` 12.5→13.33 · `.ms-b` 13→13.33 · `.ms-in` 15→13.33. ⚠️ **`textarea` was missing
+from that list**, so `#copyBox` — the box an admin taps to copy a shop's details into LINE — rendered
+Thai in a **monospace** font; `textarea` is in the rule now, which is a **font-only change that moves
+no layout**, and ⛔ the two boxes that are *deliberately* monospace still are, because a class rule
+beats an element rule (**`.pm-paste`** = the Excel paste box · **`.sp-fin`** = the order-number box —
+🔑 a guard that destroys good design is worse than no guard, so the suite checks both are untouched).
+⚠️ **Text-entry controls are 16px minimum, buttons keep their designed size.** Below 16px Safari on
+iPhone zooms the whole page on every tap; a button never takes typed input, so it is exempt — which is
+why every button here renders at exactly the size its rule always asked for and **no layout moved**.
+Raised for that reason: the catalogue's `.sortsel select` 15.5→16, the staff app's `.ms-in` 15→16 and
+`.copy-card textarea` 13→16 (that one is tapped, to select-all).
+🔴 **The one thing that DID move, and I caused it: bigger month chips wrapped onto two lines.**
+📏 Measured across all 12 month pairs at 390px — Thai month names differ in length, and `มี.ค.`/`เม.ย.`
+are the long ones: old Arial 13.33px + `padding:10px 18px` wrapped **0/12** (worst right edge 349) ·
+the correct 15.5px at the same padding wrapped **12/12** · at 14px **2/12** · **at 12px 0/12, worst
+367/390** ⇒ `.rnd button` is `padding:10px 12px`, height unchanged at 41px.
+⛔ **Never "fix" that by shrinking the font back** — the font size is the thing the owner asked for.
+⚠️⚠️ **And `plrounds` §⑦ only ever measured TODAY's month, so it was green by luck of the calendar**
+— at `padding:14px` it would have passed in December and failed in March. **§⑦.5 now pins the longest
+pair** (faking the browser clock to 10 March) ⇒ 37 checks. 🔑 Same family as `salesOldMonths`: a
+fixture built from today proves nothing about the other eleven months.
+⚠️ **`Sarabun` is never actually loaded** — no `@font-face`, no Google Fonts link in any of the three
+files — so `font-family:'Sarabun','Segoe UI',system-ui` resolves to whatever Thai font the device has
+(Apple → system-ui · Windows → Leelawadee UI · Android → Noto Sans Thai). That is **not** this bug (the
+browser honours the list; it just cannot find the first name) and the fix makes the controls match the
+body text on every device. ⛔ Do not add a web-font link to the customer-facing catalogue without
+measuring: it is a network dependency on a page elderly shop owners open on slow connections. ⚠️ It
+also means the 23px of slack on the chip row is measured in *this* container's font, not the owner's.
+⚠️ **Still unchanged, reported not fixed: 15 CSS rules in the staff app put a text-entry control under
+16px with perfectly valid CSS** (`.login-card input` 15px · `.sp-kt input` 13px · `.dt-srch input` 15px
+· `.cst-bulk` 12.5px · `.pm-map select` 12px …). They render at the size they were designed to, so they
+are **not** this bug; raising them would move the frozen 4-column keying table and the bulk bar, which
+is measured at 390px by three suites. ⇒ a separate round, the owner's call. (`.stk-find input` itself
+is already 16px — only its `::placeholder` is 14px, which does not trigger the zoom.)
+⚠️ Verified by reverting each of the 20 guards: the catalogue's global rule fails 2 checks, `.rnd button`
+4, `.filt input/select` 6, `.sortsel select` back to 15.5px 1, `.bbtn` 4, `.bchip` 4, `.bpan .act button`
+4, `.bnote button` 2, `.sortnote button` 2, `.more` 2, the chip padding back to 18px 2 (in `plrounds`);
+and in the staff app: `textarea` out of the global rule 1, `.copy-card textarea` 5, `.copy-again` 4,
+`.copy-btn` 4, `.cal-status button` 4, `.ms-b` 4, `.ms-in` 5, a correctly-written 15px there 2, and
+"fixing" `.pm-paste` away from monospace 1.
+⚠️⚠️ **The global rule reverted to "0 พัง" on the first run, and the rule "0 พัง ⇒ check the guard
+first" said why: it is genuinely dead against everything that exists today**, since every per-rule
+declaration now sets `font-family:inherit` itself. What it really protects is **a future control with
+no rule of its own** — which is exactly the difference between the two pages above — so §② now injects
+a bare `<button>`/`<input>/<select>/<textarea>` and measures those. ⛔ Without that case it would be
+"dead code that looks like a guard", which this project rates worse than no guard at all.
 
 ## Admin site (`/admin`) + 🧾 DCODE (owner's order, 10 Nov 26)
 *"สร้างเวปแยกใช้งานกันระหว่างเซลล์และแอดมิน แต่ข้อมูลยังส่งเชื่อมกันได้อยู่ … เวปแอดมินจะเอาแค่หัวข้อ
@@ -6749,14 +6817,21 @@ code, never printed.
   2 they would be stuck on the furthest price.
   📱 The heading in front of the chips is the single word **เดือน** because it is measured: at 390px
   `ดูราคาเดือน` and `ราคาเดือน` both push the second chip onto a line of its own, while `เดือน`
-  leaves the pair on one line (last chip's right edge **345/390**).
-  Prove it with **`node test/browser/plrounds.test.cjs`** (36 checks, self-contained with made-up
+  leaves the pair on one line (last chip's right edge **345/390** then, **362/390** since the chips
+  were given their designed font size on 26 ธ.ค. 69 — see the 🔤 section).
+  Prove it with **`node test/browser/plrounds.test.cjs`** (37 checks, self-contained with made-up
   codes, prices and brand names — the repo is public, and unlike `pricelist.test.cjs` it needs no
   real file, so these guards actually run). ⚠️ Its round labels are built from the machine's own
   today, never hard-coded, or it would fail by itself next month (the `salesOldMonths` lesson).
-  ⚠️ Verified by reverting each of the 8 guards: drawing every round fails 12 checks, the old chip
+  ⚠️⚠️ **…but §⑦ measured only TODAY's month, and Thai month names differ in length** — at some
+  paddings the chips fit in December and wrap in March, so the guard was green by luck of the
+  calendar. **§⑦.5 pins the longest pair (`มี.ค.`/`เม.ย.`) by faking the browser clock**, measured
+  367/390 — same family as `salesOldMonths`: a fixture built from today proves nothing about the
+  other eleven months.
+  ⚠️ Verified by reverting each of the 9 guards: drawing every round fails 12 checks, the old chip
   label 7, the old blue box 12, the `รอบราคา` heading 3, the `nowIdx` fallback 2, cutting `P.rounds`
-  5, the footer's round wording 3, and a heading long enough to wrap the chips 1.
+  5, the footer's round wording 3, a heading long enough to wrap the chips 1, and the chip padding
+  back to 18px 2.
   **🏷 Every brand logo on the application page links into this catalogue, filtered to that brand**
   (`bKey`/`PRICE_URL` in `src/join.html` · `BH`/`bNorm`/`prBrandHint`/`prBrandPick`/`prBrandApply`/
   `bNote` in `src/pricelist.html`, owner 21 Dec 26 with a phone screenshot of the brand grid:

@@ -169,6 +169,8 @@ node tools/distrib/selftest.cjs        # ต้องขึ้น ALL PASS
 ```
 merge-safety 415 · journal 14 · heal 64 · **archive 69** · auth-renew 74
   ↑ ห้าชุดนี้รันเองทุกครั้งที่ push แล้ว (`.github/workflows/test.yml`)
+  ⚠️ ตัวเลขข้างบนคือค่าที่ "วัดวันนั้น" — ตอนนี้ CI มีมากกว่านั้นแล้ว: + partner + pull
+     + `fonts --src` (สแกนรูปย่อ font: ที่เขียนผิด · 26 ธ.ค. 69) ⇒ ดูรายการจริงใน test.yml เสมอ
 cstock 249 · dailydc 32 · datestep 78 · dcode 112 · dropback 45 · dtd 185 · kpi 21
 layout 65 · nodrop 42 · ocr-promo 36 · ordercolor 46 · ordhist 35 · ordtrk 112
 pjp SKIP · pjpcal 58 · pjpdc 36 · plan 107 · price SKIP · pricelist SKIP

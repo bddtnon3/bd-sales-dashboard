@@ -215,6 +215,49 @@ const BANNED = ['รอบของบริษัทยูนิลีเวอ
   t('⑦ 📱 ไม่มีการเลื่อนซ้ายขวาทั้งหน้า', m.sw <= m.w + 1, m.sw + '/' + m.w);
   t('⑦ 📱 ปุ่มสูงพอให้นิ้วกด (≥ 36px)', m.r.every((x) => x.h >= 36), JSON.stringify(m.r.map((x) => x.h)));
 
+  /* ════════════ ⑦.5 📱 คู่เดือนที่ "ชื่อยาวที่สุด" — มี.ค. / เม.ย. ════════════
+   * 📏 บทเรียน 26 ธ.ค. 69 — ด่าน ⑦ ข้างบนวัดแค่ "เดือนของวันนี้" และ **ชื่อเดือนไทยยาวไม่เท่ากัน**
+   *    ⇒ เดือนสั้น (ม.ค./ก.พ.) ผ่าน แต่เดือนยาว (มี.ค./เม.ย.) ตกบรรทัด ⇒ ด่านเขียวเพราะปฏิทิน
+   *    ไม่ใช่เพราะหน้าเว็บถูก. เจอตอนแก้ขนาดฟอนต์ปุ่มเดือนให้ถูกต้อง (13.33px → 15.5px)
+   *    แล้ววัดครบทั้ง 12 คู่เดือนที่ 390px:
+   *      ของเดิม Arial 13.33px + pad 18px → ตกบรรทัด 0/12 · ขอบขวาสุด 349
+   *      ฟอนต์ถูกต้อง 15.5px + pad 18px  → ตกบรรทัด **12/12**
+   *      ฟอนต์ถูกต้อง 15.5px + pad 14px  → ตกบรรทัด 2/12 (มี.ค. · เม.ย.)
+   *      ฟอนต์ถูกต้อง 15.5px + pad 12px  → ตกบรรทัด 0/12 · ขอบขวาสุด 367  ✅
+   * ⚠️ ต้องปลอมนาฬิกาของเบราว์เซอร์ เพราะหน้าเว็บอ่าน "วันนี้" เพื่อตัดสินว่ารอบไหนคือ "ตอนนี้"
+   */
+  {
+    const R = { y: new Date().getFullYear() + 1, m: 3 };     /* มี.ค. ปีหน้า */
+    DATA = payload([R, addM(R, 1)]);                         /* มี.ค. + เม.ย. */
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+    const lp = await ctx.newPage();
+    lp.on('pageerror', (e) => errs.push('long-month: ' + e));
+    /* กลางรอบ มี.ค. (รอบตัดวันที่ 25 ก.พ. → 24 มี.ค.) */
+    await lp.addInitScript((ms) => {
+      const Real = Date;
+      // eslint-disable-next-line no-global-assign
+      Date = class extends Real {
+        constructor(...a) { if (a.length === 0) super(ms); else super(...a); }
+        static now() { return ms; }
+      };
+    }, Date.UTC(R.y, 2, 10, 5, 0, 0));
+    await lp.goto('http://127.0.0.1:' + PORT + '/?m=' + Date.now(), { waitUntil: 'networkidle' });
+    await lp.waitForTimeout(260);
+    const lm = await lp.evaluate(() => {
+      const bs = [...document.querySelectorAll('#rnd button')];
+      const r = bs.map((x) => { const q = x.getBoundingClientRect();
+        return { r: Math.round(q.right), y: Math.round(q.top) }; });
+      return { n: bs.length, txt: bs.map((x) => x.textContent.trim()), r: r,
+        w: document.documentElement.clientWidth,
+        lines: new Set(r.map((x) => x.y)).size };
+    });
+    t('⑦.5 📱 คู่เดือนชื่อยาวที่สุดต้องอยู่บรรทัดเดียวด้วย (ไม่ใช่ผ่านเพราะเดือนนี้ชื่อสั้น)',
+      lm.n === 2 && lm.lines === 1 && lm.r.every((x) => x.r <= lm.w),
+      lm.txt.join(' / ') + ' → ' + lm.lines + ' บรรทัด · ขอบขวา ' +
+      lm.r.map((x) => x.r).join(',') + '/' + lm.w);
+    await ctx.close();
+  }
+
   t('ไม่มี JS error', errs.length === 0, errs.join(' | ').slice(0, 200));
 
   await b.close(); srv.close();

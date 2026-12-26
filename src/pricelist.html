@@ -34,6 +34,17 @@
 body{font-family:'Sarabun','Segoe UI',system-ui,sans-serif;color:var(--ink);background:var(--bg);
   -webkit-font-smoothing:antialiased;line-height:1.55}
 img{max-width:100%;display:block}
+/* ⛔⛔ ช่องกรอกและปุ่ม **ไม่สืบทอดฟอนต์จาก body เอง** — เบราว์เซอร์ตั้งฟอนต์ของตัวเองให้
+   (Arial 13.3333px) ⇒ ต้องสั่ง font-family:inherit เสมอ
+   📏 วัดเมื่อ 26 ธ.ค. 69 ก่อนแก้: ปุ่ม/ช่องกรอกในหน้านี้ **11 ตัวจาก 11 ตัว** ขึ้นเป็น
+      **Arial 13.3333px** ทั้งที่ CSS เขียนขนาดไว้ 14–16.5px — เพราะทุกกฎเขียนด้วยรูปย่อ
+      `font: <ขนาด>/<ระยะบรรทัด> inherit` ซึ่ง **ผิดไวยากรณ์** (ดูคำอธิบายที่ .rnd button)
+      ⇒ เบราว์เซอร์ทิ้งทั้งบรรทัดเงียบ ๆ แล้วตกกลับไปใช้ฟอนต์ของตัวเอง
+   ⚠️ บรรทัดนี้เป็น **ตาข่ายชั้นสอง** สำหรับปุ่ม/ช่องที่ยังไม่มีกฎของตัวเอง — กฎรายตัวข้างล่าง
+      ก็สั่ง font-family:inherit ของมันเองอยู่แล้ว (เว็บหลักมีบรรทัดนี้มาตั้งแต่ต้น ซึ่งเป็นเหตุผล
+      ที่ฝั่งนั้นเสียแค่ "ขนาด" ไม่เสีย "ฟอนต์" — หน้านี้ไม่มี จึงเสียทั้งสองอย่าง)
+   ⚠️ กฎที่ใช้ class (เช่น .pm-paste ของเว็บหลักที่ตั้งใจให้เป็นฟอนต์พิมพ์ดีด) ชนะบรรทัดนี้เสมอ */
+button,input,select,textarea{font-family:inherit}
 .wrap{max-width:980px;margin:0 auto;padding:0 16px}
 
 header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
@@ -52,8 +63,22 @@ header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0
 .top p{color:var(--muted);font-size:14px;margin-top:6px}
 .rnd{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;align-items:center}
 .rnd .lb{font-size:12.5px;font-weight:800;color:var(--muted);margin-right:2px}
-.rnd button{background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:10px 18px;
-  font:700 15.5px/1.2 inherit;color:var(--muted);cursor:pointer}
+/* ⛔⛔ ห้ามเขียน `font: <ขนาด>/<ระยะบรรทัด> inherit` อีก — **ผิดไวยากรณ์ CSS**
+   คำว่า inherit เป็นคำสงวนของ CSS ใช้เป็น "ชิ้นส่วน" ของรูปย่อไม่ได้ (ใช้ได้แค่ `font:inherit`
+   เดี่ยว ๆ) ⇒ เบราว์เซอร์ทิ้งทั้งบรรทัดเงียบ ๆ ไม่ขึ้น error ที่ไหนเลย
+   ✅ เขียนแยกเป็น font-weight / font-size / line-height / font-family เสมอ
+   📏 เจอ 22 ธ.ค. 69 ในหน้าใบสมัคร (28 ช่องกรอกขึ้นเป็น Arial 13.33px) แล้ววัดซ้ำทั้งโปรเจกต์
+      26 ธ.ค. 69 เจอรูปเดียวกันในหน้านี้ 9 กฎ และในเว็บหลักอีก 6 กฎ — แก้ครบทั้งสามไฟล์แล้ว */
+/* 📏 padding ข้าง 18px → 12px เพราะการแก้ฟอนต์ทำให้ปุ่มกว้างขึ้น (13.33px → 15.5px)
+   วัดที่ 390px ครบทั้ง 12 คู่เดือน (ชื่อเดือนไทยยาวไม่เท่ากัน — "มี.ค."/"เม.ย." ยาวสุด):
+     ของเดิม Arial 13.33px + pad 18px → ตกบรรทัด 0/12 · ขอบขวาสุด 349/390
+     ฟอนต์ถูกต้อง 15.5px + pad 18px  → ตกบรรทัด **12/12**  ⛔
+     ฟอนต์ถูกต้อง 15.5px + pad 14px  → ตกบรรทัด 2/12 (มี.ค. · เม.ย.)
+     ฟอนต์ถูกต้อง 15.5px + pad 12px  → ตกบรรทัด 0/12 · ขอบขวาสุด 367/390  ✅
+   ⛔ ห้ามแก้ด้วยการลดขนาดฟอนต์กลับ — ขนาดฟอนต์คือสิ่งที่เจ้าของสั่งให้แก้
+   ⚠️ สูงยังเท่าเดิม 41px (padding บน-ล่างไม่ขยับ) ⇒ นิ้วยังกดได้สบาย */
+.rnd button{background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:10px 12px;
+  font-weight:700;font-size:15.5px;line-height:1.2;font-family:inherit;color:var(--muted);cursor:pointer}
 .rnd button.on{background:var(--uni);border-color:var(--uni);color:#fff}
 .win{margin-top:10px;background:var(--uni-soft);border:1px solid var(--uni-line);border-radius:12px;
   padding:12px 16px;font-size:15px;color:var(--uni-dark);font-weight:600;line-height:1.6}
@@ -65,8 +90,10 @@ header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0
    ต้องมานั่งคำนวณระยะ top ให้พอดีกันเอง ซึ่งพังทันทีที่แถบใดแถบหนึ่งสูงเปลี่ยน */
 .filt{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 0;
   background:var(--bg);padding:10px 0 11px;border-bottom:1px solid var(--line)}
+/* ⚠️ ช่องกรอก/ช่องเลือก ต้อง **ไม่ต่ำกว่า 16px** — ต่ำกว่านั้น Safari บนไอโฟนจะ
+   ซูมทั้งหน้าทุกครั้งที่แตะช่อง แล้วลูกค้าต้องถ่างนิ้วย่อกลับเอง (ปุ่มไม่โดนกฎนี้) */
 .filt input,.filt select{border:1.5px solid var(--line);border-radius:11px;padding:13px 15px;
-  font:600 16.5px/1 inherit;color:var(--ink);background:#fff;min-width:0}
+  font-weight:600;font-size:16.5px;line-height:1;font-family:inherit;color:var(--ink);background:#fff;min-width:0}
 .filt input{flex:1 1 230px}
 .filt input:focus,.filt select:focus{outline:none;border-color:var(--uni)}
 .cnt{font-size:14.5px;color:var(--muted);padding:12px 2px 0;font-weight:600}
@@ -105,23 +132,27 @@ header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0
    จอใหญ่ซ่อนช่องนี้ เพราะกดที่หัวคอลัมน์ได้ตรงกว่า */
 .sortsel{display:none;margin-top:12px;align-items:center;gap:10px}
 .sortsel label{font-size:15px;font-weight:700;color:var(--muted);flex:0 0 auto}
+/* 15.5px → 16px: ช่องเลือกก็ทำให้ไอโฟนซูมเหมือนช่องกรอก (ดูกฎที่ .filt input) */
 .sortsel select{flex:1 1 auto;border:1.5px solid var(--line);border-radius:11px;padding:12px 14px;
-  font:700 15.5px/1 inherit;color:var(--ink);background:#fff;min-width:0}
+  font-weight:700;font-size:16px;line-height:1;font-family:inherit;color:var(--ink);background:#fff;min-width:0}
 .bbar{margin-top:12px}
 .bbtn{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:12px 16px;
-  font:700 16px/1 inherit;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:9px}
+  font-weight:700;font-size:16px;line-height:1;font-family:inherit;color:var(--ink);cursor:pointer;
+  display:inline-flex;align-items:center;gap:9px}
 .bbtn:hover{border-color:var(--uni)}
 .bbtn .cnt2{background:var(--uni);color:#fff;border-radius:999px;padding:3px 10px;font-size:13.5px}
 .bpan{display:none;margin-top:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
 .bpan.on{display:block}
 .bchips{display:flex;flex-wrap:wrap;gap:9px}
 .bchip{background:var(--bg);border:1.5px solid var(--line);border-radius:999px;padding:10px 16px;
-  font:700 15.5px/1.2 inherit;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+  font-weight:700;font-size:15.5px;line-height:1.2;font-family:inherit;color:var(--ink);cursor:pointer;
+  display:inline-flex;align-items:center;gap:7px}
 .bchip small{color:var(--muted);font-weight:700}
 .bchip.on{background:var(--uni);border-color:var(--uni);color:#fff}
 .bchip.on small{color:#fff;opacity:.8}
 .bpan .act{margin-top:12px;display:flex;gap:10px;flex-wrap:wrap}
-.bpan .act button{background:none;border:none;color:var(--uni);font:700 15px/1 inherit;cursor:pointer;
+.bpan .act button{background:none;border:none;color:var(--uni);cursor:pointer;
+  font-weight:700;font-size:15px;line-height:1;font-family:inherit;
   text-decoration:underline;padding:4px}
 /* แถบบอกว่ากำลังกรองแบรนด์อยู่ (มาจากการกดโลโก้แบรนด์ในหน้าใบสมัคร)
    ⚠️ รายการที่ถูกกรองต้อง **บอกเสมอว่ากรองอยู่** ไม่งั้นลูกค้าอ่านว่า "ศูนย์มีของแค่นี้"
@@ -131,7 +162,8 @@ header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0
   display:flex;flex-wrap:wrap;gap:9px;align-items:center}
 .bnote b{font-weight:800}
 .bnote button{background:#fff;border:1.5px solid var(--uni-line);border-radius:999px;
-  padding:11px 16px;font:700 14px/1 inherit;color:var(--uni);cursor:pointer}
+  padding:11px 16px;font-weight:700;font-size:14px;line-height:1;font-family:inherit;
+  color:var(--uni);cursor:pointer}
 .sorted{background:var(--uni)!important;color:#fff!important}
 .sorted small{color:#fff!important;opacity:.8}
 .pl-tbl th.sv{cursor:pointer;user-select:none}
@@ -142,7 +174,8 @@ header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0
   padding:11px 15px;margin-top:12px;font-size:15px;color:var(--uni-dark);font-weight:700;
   display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
 .sortnote button{background:#fff;border:1.5px solid var(--uni-line);border-radius:10px;
-  padding:8px 14px;font:700 14.5px/1 inherit;color:var(--uni);cursor:pointer}
+  padding:8px 14px;font-weight:700;font-size:14.5px;line-height:1;font-family:inherit;
+  color:var(--uni);cursor:pointer}
 /* ⚠️ หัวตารางต้องหนีบอยู่ใต้แถบหัวเว็บพอดี แต่แถบหัวเว็บ **สูงไม่เท่ากันในแต่ละจอ**
    (วัดแล้ว: ที่ 390px ชื่อบริษัทตกบรรทัด แถบจึงสูงกว่าบนจอคอม) ⇒ เลขตายตัวจะหลุดเสมอ
    ⛔ ไม่ hard-code 65px อีก — hdH() อ่านความสูงจริงแล้วใส่ไว้ใน --hh (ค่าสำรองไว้กันตอนยังไม่ได้วัด) */
@@ -194,7 +227,8 @@ header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0
   padding:7px 12px;display:inline-block}
 .nt-muted{color:var(--muted)}
 .more{display:block;width:100%;margin:18px 0 0;background:#fff;border:1.5px solid var(--uni-line);
-  border-radius:12px;padding:14px;font:800 14.5px/1 inherit;color:var(--uni);cursor:pointer}
+  border-radius:12px;padding:14px;font-weight:800;font-size:14.5px;line-height:1;font-family:inherit;
+  color:var(--uni);cursor:pointer}
 .more:hover{background:var(--uni-soft)}
 .empty{background:#fff;border:1px solid var(--line);border-radius:14px;padding:30px 18px;text-align:center;
   color:var(--muted);font-size:14px}
