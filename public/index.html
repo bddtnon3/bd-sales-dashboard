@@ -962,6 +962,50 @@ tr.sp-backl>td{background:#fff;font-size:13px}
 #ptnBody{max-width:1100px}
 .ptn-wrap{margin-bottom:12px}
 .ptn-h{font-size:15px;font-weight:800;color:var(--ink);margin-bottom:7px}
+ 
+.pboth-btn{display:inline-block;margin:4px 0 10px;padding:9px 16px;border-radius:999px;border:1.5px solid var(--blue);
+  background:#fff;color:var(--blue);font-weight:800;font-size:14.5px;cursor:pointer;font-family:inherit}
+.pboth-btn .ch{color:#D02E29}
+.pboth-btn.on{background:#141B26;border-color:#141B26;color:#fff}
+.pboth-side .ch,.pboth-leg .ch,.pboth-t .ch{color:#D02E29}
+.pboth-side .bd,.pboth-leg .bd,.pboth-t .bd{color:var(--blue)}
+.pboth-side .tot{color:#141B26}
+.pboth-leg{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px;margin:0 0 8px;color:var(--ink)}
+.pboth-leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.pboth-leg i.ch{background:#D02E29}.pboth-leg i.bd{background:var(--blue)}.pboth-leg i.tot{background:#141B26}
+.pboth-leg .m{font-size:12.5px;color:var(--muted)}
+.pboth-f{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.pboth-f button{padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);
+  font-size:14px;cursor:pointer;font-family:inherit}
+.pboth-f button span{opacity:.7}
+.pboth-f button.on{background:#141B26;border-color:#141B26;color:#fff;font-weight:700}
+.pboth-t{width:100%;border-collapse:collapse;background:#fff}
+.pboth-t th{text-transform:none;letter-spacing:0;text-align:right;padding:9px 12px;font-size:13.5px;white-space:nowrap;border-bottom:3px solid var(--line);color:var(--ink)}
+.pboth-t th:first-child{text-align:left}
+.pboth-t th.ch{border-bottom-color:#D02E29}.pboth-t th.bd{border-bottom-color:var(--blue)}.pboth-t th.tot{border-bottom-color:#141B26;color:#141B26}
+.pboth-t td{padding:9px 12px;border-top:1px solid var(--line);text-align:right;white-space:nowrap;font-size:15px;
+  font-weight:700;font-variant-numeric:tabular-nums}
+.pboth-t td.nm{text-align:left;white-space:normal;font-weight:600;font-size:14px;color:var(--ink)}
+.pboth-t td .cd{font-size:12px;color:#8A93A3;font-family:monospace;font-weight:500}
+.pboth-t td.tot{color:#141B26;font-weight:800;font-size:16px;background:#F7F9FC}
+.pboth-t td .nil{color:#B5BDC9;font-weight:400}
+.pboth-t td .neg{color:#8A1C17}
+.pboth-t td sup{color:var(--muted);font-weight:600}
+.pboth-t td.none{text-align:center;color:var(--muted);font-weight:400;padding:16px}
+@media(max-width:760px){
+  .pboth-t thead{display:none}
+  .pboth-t,.pboth-t tbody{display:block;background:transparent}
+  .pboth-t tr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;border:1px solid var(--line);border-radius:12px;
+    padding:10px 12px;margin-bottom:8px;background:#fff}
+  .pboth-t td{display:block;border:0;padding:0;text-align:left;background:transparent!important;font-size:16px}
+  .pboth-t td.nm{grid-column:1/-1;font-weight:700;font-size:14.5px}
+  .pboth-t td.tot{text-align:right;font-size:18px}
+  .pboth-t td.none{grid-column:1/-1;text-align:center}
+  .pboth-t td[data-l]::before{content:attr(data-l);display:block;font-size:11.5px;font-weight:600;margin-bottom:2px}
+  .pboth-t td.ch::before{color:#D02E29}.pboth-t td.bd::before{color:var(--blue)}.pboth-t td.tot::before{color:#141B26}
+  .pboth-t tbody tr:hover{background:#fff}
+  .pboth-w{border:0;box-shadow:none;background:transparent;overflow:visible}
+}
 .ptn-side{margin-bottom:10px;padding:9px 11px;border:1.5px solid #BBD2F2;border-radius:11px;
   background:#F4F8FE;font-size:13px;line-height:1.7;color:var(--ink)}
 .ptn-note{margin-top:9px;padding:9px 11px;border:1.5px solid var(--line);border-radius:11px;
@@ -4081,6 +4125,86 @@ function ptnStockTbl(){
     (body||'<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px">'+none+'</td></tr>')+'</tbody></table></div>';
 }
  
+function ptnBothFmt(p,ps){
+  if(p===null||typeof p==="undefined"||p===""||!isFinite(+p))return "—";
+  const n=Math.round(+p),k=(+ps>1)?Math.round(+ps):0;
+  if(!k)return n.toLocaleString()+" ชิ้น";
+  const a=Math.abs(n),cs=Math.floor(a/k),pc=a-cs*k;
+  return (n<0?"-":"")+cs.toLocaleString()+"/"+pc;
+}
+function ptnBothJoin(chIn,bdIn,host){
+  const S=v=>String(v==null?"":v).trim();
+  const psOf=v=>{const n=+v;return isFinite(n)&&n>1?Math.round(n):null;};
+  const pcsOf=v=>(v===null||typeof v==="undefined"||v===""||!isFinite(+v))?null:Math.round(+v);
+  const ch=(Array.isArray(chIn)?chIn:[]).filter(r=>r&&S(r.code)).slice().sort((a,b)=>S(a.code)<S(b.code)?-1:S(a.code)>S(b.code)?1:0);
+  const bdBy=new Map();
+  (Array.isArray(bdIn)?bdIn:[]).forEach(b=>{if(b&&S(b.code)&&!bdBy.has(S(b.code)))bdBy.set(S(b.code),b);});
+  const claimed=new Set(),pair=new Map();
+  ch.forEach(c=>{const t=S(c.bd_code);if(t&&bdBy.has(t)&&!claimed.has(t)){pair.set(S(c.code),{b:bdBy.get(t),by:"link"});claimed.add(t);}});
+  ch.forEach(c=>{const k=S(c.code);if(S(c.bd_code)||pair.has(k))return;
+    if(bdBy.has(k)&&!claimed.has(k)){pair.set(k,{b:bdBy.get(k),by:"same"});claimed.add(k);}});
+  const sideCh=c=>{const ps=psOf(c.pack_size),pcs=c.in_zort===false?null:pcsOf(c.available_pieces);
+    return {code:S(c.code),name:S(c.name),pcs:pcs,ps:ps,text:ptnBothFmt(pcs,ps)};};
+  const sideBd=b=>{const ps=psOf(b.pack_size),pcs=pcsOf(b.available_pieces);
+    return {code:S(b.code),name:S(b.name),pcs:pcs,ps:ps,text:pcs!==null?ptnBothFmt(pcs,ps):(S(b.text)||"—")};};
+  const mk=(c,b,brand,by)=>{
+    const ref=host==="choice"?((c&&c.ps)||(b&&b.ps)||null):((b&&b.ps)||(c&&c.ps)||null);
+    const both=!!(c&&b);let tot=0,any=false,approx=false;
+    [c,b].forEach(x=>{if(!x)return;if(x.pcs===null){approx=true;return;}any=true;
+      const v=x.pcs>0?x.pcs:0;
+      if(ref&&x.ps)tot+=v*ref/x.ps;else{tot+=v;if(both&&ref)approx=true;}});
+    if(both&&!ref)approx=true;
+    const name=host==="choice"?((c&&c.name)||(b&&b.name)||""):((b&&b.name)||(c&&c.name)||"");
+    return {key:(c?"c:"+c.code:"")+(b?"|b:"+b.code:""),name:name,brand:brand,ch:c,bd:b,
+      total:any?Math.round(tot):null,totalPs:ref,approx:approx,by:by};
+  };
+  const out=[];
+  ch.forEach(c=>{const p=pair.get(S(c.code));
+    if(p)out.push(mk(sideCh(c),sideBd(p.b),S(c.brand)||S(p.b.brand),p.by));
+    else if(c.in_zort!==false)out.push(mk(sideCh(c),null,S(c.brand),""));});
+  bdBy.forEach((b,k)=>{if(claimed.has(k)||b.in_warehouse===false)return;out.push(mk(null,sideBd(b),S(b.brand),""));});
+  return out.sort((a,b)=>(a.brand||"~").localeCompare(b.brand||"~","th")||a.name.localeCompare(b.name,"th")||(a.key<b.key?-1:1));
+}
+ 
+function ptnBothBd(){
+  const idx=(typeof stkIdx==="function")?stkIdx():{};
+  return Object.keys(idx).map(c=>{
+    const r=idx[c]||{},ps=(typeof stkPs==="function"?stkPs(c,"sale"):0)||0;
+    const a=(typeof stkParse==="function")?stkParse(String(r.i==null?"":r.i)):{cs:0,pc:0};
+    return {code:c,name:String(r.n||((typeof prodName==="function")?prodName(c):"")||""),brand:String(r.br||""),
+      pack_size:ps>0?ps:null,available_pieces:ps>0?a.cs*ps+a.pc:null,text:String(r.i==null?"":r.i)};
+  });
+}
+function ptnBothOnly(k){PTNV.bonly=k;const el=document.getElementById("ptnList");if(el)el.innerHTML=ptnBothTbl();}
+function ptnBothToggle(){PTNV.both=!PTNV.both;ptnPaint();}
+function ptnBothTbl(){
+  const bd=ptnBothBd();
+  const all=ptnBothJoin((ptnRowsOf("stock")||[]).filter(r=>r&&typeof r==="object"),bd,"bd");
+  const c={all:all.length,both:0,ch:0,bd:0};
+  all.forEach(r=>{if(r.ch&&r.bd)c.both++;else if(r.ch)c.ch++;else c.bd++;});
+  const o=PTNV.bonly||"all";
+  const hit=all.filter(r=>(o==="all"||(o==="both"?(r.ch&&r.bd):o==="ch"?(r.ch&&!r.bd):(!r.ch&&r.bd)))&&
+    bdHit(PTNV.q,[r.name,r.brand,r.ch?r.ch.code:"",r.ch?r.ch.name:"",r.bd?r.bd.code:"",r.bd?r.bd.name:""]));
+  const cut=hit.slice(0,PTN_QMAX);
+  const nil='<span class="nil">—</span>';
+  const num=(x)=>x?('<span class="'+(x.pcs!==null&&x.pcs<0?"neg":"")+'">'+anaEsc(x.text)+'</span>'):nil;
+  const tot=r=>r.total===null?nil:anaEsc(ptnBothFmt(r.total,r.totalPs))+(r.approx?'<sup>*</sup>':"");
+  const codes=r=>{const a=r.ch&&r.ch.code,b=r.bd&&r.bd.code;
+    return (a&&b&&a!==b)?'<span class="ch">'+anaEsc(a)+'</span> · <span class="bd">'+anaEsc(b)+'</span>':anaEsc(a||b||"");};
+  let h=bd.length?"":'<div class="ptn-note">ℹ️ ยังไม่มีไฟล์สต็อกของบีดีในระบบ — ช่องบีดีจะขึ้นเมื่ออัพไฟล์สต็อก</div>';
+  h+='<div class="pboth-f">'+[["all","ทั้งหมด"],["both","มีทั้งสองฝั่ง"],["ch","เฉพาะ Choice"],["bd","เฉพาะบีดี"]].map(x=>
+    '<button type="button" class="'+(o===x[0]?"on":"")+'" onclick="ptnBothOnly(\''+x[0]+'\')">'+x[1]+' <span>'+(c[x[0]]||0).toLocaleString()+'</span></button>').join("")+'</div>';
+  const body=cut.map(r=>'<tr><td class="nm">'+anaEsc(r.name||"-")+'<div class="cd">'+codes(r)+'</div></td>'+
+    '<td class="ch" data-l="Choice">'+num(r.ch)+'</td><td class="bd" data-l="บีดี">'+num(r.bd)+'</td>'+
+    '<td class="tot" data-l="รวม">'+tot(r)+'</td></tr>').join("");
+  h+='<div class="tblwrap pboth-w"><table class="pboth-t"><thead><tr><th>สินค้า</th><th class="ch">Choice</th><th class="bd">บีดี</th><th class="tot">รวม</th></tr></thead><tbody>'+
+    (body||'<tr><td colspan="4" class="none">ไม่พบสินค้าที่ค้นหา</td></tr>')+'</tbody></table></div>';
+  const neg=cut.some(r=>(r.ch&&r.ch.pcs<0)||(r.bd&&r.bd.pcs<0)),apx=cut.some(r=>r.approx&&r.total!==null);
+  h+='<div class="psub pboth-n">'+(hit.length>cut.length?'<div>แสดง '+cut.length.toLocaleString()+' จาก '+hit.length.toLocaleString()+' รายการ — พิมพ์ค้นหาเพื่อหาตัวที่ต้องการ</div>':"")+
+    (neg?'<div>ยอดติดลบนับเป็น 0 ในช่องรวม</div>':"")+(apx?'<div>* ยอดรวมยังไม่ครบ — บางฝั่งยังไม่รู้จำนวนหรือขนาดบรรจุ</div>':"")+'</div>';
+  return h;
+}
+ 
 function ptnSideBand(){
   return '<div class="ptn-side">↔️ ตัวเลขในหมวดนี้เป็นของ <b>ร้าน Choice</b> ไม่ใช่ของบีดี</div>';
 }
@@ -4116,7 +4240,7 @@ function ptnStkLow(v){
   if(el)el.innerHTML=ptnStockTbl();
 }
  
-function ptnFind(v){PTNV.q=v;const el=document.getElementById("ptnList");if(el)el.innerHTML=(PTNV.sec==="cmp")?ptnCmpTbl():(PTNV.sec==="stock")?ptnStockTbl():ptnTbl(PTNV.sec);}
+function ptnFind(v){PTNV.q=v;const el=document.getElementById("ptnList");if(el)el.innerHTML=(PTNV.sec==="cmp")?ptnCmpTbl():(PTNV.sec==="stock")?(PTNV.both?ptnBothTbl():ptnStockTbl()):ptnTbl(PTNV.sec);}
  
 function ptnPipeHtml(){
   const D=PTNV.d||{},L=D.last||null,E=D.env||null,m=ptnMeta();
@@ -4187,9 +4311,24 @@ function ptnPipeHtml(){
 }
  
 function ptnStockHtml(){
-  let h=ptnSideBand()+ptnStamp("stock");
   const nd=ptnNoData("stock","สต็อก");
+  const on=!!PTNV.both&&!nd;
+  let h=on?'<div class="ptn-side pboth-side">🔀 กำลังดู<b>สต็อกรวมสองฝั่ง</b>: <b class="ch">แดง = ร้าน Choice</b> · <b class="bd">น้ำเงิน = คลังบีดี</b> · <b class="tot">ดำ = รวม</b></div>'
+    :ptnSideBand();
+  if(!on)h+=ptnStamp("stock");
   if(nd)return h+nd;
+   
+  h+='<button type="button" class="pboth-btn'+(on?" on":"")+'" onclick="ptnBothToggle()">'+
+    (on?'← กลับไปดูสต็อกร้าน Choice':'🔀 ดูสต็อกรวม <span class="ch">Choice</span> + บีดี')+'</button>';
+  if(on){
+    const up=(STOCKD&&+STOCKD.up)||0;
+    h+='<div class="pboth-leg"><span><i class="ch"></i><b class="ch">Choice</b> พร้อมขายในร้าน</span>'+
+      '<span><i class="bd"></i><b class="bd">บีดี</b> ขายได้ตอนนี้ในคลัง</span><span><i class="tot"></i><b>รวม</b> สองฝั่ง</span>'+
+      '<span class="m">· ทุกช่องเป็น ลัง/ชิ้น</span></div>';
+    const ca=+((ptnRecOf("stock")||{}).at)||0;
+    if(ca||up)h+='<div class="psub" style="margin:-2px 0 8px">🕒 '+(ca?'Choice '+anaEsc(fmtDateTime(ca)):"")+(ca&&up?" · ":"")+(up?'บีดี '+anaEsc(fmtDateTime(up)):"")+'</div>';
+    return h+ptnSearchBox("ค้นรหัสหรือชื่อสินค้า เช่น โอโม 2600")+'<div id="ptnList">'+ptnBothTbl()+'</div>';
+  }
   return h+ptnSearchBox("ค้นรหัสหรือชื่อสินค้า เช่น โอโม 2600")+'<div id="ptnList">'+ptnStockTbl()+'</div>';
 }
  
