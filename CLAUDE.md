@@ -58,14 +58,14 @@
 - 437:## The order form's colour grammar (analysed from the 01/09 confirm form)
 - 455:## Public shop-application page (`public/join.html` → `api/apply.js`)
 - 630:## 🔤 ช่องกรอกและปุ่มต้องใช้ฟอนต์และขนาดที่ออกแบบไว้ — ทั้งสามหน้า (26 ธ.ค. 69 …
-- 695:## Admin site (`/admin`) + 🧾 DCODE (owner's order, 10 Nov 26)
-- 745:## Request-size limit (why the client gzips)
-- 830:## Staying logged in (why `bdPost` exists)
-- 845:## 🧑 Role `manager` is not one person — `admin1`–`admin4` share it
-- 877:## 💸 DT Discount — the depot's own month-end promotion (30 Nov 26)
-- 1224:## 🤝 เชื่อมกับเว็บร้าน Choice (เอชแอนด์ซี) — เปิดแล้วเฉพาะ `ping` + `meta`
-- 2890:## Accounts
-- 2920:## Secrets
-- 2924:## Layout
-- 7147:## How data gets in
-- 7311:## Working style
+- 730:## Admin site (`/admin`) + 🧾 DCODE (owner's order, 10 Nov 26)
+- 780:## Request-size limit (why the client gzips)
+- 865:## Staying logged in (why `bdPost` exists)
+- 880:## 🧑 Role `manager` is not one person — `admin1`–`admin4` share it
+- 912:## 💸 DT Discount — the depot's own month-end promotion (30 Nov 26)
+- 1259:## 🤝 เชื่อมกับเว็บร้าน Choice (เอชแอนด์ซี) — เปิดแล้วเฉพาะ `ping` + `meta`
+- 2925:## Accounts
+- 2955:## Secrets
+- 2959:## Layout
+- 7182:## How data gets in
+- 7346:## Working style

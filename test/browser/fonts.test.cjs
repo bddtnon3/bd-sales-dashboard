@@ -79,6 +79,43 @@ t('① …และไม่ฟ้องรูปแบบที่ถูกต�
 t('① …และไม่ฟ้องข้อความที่อยู่ในคอมเมนต์',
   badShorthands('/* ห้ามเขียน font: 13px/1.6 inherit อีก */.a{color:red}').length === 0);
 
+/* ───────── ①.5 พื้น 16px ของช่องที่ "พิมพ์ได้" — สแกนจากซอร์ส ─────────
+ * ⚠️ ต่ำกว่า 16px Safari บนไอโฟนซูมทั้งหน้าทุกครั้งที่แตะช่อง แล้วผู้ใช้ต้องถ่างนิ้วย่อกลับเอง
+ *    เซลล์คีย์ออเดอร์จากมือถือทุกวัน ⇒ นี่คือความรำคาญรายวัน ไม่ใช่เรื่องความสวย
+ * 📏 เจ้าของสั่งเอง 29 ธ.ค. 69: *"แก้อีก 15 จุดให้ครบเลย"* หลังรอบ 26 ธ.ค. รายงานไว้ว่ายังเหลือ
+ *    15 กฎที่ **เขียนถูกแต่เล็กกว่า 16px** (คนละเรื่องกับรูปย่อที่ผิดไวยากรณ์ข้างบน)
+ * 🔑 สแกนจากซอร์สเป็นด่านหลัก เพราะมันเห็น **ทุกกฎรวม media query** — ไม่ต้องเปิดทุกหน้า
+ *    (ด่านในเบราว์เซอร์ที่ §④ กันอีกชั้นว่าไม่มีใครมา override ทับทีหลัง)
+ * ⛔ ::placeholder ไม่นับ — ข้อความตัวอย่างในช่องว่างไม่ได้ทำให้ไอโฟนซูม มีแต่ "ตัวช่อง" ที่ทำ
+ *    (`.stk-find input` เองเป็น 16px อยู่แล้ว ตั้งแต่ 22 ธ.ค. 69) */
+const TYPED_MIN = 16;
+function smallTyped(src) {
+  const css = (src.match(/<style>[\s\S]*?<\/style>/g) || []).join('\n')
+    .replace(/\/\*[\s\S]*?\*\//g, ' ');
+  const out = []; const re = /([^{}]+)\{([^{}]*)\}/g; let m;
+  while ((m = re.exec(css))) {
+    const sel = m[1].trim().replace(/\s+/g, ' ');
+    if (!/input|select|textarea/.test(sel)) continue;
+    if (/::?(placeholder|-webkit-input-placeholder|-moz-placeholder|-ms-input-placeholder)/.test(sel)) continue;
+    const f = m[2].match(/font-size\s*:\s*([\d.]+)px/);
+    if (!f) continue;
+    if (parseFloat(f[1]) < TYPED_MIN) out.push(f[1] + 'px ' + sel.slice(0, 54));
+  }
+  return out;
+}
+for (const f of ['dashboard_template.html', 'src/pricelist.html', 'src/join.html']) {
+  const small = smallTyped(fs.readFileSync(path.join(ROOT, f), 'utf8'));
+  t('①.5 ' + f + ' — ไม่มีกฎไหนให้ช่องที่พิมพ์ได้เล็กกว่า ' + TYPED_MIN + 'px',
+    small.length === 0,
+    small.length ? small.length + ' กฎ: ' + small.slice(0, 4).join(' | ') : 'ผ่านหมด');
+}
+t('①.5 ตัวสแกนจับกฎที่เล็กเกินได้จริง (ไม่ใช่ด่านตาย)',
+  smallTyped('<style>.a input{font-size:13px}</style>').length === 1 &&
+  smallTyped('<style>.b select{font-size:16px}</style>').length === 0,
+  JSON.stringify(smallTyped('<style>.a input{font-size:13px}</style>')));
+t('①.5 …และไม่ฟ้อง ::placeholder (ไม่ได้ทำให้ไอโฟนซูม)',
+  smallTyped('<style>.c input::placeholder{font-size:14px}</style>').length === 0);
+
 /* ───────── โหมด --src: สแกนซอร์สอย่างเดียว ไม่เปิดเบราว์เซอร์ ─────────
  * 🔑 ใช้ใน CI ได้ เพราะเป็น Node เปล่า — ส่วนที่เหลือของไฟล์นี้ต้องมี Chromium
  *    ⇒ **ตัวสแกนอยู่ที่เดียว** ไม่ต้องเขียนกฎซ้ำใน workflow (กฎ one rulebook) */
@@ -126,9 +163,31 @@ const INJECT = `
   <div class="cal-status"><button class="pb" data-want="12.5" data-sel=".cal-status button">e</button></div>
   <div class="ms-btns"><button class="ms-b pb" data-want="13" data-sel=".ms-b">f</button></div>
   <input class="ms-in pb" data-want="16" data-sel=".ms-in" value="x">
-  <div class="cst-nb"><textarea class="pb" data-want="13.5" data-sel=".cst-nb textarea">y</textarea></div>
+  <div class="cst-nb"><textarea class="pb16" data-sel=".cst-nb textarea">y</textarea></div>
   <textarea class="pm-paste mono" data-sel=".pm-paste">z</textarea>
   <input class="sp-fin mono" data-sel=".sp-fin" value="1034715426">
+
+  <!-- ①.5 ช่องที่พิมพ์ได้ทุกตัวต้อง ≥ 16px — วัด "ขนาดที่ขึ้นจริง" อีกชั้น
+       เผื่อมีกฎอื่น (หรือ media query) มา override ทับทีหลัง ซึ่งการสแกนซอร์สมองไม่เห็น -->
+  <div class="login-card"><input class="pb16" data-sel=".login-card input"></div>
+  <div class="ctl"><select class="pb16" data-sel=".ctl select"><option>x</option></select></div>
+  <div class="dt-fld"><input class="pb16" data-sel=".dt-fld input"></div>
+  <div class="dt-fld"><select class="pb16" data-sel=".dt-fld select"><option>x</option></select></div>
+  <div class="dt-srch"><input class="pb16" data-sel=".dt-srch input"></div>
+  <div class="req-cart-item"><div class="qty"><input class="pb16" data-sel=".req-cart-item .qty input" value="480"></div></div>
+  <table class="sp-kt"><tr><td><input class="pb16" data-sel=".sp-kt input" value="480"></td></tr></table>
+  <div class="ptn-find"><input class="pb16" data-sel=".ptn-find input"></div>
+  <div class="cst-frow"><input class="pb16" data-sel=".cst-frow input"></div>
+  <div class="cst-frow"><select class="pb16" data-sel=".cst-frow select"><option>x</option></select></div>
+  <div class="cst-bulk"><input class="pb16" data-sel=".cst-bulk input"></div>
+  <div class="cst-bulk"><select class="pb16" data-sel=".cst-bulk select"><option>x</option></select></div>
+  <div class="pm-map"><select class="pb16" data-sel=".pm-map select"><option>x</option></select></div>
+  <select class="ld-st pb16" data-sel="select.ld-st"><option>x</option></select>
+  <div class="ps-toolbar"><input class="pb16" data-sel=".ps-toolbar input"></div>
+  <div class="bw-fh"><input class="pb16" data-sel=".bw-fh input"></div>
+  <div class="pl-f"><input class="pb16" data-sel=".pl-f input"></div>
+  <div class="pl-f"><select class="pb16" data-sel=".pl-f select"><option>x</option></select></div>
+  <div class="pl-f"><textarea class="pb16" data-sel=".pl-f textarea">x</textarea></div>
 </div>`;
 
 /* อ่านฟอนต์ของทุกช่อง/ปุ่มที่ "มองเห็นจริง" บนหน้า
@@ -266,6 +325,13 @@ const readControls = () => {
             got: parseFloat(cs.fontSize), ok: own(cs.fontFamily),
             fam: cs.fontFamily.slice(0, 24) });
         });
+        /* ①.5 ช่องที่พิมพ์ได้ — ต้อง ≥ 16px และต้องใช้ฟอนต์ของหน้าเอง */
+        const typed = [];
+        document.querySelectorAll('#fntProbe .pb16').forEach((e) => {
+          const cs = getComputedStyle(e);
+          typed.push({ sel: e.dataset.sel, got: parseFloat(cs.fontSize),
+            ok: own(cs.fontFamily), fam: cs.fontFamily.slice(0, 20) });
+        });
         const monos = [];
         document.querySelectorAll('#fntProbe .mono').forEach((e) => {
           monos.push({ sel: e.dataset.sel, mono: mono(getComputedStyle(e).fontFamily),
@@ -277,23 +343,51 @@ const readControls = () => {
         const plainTa = { ok: own(getComputedStyle(d).fontFamily),
           fam: getComputedStyle(d).fontFamily.slice(0, 30) };
         d.remove();
-        return { body: body.slice(0, 44), probe: probe, monos: monos, plainTa: plainTa };
+        return { body: body.slice(0, 44), probe: probe, typed: typed,
+          monos: monos, plainTa: plainTa };
       });
 
       const badFam = r.probe.filter((x) => !x.ok);
       const badSize = r.probe.filter((x) => Math.abs(x.got - x.want) > 0.1);
       t('④ เว็บหลัก — ทุกกฎที่เคยเขียนผิด ใช้ฟอนต์ของหน้าเอง',
-        r.probe.length === 9 && badFam.length === 0,
+        r.probe.length === 8 && badFam.length === 0,
         'วัด ' + r.probe.length + ' กฎ · ผิด ' + badFam.length +
         (badFam.length ? ' → ' + badFam.map((x) => x.sel + ' ' + x.fam).join(', ') : ''));
       t('④ เว็บหลัก — ได้ "ขนาดที่ออกแบบไว้" เป๊ะทุกกฎ ⛔ ไม่ใช่ 13.33px ของเบราว์เซอร์',
         badSize.length === 0,
         badSize.length ? badSize.map((x) => x.sel + ' ออกแบบ ' + x.want + ' → ได้ ' + x.got).join(' · ')
           : r.probe.map((x) => x.got).join('/'));
-      t('④ เว็บหลัก — ช่องกรอก/กล่องคัดลอกที่นิ้วแตะ ต้อง ≥ 16px',
-        r.probe.filter((x) => x.tag !== 'BUTTON' && x.sel !== '.cst-nb textarea')
-          .every((x) => x.got >= 16),
-        r.probe.filter((x) => x.tag !== 'BUTTON').map((x) => x.sel + ' ' + x.got).join(' · '));
+      /* ①.5 ในเบราว์เซอร์จริง — กันกรณีมีกฎอื่น/media query มา override ทับ ซึ่งการสแกนซอร์สมองไม่เห็น */
+      const small16 = r.typed.filter((x) => x.got < 16);
+      const badFam16 = r.typed.filter((x) => !x.ok);
+      t('④ เว็บหลัก — ช่องที่พิมพ์ได้ทุกตัวขึ้นจริง ≥ 16px (ไอโฟนจะได้ไม่ซูมตอนแตะ)',
+        r.typed.length >= 20 && small16.length === 0,
+        'วัด ' + r.typed.length + ' ช่อง' + (small16.length
+          ? ' ⛔ ' + small16.map((x) => x.sel + ' ' + x.got + 'px').join(' · ')
+          : ' ผ่านหมด'));
+      t('④ เว็บหลัก — …และใช้ฟอนต์ของหน้าเองทุกช่อง',
+        badFam16.length === 0,
+        badFam16.map((x) => x.sel + ' ' + x.fam).join(' · ') || 'ผ่านหมด');
+      /* 📏 วัดซ้ำที่จอกว้าง — §④ ทั้งหมดวัดที่ 390px และบางกฎมี @media(max-width:640px)
+       *    ยกให้ 16px อยู่ก่อนแล้ว ⇒ ที่ 390px ด่านจะ "ผ่าน" ทั้งที่กฎหลักยังเล็กอยู่
+       *    (เจอเอง 29 ธ.ค. 69 ตอนถอดด่าน .sp-kt input: บรรทัด @media ของมันยกให้ก่อน
+       *     เหลือแค่การสแกนซอร์ส §①.5 ที่จับได้ — ด่านในเบราว์เซอร์กลายเป็นโค้ดตาย)
+       *    ไอแพดแนวตั้ง 820px เป็น iOS เหมือนกันและซูมเหมือนกัน แต่กว้างเกิน 640px */
+      await pg.setViewportSize({ width: 820, height: 1200 });
+      const wide = await pg.evaluate(() => {
+        const out = [];
+        document.querySelectorAll('#fntProbe .pb16').forEach((e) => {
+          out.push({ sel: e.dataset.sel, got: parseFloat(getComputedStyle(e).fontSize) });
+        });
+        return out;
+      });
+      const smallW = wide.filter((x) => x.got < 16);
+      t('④ เว็บหลัก — ช่องที่พิมพ์ได้ทุกตัว ≥ 16px ที่จอ 820px ด้วย (ไอแพดแนวตั้งก็ซูม)',
+        wide.length >= 20 && smallW.length === 0,
+        'วัด ' + wide.length + ' ช่อง' + (smallW.length
+          ? ' ⛔ ' + smallW.map((x) => x.sel + ' ' + x.got + 'px').join(' · ')
+          : ' ผ่านหมด'));
+      await pg.setViewportSize({ width: 390, height: 1300 });
       t('④ เว็บหลัก — textarea ที่ไม่มีกฎของตัวเอง ต้องไม่ตกไปเป็นฟอนต์พิมพ์ดีด',
         r.plainTa.ok, r.plainTa.fam);
       /* 🔑 ด่านกลับทาง — กล่องที่ตั้งใจให้เป็นฟอนต์พิมพ์ดีด ต้องยังเป็นเหมือนเดิม */

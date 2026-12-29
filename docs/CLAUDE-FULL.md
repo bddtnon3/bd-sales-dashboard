@@ -629,7 +629,7 @@ threshold 65%). 🔑 "เห็นไม่เต็มคลัง" has two cau
 
 ## 🔤 ช่องกรอกและปุ่มต้องใช้ฟอนต์และขนาดที่ออกแบบไว้ — ทั้งสามหน้า (26 ธ.ค. 69)
 The owner, after being told the same bug was still in the other two files: *"แก้ฟอนต์ในหน้าแคตตาล็อก
-กับเว็บหลักด้วยเลย"*. Guarded by **`node test/browser/fonts.test.cjs`** (27 checks, no real file
+กับเว็บหลักด้วยเลย"*. Guarded by **`node test/browser/fonts.test.cjs`** (34 checks, no real file
 needed — so it runs every time), whose **`--src` mode is pure Node and now runs in CI** beside the
 data-safety suites: the scanner lives in the suite, **not duplicated in the workflow**.
 ⛔⛔ **The rule, once: `font: <size>/<line-height> inherit` is INVALID CSS.** `inherit` is a CSS-wide
@@ -673,18 +673,53 @@ browser honours the list; it just cannot find the first name) and the fix makes 
 body text on every device. ⛔ Do not add a web-font link to the customer-facing catalogue without
 measuring: it is a network dependency on a page elderly shop owners open on slow connections. ⚠️ It
 also means the 23px of slack on the chip row is measured in *this* container's font, not the owner's.
-⚠️ **Still unchanged, reported not fixed: 15 CSS rules in the staff app put a text-entry control under
-16px with perfectly valid CSS** (`.login-card input` 15px · `.sp-kt input` 13px · `.dt-srch input` 15px
-· `.cst-bulk` 12.5px · `.pm-map select` 12px …). They render at the size they were designed to, so they
-are **not** this bug; raising them would move the frozen 4-column keying table and the bulk bar, which
-is measured at 390px by three suites. ⇒ a separate round, the owner's call. (`.stk-find input` itself
-is already 16px — only its `::placeholder` is 14px, which does not trigger the zoom.)
+⚠️ **15 more CSS rules in the staff app put a text-entry control under 16px with perfectly valid CSS**
+(`.login-card input` 15px · `.sp-kt input` 13px · `.dt-srch input` 15px · `.cst-bulk` 12.5px ·
+`.pm-map select` 12px …). They render at the size they were designed to, so they are **not** the
+shorthand bug — they were reported, not fixed, and the owner then said *"แก้อีก 15 จุดให้ครบเลย"*.
+
+### ✅ รอบสอง — ช่องกรอกทุกช่องในเว็บพนักงานเป็น 16px (29 ธ.ค. 69)
+All fifteen raised, so **every text-entry control in the staff app is now ≥16px**: `.login-card input`
+15→16 · `.ctl select` 14→16 · `.dt-fld input/select` 15→16 · `.dt-srch input` 15→16 ·
+`.req-cart-item .qty input` 14→16 · `.sp-kt input` 13→16 · `.ptn-find input` 14→16 ·
+`.cst-frow input/select` 14→16 · `.cst-bulk select/input` 12.5→16 · `.pm-map select` 12→16 ·
+`select.ld-st` 12.5→16 · `.ps-toolbar input` 14→16 · `.bw-fh input` 14→16 ·
+`.pl-f input/select/textarea` 14.5→16 · `.cst-nb textarea` 13.5→16. (`.stk-find input` was already
+16px; only its `::placeholder` is 14px, which does not trigger the zoom — a placeholder is exempt.)
+Guarded by **§①.5 of the same suite: a pure-Node scan that fails on any `font-size` under 16px in a
+rule whose selector names `input`/`select`/`textarea`** (placeholder pseudo-elements excluded,
+comments stripped, with two self-tests) — it runs in CI through `--src` — **plus 20 `.pb16` probes in
+§④** that measure what the browser really renders, each injected in its real parent.
+⚠️⚠️ **`.sp-kt input` was NOT small on a phone, and only reverting it showed why.** Line 1452 has
+`@media(max-width:640px){.sp-kt input{font-size:16px;width:66px}}` — somebody had already fixed the
+phone case years before. So 13px only ever reached screens **wider** than 640px, which still includes
+**an iPad in portrait (820px), which is iOS and zooms exactly the same** ⇒ the raise is still the fix,
+just not for the phone. 🔑 And because **§④ measured only at 390px, the browser-side guard for that one
+selector was dead** — the media query rescued the probe and only the source scan bit. **§④ now measures
+every `.pb16` a second time at 820px** ⇒ 34 checks. Same family as the month-chip lesson: *a fixture
+built from one width proves nothing about the others.*
+📏 **Measured every affected screen at both 390px and 1280px, old CSS re-injected against new:** no
+sideways scroll and no control overflowing its box anywhere; rows grew +3 to +8px.
+⚠️ **Two fixed widths had to grow, because a hard-coded width is not a measurement:**
+`.req-cart-item .qty input` 52→58px (at 16px the text `4800` overflowed by 2px) and `select.ld-st`
+max-width 170→200px. ✅ The frozen 4-column keying table `.sp-kt` is **unchanged — 390/390 wide, 86px
+high**: its 62px boxes still hold `4800`, only each row is 4px taller.
+🔴 **The one layout that really moved: the สต็อคกลาง sticky bulk bar** (`cstBulkHtml`, not the
+clearing bar `cstSelBarHtml` — two different bars, easy to measure the wrong one). At 390px
+**207 → 227px**, a seventh wrapped line; at 1280px 88 → 93px. ⛔ Not fixed by shrinking the font back —
+by spacing only: `gap:10→7px`, `padding:8px 11px → 7px 9px` ⇒ **390px 213px (+6px against the
+original) and 1280px back to 88px exactly**. ⛔ Narrowing the ลัง/ชิ้น boxes to 64px was measured and
+**rejected**: `4800` overflows them.
 ⚠️ Verified by reverting each of the 20 guards: the catalogue's global rule fails 2 checks, `.rnd button`
 4, `.filt input/select` 6, `.sortsel select` back to 15.5px 1, `.bbtn` 4, `.bchip` 4, `.bpan .act button`
 4, `.bnote button` 2, `.sortnote button` 2, `.more` 2, the chip padding back to 18px 2 (in `plrounds`);
 and in the staff app: `textarea` out of the global rule 1, `.copy-card textarea` 5, `.copy-again` 4,
 `.copy-btn` 4, `.cal-status button` 4, `.ms-b` 4, `.ms-in` 5, a correctly-written 15px there 2, and
 "fixing" `.pm-paste` away from monospace 1.
+⚠️ **And each of the 15 raised rules was reverted one at a time** (`rev16.cjs`: patch → `--src` → build
+→ full suite → restore): **every one fails 3 checks** — the source scan, the 390px probe and the 820px
+probe — **except `.sp-kt input`, which fails 2**, because at 390px its own media query still gives it
+16px, which is the whole reason the 820px pass exists. Restoring all 15 ⇒ 34/34 again.
 ⚠️⚠️ **The global rule reverted to "0 พัง" on the first run, and the rule "0 พัง ⇒ check the guard
 first" said why: it is genuinely dead against everything that exists today**, since every per-rule
 declaration now sets `font-family:inherit` itself. What it really protects is **a future control with
