@@ -64,8 +64,8 @@
 - 880:## 🧑 Role `manager` is not one person — `admin1`–`admin4` share it
 - 912:## 💸 DT Discount — the depot's own month-end promotion (30 Nov 26)
 - 1259:## 🤝 เชื่อมกับเว็บร้าน Choice (เอชแอนด์ซี) — เปิดแล้วเฉพาะ `ping` + `meta`
-- 2925:## Accounts
-- 2955:## Secrets
-- 2959:## Layout
-- 7182:## How data gets in
-- 7346:## Working style
+- 2928:## Accounts
+- 2958:## Secrets
+- 2962:## Layout
+- 7185:## How data gets in
+- 7349:## Working style
