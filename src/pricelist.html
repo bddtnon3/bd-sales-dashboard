@@ -332,6 +332,40 @@ footer{background:#fff;border-top:1px solid var(--line);margin-top:36px;padding:
   .top h1{font-size:21px}
   .sortsel{display:flex}
 }
+</style/* ---------- UX polish: customer price catalog ---------- */
+header{box-shadow:0 2px 12px rgba(16,28,134,.06)}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,var(--uni),#6D85F5 55%,#D8DEFB)}
+.hd a.join{box-shadow:0 3px 10px rgba(31,54,199,.18);transition:background .16s ease,box-shadow .16s ease}
+.hd a.join:hover{box-shadow:0 5px 14px rgba(31,54,199,.25)}
+.top{padding-top:26px}
+.top h1{color:#18213B}
+.top h1 b{display:inline-block;margin-left:5px}
+.top p{max-width:760px}
+.rnd button,.bbtn,.bchip,.more{transition:background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease}
+.rnd button:not(.on):hover{border-color:#AAB7F4;background:#F8F9FF;color:var(--uni)}
+.rnd button.on{box-shadow:0 3px 10px rgba(31,54,199,.16)}
+.win{box-shadow:0 2px 8px rgba(16,28,134,.05)}
+.filt{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:18px;box-shadow:0 2px 10px rgba(16,28,134,.035)}
+.filt input,.filt select{background:#FBFCFF}
+.filt input:focus,.filt select:focus,.sortsel select:focus{outline:3px solid rgba(31,54,199,.14);outline-offset:1px;border-color:var(--uni)}
+.sortsel select{transition:border-color .16s ease,box-shadow .16s ease}
+.bbar{margin-top:14px}
+.bbtn{box-shadow:0 1px 3px rgba(16,28,134,.04)}
+.bbtn:hover{background:var(--uni-soft);box-shadow:0 2px 8px rgba(16,28,134,.08)}
+.bpan{box-shadow:0 2px 10px rgba(16,28,134,.04)}
+.bchip:not(.on):hover{background:#F0F3FF;border-color:#AAB7F4;color:var(--uni)}
+.bchip.on{box-shadow:0 2px 7px rgba(31,54,199,.14)}
+.bpan .act button:hover{color:var(--uni-dark)}
+.cnt{padding:13px 3px 2px;color:#4E5870}
+.wrapt{box-shadow:0 4px 18px rgba(16,28,134,.055)}
+.pl-tbl thead th{box-shadow:inset 0 -1px 0 rgba(16,28,134,.12)}
+.pl-tbl tbody tr.prow{transition:background-color .12s ease}
+.pl-tbl tr.prow:hover td{background:#F4F6FF}
+.pl-tbl tr.brandrow td{border-left:3px solid var(--uni-line)}
+.more:hover{box-shadow:0 2px 8px rgba(16,28,134,.08)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid rgba(31,54,199,.35);outline-offset:2px}
+@media(max-width:760px){.top{padding-top:20px}.filt{padding:10px;margin-top:15px}.bpan{padding:12px}.cnt{padding-top:11px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
 <body>
