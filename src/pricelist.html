@@ -332,7 +332,12 @@ footer{background:#fff;border-top:1px solid var(--line);margin-top:36px;padding:
   .top h1{font-size:21px}
   .sortsel{display:flex}
 }
-</style/* ---------- UX polish: customer price catalog ---------- */
+/* ---------- UX polish: customer price catalog ---------- */
+/* ⚠️⚠️ เคยมี `</styl` + `e` ติดอยู่หน้าบรรทัดนี้ (2 ม.ค. 70) — ตก `>` ไปหนึ่งตัว
+   เบราว์เซอร์เลยปิดก้อน <style> ตรงนี้ แล้ว CSS ทั้ง 33 บรรทัดใต้ลงมา "ตายเงียบ"
+   วัดแล้ว: หน้าที่ build ใหม่ header ได้ box-shadow = none (ของที่ขึ้นเว็บอยู่ตอนนั้นยังดี
+   เพราะ commit ไว้ก่อนบรรทัดนี้จะพัง ⇒ พอกด build ครั้งถัดไปดีไซน์จะหายทันที)
+   ⛔ CSS ของหน้านี้ต้องอยู่ในก้อน <style> ก้อนเดียว ปิดท้ายไฟล์ที่เดียวเท่านั้น */
 header{box-shadow:0 2px 12px rgba(16,28,134,.06)}
 header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,var(--uni),#6D85F5 55%,#D8DEFB)}
 .hd a.join{box-shadow:0 3px 10px rgba(31,54,199,.18);transition:background .16s ease,box-shadow .16s ease}
