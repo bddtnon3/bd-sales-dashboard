@@ -2858,7 +2858,9 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
 .pr-sg>div{width:30%}
 
 /* ============================================================================
- * 🏭 แปลนคลังพาเลท — โกดัง 12 · 13 · 14 (ใบโจทย์ของเจ้าของ 2 ม.ค. 70)
+ * 🏭 แปลนคลังพาเลท — โกดัง 12 · 13 · 14
+ * โครงรอบสอง (เจ้าของสั่ง 2 ม.ค. 70): แนวตั้ง = แถว A B C D · แนวนอน = ล็อก 1–6
+ *   กดสลับดูชั้น 3 / ชั้น 4 ทีละชั้น · ในช่องขึ้นแค่ โลโก้ · ปริมาตร · จำนวน
  * ⚠️ ช่องที่พิมพ์ได้ทุกช่องต้อง ≥ 16px ไม่งั้นไอโฟนซูมทั้งหน้าตอนกด (กฎของทั้งเว็บ)
  * ⚠️ ห้ามใช้ `font: <ขนาด>/<ระยะบรรทัด> inherit` — ผิดไวยากรณ์ เบราว์เซอร์ทิ้งทั้งบรรทัดเงียบ ๆ
  * ========================================================================== */
@@ -2867,7 +2869,11 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
 .wp-wh button{padding:9px 16px;border:1.5px solid var(--line);background:#fff;border-radius:10px;
   font-size:15px;font-weight:700;color:var(--muted);cursor:pointer}
 .wp-wh button.on{background:var(--blue);border-color:var(--blue);color:#fff}
-.wp-wh button.ch{border-style:dashed}
+/* ปุ่มสลับชั้น — ชั้น 3 กับ 4 คนละผังกัน ดูทีละชั้น */
+.wp-lvs{display:flex;gap:6px;flex-wrap:wrap}
+.wp-lvs button{padding:9px 16px;border:1.5px solid var(--line);background:#fff;border-radius:10px;
+  font-size:15px;font-weight:800;color:var(--muted);cursor:pointer}
+.wp-lvs button.on{background:var(--ink);border-color:var(--ink);color:#fff}
 /* ป้ายบอกว่าขนาดยังเป็นค่าประมาณ — อยู่จนกว่าเจ้าของจะใส่ขนาดจริงของ 12·13·14 */
 .wp-guess{background:var(--gold-soft,#FFF8E8);border:1.5px solid #E7CE8C;border-radius:10px;
   padding:9px 12px;font-size:13.5px;color:#6B5412;margin-bottom:12px}
@@ -2875,26 +2881,27 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
 .wp-sum .wp-k{background:var(--blue-soft);border:1px solid #BBD2F5;border-radius:10px;
   padding:8px 12px;font-size:13.5px;color:var(--ink)}
 .wp-sum .wp-k b{font-size:17px;display:block}
-/* ผัง — แถว A–D เรียงลึกเข้าไปในคลัง · ทางเดินเรียงตามที่ยืนมองจากหน้าโกดัง */
+/* ผัง — แถว A–D เป็นแนวตั้ง · ล็อก 1–6 ไล่ลงมา */
 .wp-plan{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:#fff;padding:12px}
-.wp-door{text-align:center;font-size:12px;color:var(--muted);letter-spacing:2px;padding:4px 0 8px}
-.wp-aisles{display:grid;gap:8px;margin-bottom:6px}
-.wp-aisles div{text-align:center;font-size:12px;color:var(--muted);font-weight:700}
+.wp-door{text-align:center;font-size:12px;color:var(--muted);letter-spacing:2px;padding:6px 0 2px}
+.wp-head{display:grid;gap:8px;margin-bottom:6px}
+.wp-head div{text-align:center;font-size:15px;color:var(--ink);font-weight:800}
 .wp-row{display:grid;gap:8px;margin-bottom:8px;align-items:stretch}
-.wp-rk{display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;
-  color:var(--muted);background:var(--bg);border-radius:8px;min-width:30px}
-.wp-cell{display:flex;flex-direction:column;gap:4px}
-.wp-slot{border:1.5px solid var(--line);border-radius:8px;padding:6px 7px;min-height:52px;
-  background:#fff;cursor:pointer;text-align:left;width:100%;display:block}
+.wp-lk{display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;
+  color:var(--muted);background:var(--bg);border-radius:8px;min-width:34px}
+.wp-slot{border:1.5px solid var(--line);border-radius:8px;padding:6px 7px;min-height:66px;
+  background:#fff;cursor:pointer;text-align:center;width:100%;display:block}
 .wp-slot:hover{border-color:var(--blue)}
 .wp-slot.sel{border-color:var(--blue);box-shadow:0 0 0 3px rgba(22,82,184,.18)}
 .wp-slot.mv{border-color:var(--good);border-style:dashed}
-.wp-slot .wp-lv{font-size:11px;color:var(--muted);font-weight:700}
-.wp-slot .wp-bn{font-size:13px;font-weight:800;margin-top:2px;border-radius:5px;padding:2px 5px;
+.wp-slot .wp-logo{height:26px;max-width:100%;object-fit:contain;display:block;margin:0 auto 2px}
+.wp-slot .wp-bn{font-size:13px;font-weight:800;border-radius:5px;padding:2px 5px;
   display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.wp-slot .wp-cs{font-size:12px;color:var(--muted);margin-top:3px}
+.wp-slot .wp-vol{font-size:12.5px;color:var(--muted);font-weight:700;margin-top:2px}
+.wp-slot .wp-cs{font-size:14px;color:var(--ink);font-weight:800;margin-top:1px}
+.wp-slot .wp-cs.na{font-size:12px;color:var(--muted);font-weight:700}
 .wp-slot.empty{background:var(--bg);border-style:dashed}
-.wp-slot.empty .wp-mt{font-size:12px;color:var(--muted)}
+.wp-slot.empty .wp-mt{font-size:12px;color:var(--muted);padding-top:18px}
 /* แผงกรอกของช่องที่เลือก */
 .wp-edit{margin-top:14px;border:1.5px solid #BBD2F5;background:var(--blue-soft);border-radius:12px;padding:12px}
 .wp-edit h4{margin:0 0 10px;font-size:15px}
@@ -2903,6 +2910,20 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
 .wp-f input,.wp-f select{font-size:16px;padding:8px 10px;border:1.5px solid var(--line);
   border-radius:8px;background:#fff;color:var(--ink);min-width:120px}
 .wp-f .wp-cases{max-width:120px}
+/* 🔎 ช่องค้นสินค้า — พิมพ์รหัสหรือชื่อก็ได้ แล้วกดเลือกจากรายการ */
+.wp-pk{background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px}
+.wp-pk input{font-size:16px;padding:9px 11px;border:1.5px solid var(--line);border-radius:8px;
+  width:100%;box-sizing:border-box;background:#fff;color:var(--ink)}
+.wp-hits{max-height:190px;overflow-y:auto;margin-top:8px;display:flex;flex-direction:column;gap:4px}
+.wp-hits button{display:flex;gap:8px;align-items:center;text-align:left;width:100%;cursor:pointer;
+  border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 9px;font-size:14px}
+.wp-hits button:hover{border-color:var(--blue);background:var(--blue-soft)}
+.wp-hits img{height:20px;width:34px;object-fit:contain;flex:0 0 34px}
+.wp-hits .c{font-weight:800;color:var(--ink);flex:0 0 auto}
+.wp-hits .n{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wp-pick{display:flex;gap:8px;align-items:center;background:var(--bg);border-radius:8px;
+  padding:7px 9px;margin-top:8px;font-size:14px}
+.wp-pick img{height:22px;width:38px;object-fit:contain}
 .wp-act{display:flex;gap:8px;flex-wrap:wrap}
 .wp-act button{padding:10px 16px;border-radius:9px;font-size:15px;font-weight:700;cursor:pointer;border:1.5px solid}
 .wp-act .wp-save{background:var(--blue);border-color:var(--blue);color:#fff}
@@ -2920,14 +2941,15 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
 .wp-brnew input[type=color]{padding:2px;width:52px;min-width:52px;height:42px}
 @media(max-width:760px){
   .wp-plan{padding:9px}
-  .wp-slot{min-height:46px;padding:5px}
+  .wp-slot{min-height:58px;padding:5px}
+  .wp-slot .wp-logo{height:22px}
   .wp-slot .wp-bn{font-size:12px}
   .wp-f label{flex:1 1 100%}
   .wp-f input,.wp-f select{width:100%}
 }
 /* 🖨 พิมพ์ลงไวท์บอร์ด 90×120 ซม. (ใบโจทย์ข้อ 9) — เอาทุกอย่างที่กดได้ออก เหลือแต่ผัง */
 @media print{
-  .wp-bar,.wp-edit,.wp-br,.wp-brnew,.wp-act,.wp-guess{display:none!important}
+  .wp-bar,.wp-edit,.wp-br,.wp-brnew,.wp-act,.wp-guess,.wp-pk{display:none!important}
   .wp-plan{border:none;padding:0;overflow:visible}
   .wp-slot{cursor:default}
 }
@@ -36779,46 +36801,67 @@ function renderDtd(){
 }
 
 /* ============================================================================
- * 🏭 แปลนคลังพาเลท — โกดัง 12 · 13 · 14 (ใบโจทย์ของเจ้าของ 2 ม.ค. 70)
+ * 🏭 แปลนคลังพาเลท — โกดัง 12 · 13 · 14
  *
- * ทีมคลัง (role wh) ทำได้ 3 อย่างเท่านั้นตามใบโจทย์ข้อ 5:
- *   ① สร้างแบรนด์  ② ใส่ขนาด + จำนวนลังของ "ทั้งพาเลท"  ③ ย้ายพาเลท
+ * โครงรอบสอง (เจ้าของสั่ง 2 ม.ค. 70 หลังเห็นของจริงรอบแรก):
+ *   · แนวตั้ง (column) = แถวพาเลท A B C D   · แนวนอน (row) = ล็อก 1–6 ⇒ แถวละ 6 ล็อก
+ *   · เลิกใช้คำว่า "ทางเดิน" บนหน้าจอ
+ *   · กดสลับดูชั้น 3 / ชั้น 4 ทีละชั้น (เดิมซ้อนสองชั้นในช่องเดียว มองยาก)
+ *   · เอาโกดัง 15 (ของฝั่ง Choice) ออกจากหน้านี้
+ *   · เลือกสินค้าจากรหัสในไฟล์ของ dcode ได้ แล้วใส่จำนวนลัง
+ *     แต่ในช่องบนผังขึ้นแค่ โลโก้ · ปริมาตร · จำนวน เท่านั้น
+ *
+ * ทีมคลัง (role wh) ทำได้ 3 อย่างตามใบโจทย์ข้อ 5:
+ *   ① สร้างแบรนด์  ② ใส่สินค้า + จำนวนลังของ "ทั้งพาเลท"  ③ ย้ายพาเลท
  * (เพิ่ม "ล้างช่อง" ให้ด้วย เพราะพาเลทที่ขายออกไปแล้วต้องเอาออกจากผังได้)
  *
  * ⚠️ ตัวคิดเลขตัวจริงอยู่ที่ `lib/wplan.js` — ก้อนนี้คือสำเนาฝั่งเบราว์เซอร์
  *    (หน้านี้เป็นไฟล์เดียวจบ ไม่มี bundler จึง import ไม่ได้)
- *    **ค่าคงที่ทั้งสามก้อนต้องตรงกับ lib/wplan.js เป๊ะ** — `test/wplan.test.mjs` §⑧ เทียบให้ทุกครั้ง
- *    ถ้าแก้ที่ไฟล์ใดไฟล์หนึ่งแล้วไม่แก้อีกไฟล์ เทสต์จะไม่ผ่านทันที
- * ⚠️ แถวพาเลท (A–D) กับชั้น (3/4) คนละเรื่องกัน — ตัวแปรชื่อ rackRow กับ level แยกกันตลอด
+ *    **ค่าคงที่ทุกก้อนต้องตรงกับ lib/wplan.js เป๊ะ** — `test/wplan.test.mjs` §⑧ เทียบให้ทุกครั้ง
+ * ⚠️ "แถว" (A–D) กับ "ชั้น" (3/4) คนละเรื่องกัน — ตัวแปรชื่อ col กับ level แยกกันตลอด
+ *    และห้ามเรียกอะไรว่า row เฉย ๆ เพราะบนหน้าจอ row หมายถึงเลขล็อก 1–6 ไปแล้ว
  * ⛔ หน้านี้ห้ามมีต้นทุน ราคา มาร์จิ้น หรือข้อมูลลูกค้าปลายทางเด็ดขาด (ใบโจทย์สั่งไว้)
  * ==========================================================================*/
-const WP_WH=["12","13","14","15"];            /* 15 เป็นของฝั่ง Choice ใส่ไว้ให้เทียบ ไม่ใช่ของบีดี */
+const WP_WH=["12","13","14"];
 const WP_BD=["12","13","14"];
-const WP_MIRROR={"12":true,"13":false,"14":true,"15":false};   /* 12 พลิกกับ 13 · 14 พลิกกับ 15 */
-const WP_DEF={w:14.00,d:18.67,dimKnown:false,rows:["A","B","C","D"],aisles:[4,3,2,1],levels:[3,4]};
+const WP_MIRROR={"12":true,"13":false,"14":true};   /* 12 พลิกกับ 13 · 14 พลิกกับ 15 ที่ไม่ได้โชว์ */
+const WP_DEF={w:14.00,d:18.67,dimKnown:false,cols:["A","B","C","D"],locks:6,levels:[3,4]};
 const WP_COLORS={"OMO":{bg:"#D1021C",fg:"#FFFFFF"},"Breeze":{bg:"#0B5FC1",fg:"#FFFFFF"},
   "Comfort":{bg:"#E0218A",fg:"#FFFFFF"},"Sunlight":{bg:"#7AB317",fg:"#11300A"},
   "Sunsilk":{bg:"#E4A11B",fg:"#4A3200"},"Clear":{bg:"#16284F",fg:"#FFFFFF"},
   "Dove":{bg:"#B08A3E",fg:"#FFFFFF"},"Vaseline":{bg:"#2BA3D6",fg:"#06304A"},
   "Pond's":{bg:"#F28CA6",fg:"#5A1026"}};
+/* โลโก้ที่มีไฟล์จริงใน public/img/brand/ เท่านั้น — เทสต์เปิดโฟลเดอร์มาเทียบชื่อทุกตัว */
+const WP_LOGO={"OMO":"omo.png","Breeze":"breeze.jpg","Comfort":"comfort.png",
+  "Sunlight":"sunlight.jpg","Sunsilk":"sunsilk.png","Clear":"clear.png",
+  "Dove":"dove.png","Vaseline":"vaseline.jpg","Pond's":"ponds.png",
+  "Lux":"lux.png","Vim":"vim.jpg","Citra":"citra.png",
+  "Knorr":"knorr.png","Best Foods":"bestfoods.jpg",
+  "TRESemmé":"tresemme.png","Promax":"promax.jpg"};
 
-let WP_CUR="13";            /* โกดังที่กำลังดู — 13 เป็นผังแม่ (ทางเดิน 4·3·2·1 ซ้าย→ขวา) */
+let WP_CUR="13";            /* โกดังที่กำลังดู — 13 เป็นผังแม่ (แถว A อยู่ซ้ายสุด) */
+let WP_LV=3;                /* ชั้นที่กำลังดู */
 let WP_SEL=null;            /* ช่องที่เลือกอยู่ */
 let WP_MV=null;             /* ช่องต้นทางตอนกำลังย้าย */
 let WP_BRAND="";            /* แบรนด์ที่เลือกในแผงกรอก */
+let WP_PC="";               /* รหัสสินค้าที่เลือกจากไฟล์ dcode */
+let WP_PN="";               /* ชื่อสินค้าของรหัสนั้น (ไว้โชว์ในแผงกรอกเท่านั้น ไม่ขึ้นบนผัง) */
+let WP_Q="";                /* คำค้นในช่องค้นสินค้า */
 
 function wpCfg(){return Object.assign({},WP_DEF,(WPLAN&&WPLAN.cfg)||{});}
-function wpCode(wh,rackRow,aisle,level){return String(wh)+"-"+String(rackRow)+String(aisle)+"-"+String(level);}
+function wpCode(wh,col,lock,level){return String(wh)+"-"+String(col)+String(lock)+"-"+String(level);}
 function wpParse(code){
   const m=/^(\d{2})-([A-Z])(\d+)-(\d+)$/.exec(String(code||""));
-  return m?{wh:m[1],rackRow:m[2],aisle:parseInt(m[3],10),level:parseInt(m[4],10)}:null;
+  return m?{wh:m[1],col:m[2],lock:parseInt(m[3],10),level:parseInt(m[4],10)}:null;
 }
-/* 🪞 พลิกแค่ "ลำดับที่วาด" — เลขทางเดินและรหัสช่องไม่เปลี่ยนแม้แต่ตัวเดียว */
-function wpAisles(wh){const a=wpCfg().aisles.slice();return WP_MIRROR[String(wh)]?a.reverse():a;}
-function wpSlots(wh){
-  const c=wpCfg(),out=[];
-  for(const rackRow of c.rows)for(const aisle of wpAisles(wh))for(const level of c.levels)
-    out.push(wpCode(wh,rackRow,aisle,level));
+function wpLocks(){const n=parseInt(wpCfg().locks,10),o=[];
+  for(let i=1;i<=(isFinite(n)&&n>0?n:6);i++)o.push(i);return o;}
+/* 🪞 พลิกแค่ "ลำดับที่วาด" — ชื่อแถวและรหัสช่องไม่เปลี่ยนแม้แต่ตัวเดียว */
+function wpCols(wh){const a=wpCfg().cols.slice();return WP_MIRROR[String(wh)]?a.reverse():a;}
+function wpSlots(wh,lv){
+  const c=wpCfg(),out=[],lvs=(lv===undefined||lv===null)?c.levels:[parseInt(lv,10)];
+  for(const col of wpCols(wh))for(const lock of wpLocks())for(const level of lvs)
+    out.push(wpCode(wh,col,lock,level));
   return out;
 }
 /* ไม่รู้ ≠ ศูนย์ — ช่องว่าง/"?" คือ "ยังไม่ได้นับ" ไม่ใช่ 0 */
@@ -36835,9 +36878,9 @@ function wpBrands(){
   for(const k of Object.keys(b))out[k]=Object.assign({},out[k]||{},b[k]);
   return out;
 }
-function wpCount(wh){
+function wpCount(wh,lv){
   const out={pallets:0,cases:0,unknown:0,byBrand:{}};
-  for(const code of wpSlots(wh)){
+  for(const code of wpSlots(wh,lv)){
     const p=wpPal(code);
     if(!p||!p.brand)continue;
     out.pallets++;
@@ -36856,12 +36899,66 @@ function wpCaseText(c){
 function wpCanEdit(){const r=(S.user&&S.user.role)||"";return r==="wh"||r==="manager";}
 
 /* ---------------------------------------------------------------------------
+ * 🏷 แบรนด์ + ปริมาตร ที่อ่านจากชื่อสินค้าในไฟล์ของ dcode
+ *    เดาไม่ออกต้องคืนค่าว่าง ห้ามเดามั่ว — คนกรอกแก้ทับได้เสมอ
+ * ------------------------------------------------------------------------- */
+function wpBrandOf(name){
+  const s=String(name||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  if(!s)return "";
+  const keys=Object.keys(WP_LOGO).sort((a,b)=>b.length-a.length);
+  for(const k of keys){
+    const plain=k.toUpperCase().replace(/[^A-Z0-9]/g,"");
+    if(plain&&s.indexOf(plain)>=0)return k;
+  }
+  return "";
+}
+function wpVolOf(name,packSize){
+  const s=String(name||"").toUpperCase();
+  const re=/(\d+(?:[.,]\d+)?)\s*(ML|CC|KG|GR|GM|G|L)\b/g;
+  let m,last=null;
+  while((m=re.exec(s))!==null)last=m;
+  if(last)return last[1].replace(",",".")+last[2];
+  const ps=parseInt(packSize,10);
+  return isFinite(ps)&&ps>0?"แพ็ค "+ps:"";
+}
+/* รายการสินค้าให้เลือก — มาจากไฟล์ที่อัปขึ้นระบบเท่านั้น ⛔ ไม่มีรหัส/ชื่อสินค้าจริงฝังในโค้ด
+   ISL มีขนาดบรรจุด้วยจึงมาก่อน · Product Master เติมรหัสที่ ISL ไม่มี */
+function wpProds(){
+  const out={},add=(c,n,f)=>{
+    const k=String(c||"").trim(); if(!k)return;
+    if(!out[k])out[k]={c:k,n:String(n||"").trim(),f:f||0};
+    else if(!out[k].f&&f)out[k].f=f;
+  };
+  const R=(typeof ISL!=="undefined"&&ISL&&ISL.rows)||{};
+  for(const k of Object.keys(R)){const r=R[k];add(String(k).split("|")[0],r&&r.n,r&&r.f);}
+  const M=(typeof MASTER!=="undefined"&&MASTER&&MASTER.items)||{};
+  for(const c of Object.keys(M))add(c,M[c],0);
+  return Object.keys(out).sort().map(k=>out[k]);
+}
+function wpHits(q){
+  const s=String(q||"").trim().toUpperCase();
+  if(!s)return [];
+  const all=wpProds(),out=[];
+  for(const p of all){
+    if(p.c.toUpperCase().indexOf(s)>=0||p.n.toUpperCase().indexOf(s)>=0)out.push(p);
+    if(out.length>=12)break;
+  }
+  return out;
+}
+
+/* ---------------------------------------------------------------------------
  * วาดหน้าจอ
  * ------------------------------------------------------------------------- */
+function wpLogoImg(brand,cls){
+  const f=WP_LOGO[brand];
+  return f?`<img class="${cls}" src="/img/brand/${f}" alt="${esc(brand)}" loading="lazy">`:"";
+}
 function wpWhBar(){
+  const c=wpCfg();
   return `<div class="wp-bar"><div class="wp-wh">`+
-    WP_WH.map(w=>`<button type="button" class="${w===WP_CUR?"on":""}${WP_BD.indexOf(w)<0?" ch":""}"`+
-      ` onclick="wpGo('${w}')">โกดัง ${w}${WP_BD.indexOf(w)<0?" (Choice)":""}</button>`).join("")+
+    WP_WH.map(w=>`<button type="button" class="${w===WP_CUR?"on":""}" onclick="wpGo('${w}')">โกดัง ${w}</button>`).join("")+
+    `</div><div class="wp-lvs">`+
+    c.levels.map(l=>`<button type="button" class="${l===WP_LV?"on":""}" onclick="wpLevel(${l})">ชั้น ${l}</button>`).join("")+
     `</div><button type="button" class="wp-x" style="padding:9px 14px;border:1.5px solid var(--line);`+
     `border-radius:10px;background:#fff;font-size:14px;cursor:pointer" onclick="window.print()">🖨 พิมพ์ผัง</button></div>`;
 }
@@ -36874,41 +36971,41 @@ function wpGuessBar(){
     `ตำแหน่งพาเลทในผังถูกต้องตามที่คีย์ไว้ แต่สัดส่วนบนภาพยังไม่ตรงของจริง</div>`;
 }
 function wpSumBar(wh){
-  const c=wpCount(wh);
-  const brands=Object.keys(c.byBrand).length;
+  const c=wpCount(wh,WP_LV),all=wpCount(wh);
+  const n=wpSlots(wh,WP_LV).length;
   return `<div class="wp-sum">`+
-    `<div class="wp-k">ในผัง<b>${wpCaseText(c)}</b></div>`+
-    `<div class="wp-k">แบรนด์ในคลังนี้<b>${brands?brands+" แบรนด์":"ยังไม่มี"}</b></div>`+
-    `<div class="wp-k">ช่องว่าง<b>${wpSlots(wh).length-c.pallets} ช่อง จาก ${wpSlots(wh).length}</b></div>`+
+    `<div class="wp-k">ชั้น ${WP_LV}<b>${wpCaseText(c)}</b></div>`+
+    `<div class="wp-k">ช่องว่างชั้นนี้<b>${n-c.pallets} ช่อง จาก ${n}</b></div>`+
+    `<div class="wp-k">ทั้งโกดัง ${wh}<b>${wpCaseText(all)}</b></div>`+
     `</div>`;
 }
+/* ช่องหนึ่งช่องบนผัง — ⛔ ขึ้นได้แค่ โลโก้ · ปริมาตร · จำนวน (เจ้าของสั่ง 2 ม.ค. 70)
+   แบรนด์ที่ไม่มีไฟล์โลโก้ (ทีมคลังสร้างเอง) ใช้ป้ายสีแทนรูป จะได้ไม่เห็นรูปแตก */
 function wpSlotHtml(code){
-  const p=wpPal(code),s=wpParse(code),br=wpBrands();
+  const p=wpPal(code),br=wpBrands();
   const sel=WP_SEL===code?" sel":"", mv=WP_MV===code?" mv":"";
   if(!p||!p.brand)
-    return `<button type="button" class="wp-slot empty${sel}${mv}" onclick="wpPick('${code}')">`+
-      `<span class="wp-lv">ชั้น ${s.level}</span><div class="wp-mt">ว่าง</div></button>`;
+    return `<button type="button" class="wp-slot empty${sel}${mv}" onclick="wpPick('${code}')" `+
+      `title="${code}"><div class="wp-mt">ว่าง</div></button>`;
   const c=br[p.brand]||{bg:"#6B7686",fg:"#FFFFFF"};
+  const logo=wpLogoImg(p.brand,"wp-logo");
   const n=wpCases(p.cases);
-  return `<button type="button" class="wp-slot${sel}${mv}" onclick="wpPick('${code}')">`+
-    `<span class="wp-lv">ชั้น ${s.level}</span>`+
-    `<span class="wp-bn" style="background:${c.bg};color:${c.fg}">${esc(p.brand)}</span>`+
-    `<div class="wp-cs">${p.size?esc(p.size)+" · ":""}${n===null?"ยังไม่ได้นับ":n.toLocaleString("th-TH")+" ลัง"}</div>`+
+  return `<button type="button" class="wp-slot${sel}${mv}" onclick="wpPick('${code}')" title="${code}">`+
+    (logo||`<span class="wp-bn" style="background:${c.bg};color:${c.fg}">${esc(p.brand)}</span>`)+
+    (p.size?`<div class="wp-vol">${esc(p.size)}</div>`:"")+
+    (n===null?`<div class="wp-cs na">ยังไม่ได้นับ</div>`
+             :`<div class="wp-cs">${n.toLocaleString("th-TH")} ลัง</div>`)+
     `</button>`;
 }
 function wpPlanHtml(wh){
-  const c=wpCfg(),aisles=wpAisles(wh);
-  const cols="30px repeat("+aisles.length+",minmax(96px,1fr))";
+  const cols=wpCols(wh);
+  const g="34px repeat("+cols.length+",minmax(104px,1fr))";
   let h=`<div class="wp-plan">`;
-  h+=`<div class="wp-aisles" style="grid-template-columns:${cols}"><div></div>`+
-     aisles.map(a=>`<div>ทางเดิน ${a}</div>`).join("")+`</div>`;
-  for(const rackRow of c.rows){
-    h+=`<div class="wp-row" style="grid-template-columns:${cols}"><div class="wp-rk">${rackRow}</div>`;
-    for(const aisle of aisles){
-      h+=`<div class="wp-cell">`+
-        c.levels.slice().reverse().map(level=>wpSlotHtml(wpCode(wh,rackRow,aisle,level))).join("")+
-        `</div>`;
-    }
+  h+=`<div class="wp-head" style="grid-template-columns:${g}"><div></div>`+
+     cols.map(c=>`<div>${c}</div>`).join("")+`</div>`;
+  for(const lock of wpLocks()){
+    h+=`<div class="wp-row" style="grid-template-columns:${g}"><div class="wp-lk">${lock}</div>`;
+    for(const col of cols)h+=wpSlotHtml(wpCode(wh,col,lock,WP_LV));
     h+=`</div>`;
   }
   h+=`<div class="wp-door">▲ ประตูคลัง ▲</div></div>`;
@@ -36920,10 +37017,33 @@ function wpBrandPick(){
     `<button type="button" class="${k===WP_BRAND?"on":""}" style="background:${br[k].bg};color:${br[k].fg}"`+
     ` onclick="wpSetBrand(&quot;${esc(k)}&quot;)">${esc(k)}</button>`).join("")+`</div>`;
 }
+/* 🔎 ค้นสินค้าจากรหัสหรือชื่อ — รายชื่อมาจากไฟล์สต็อก/Product Master ที่อัปไว้
+   ยังไม่ได้อัปไฟล์ = บอกตรง ๆ แล้วให้พิมพ์ปริมาตรเองได้ ไม่ใช่ปล่อยช่องว่างเงียบ ๆ */
+function wpHitsHtml(){
+  const hits=wpHits(WP_Q);
+  if(!WP_Q.trim())return "";
+  if(!hits.length)return `<div class="wp-hint" style="margin-top:8px">ไม่เจอรหัสหรือชื่อนี้ในไฟล์ที่อัปไว้</div>`;
+  return `<div class="wp-hits">`+hits.map(p=>
+    `<button type="button" onclick="wpPickProd(&quot;${esc(p.c)}&quot;)">`+
+    wpLogoImg(wpBrandOf(p.n),"")+
+    `<span class="c">${esc(p.c)}</span><span class="n">${esc(p.n||"(ไม่มีชื่อในไฟล์)")}</span></button>`).join("")+`</div>`;
+}
+function wpProdBox(){
+  const have=wpProds().length;
+  return `<div class="wp-pk">`+
+    `<input id="wpQ" type="text" value="${esc(WP_Q)}" oninput="wpSearch(this.value)" `+
+      `placeholder="${have?"ค้นสินค้า — พิมพ์รหัสหรือชื่อ":"ยังไม่ได้อัปไฟล์สต็อก — พิมพ์ปริมาตรเองด้านล่างได้"}">`+
+    `<div id="wpHits">${wpHitsHtml()}</div>`+
+    (WP_PC?`<div class="wp-pick">${wpLogoImg(WP_BRAND,"")}<b>${esc(WP_PC)}</b>`+
+      `<span style="color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(WP_PN)}</span>`+
+      `<button type="button" class="wp-x" style="margin-left:auto;padding:5px 10px;border-radius:7px;`+
+      `border:1px solid var(--line);background:#fff;font-size:13px;cursor:pointer" onclick="wpClrProd()">เอาออก</button></div>`:"")+
+    `</div>`;
+}
 function wpEditHtml(){
   if(!WP_SEL)return `<div class="wp-hint">แตะช่องในผังเพื่อใส่ของ หรือย้ายพาเลท</div>`;
   const s=wpParse(WP_SEL),p=wpPal(WP_SEL);
-  const head=`ช่อง ${WP_SEL} — โกดัง ${s.wh} · แถว ${s.rackRow} · ทางเดิน ${s.aisle} · ชั้น ${s.level}`;
+  const head=`ช่อง ${WP_SEL} — โกดัง ${s.wh} · แถว ${s.col} · ล็อก ${s.lock} · ชั้น ${s.level}`;
   if(WP_MV&&WP_MV!==WP_SEL)
     return `<div class="wp-edit"><h4>ย้ายพาเลท</h4>`+
       `<div class="wp-hint" style="margin-top:0">ย้ายจากช่อง ${WP_MV} มาที่ช่อง ${WP_SEL}`+
@@ -36935,9 +37055,10 @@ function wpEditHtml(){
     return `<div class="wp-edit"><h4>${head}</h4><div class="wp-hint" style="margin-top:0">`+
       `${p&&p.brand?esc(p.brand)+(p.size?" · "+esc(p.size):""):"ว่าง"}</div></div>`;
   return `<div class="wp-edit"><h4>${head}</h4>`+
+    wpProdBox()+
     wpBrandPick()+
     `<div class="wp-f">`+
-    `<label>ขนาด/สินค้า<input id="wpSize" type="text" value="${p?esc(p.size||""):""}" placeholder="เช่น 18x500ml"></label>`+
+    `<label>ปริมาตร<input id="wpSize" type="text" value="${p?esc(p.size||""):""}" placeholder="เช่น 3000G"></label>`+
     `<label>จำนวนลังทั้งพาเลท<input id="wpCs" class="wp-cases" type="text" inputmode="numeric" `+
       `value="${p&&wpCases(p.cases)!==null?wpCases(p.cases):""}" placeholder="ยังไม่ได้นับ"></label>`+
     `<label>หมายเหตุ<input id="wpNote" type="text" value="${p?esc(p.note||""):""}" placeholder="ไม่ใส่ก็ได้"></label>`+
@@ -36969,18 +37090,47 @@ function renderWplan(){
   if(!body)return;
   const tabs=document.getElementById("wplanTabs");
   if(tabs)tabs.innerHTML="";
+  const c=wpCfg();
+  if(c.levels.indexOf(WP_LV)<0)WP_LV=c.levels[0];
   body.innerHTML=wpWhBar()+wpGuessBar()+wpSumBar(WP_CUR)+wpPlanHtml(WP_CUR)+
     wpEditHtml()+wpNewBrandHtml();
 }
 function wpGo(w){if(WP_WH.indexOf(w)<0)return;WP_CUR=w;WP_SEL=null;WP_MV=null;renderWplan();}
+function wpLevel(l){
+  const c=wpCfg();
+  if(c.levels.indexOf(l)<0)return;
+  WP_LV=l;WP_SEL=null;WP_MV=null;renderWplan();
+}
 function wpPick(code){
   if(!code){WP_SEL=null;renderWplan();return;}
   WP_SEL=code;
   const p=wpPal(code);
-  if(!WP_MV)WP_BRAND=(p&&p.brand)||WP_BRAND;
+  if(!WP_MV){
+    WP_BRAND=(p&&p.brand)||WP_BRAND;
+    WP_PC=(p&&p.pcode)||"";
+    WP_PN="";WP_Q="";
+  }
   renderWplan();
 }
 function wpSetBrand(b){WP_BRAND=b;renderWplan();}
+/* พิมพ์ในช่องค้น: วาดเฉพาะรายการผลลัพธ์ ⛔ ห้าม renderWplan ทั้งหน้า ไม่งั้นโฟกัสหลุดทุกตัวอักษร */
+function wpSearch(v){
+  WP_Q=String(v==null?"":v);
+  const box=document.getElementById("wpHits");
+  if(box)box.innerHTML=wpHitsHtml();
+}
+function wpPickProd(code){
+  const p=wpProds().filter(x=>x.c===String(code))[0];
+  if(!p)return;
+  WP_PC=p.c;WP_PN=p.n;WP_Q="";
+  const b=wpBrandOf(p.n);
+  if(b)WP_BRAND=b;
+  const vol=wpVolOf(p.n,p.f);
+  renderWplan();
+  const el=document.getElementById("wpSize");
+  if(el&&vol&&!el.value)el.value=vol;
+}
+function wpClrProd(){WP_PC="";WP_PN="";renderWplan();}
 function wpStartMove(){WP_MV=WP_SEL;toast("เลือกช่องปลายทางที่จะย้ายไป",2200);renderWplan();}
 function wpCancelMove(){WP_MV=null;renderWplan();}
 
@@ -37008,7 +37158,7 @@ async function wpSave(){
   if(!brand){toast("ยังไม่ได้เลือกแบรนด์",2400);return;}
   const g=id=>{const el=document.getElementById(id);return el?el.value:"";};
   await wpPost({act:"pallet",code:WP_SEL,
-    item:{brand:brand,size:g("wpSize"),cases:g("wpCs"),note:g("wpNote")}},"บันทึกแล้ว");
+    item:{brand:brand,pcode:WP_PC,size:g("wpSize"),cases:g("wpCs"),note:g("wpNote")}},"บันทึกแล้ว");
 }
 async function wpClear(){
   if(!WP_SEL)return;

@@ -32,26 +32,29 @@ const NUM = (v, lo, hi, d) => { const n = parseFloat(String(v == null ? "" : v).
 const ACTS = ["pallet", "clear", "move", "brand", "cfg"];
 
 /* รหัสช่องที่ "มีอยู่จริงในผัง" เท่านั้น — กันคนยิง API ตรง ๆ ใส่ช่องมั่ว ๆ เข้ามา
-   ตรวจจากค่าที่บันทึกไว้ใน cfg ถ้ามี ไม่งั้นใช้ค่าตั้งต้นของใบโจทย์ (แถว A–D · ทางเดิน 1–4 · ชั้น 3–4) */
+   ตรวจจากค่าที่บันทึกไว้ใน cfg ถ้ามี ไม่งั้นใช้ค่าตั้งต้น (แถว A–D · ล็อก 1–6 · ชั้น 3–4)
+   ⚠️ รหัสช่องคือ <โกดัง>-<แถว><ล็อก>-<ชั้น> เช่น 13-A3-4 — `lock` คือเลขล็อกในแถวนั้น */
 function slotOk(code, cfg) {
   const s = parseSlot(code);
   if (!s) return false;
   const c = cfg || {};
-  const rows = Array.isArray(c.rows) && c.rows.length ? c.rows : ["A", "B", "C", "D"];
-  const aisles = Array.isArray(c.aisles) && c.aisles.length ? c.aisles : [4, 3, 2, 1];
+  const cols = Array.isArray(c.cols) && c.cols.length ? c.cols : ["A", "B", "C", "D"];
+  const locks = parseInt(c.locks, 10) > 0 ? parseInt(c.locks, 10) : 6;
   const levels = Array.isArray(c.levels) && c.levels.length ? c.levels : [3, 4];
-  if (["12", "13", "14", "15"].indexOf(s.wh) < 0) return false;
-  return rows.indexOf(s.rackRow) >= 0 && aisles.indexOf(s.aisle) >= 0 && levels.indexOf(s.level) >= 0;
+  if (["12", "13", "14"].indexOf(s.wh) < 0) return false;
+  return cols.indexOf(s.col) >= 0 && s.lock >= 1 && s.lock <= locks && levels.indexOf(s.level) >= 0;
 }
 
 /* ประกอบเรคอร์ดพาเลทขึ้นใหม่ทั้งใบจากค่าที่รู้จัก — ของแปลกปลอมที่แอบใส่มาจึงเข้า state ไม่ได้
-   ⚠️ cases = null แปลว่า "ยังไม่ได้นับ" ไม่ใช่ 0 (กฎ ไม่รู้ ≠ ศูนย์ ของทั้งเว็บ) */
+   ⚠️ cases = null แปลว่า "ยังไม่ได้นับ" ไม่ใช่ 0 (กฎ ไม่รู้ ≠ ศูนย์ ของทั้งเว็บ)
+   ⛔ เก็บได้แค่ รหัสสินค้า / ปริมาตร / จำนวนลัง — ราคาหรือต้นทุนที่แอบยัดมาจะตกหล่นตรงนี้ */
 function cleanPallet(src, old, who, uid) {
   const o = src && typeof src === "object" ? src : {};
   const now = Date.now();
   return {
     brand: S(o.brand, 40),
-    size: S(o.size, 40),
+    pcode: S(o.pcode, 40),        /* รหัสสินค้าจากไฟล์ของ dcode — ไม่ได้เลือกก็ว่างได้ */
+    size: S(o.size, 40),          /* ปริมาตรที่ขึ้นในช่อง เช่น 3000G */
     cases: caseNum(o.cases),
     note: S(o.note, 200),
     by: (old && old.by) || uid, byName: who,

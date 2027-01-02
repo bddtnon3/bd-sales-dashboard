@@ -2708,9 +2708,9 @@ console.log("TEST 40 — 🏭 แปลนคลังพาเลท (WPLAN)");
     DATA: { lines: {}, daily: {}, monthly: {} },
     WPLAN: {
       pallets: {
-        "13-A4-3": { brand: "OMO", size: "18x500ml", cases: 40, at: 100, up: 100 },
-        "13-B4-4": { brand: "Breeze", size: "12x800ml", cases: 25, at: 100, up: 100 },
-        "12-D1-3": { brand: "Dove", size: "24x100g", cases: null, at: 100, up: 100 },
+        "13-A4-3": { brand: "OMO", pcode: "TST-01", size: "3000G", cases: 40, at: 100, up: 100 },
+        "13-B4-4": { brand: "Breeze", pcode: "TST-02", size: "800ML", cases: 25, at: 100, up: 100 },
+        "12-D6-3": { brand: "Dove", pcode: "TST-03", size: "100G", cases: null, at: 100, up: 100 },
       },
       del: {}, brands: { OMO: { bg: "#D1021C", fg: "#FFFFFF", at: 100, up: 100 } },
       moves: [], cfg: { w: 14, d: 18.67, up: 100 }, up: 100,
@@ -2726,7 +2726,16 @@ console.log("TEST 40 — 🏭 แปลนคลังพาเลท (WPLAN)");
       (P(out)["13-A4-3"] || {}).brand === "Comfort" &&
       (P(out)["13-B4-4"] || {}).brand === "Clear",
       JSON.stringify([P(out)["13-A4-3"], P(out)["13-B4-4"]]));
-    check("① ช่องที่ไม่มีใครแตะยังอยู่ครบ", (P(out)["12-D1-3"] || {}).brand === "Dove");
+    check("① ช่องที่ไม่มีใครแตะยังอยู่ครบ", (P(out)["12-D6-3"] || {}).brand === "Dove");
+    /* 🔑 รหัสสินค้า (pcode) เพิ่มมาทีหลัง — ของเก่าที่ไม่มีช่องนี้ต้องไม่ทำให้ของใหม่หาย
+       และของที่มีรหัสแล้วต้องไม่ถูกก้อนเก่าที่ไม่มีรหัสทับจนรหัสหลุด */
+    check("① รหัสสินค้าของช่องที่ไม่มีใครแตะยังอยู่ครบ", (P(out)["12-D6-3"] || {}).pcode === "TST-03",
+      JSON.stringify(P(out)["12-D6-3"]));
+    const srv2 = base(), c2 = base();
+    c2.WPLAN.pallets["13-A4-3"] = { brand: "Clear", pcode: "TST-09", size: "900ML", cases: 8, at: 100, up: 300 };
+    const out2 = mergeState(srv2, c2);
+    check("① ก้อนที่ใหม่กว่าชนะแล้วรหัสสินค้าติดมาด้วย", (P(out2)["13-A4-3"] || {}).pcode === "TST-09",
+      JSON.stringify(P(out2)["13-A4-3"]));
     check("① ของคนละโกดังไม่ปนกัน", Object.keys(P(out)).length === 3,
       Object.keys(P(out)).join(","));
   }
@@ -2780,8 +2789,8 @@ console.log("TEST 40 — 🏭 แปลนคลังพาเลท (WPLAN)");
   {
     const out = mergeState(base(), base());
     check("⑦ cases:null รอดมาเป็น null ไม่ใช่ 0",
-      (P(out)["12-D1-3"] || {}).cases === null,
-      JSON.stringify(P(out)["12-D1-3"]));
+      (P(out)["12-D6-3"] || {}).cases === null,
+      JSON.stringify(P(out)["12-D6-3"]));
   }
 
   /* ⑧ ประวัติการย้าย — ต่อท้าย ไม่ทับ และไม่ซ้ำ */
