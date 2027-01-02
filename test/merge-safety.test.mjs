@@ -2686,5 +2686,125 @@ console.log("TEST 39 — 🤝 ใบยืมสินค้า H&C (BORROW)");
   }
 }
 
+/* ============================================================================
+ * TEST 40 — 🏭 แปลนคลังพาเลท (WPLAN)
+ *   หนึ่งช่องพาเลท = หนึ่งคีย์ (รหัส 13-B4-3) · ช่องที่ล้างแล้วเก็บเป็น tombstone
+ *   สิ่งที่ต้องพิสูจน์ (ใบโจทย์ของเจ้าของ 2 ม.ค. 70 ข้อ 10–11):
+ *     · ทีมคลังสองคนแก้คนละช่องพร้อมกัน ต้องอยู่ครบทั้งคู่ ไม่ใช่คนหลังทับคนแรก
+ *     · แท็บที่เปิดค้างไว้ "ก่อนมีหมวดนี้" (ไม่มี WPLAN ในก้อน) ต้องลบแปลนทั้งคลังไม่ได้
+ *     · ช่องที่ล้างแล้วต้องยังว่าง และของที่เอาไปวางใหม่ทีหลังต้องชนะ tombstone
+ *     · ⚠️ ด่านจริงของเรื่องนี้คือ "WPLAN ต้องอยู่ในลิสต์ return ของ mergeState"
+ *       ถ้าหลุดไปบรรทัดเดียว ผู้จัดการกดบันทึกครั้งเดียวแปลนหายทั้งคลัง
+ * ==========================================================================*/
+console.log("TEST 40 — 🏭 แปลนคลังพาเลท (WPLAN)");
+{
+  /* 🧯 อ่าน WPLAN แบบไม่ทำให้ทั้งชุดตาย — ด่านใหญ่สุดของหมวดนี้คือ "WPLAN หลุดจากลิสต์ return"
+     พอหลุดจริง out.WPLAN เป็น undefined แล้ว .pallets ทำให้ทั้งไฟล์ crash ⇒ ไม่มีสรุปผลออกมาเลย
+     (เจอเอง 2 ม.ค. 70 ตอนถอดด่าน) กฎบ้านนี้: ด่านที่ถูกถอดต้องรายงานว่าไม่ผ่าน ไม่ใช่ฆ่าทั้งชุด */
+  const W = (o) => (o && o.WPLAN) || {};
+  const P = (o) => W(o).pallets || {};
+  const D = (o) => W(o).del || {};
+  const base = () => ({
+    DATA: { lines: {}, daily: {}, monthly: {} },
+    WPLAN: {
+      pallets: {
+        "13-A4-3": { brand: "OMO", size: "18x500ml", cases: 40, at: 100, up: 100 },
+        "13-B4-4": { brand: "Breeze", size: "12x800ml", cases: 25, at: 100, up: 100 },
+        "12-D1-3": { brand: "Dove", size: "24x100g", cases: null, at: 100, up: 100 },
+      },
+      del: {}, brands: { OMO: { bg: "#D1021C", fg: "#FFFFFF", at: 100, up: 100 } },
+      moves: [], cfg: { w: 14, d: 18.67, up: 100 }, up: 100,
+    },
+  });
+
+  /* ① สองคนแก้คนละช่องพร้อมกัน — ต้องอยู่ครบทั้งคู่ */
+  {
+    const srv = base(); srv.WPLAN.pallets["13-A4-3"] = { brand: "Comfort", cases: 12, at: 100, up: 200 };
+    const c = base();   c.WPLAN.pallets["13-B4-4"] = { brand: "Clear", cases: 33, at: 100, up: 210 };
+    const out = mergeState(srv, c);
+    check("① คนละช่องกัน อยู่ครบทั้งคู่ ไม่ทับกัน",
+      (P(out)["13-A4-3"] || {}).brand === "Comfort" &&
+      (P(out)["13-B4-4"] || {}).brand === "Clear",
+      JSON.stringify([P(out)["13-A4-3"], P(out)["13-B4-4"]]));
+    check("① ช่องที่ไม่มีใครแตะยังอยู่ครบ", (P(out)["12-D1-3"] || {}).brand === "Dove");
+    check("① ของคนละโกดังไม่ปนกัน", Object.keys(P(out)).length === 3,
+      Object.keys(P(out)).join(","));
+  }
+
+  /* ② แท็บเก่าที่ยังไม่รู้จักหมวดนี้ — ลบแปลนไม่ได้ (ด่าน "อยู่ในลิสต์ return") */
+  {
+    const out = mergeState(base(), { DATA: { lines: {}, daily: {}, monthly: {} } });
+    check("② แท็บที่ไม่มี WPLAN เลย ลบแปลนทั้งคลังไม่ได้",
+      !!out.WPLAN && Object.keys(P(out)).length === 3,
+      JSON.stringify(Object.keys(P(out))));
+    check("② แบรนด์ที่ทีมคลังสร้างไว้ก็ไม่หาย", !!(W(out).brands || {}).OMO);
+    check("② ค่าตั้งค่าขนาดโกดังไม่หาย", (W(out).cfg || {}).d === 18.67, JSON.stringify(W(out).cfg));
+  }
+
+  /* ③ ฝั่งเซิร์ฟเวอร์ยังไม่มีหมวดนี้ (ครั้งแรกสุด) — ของใหม่ต้องเข้าไปได้ */
+  {
+    const out = mergeState({ DATA: { lines: {}, daily: {}, monthly: {} } }, base());
+    check("③ ครั้งแรกสุด บันทึกแปลนเข้าไปได้", Object.keys(P(out)).length === 3);
+  }
+
+  /* ④ ล้างช่อง = tombstone และต้องยังว่างหลังรวมก้อน */
+  {
+    const srv = base();
+    const c = base(); delete c.WPLAN.pallets["13-A4-3"]; c.WPLAN.del["13-A4-3"] = 300;
+    const out = mergeState(srv, c);
+    check("④ ช่องที่ล้างแล้วยังว่างอยู่ ไม่เด้งกลับ",
+      !P(out)["13-A4-3"] && D(out)["13-A4-3"] === 300,
+      JSON.stringify([P(out)["13-A4-3"], D(out)]));
+    check("④ ช่องอื่นไม่โดนลบตามไปด้วย", Object.keys(P(out)).length === 2);
+  }
+
+  /* ⑤ ล้างแล้วเอาของไปวางใหม่ทีหลัง — ของใหม่ต้องชนะ tombstone */
+  {
+    const srv = base(); srv.WPLAN.del["13-A4-3"] = 300; delete srv.WPLAN.pallets["13-A4-3"];
+    const c = base();   c.WPLAN.pallets["13-A4-3"] = { brand: "Vaseline", cases: 7, at: 400, up: 400 };
+    const out = mergeState(srv, c);
+    check("⑤ วางของใหม่หลังล้าง ของใหม่ชนะ tombstone",
+      (P(out)["13-A4-3"] || {}).brand === "Vaseline" && !D(out)["13-A4-3"],
+      JSON.stringify([P(out)["13-A4-3"], D(out)]));
+  }
+
+  /* ⑥ ล้างทีหลังของที่วางไว้ก่อน — tombstone ต้องชนะ */
+  {
+    const srv = base();
+    const c = base(); delete c.WPLAN.pallets["13-B4-4"]; c.WPLAN.del["13-B4-4"] = 500;
+    const out = mergeState(srv, c);
+    check("⑥ ล้างทีหลัง tombstone ชนะ", !P(out)["13-B4-4"] && D(out)["13-B4-4"] === 500);
+  }
+
+  /* ⑦ "ยังไม่ได้นับ" (cases:null) ต้องรอดข้ามการรวมก้อน ไม่กลายเป็น 0 */
+  {
+    const out = mergeState(base(), base());
+    check("⑦ cases:null รอดมาเป็น null ไม่ใช่ 0",
+      (P(out)["12-D1-3"] || {}).cases === null,
+      JSON.stringify(P(out)["12-D1-3"]));
+  }
+
+  /* ⑧ ประวัติการย้าย — ต่อท้าย ไม่ทับ และไม่ซ้ำ */
+  {
+    const srv = base(); srv.WPLAN.moves = [{ f: "13-A4-3", t: "13-C2-3", at: 100 }];
+    const c = base();   c.WPLAN.moves = [{ f: "13-A4-3", t: "13-C2-3", at: 100 },
+                                         { f: "13-B4-4", t: "13-D1-4", at: 200 }];
+    const out = mergeState(srv, c);
+    check("⑧ ประวัติการย้ายรวมกันได้ ไม่ทับของเดิม", (W(out).moves || []).length === 2,
+      JSON.stringify(W(out).moves));
+    check("⑧ รายการเดิมไม่ถูกนับซ้ำ",
+      (W(out).moves || []).filter((m) => m.at === 100).length === 1);
+  }
+
+  /* ⑨ ไม่มีทั้งสองฝั่ง → ต้องได้รูปว่าง ไม่ใช่ undefined (หน้าเว็บจะได้ไม่พัง) */
+  {
+    const out = mergeState({ DATA: { lines: {}, daily: {}, monthly: {} } },
+      { DATA: { lines: {}, daily: {}, monthly: {} } });
+    check("⑨ ไม่มีทั้งสองฝั่ง → ได้รูปว่าง ไม่ใช่ undefined",
+      !!out.WPLAN && !!W(out).pallets && !!W(out).del && Array.isArray(W(out).moves),
+      JSON.stringify(out.WPLAN));
+  }
+}
+
 console.log("\n" + (fail === 0 ? "ALL PASS (" + pass + " checks) — ข้อมูลเก่าไม่หาย" : fail + " FAILED of " + (pass + fail)));
 process.exit(fail === 0 ? 0 : 1);

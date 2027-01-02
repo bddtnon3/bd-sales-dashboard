@@ -198,9 +198,10 @@ const STATE=`JSON.stringify({DATA,STORE,KPI,ORDERS,STOCKD,REQUESTS,MASTER,ANALYT
     การสั่งของ และสต็อค" ตามที่เจ้าของสั่ง และหมวดเดิมเปลี่ยนชื่อเป็น (ขาย) → 13 กลุ่ม
      8 ธ.ค. 69 เพิ่ม "safe" (🛡 ความปลอดภัยข้อมูล — สถานะ/พื้นที่/สำรอง) → 14 กลุ่ม
     15 ธ.ค. 69 เพิ่ม "ptn" (🤝 คู่ค้า Choice — หน้าจอของกระจกที่ตัวดึงเก็บไว้) → 15 กลุ่ม
+     2 ม.ค. 70 เพิ่ม "wplan" (🏭 แปลนคลัง — ผังพาเลทโกดัง 12·13·14 ของทีมคลัง) → 16 กลุ่ม
     ตัวเลขนี้ขยับตาม TAB_GROUPS ทุกครั้งที่เพิ่ม/ซ่อน/ย้ายกลุ่ม */
- t('เว็บเดิม: กลุ่มแท็บเหมือนเดิมทุกกลุ่ม (15 กลุ่ม) ไม่มี DCODE',
-   tabsM.m.join(',')==='sales,pjp,kpi,promo,order,psib,stock,price,otrk,spord,dtd,plan,shop,safe,ptn',tabsM.m.join(','));
+ t('เว็บเดิม: กลุ่มแท็บเหมือนเดิมทุกกลุ่ม (16 กลุ่ม) ไม่มี DCODE',
+   tabsM.m.join(',')==='sales,pjp,kpi,promo,order,psib,stock,price,otrk,spord,dtd,plan,shop,safe,ptn,wplan',tabsM.m.join(','));
  /* 🛡 ความปลอดภัยข้อมูล — role manager เท่านั้น (เซลล์/ซุป/ทีมคลัง ไม่เห็น) */
  t('🛡 เซลล์ไม่เห็นหมวดความปลอดภัยข้อมูล',tabsM.s.indexOf('safe')<0,tabsM.s.join(','));
  t('เว็บเดิม: เซลล์ก็ไม่เห็น DCODE',tabsM.s.indexOf('dcode')<0&&tabsM.s.length>=8,tabsM.s.join(','));
@@ -210,7 +211,9 @@ const STATE=`JSON.stringify({DATA,STORE,KPI,ORDERS,STOCKD,REQUESTS,MASTER,ANALYT
    tabsM.supM.join(',')==='buy,sell,field,etc',tabsM.supM.join(','));
  t('🔑 กดปุ่มใหญ่แล้วไปหมวดแรกของปุ่มนั้น และแถวล่างโชว์เฉพาะหมวดของปุ่มนั้น',
    tabsM.fieldTab==='pjp'&&tabsM.fieldRow.join(',')==='pjp,kpi,promo,shop'&&
-   tabsM.buyTab==='order'&&tabsM.buyRow.join(',')==='order,psib,stock',
+   /* 2 ม.ค. 70 เพิ่ม 🏭 แปลนคลัง ไว้ใต้ปุ่ม 🛒 ซื้อเข้า ต่อจากสต็อค —
+      เพราะผังพาเลทคือ "ของที่ซื้อเข้ามาแล้วไปวางตรงไหนในคลัง" อยู่ข้างสต็อคจึงหาเจอง่ายสุด */
+   tabsM.buyTab==='order'&&tabsM.buyRow.join(',')==='order,psib,stock,wplan',
    JSON.stringify({f:tabsM.fieldTab,fr:tabsM.fieldRow,b:tabsM.buyTab,br:tabsM.buyRow}));
  t('🛟 ปุ่มใหญ่ที่สว่างอยู่ ตามหน้าที่เปิดอยู่เสมอ (ไม่ได้เก็บเป็น state แยก)',
    tabsM.planSup==='etc',tabsM.planSup);

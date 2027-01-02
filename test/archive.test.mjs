@@ -225,16 +225,18 @@ console.log("\n§3 การ์ดแต่ละข้อ");
   const back = await newestReal(S.list, S.fetch);
   t("และอ่านกลับมาได้ครบ", !!(back.data && back.data.CSTOCK.key["S1|2026-12-07|CT11"]));
 }
-/* ทั้ง 8 จุดที่เขียนต้องผ่าน snapPut — ไม่ใช่เฉพาะ api/save.js */
+/* ทุกจุดที่เขียนต้องผ่าน snapPut — ไม่ใช่เฉพาะ api/save.js */
 {
-  const files = ["save", "plan", "spord", "request", "promo", "dtd", "pjpvisit", "leadstatus"];
+  /* ⚠️ เพิ่มประตูเขียนใหม่ที่ไหน ต้องมาต่อชื่อไว้ในลิสต์นี้ด้วย ไม่งั้นด่านนี้ไม่ได้เฝ้าประตูนั้นเลย
+     wplan = แปลนคลังพาเลท (ทีมคลัง role wh เขียนผ่านประตูนี้ เพราะ api/save.js รับแต่ manager) */
+  const files = ["save", "plan", "spord", "request", "promo", "dtd", "pjpvisit", "leadstatus", "wplan"];
   const miss = [], own = [];
   for (const f of files) {
     const s = readFileSync(new URL("../api/" + f + ".js", import.meta.url), "utf8");
     if (s.indexOf("snapPut(io,") < 0) miss.push(f);
     if (/const KEEP\s*=/.test(s) || /put\("bd-data-/.test(s)) own.push(f);
   }
-  t("ทั้ง 8 จุดที่เขียนข้อมูลเรียก snapPut (ตู้เซฟจึงทำงานทุกจุด)", !miss.length, miss.join(", ") || "ครบ");
+  t("ทุกจุดที่เขียนข้อมูลเรียก snapPut (ตู้เซฟจึงทำงานทุกจุด)", !miss.length, miss.join(", ") || "ครบ");
   t("ไม่มีจุดไหนเขียน snapshot เองอีก (หนังสือเล่มเดียว)", !own.length, own.join(", ") || "ไม่มี");
 }
 

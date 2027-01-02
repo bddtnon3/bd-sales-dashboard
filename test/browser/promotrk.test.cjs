@@ -175,8 +175,10 @@ t('🔑 หัวหน้าเซลล์ (sup) เห็นโปรโม�
    who.sup.groups==='promo,psib,stock,otrk,spord,dtd,ptn'&&who.sup.home==='promo'&&who.sup.tab==='promo',
    JSON.stringify(who.sup));
  t('🔑 ...และกรอก/แก้โปรโมชั่นได้',who.sup.edit===true);
+ /* 2 ม.ค. 70 ทีมคลังได้หมวดใหม่ 🏭 แปลนคลัง (ผังพาเลทโกดัง 12·13·14) เพิ่มมาอีกหนึ่ง
+    ตามที่เจ้าของสั่ง — แต่ยังลงจอดที่ออเดอร์พิเศษเหมือนเดิม และยังไม่เห็นโปรโมชั่น */
  t('🛟 ทีมคลังยังไม่เห็นแท็บโปรโมชั่น และยังลงที่ออเดอร์พิเศษเหมือนเดิม',
-   who.wh.groups.split(',').indexOf('promo')<0&&who.wh.groups==='psib,otrk,spord'&&
+   who.wh.groups.split(',').indexOf('promo')<0&&who.wh.groups==='psib,otrk,spord,wplan'&&
    who.wh.home==='spord',JSON.stringify(who.wh));
  t('🔑 แท็บโปรโมชั่นกลับมาแล้วสำหรับเซลล์และผู้จัดการ',
    who.sales.groups.indexOf('promo')>=0&&who.manager.groups.indexOf('promo')>=0,who.manager.groups);

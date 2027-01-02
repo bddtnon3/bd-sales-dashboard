@@ -449,6 +449,38 @@ function mergeState(server, c) {
     up: Math.max(sBw.up || 0, cBw.up || 0),
   };
 
+  /* 🏭 แปลนคลังพาเลท (โกดัง 12·13·14) — ทีมคลังเขียนผ่าน api/wplan.js ผู้จัดการบันทึกผ่านทางนี้
+     ⚠️ ต้องอยู่ในลิสต์ return ข้างล่างด้วย ไม่งั้นทุกครั้งที่ผู้จัดการกดบันทึก mergeState จะสร้าง
+        ก้อนใหม่ที่ไม่มี WPLAN แล้ว **แปลนทั้งคลังหายเงียบ ๆ** (กฎเดียวกับหมายเหตุของ STOREDAILY)
+     pallets : หนึ่งเรคอร์ดต่อหนึ่งช่อง (รหัส 13-B4-3) — ของช่องไหนใหม่กว่าชนะเฉพาะช่องนั้น
+               แท็บเก่าที่ยังไม่เห็นช่องใหม่จึงลบช่องนั้นไม่ได้
+     del     : tombstone ของช่องที่ "ล้างแล้ว" — ใส่ทีหลัง union เสมอ แท็บค้างจะได้ไม่ปลุกของเก่ากลับมา
+               ถ้าเอาพาเลทไปวางใหม่ทีหลัง (up ใหม่กว่า tombstone) ของใหม่ชนะ
+     brands  : ชื่อ+สีป้ายที่ทีมคลังสร้างเอง · moves: ประวัติการย้าย (ต่อท้ายอย่างเดียว ไม่ทับ)
+     cfg     : ขนาดโกดัง/แถว/ชั้น — ผู้จัดการแก้ได้ ใครบันทึกทีหลังชนะทั้งก้อน */
+  const sWp = s.WPLAN || {}, cWp = c.WPLAN || {};
+  const wpPal = newestByUp(sWp.pallets, cWp.pallets);
+  const wpDel = keyMerge(sWp.del, cWp.del);
+  for (const k of Object.keys(wpDel)) {
+    const it = wpPal[k];
+    if (it && (it.up || it.at || 0) > wpDel[k]) delete wpDel[k];   // วางของใหม่หลังล้าง
+    else delete wpPal[k];
+  }
+  const wpMoves = unionArr(
+    (Array.isArray(sWp.moves) ? sWp.moves : []).map((m) => JSON.stringify(m)),
+    (Array.isArray(cWp.moves) ? cWp.moves : []).map((m) => JSON.stringify(m)),
+  ).slice(-2000).map((j) => { try { return JSON.parse(j); } catch { return null; } }).filter(Boolean);
+  const WPLAN = {
+    pallets: wpPal,
+    del: wpDel,
+    brands: newestByUp(sWp.brands, cWp.brands),
+    moves: wpMoves,
+    cfg: ((cWp.cfg && cWp.cfg.up) || 0) >= ((sWp.cfg && sWp.cfg.up) || 0)
+      ? Object.assign({}, sWp.cfg || {}, cWp.cfg || {})
+      : Object.assign({}, cWp.cfg || {}, sWp.cfg || {}),
+    up: Math.max(sWp.up || 0, cWp.up || 0),
+  };
+
   // PJP — the monthly visit plan.
   //   out  : one record per outlet, newest upload of THAT outlet wins. A Master file that no
   //          longer lists a shop must not delete it (the shop may still be on an older plan).
@@ -619,6 +651,7 @@ function mergeState(server, c) {
     ISL,
     SMTGT,
     BORROW,
+    WPLAN,
     savedAt: Date.now(),
   };
 }

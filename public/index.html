@@ -2525,6 +2525,77 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
 .pr-n{margin-top:8px;border:1px solid #999;padding:6px 8px;min-height:30px;white-space:pre-wrap}
 .pr-sg{display:flex;justify-content:space-between;margin-top:34px;text-align:center}
 .pr-sg>div{width:30%}
+
+ 
+.wp-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.wp-wh{display:flex;gap:6px;flex-wrap:wrap}
+.wp-wh button{padding:9px 16px;border:1.5px solid var(--line);background:#fff;border-radius:10px;
+  font-size:15px;font-weight:700;color:var(--muted);cursor:pointer}
+.wp-wh button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.wp-wh button.ch{border-style:dashed}
+ 
+.wp-guess{background:var(--gold-soft,#FFF8E8);border:1.5px solid #E7CE8C;border-radius:10px;
+  padding:9px 12px;font-size:13.5px;color:#6B5412;margin-bottom:12px}
+.wp-sum{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.wp-sum .wp-k{background:var(--blue-soft);border:1px solid #BBD2F5;border-radius:10px;
+  padding:8px 12px;font-size:13.5px;color:var(--ink)}
+.wp-sum .wp-k b{font-size:17px;display:block}
+ 
+.wp-plan{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:#fff;padding:12px}
+.wp-door{text-align:center;font-size:12px;color:var(--muted);letter-spacing:2px;padding:4px 0 8px}
+.wp-aisles{display:grid;gap:8px;margin-bottom:6px}
+.wp-aisles div{text-align:center;font-size:12px;color:var(--muted);font-weight:700}
+.wp-row{display:grid;gap:8px;margin-bottom:8px;align-items:stretch}
+.wp-rk{display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;
+  color:var(--muted);background:var(--bg);border-radius:8px;min-width:30px}
+.wp-cell{display:flex;flex-direction:column;gap:4px}
+.wp-slot{border:1.5px solid var(--line);border-radius:8px;padding:6px 7px;min-height:52px;
+  background:#fff;cursor:pointer;text-align:left;width:100%;display:block}
+.wp-slot:hover{border-color:var(--blue)}
+.wp-slot.sel{border-color:var(--blue);box-shadow:0 0 0 3px rgba(22,82,184,.18)}
+.wp-slot.mv{border-color:var(--good);border-style:dashed}
+.wp-slot .wp-lv{font-size:11px;color:var(--muted);font-weight:700}
+.wp-slot .wp-bn{font-size:13px;font-weight:800;margin-top:2px;border-radius:5px;padding:2px 5px;
+  display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wp-slot .wp-cs{font-size:12px;color:var(--muted);margin-top:3px}
+.wp-slot.empty{background:var(--bg);border-style:dashed}
+.wp-slot.empty .wp-mt{font-size:12px;color:var(--muted)}
+ 
+.wp-edit{margin-top:14px;border:1.5px solid #BBD2F5;background:var(--blue-soft);border-radius:12px;padding:12px}
+.wp-edit h4{margin:0 0 10px;font-size:15px}
+.wp-f{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px}
+.wp-f label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);font-weight:700}
+.wp-f input,.wp-f select{font-size:16px;padding:8px 10px;border:1.5px solid var(--line);
+  border-radius:8px;background:#fff;color:var(--ink);min-width:120px}
+.wp-f .wp-cases{max-width:120px}
+.wp-act{display:flex;gap:8px;flex-wrap:wrap}
+.wp-act button{padding:10px 16px;border-radius:9px;font-size:15px;font-weight:700;cursor:pointer;border:1.5px solid}
+.wp-act .wp-save{background:var(--blue);border-color:var(--blue);color:#fff}
+.wp-act .wp-move{background:#fff;border-color:var(--good);color:var(--good)}
+.wp-act .wp-clr{background:#fff;border-color:var(--bad);color:var(--bad)}
+.wp-act .wp-x{background:#fff;border-color:var(--line);color:var(--muted)}
+.wp-hint{font-size:13px;color:var(--muted);margin-top:8px}
+ 
+.wp-br{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.wp-br button{border:1.5px solid transparent;border-radius:8px;padding:6px 11px;font-size:14px;
+  font-weight:800;cursor:pointer}
+.wp-br button.on{box-shadow:0 0 0 3px rgba(22,82,184,.25)}
+.wp-brnew{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.wp-brnew input{font-size:16px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px}
+.wp-brnew input[type=color]{padding:2px;width:52px;min-width:52px;height:42px}
+@media(max-width:760px){
+  .wp-plan{padding:9px}
+  .wp-slot{min-height:46px;padding:5px}
+  .wp-slot .wp-bn{font-size:12px}
+  .wp-f label{flex:1 1 100%}
+  .wp-f input,.wp-f select{width:100%}
+}
+ 
+@media print{
+  .wp-bar,.wp-edit,.wp-br,.wp-brnew,.wp-act,.wp-guess{display:none!important}
+  .wp-plan{border:none;padding:0;overflow:visible}
+  .wp-slot{cursor:default}
+}
 </style>
 </head>
 <body>
@@ -3156,6 +3227,11 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
       <div id="ptnBody"></div>
     </div>
     
+    <div id="wplanView" class="hidden">
+      <div class="tabs2" id="wplanTabs"></div>
+      <div id="wplanBody"></div>
+    </div>
+    
     <div id="dtdView" class="hidden">
       <div class="tabs2" id="dtdTabs"></div>
       <div id="dtdBody"></div>
@@ -3496,6 +3572,9 @@ let SMTGT = {rows:{},meta:{},up:0};
 
  
 let BORROW = {items:{},rows:{},del:{},rdel:{},up:0};
+
+ 
+let WPLAN = {pallets:{},del:{},brands:{},moves:[],cfg:{},up:0};
 
  
 let EB2B = {asof:null,up:0,lines:{},data:{}};
@@ -4713,7 +4792,7 @@ async function loadData(){
     if(!r.ok){const e=await r.json().catch(()=>({}));bdLoadFail(e.error||("โหลดข้อมูลไม่ได้ (HTTP "+r.status+")"));return;}
     const d=await r.json();
     if(!d||!d.DATA){bdLoadFail("ข้อมูลที่ได้จากเซิร์ฟเวอร์ไม่สมบูรณ์ — ยังไม่ได้แสดงผล เพื่อไม่ให้เข้าใจผิดว่าข้อมูลหาย");return;}
-    if(d&&d.DATA){DATA=d.DATA;STORE=d.STORE||{months:[],stores:[]};KPI=d.KPI||{months:[],lines:{},data:{},meta:{},del:{},workdays:26};ORDERS=d.ORDERS||{dates:[],data:{},names:{}};STOCKD=d.STOCKD||{date:null,rows:[],names:{}};REQUESTS=d.REQUESTS||{data:{}};MASTER=d.MASTER||{items:{}};ANALYTICS=d.ANALYTICS||{months:[],lines:{},data:{}};STOREPROD=d.STOREPROD||{months:[],cat:{},stores:{},data:{}};STOREDAILY=d.STOREDAILY||{data:{}};PSTORE=d.PSTORE||{rounds:{}};EB2B=d.EB2B||{asof:null,up:0,lines:{},data:{}};POSTATUS=d.POSTATUS||{dates:[],data:{}};LEADS=d.LEADS||{meta:{},sales:{},del:{}};DCI=d.DCI||{periods:[],data:{}};MINSTOCK=d.MINSTOCK||{man:{}};PLAN=d.PLAN||{items:{},done:{},del:{}};PROMO=d.PROMO||{items:{},res:{},del:{},sales:{}};DTD=d.DTD||{items:{},del:{},up:0};PJP=d.PJP||{out:{},plan:{},done:{},cfg:{}};CSTOCK=d.CSTOCK||{lots:{},del:{},slips:{},sdel:{},ex:{},up:0};PSI=d.PSI||{rows:{},days:{},up:0};ISL=d.ISL||{rows:{},up:0};SMTGT=d.SMTGT||{rows:{},meta:{},up:0};BORROW=d.BORROW||{items:{},rows:{},del:{},rdel:{},up:0};}
+    if(d&&d.DATA){DATA=d.DATA;STORE=d.STORE||{months:[],stores:[]};KPI=d.KPI||{months:[],lines:{},data:{},meta:{},del:{},workdays:26};ORDERS=d.ORDERS||{dates:[],data:{},names:{}};STOCKD=d.STOCKD||{date:null,rows:[],names:{}};REQUESTS=d.REQUESTS||{data:{}};MASTER=d.MASTER||{items:{}};ANALYTICS=d.ANALYTICS||{months:[],lines:{},data:{}};STOREPROD=d.STOREPROD||{months:[],cat:{},stores:{},data:{}};STOREDAILY=d.STOREDAILY||{data:{}};PSTORE=d.PSTORE||{rounds:{}};EB2B=d.EB2B||{asof:null,up:0,lines:{},data:{}};POSTATUS=d.POSTATUS||{dates:[],data:{}};LEADS=d.LEADS||{meta:{},sales:{},del:{}};DCI=d.DCI||{periods:[],data:{}};MINSTOCK=d.MINSTOCK||{man:{}};PLAN=d.PLAN||{items:{},done:{},del:{}};PROMO=d.PROMO||{items:{},res:{},del:{},sales:{}};DTD=d.DTD||{items:{},del:{},up:0};PJP=d.PJP||{out:{},plan:{},done:{},cfg:{}};CSTOCK=d.CSTOCK||{lots:{},del:{},slips:{},sdel:{},ex:{},up:0};PSI=d.PSI||{rows:{},days:{},up:0};ISL=d.ISL||{rows:{},up:0};SMTGT=d.SMTGT||{rows:{},meta:{},up:0};BORROW=d.BORROW||{items:{},rows:{},del:{},rdel:{},up:0};WPLAN=d.WPLAN||{pallets:{},del:{},brands:{},moves:[],cfg:{},up:0};}
     LEADSRAW=[];LEADSLOADED=false;    
     if(!DATA.focus_order||!DATA.focus_order.length)DATA.focus_order=["209611","209612","209613","209614","209615","209616","209617","209619","209622","2096_97","209698","209699"];
     buildStoreIdx();initKeys();render();initKPI();initOrder();initAnalytics();initPlan();initPromo();initPjp();navReset();
@@ -5412,6 +5491,9 @@ const TAB_GROUPS=[
   {k:"ptn",nm:"🤝 คู่ค้า Choice",tabs:[
     {t:"ptn",nm:"คู่ค้า Choice",role:["manager","sup"]}]},
    
+  {k:"wplan",nm:"🏭 แปลนคลัง",tabs:[
+    {t:"wplan",nm:"ผังพาเลท",role:["wh","manager"]}]},
+   
 ];
 function tabRole(){return (S.user&&S.user.role)||"";}
  
@@ -5487,7 +5569,7 @@ function tabVisible(){
 }
  
 const TAB_SUPERS=[
-  {k:"buy", nm:"🛒 ซื้อเข้า",  sub:"1st Sale", g:["order","brw","psib","stock"]},
+  {k:"buy", nm:"🛒 ซื้อเข้า",  sub:"1st Sale", g:["order","brw","psib","stock","wplan"]},
   {k:"sell",nm:"🚚 ขายออก",   sub:"2nd Sale", g:["sales","otrk","spord","dtd"]},
   {k:"field",nm:"🎯 งานเซลล์", sub:"หน้างาน",  g:["pjp","kpi","promo","shop","eb"]},
   {k:"etc", nm:"📎 อื่น ๆ",    sub:"",         g:["price","plan","dcode","safe","ptn"]}];
@@ -5577,6 +5659,7 @@ function _switchTab(t){
   document.getElementById("safeView").classList.toggle("hidden",t!=="safe");
   document.getElementById("borrowView").classList.toggle("hidden",t!=="borrow");
   document.getElementById("ptnView").classList.toggle("hidden",t!=="ptn");
+  document.getElementById("wplanView").classList.toggle("hidden",t!=="wplan");
    
   {const mn=document.querySelector("main");if(mn)mn.classList.toggle("wide",t==="dcode");}
   if(t==="kpi")renderKPI();
@@ -5607,6 +5690,7 @@ function _switchTab(t){
   if(t==="safe")renderSafe();
   if(t==="dtd")renderDtd();
   if(t==="ptn")renderPartner();
+  if(t==="wplan")renderWplan();
 }
  
 const KPI_GHOST_MAX=10;
@@ -30777,6 +30861,236 @@ function renderDtd(){
       ${dtOutHtml()}
     </div>`;
    
+}
+
+ 
+const WP_WH=["12","13","14","15"];             
+const WP_BD=["12","13","14"];
+const WP_MIRROR={"12":true,"13":false,"14":true,"15":false};    
+const WP_DEF={w:14.00,d:18.67,dimKnown:false,rows:["A","B","C","D"],aisles:[4,3,2,1],levels:[3,4]};
+const WP_COLORS={"OMO":{bg:"#D1021C",fg:"#FFFFFF"},"Breeze":{bg:"#0B5FC1",fg:"#FFFFFF"},
+  "Comfort":{bg:"#E0218A",fg:"#FFFFFF"},"Sunlight":{bg:"#7AB317",fg:"#11300A"},
+  "Sunsilk":{bg:"#E4A11B",fg:"#4A3200"},"Clear":{bg:"#16284F",fg:"#FFFFFF"},
+  "Dove":{bg:"#B08A3E",fg:"#FFFFFF"},"Vaseline":{bg:"#2BA3D6",fg:"#06304A"},
+  "Pond's":{bg:"#F28CA6",fg:"#5A1026"}};
+
+let WP_CUR="13";             
+let WP_SEL=null;             
+let WP_MV=null;              
+let WP_BRAND="";             
+
+function wpCfg(){return Object.assign({},WP_DEF,(WPLAN&&WPLAN.cfg)||{});}
+function wpCode(wh,rackRow,aisle,level){return String(wh)+"-"+String(rackRow)+String(aisle)+"-"+String(level);}
+function wpParse(code){
+  const m=/^(\d{2})-([A-Z])(\d+)-(\d+)$/.exec(String(code||""));
+  return m?{wh:m[1],rackRow:m[2],aisle:parseInt(m[3],10),level:parseInt(m[4],10)}:null;
+}
+ 
+function wpAisles(wh){const a=wpCfg().aisles.slice();return WP_MIRROR[String(wh)]?a.reverse():a;}
+function wpSlots(wh){
+  const c=wpCfg(),out=[];
+  for(const rackRow of c.rows)for(const aisle of wpAisles(wh))for(const level of c.levels)
+    out.push(wpCode(wh,rackRow,aisle,level));
+  return out;
+}
+ 
+function wpCases(v){
+  if(v===null||v===undefined||v===""||v==="?")return null;
+  const n=parseInt(String(v).replace(/[, ]/g,""),10);
+  return isFinite(n)&&n>=0?n:null;
+}
+function wpPal(code){return ((WPLAN&&WPLAN.pallets)||{})[code]||null;}
+function wpBrands(){
+  const out={};
+  for(const k of Object.keys(WP_COLORS))out[k]=Object.assign({},WP_COLORS[k]);
+  const b=(WPLAN&&WPLAN.brands)||{};
+  for(const k of Object.keys(b))out[k]=Object.assign({},out[k]||{},b[k]);
+  return out;
+}
+function wpCount(wh){
+  const out={pallets:0,cases:0,unknown:0,byBrand:{}};
+  for(const code of wpSlots(wh)){
+    const p=wpPal(code);
+    if(!p||!p.brand)continue;
+    out.pallets++;
+    const b=out.byBrand[p.brand]||(out.byBrand[p.brand]={pallets:0,cases:0,unknown:0});
+    b.pallets++;
+    const n=wpCases(p.cases);
+    if(n===null){out.unknown++;b.unknown++;}else{out.cases+=n;b.cases+=n;}
+  }
+  return out;
+}
+function wpCaseText(c){
+  if(!c||!c.pallets)return "ยังไม่มีพาเลท";
+  const t=c.pallets+" พาเลท · "+c.cases.toLocaleString("th-TH")+" ลัง";
+  return c.unknown?t+" (อีก "+c.unknown+" พาเลทยังไม่ได้นับ)":t;
+}
+function wpCanEdit(){const r=(S.user&&S.user.role)||"";return r==="wh"||r==="manager";}
+
+ 
+function wpWhBar(){
+  return `<div class="wp-bar"><div class="wp-wh">`+
+    WP_WH.map(w=>`<button type="button" class="${w===WP_CUR?"on":""}${WP_BD.indexOf(w)<0?" ch":""}"`+
+      ` onclick="wpGo('${w}')">โกดัง ${w}${WP_BD.indexOf(w)<0?" (Choice)":""}</button>`).join("")+
+    `</div><button type="button" class="wp-x" style="padding:9px 14px;border:1.5px solid var(--line);`+
+    `border-radius:10px;background:#fff;font-size:14px;cursor:pointer" onclick="window.print()">🖨 พิมพ์ผัง</button></div>`;
+}
+ 
+function wpGuessBar(){
+  const c=wpCfg();
+  if(c.dimKnown)return "";
+  return `<div class="wp-guess">📐 ขนาดของโกดังหลังนี้ยังเป็น <b>ค่าประมาณ</b> — ตอนนี้ใช้ขนาดของโกดัง 15 `+
+    `(กว้าง ${c.w} ม. × ลึก ${c.d} ม.) ไปก่อน เพราะยังไม่ได้วัดของจริง `+
+    `ตำแหน่งพาเลทในผังถูกต้องตามที่คีย์ไว้ แต่สัดส่วนบนภาพยังไม่ตรงของจริง</div>`;
+}
+function wpSumBar(wh){
+  const c=wpCount(wh);
+  const brands=Object.keys(c.byBrand).length;
+  return `<div class="wp-sum">`+
+    `<div class="wp-k">ในผัง<b>${wpCaseText(c)}</b></div>`+
+    `<div class="wp-k">แบรนด์ในคลังนี้<b>${brands?brands+" แบรนด์":"ยังไม่มี"}</b></div>`+
+    `<div class="wp-k">ช่องว่าง<b>${wpSlots(wh).length-c.pallets} ช่อง จาก ${wpSlots(wh).length}</b></div>`+
+    `</div>`;
+}
+function wpSlotHtml(code){
+  const p=wpPal(code),s=wpParse(code),br=wpBrands();
+  const sel=WP_SEL===code?" sel":"", mv=WP_MV===code?" mv":"";
+  if(!p||!p.brand)
+    return `<button type="button" class="wp-slot empty${sel}${mv}" onclick="wpPick('${code}')">`+
+      `<span class="wp-lv">ชั้น ${s.level}</span><div class="wp-mt">ว่าง</div></button>`;
+  const c=br[p.brand]||{bg:"#6B7686",fg:"#FFFFFF"};
+  const n=wpCases(p.cases);
+  return `<button type="button" class="wp-slot${sel}${mv}" onclick="wpPick('${code}')">`+
+    `<span class="wp-lv">ชั้น ${s.level}</span>`+
+    `<span class="wp-bn" style="background:${c.bg};color:${c.fg}">${esc(p.brand)}</span>`+
+    `<div class="wp-cs">${p.size?esc(p.size)+" · ":""}${n===null?"ยังไม่ได้นับ":n.toLocaleString("th-TH")+" ลัง"}</div>`+
+    `</button>`;
+}
+function wpPlanHtml(wh){
+  const c=wpCfg(),aisles=wpAisles(wh);
+  const cols="30px repeat("+aisles.length+",minmax(96px,1fr))";
+  let h=`<div class="wp-plan">`;
+  h+=`<div class="wp-aisles" style="grid-template-columns:${cols}"><div></div>`+
+     aisles.map(a=>`<div>ทางเดิน ${a}</div>`).join("")+`</div>`;
+  for(const rackRow of c.rows){
+    h+=`<div class="wp-row" style="grid-template-columns:${cols}"><div class="wp-rk">${rackRow}</div>`;
+    for(const aisle of aisles){
+      h+=`<div class="wp-cell">`+
+        c.levels.slice().reverse().map(level=>wpSlotHtml(wpCode(wh,rackRow,aisle,level))).join("")+
+        `</div>`;
+    }
+    h+=`</div>`;
+  }
+  h+=`<div class="wp-door">▲ ประตูคลัง ▲</div></div>`;
+  return h;
+}
+function wpBrandPick(){
+  const br=wpBrands();
+  return `<div class="wp-br">`+Object.keys(br).map(k=>
+    `<button type="button" class="${k===WP_BRAND?"on":""}" style="background:${br[k].bg};color:${br[k].fg}"`+
+    ` onclick="wpSetBrand(&quot;${esc(k)}&quot;)">${esc(k)}</button>`).join("")+`</div>`;
+}
+function wpEditHtml(){
+  if(!WP_SEL)return `<div class="wp-hint">แตะช่องในผังเพื่อใส่ของ หรือย้ายพาเลท</div>`;
+  const s=wpParse(WP_SEL),p=wpPal(WP_SEL);
+  const head=`ช่อง ${WP_SEL} — โกดัง ${s.wh} · แถว ${s.rackRow} · ทางเดิน ${s.aisle} · ชั้น ${s.level}`;
+  if(WP_MV&&WP_MV!==WP_SEL)
+    return `<div class="wp-edit"><h4>ย้ายพาเลท</h4>`+
+      `<div class="wp-hint" style="margin-top:0">ย้ายจากช่อง ${WP_MV} มาที่ช่อง ${WP_SEL}`+
+      `${p&&p.brand?" — ⛔ ช่องนี้มีพาเลทอยู่แล้ว ต้องย้ายตัวนั้นออกก่อน":""}</div>`+
+      `<div class="wp-act" style="margin-top:10px">`+
+      (p&&p.brand?"":`<button type="button" class="wp-save" onclick="wpDoMove()">ย้ายมาที่ช่องนี้</button>`)+
+      `<button type="button" class="wp-x" onclick="wpCancelMove()">ยกเลิกการย้าย</button></div></div>`;
+  if(!wpCanEdit())
+    return `<div class="wp-edit"><h4>${head}</h4><div class="wp-hint" style="margin-top:0">`+
+      `${p&&p.brand?esc(p.brand)+(p.size?" · "+esc(p.size):""):"ว่าง"}</div></div>`;
+  return `<div class="wp-edit"><h4>${head}</h4>`+
+    wpBrandPick()+
+    `<div class="wp-f">`+
+    `<label>ขนาด/สินค้า<input id="wpSize" type="text" value="${p?esc(p.size||""):""}" placeholder="เช่น 18x500ml"></label>`+
+    `<label>จำนวนลังทั้งพาเลท<input id="wpCs" class="wp-cases" type="text" inputmode="numeric" `+
+      `value="${p&&wpCases(p.cases)!==null?wpCases(p.cases):""}" placeholder="ยังไม่ได้นับ"></label>`+
+    `<label>หมายเหตุ<input id="wpNote" type="text" value="${p?esc(p.note||""):""}" placeholder="ไม่ใส่ก็ได้"></label>`+
+    `</div>`+
+    `<div class="wp-act">`+
+    `<button type="button" class="wp-save" onclick="wpSave()">บันทึกช่องนี้</button>`+
+    (p&&p.brand?`<button type="button" class="wp-move" onclick="wpStartMove()">ย้ายพาเลทนี้</button>`:"")+
+    (p&&p.brand?`<button type="button" class="wp-clr" onclick="wpClear()">เอาของออกจากช่องนี้</button>`:"")+
+    `<button type="button" class="wp-x" onclick="wpPick('')">ปิด</button></div>`+
+    `<div class="wp-hint">ช่องจำนวนลังเว้นว่างไว้ได้ ถ้ายังไม่ได้นับ — ระบบจะไม่นับเป็น 0</div>`+
+    `</div>`;
+}
+function wpNewBrandHtml(){
+  if(!wpCanEdit())return "";
+  return `<div class="wp-edit" style="margin-top:14px"><h4>เพิ่มแบรนด์ใหม่</h4>`+
+    `<div class="wp-brnew">`+
+    `<input id="wpBrName" type="text" placeholder="ชื่อแบรนด์" style="min-width:160px">`+
+    `<label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);font-weight:700">`+
+      `สีป้าย<input id="wpBrBg" type="color" value="#1652B8"></label>`+
+    `<label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);font-weight:700">`+
+      `สีตัวหนังสือ<input id="wpBrFg" type="color" value="#FFFFFF"></label>`+
+    `<button type="button" class="wp-save" style="padding:10px 16px;border-radius:9px;font-size:15px;`+
+      `font-weight:700;cursor:pointer;border:1.5px solid var(--blue);background:var(--blue);color:#fff"`+
+      ` onclick="wpAddBrand()">เพิ่มแบรนด์</button>`+
+    `</div></div>`;
+}
+function renderWplan(){
+  const body=document.getElementById("wplanBody");
+  if(!body)return;
+  const tabs=document.getElementById("wplanTabs");
+  if(tabs)tabs.innerHTML="";
+  body.innerHTML=wpWhBar()+wpGuessBar()+wpSumBar(WP_CUR)+wpPlanHtml(WP_CUR)+
+    wpEditHtml()+wpNewBrandHtml();
+}
+function wpGo(w){if(WP_WH.indexOf(w)<0)return;WP_CUR=w;WP_SEL=null;WP_MV=null;renderWplan();}
+function wpPick(code){
+  if(!code){WP_SEL=null;renderWplan();return;}
+  WP_SEL=code;
+  const p=wpPal(code);
+  if(!WP_MV)WP_BRAND=(p&&p.brand)||WP_BRAND;
+  renderWplan();
+}
+function wpSetBrand(b){WP_BRAND=b;renderWplan();}
+function wpStartMove(){WP_MV=WP_SEL;toast("เลือกช่องปลายทางที่จะย้ายไป",2200);renderWplan();}
+function wpCancelMove(){WP_MV=null;renderWplan();}
+
+ 
+async function wpPost(body,okMsg){
+  try{
+    const r=await bdPost("/api/wplan",body);
+    let j=null;try{j=await r.json();}catch(e){}
+    if(!r.ok||!j||!j.ok){toast((j&&j.error)||"บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง",3200);return false;}
+     
+    if(typeof loadData==="function")await loadData();
+    renderWplan();
+    if(okMsg)toast(okMsg,1800);
+    return true;
+  }catch(e){toast("บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง",3200);return false;}
+}
+async function wpSave(){
+  if(!WP_SEL)return;
+  const brand=WP_BRAND||((wpPal(WP_SEL)||{}).brand||"");
+  if(!brand){toast("ยังไม่ได้เลือกแบรนด์",2400);return;}
+  const g=id=>{const el=document.getElementById(id);return el?el.value:"";};
+  await wpPost({act:"pallet",code:WP_SEL,
+    item:{brand:brand,size:g("wpSize"),cases:g("wpCs"),note:g("wpNote")}},"บันทึกแล้ว");
+}
+async function wpClear(){
+  if(!WP_SEL)return;
+  if(!confirm("เอาของออกจากช่อง "+WP_SEL+" ใช่ไหม"))return;
+  await wpPost({act:"clear",code:WP_SEL},"เอาของออกแล้ว");
+}
+async function wpDoMove(){
+  if(!WP_MV||!WP_SEL||WP_MV===WP_SEL)return;
+  const from=WP_MV,to=WP_SEL;
+  if(await wpPost({act:"move",from:from,to:to},"ย้ายแล้ว")){WP_MV=null;WP_SEL=to;renderWplan();}
+}
+async function wpAddBrand(){
+  const g=id=>{const el=document.getElementById(id);return el?el.value:"";};
+  const nm=g("wpBrName").trim();
+  if(!nm){toast("ยังไม่ได้ใส่ชื่อแบรนด์",2400);return;}
+  if(await wpPost({act:"brand",name:nm,color:{bg:g("wpBrBg"),fg:g("wpBrFg")}},"เพิ่มแบรนด์แล้ว"))
+    WP_BRAND=nm;
 }
 
  
