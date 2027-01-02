@@ -303,6 +303,21 @@ tbody tr:hover{background:var(--bg)}
   border-radius:10px;padding:9px 14px;font-size:14px;font-weight:700;line-height:1.2;
   min-height:40px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .btn-ghost:hover{background:var(--blue-soft);border-color:var(--blue)}
+ 
+.aic{max-width:760px}
+.aic-me{margin:12px 0 4px auto;max-width:80%;width:fit-content;background:var(--blue);color:#fff;border-radius:14px 14px 4px 14px;
+  padding:8px 12px;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.aic-bot{margin:4px 0;max-width:80%;width:fit-content;background:var(--bg);border:1px solid var(--line);border-radius:14px 14px 14px 4px;
+  padding:8px 12px;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.aic-note{font-size:12.5px;line-height:1.5;color:var(--muted);margin:4px 0 8px}
+.aic-note a{color:var(--blue)}
+.aic-warn{margin:10px 0;padding:8px 12px;border-radius:10px;background:#FFF6E5;color:var(--warn);font-size:13px;line-height:1.5}
+.aic-data{margin:4px 0 10px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;background:#fff;
+  font-size:12.5px;line-height:1.5;font-family:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+.aic textarea{display:block;width:100%;margin-top:12px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;
+  font-size:16px;line-height:1.5;font-family:inherit;color:var(--ink);background:#fff;resize:vertical}
+.aic-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.aic-row select{padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;font-size:16px;font-family:inherit;color:var(--ink);background:#fff}
 .btn-ghost:active{background:var(--blue);border-color:var(--blue);color:#fff}
  
 .btn-go{background:var(--blue);color:#fff;border:none;border-radius:10px;padding:9px 16px;
@@ -3260,6 +3275,10 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
       <div id="safeBody"></div>
     </div>
     
+    <div id="aichatView" class="hidden">
+      <div id="aichatBody"></div>
+    </div>
+    
     <div id="ptnView" class="hidden">
       <div class="tabs2" id="ptnTabs"></div>
       <div id="ptnBody"></div>
@@ -4014,6 +4033,65 @@ async function renderSafe(){
   bkPaint();
 }
 async function bkRefresh(){SAFE.h=null;SAFE.msg="";await renderSafe();}
+ 
+const AIC={log:[],busy:false,at:"now",open:-1};
+const AIC_ERR={"not_configured":"ที่เก็บข้อมูลยังไม่พร้อม","บัญชีนี้เปิดส่วนนี้ไม่ได้":"บัญชีนี้เปิดส่วนนี้ไม่ได้"};
+const AIC_MODEL_ERR={auth:"กุญแจ AI ใช้ไม่ได้",rate_limit:"AI ถูกจำกัดจำนวนครั้งชั่วคราว ลองใหม่อีกสักครู่"};
+function renderAichat(){
+  const el=document.getElementById("aichatBody");if(!el)return;
+  if(!bdOwner()){el.innerHTML='<div class="panel">บัญชีนี้เปิดส่วนนี้ไม่ได้</div>';return;}
+  const E=anaEsc;
+  let h='<div class="panel aic"><b>ทดลอง AI ตอบแชท</b>'+
+    '<div class="psub">พิมพ์ข้อความแบบลูกค้า แล้วดูว่า AI จะตอบอะไร — ยังไม่ส่งถึงลูกค้าจริง</div>';
+  const last=AIC.log.length?AIC.log[AIC.log.length-1].d:null;
+  if(last&&last.health){
+    const H=last.health,w=[];
+    if(!H.model)w.push(last.health.modelError?(AIC_MODEL_ERR[H.modelError]||"เชื่อมต่อ AI ไม่สำเร็จรอบนี้"):"ยังไม่ได้เชื่อม AI — ตอนนี้ดูได้ว่าระบบหาสินค้า ราคา และของมีไหม เจอถูกตัวหรือเปล่า คำตอบจะเป็นข้อความรับเรื่องไปก่อน");
+    if(!H.catalog)w.push("อ่านรายการราคาหัวเสือไม่ได้รอบนี้ — AI จะหาสินค้าไม่เจอ");
+    if(!H.stockBd)w.push("สต็อกฝั่งบีดีโหลดไม่ได้รอบนี้ — AI จะบอกลูกค้าว่าจะเช็คให้ ไม่บอกว่าหมด");
+    if(!H.stockChoice)w.push("สต็อกร้าน Choice โหลดไม่ได้รอบนี้");
+    if(w.length)h+='<div class="aic-warn">'+w.map(E).join('<br>')+'</div>';
+  }
+  if(!AIC.log.length)h+='<div class="psub" style="margin-top:10px">ลองพิมพ์ เช่น "ผงซักฟอกลังละเท่าไร" หรือ "ขอคุยกับแอดมิน"</div>';
+  AIC.log.forEach((x,i)=>{
+    const d=x.d||{};
+    h+='<div class="aic-me">'+E(x.q)+'</div>';
+    if(x.err){h+='<div class="aic-warn">'+E(x.err)+'</div>';return;}
+    (d.bubbles||[]).forEach(b=>{h+='<div class="aic-bot">'+E(b)+'</div>';});
+    const n=[];
+    if(d.source==="bot-question")n.push("ตอบจากข้อความที่ตั้งไว้ เพราะลูกค้าถามว่าคุยกับบอทไหม");
+    if(d.source==="no-model")n.push("AI ยังตอบไม่ได้ ระบบส่งข้อความรับเรื่องแทน");
+    if(d.source==="blocked")n.push("คำตอบของ AI ถูกกันไว้ ไม่ส่งถึงลูกค้า: "+(d.problems||[]).map(p=>'"'+p.raw+'" '+p.why).join(" · ")+(d.draft?" · ร่างเดิม: "+d.draft:""));
+    if(d.handoff)n.push("ส่งต่อแอดมิน"+(d.reason?": "+d.reason:""));
+    const o=d.office||{},u=d.health&&d.health.usage;
+    n.push((o.simulated?"สมมติว่านอกเวลา · ":"")+(o.text||"")+(u?" · ค่า AI รอบนี้ราว $"+((u.input*0.1+u.output*0.5)/1e6).toFixed(5):""));
+    h+='<div class="aic-note">'+n.map(E).join('<br>')+
+      ' · <a href="#" onclick="AIC.open=AIC.open==='+i+'?-1:'+i+';renderAichat();return false">'+(AIC.open===i?"ซ่อนข้อมูลที่ระบบหาให้":"ดูข้อมูลที่ระบบหาให้")+'</a></div>';
+    if(AIC.open===i){
+      const m=(d.matched||[]).map(p=>p.name).join(" · ");
+      h+='<pre class="aic-data">'+E((m?"เจอ: "+m+"\n\n":"ไม่เจอสินค้าที่ตรงกับข้อความนี้\n\n")+(d.dataText||""))+'</pre>';
+    }
+  });
+  h+='<textarea id="aicIn" rows="2" placeholder="พิมพ์ข้อความแบบลูกค้า"'+(AIC.busy?' disabled':'')+'></textarea>'+
+    '<div class="aic-row"><select id="aicAt" onchange="AIC.at=this.value">'+
+    '<option value="now"'+(AIC.at==="now"?" selected":"")+'>เวลาตามจริง</option>'+
+    '<option value="after"'+(AIC.at==="after"?" selected":"")+'>สมมติว่านอกเวลา (2 ทุ่มวันนี้)</option></select>'+
+    '<button class="btn-go" onclick="aicSend()"'+(AIC.busy?' disabled':'')+'>'+(AIC.busy?"กำลังตอบ…":"ส่ง")+'</button></div></div>';
+  el.innerHTML=h;
+}
+async function aicSend(){
+  const inp=document.getElementById("aicIn");const q=String((inp&&inp.value)||"").trim();
+  if(!q||AIC.busy)return;
+  AIC.busy=true;const row={q:q,d:null,err:""};AIC.log.push(row);renderAichat();
+  try{
+    const r=await bdPost("/api/aichat",{message:q,at:AIC.at});
+    let d=null;try{d=await r.json();}catch(e){d=null;}
+    if(!r.ok||!d||!d.ok)row.err=(d&&AIC_ERR[d.error])||"ทดลองไม่สำเร็จ ลองใหม่อีกครั้ง";
+    else row.d=d;
+  }catch(e){row.err="ทดลองไม่สำเร็จ ลองใหม่อีกครั้ง";}
+  AIC.busy=false;renderAichat();
+  const n=document.getElementById("aicIn");if(n)n.focus();
+}
 function bkHtml(){
   const H=SAFE.h||{};
   if(H.noblob)return '<div class="panel">โหมดทดสอบ (ยังไม่ได้ต่อที่เก็บข้อมูล)</div>';
@@ -5529,6 +5607,9 @@ const TAB_GROUPS=[
   {k:"ptn",nm:"🤝 คู่ค้า Choice",tabs:[
     {t:"ptn",nm:"คู่ค้า Choice",role:["manager","sup"]}]},
    
+   
+  {k:"aichat",nm:"🤖 AI ตอบแชท",site:"admin",tabs:[
+    {t:"aichat",nm:"ทดลอง AI ตอบแชท",role:"manager",own:1}]},
   {k:"wplan",nm:"🏭 แปลนคลัง",tabs:[
     {t:"wplan",nm:"ผังพาเลท",role:["wh","manager"]}]},
    
@@ -5560,6 +5641,7 @@ function tabHome(r){return TEAM_HOME[r||tabRole()]||"sales";}
 function tabOk(x){
    
   if(x.site&&x.site!==BD_SITE)return false;
+  if(x.own&&!bdOwner())return false;          
   const r=tabRole();
   if(Array.isArray(x.role))return x.role.indexOf(r)>=0;
   if(tabIsTeam(r))return x.role===r;           
@@ -5568,7 +5650,7 @@ function tabOk(x){
  
 function bumSiteOk(){return BD_SITE==="admin";}
  
-const ADMIN_SITE_GROUPS=["sales","order","brw","otrk","spord","dtd","stock","price","plan","dcode","safe","ptn"];
+const ADMIN_SITE_GROUPS=["sales","order","brw","otrk","spord","dtd","stock","price","plan","dcode","safe","ptn","aichat"];
 function tabGrpOnSite(g){
   if(BD_SITE==="admin")return ADMIN_SITE_GROUPS.indexOf(g.k)>=0;
   return g.site!=="admin";
@@ -5610,7 +5692,7 @@ const TAB_SUPERS=[
   {k:"buy", nm:"🛒 ซื้อเข้า",  sub:"1st Sale", g:["order","brw","psib","stock","wplan"]},
   {k:"sell",nm:"🚚 ขายออก",   sub:"2nd Sale", g:["sales","otrk","spord","dtd"]},
   {k:"field",nm:"🎯 งานเซลล์", sub:"หน้างาน",  g:["pjp","kpi","promo","shop","eb"]},
-  {k:"etc", nm:"📎 อื่น ๆ",    sub:"",         g:["price","plan","dcode","safe","ptn"]}];
+  {k:"etc", nm:"📎 อื่น ๆ",    sub:"",         g:["price","plan","dcode","safe","ptn","aichat"]}];
 function tabSupOf(gk){
   for(const s of TAB_SUPERS)if(s.g.indexOf(gk)>=0)return s.k;
   return "etc";       
@@ -5695,6 +5777,7 @@ function _switchTab(t){
   document.getElementById("dcodeView").classList.toggle("hidden",t!=="dcode");
   document.getElementById("dtdView").classList.toggle("hidden",t!=="dtd");
   document.getElementById("safeView").classList.toggle("hidden",t!=="safe");
+  document.getElementById("aichatView").classList.toggle("hidden",t!=="aichat");
   document.getElementById("borrowView").classList.toggle("hidden",t!=="borrow");
   document.getElementById("ptnView").classList.toggle("hidden",t!=="ptn");
   document.getElementById("wplanView").classList.toggle("hidden",t!=="wplan");
@@ -5726,6 +5809,7 @@ function _switchTab(t){
   if(t==="cost")renderCost();
   if(t==="dcode")renderDcode();
   if(t==="safe")renderSafe();
+  if(t==="aichat")renderAichat();
   if(t==="dtd")renderDtd();
   if(t==="ptn")renderPartner();
   if(t==="wplan")renderWplan();
