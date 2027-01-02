@@ -38,7 +38,13 @@ const ISLFIX = () => ({ up: 1, rows: {
   'TST-02|sale': { n: 'BREEZE TEST LIQUID 800ML', f: 12 },
   'TST-03|gift': { n: 'DOVE TEST BAR', f: 24 },
 } });
-const MASTFIX = () => ({ date: '2570-01-02', items: { 'TST-04': 'SUNLIGHT TEST 1.8L' } });
+/* 🇹🇭 ชื่อสินค้าจริงในไฟล์ของ dcode เป็นภาษาไทย (เจ้าของส่งภาพหน้าจอมา 2 ม.ค. 70)
+   TST-05 เลียนรูปแบบนั้น — แต่เป็นสินค้าสมมุติทั้งรหัสและชื่อ ⛔ ห้ามใส่ของจริง repo นี้ public */
+const MASTFIX = () => ({ date: '2570-01-02', items: {
+  'TST-04': 'SUNLIGHT TEST 1.8L',
+  'TST-05': 'โอโมน้ำยาล้างจานสูตรทดสอบ12X3X400มล',
+  'TST-06': 'สบู่ทดสอบไม่มียี่ห้อที่รู้จัก',
+} });
 
 (async () => {
   const b = await chromium.launch({ executablePath: BROWSER, args: ['--no-sandbox'] });
@@ -148,10 +154,23 @@ const MASTFIX = () => ({ date: '2570-01-02', items: { 'TST-04': 'SUNLIGHT TEST 1
     t('② ชั้น 3 เห็นของชั้น 3 (OMO อยู่ 13-A4-3)', /OMO/.test(h) || /title="13-A4-3"/.test(h));
     t('② ชั้น 3 ไม่เห็นของชั้น 4', !/title="13-D6-4"/.test(h));
 
+    /* 🪧 ป้ายใหญ่กลางจอบอกว่ากำลังดูคลังไหน ชั้นไหน (เจ้าของสั่ง 2 ม.ค. 70)
+       ปุ่มเล็ก ๆ อย่างเดียวไม่พอ ทีมคลังยืนดูห่าง ๆ ต้องอ่านออกทันที */
+    let now = await ev(() => { const e = document.querySelector('.wp-now');
+      return e ? { t: e.textContent.replace(/\s+/g, ' ').trim(),
+                   px: parseFloat(getComputedStyle(e).fontSize),
+                   mid: getComputedStyle(e).textAlign } : null; });
+    t('② มีป้ายใหญ่บอกว่าดูคลังไหนชั้นไหน', !!now && /โกดัง 13/.test(now.t) && /ชั้น 3/.test(now.t),
+      now ? now.t : '(ไม่มีป้าย)');
+    t('② ป้ายนั้นตัวใหญ่จริง (≥ 22px) และอยู่กลางจอ',
+      !!now && now.px >= 22 && now.mid === 'center', now ? now.px + 'px · ' + now.mid : '');
+
     await ev(() => wpLevel(4));
     h = await body();
     t('② กดปุ่มชั้น 4 แล้วผังเปลี่ยนเป็นชั้น 4', /title="13-D6-4"/.test(h));
     t('② ชั้น 4 ไม่เห็นของชั้น 3 แล้ว', !/title="13-A4-3"/.test(h));
+    now = await ev(() => { const e = document.querySelector('.wp-now'); return e ? e.textContent : ''; });
+    t('② กดเปลี่ยนชั้นแล้วป้ายใหญ่เปลี่ยนตาม', /ชั้น 4/.test(now) && !/ชั้น 3/.test(now), now);
     t('② ชั้น 4 ก็มี 24 ช่องเท่ากัน',
       (await ev(() => document.querySelectorAll('#wplanBody .wp-slot').length)) === 24);
     t('② สรุปบนหัวบอกว่ากำลังดูชั้นไหน', /ชั้น 4/.test(txt(h)));
@@ -163,6 +182,12 @@ const MASTFIX = () => ({ date: '2570-01-02', items: { 'TST-04': 'SUNLIGHT TEST 1
     t('② สรุปชั้น 3 นับแค่พาเลทของชั้น 3', /3 พาเลท · 40 ลัง/.test(txt(h)));
     t('② และยังบอกยอดรวมทั้งโกดังให้ด้วย', /ทั้งโกดัง 13/.test(txt(h)) && /4 พาเลท · 52 ลัง/.test(txt(h)));
     t('② ช่องว่างนับเฉพาะชั้นนี้', /21 ช่อง จาก 24/.test(txt(h)));
+
+    /* ⚠️ เช็คนี้ต้องอยู่ "ท้ายสุด" ของ §② เพราะมันเปลี่ยนโกดังที่กำลังดู
+       เคยวางไว้กลางบล็อก แล้วเช็คสรุปข้างบนไปนับของโกดัง 12 แทน 13 — พังเอง 2 ม.ค. 70 */
+    await ev(() => wpGo('12'));
+    now = await ev(() => { const e = document.querySelector('.wp-now'); return e ? e.textContent : ''; });
+    t('② กดเปลี่ยนโกดังแล้วป้ายใหญ่เปลี่ยนตาม', /โกดัง 12/.test(now), now);
   }
 
   /* ======================================================================
@@ -200,7 +225,7 @@ const MASTFIX = () => ({ date: '2570-01-02', items: { 'TST-04': 'SUNLIGHT TEST 1
     await ev(() => wpSearch('TST'));
     let hits = await ev(() => Array.from(document.querySelectorAll('#wpHits button'))
       .map((e) => e.textContent.replace(/\s+/g, ' ').trim()));
-    t('④ พิมพ์รหัสแล้วขึ้นรายการสินค้าจากไฟล์ที่อัปไว้', hits.length === 4, hits.length + ' ตัว');
+    t('④ พิมพ์รหัสแล้วขึ้นรายการสินค้าจากไฟล์ที่อัปไว้', hits.length === 6, hits.length + ' ตัว');
     t('④ รายการมีทั้งรหัสและชื่อ', /TST-01/.test(hits.join('|')) && /OMO PLUS TEST 3000G/.test(hits.join('|')),
       hits.join(' / '));
     t('④ สินค้าจาก Product Master ก็ขึ้นด้วย', /TST-04/.test(hits.join('|')));
@@ -223,7 +248,41 @@ const MASTFIX = () => ({ date: '2570-01-02', items: { 'TST-04': 'SUNLIGHT TEST 1
     t('④ หน้าจอโชว์สินค้าที่เลือกไว้ พร้อมปุ่มเอาออก',
       /TST-01/.test(await body()) && /เอาออก/.test(txt(await body())));
 
-    await ev(() => wpClrProd());
+    t('④ อ่านแบรนด์ได้แล้วไม่ต้องให้คนกดเลือกแบรนด์อีก',
+      (await ev(() => !!document.querySelector('.wp-brauto') &&
+                      !document.querySelector('.wp-br'))) === true);
+    t('④ แต่ยังเปลี่ยนแบรนด์เองได้อยู่ ไม่ได้ปิดตาย', /เปลี่ยนแบรนด์/.test(txt(await body())));
+    /* โลโก้ในแถวนี้ต้องถูกกำหนดขนาด ไม่งั้นรูปต้นฉบับใหญ่เต็มจอ (เจอเองตอนถ่ายภาพหน้าจอ 2 ม.ค. 70) */
+    const lg = await ev(() => { const e = document.querySelector('.wp-brauto img');
+      return e ? e.getBoundingClientRect().height : -1; });
+    t('④ โลโก้ข้างแบรนด์ถูกจำกัดขนาด ไม่ใหญ่ล้นจอ', lg > 0 && lg <= 40, lg + 'px');
+    await ev(() => wpOpenBrand());
+    t('④ กดเปลี่ยนแบรนด์แล้วปุ่มเลือกกางออกมา',
+      (await ev(() => !!document.querySelector('.wp-br'))) === true);
+
+    /* 🇹🇭 ชื่อไทย — ของจริงในไฟล์เป็นแบบนี้ ถ้าอ่านไม่ออกคนต้องกดเองทุกครั้ง */
+    await ev(() => { wpPick('13-A2-3'); wpSearch('TST-05'); wpPickProd('TST-05'); });
+    const th = await ev(() => ({ brand: WP_BRAND, auto: WP_BRAUTO,
+      size: (document.getElementById('wpSize') || {}).value }));
+    t('④ ชื่อสินค้าภาษาไทย ก็อ่านแบรนด์ให้เอง', th.brand === 'OMO' && th.auto === true,
+      JSON.stringify(th));
+    t('④ ชื่อสินค้าภาษาไทย ก็อ่านปริมาตรให้เอง', th.size === '400ML', th.size);
+
+    /* อ่านไม่ออก = ต้องกางปุ่มให้เลือกเอง ⛔ ห้ามตัน */
+    await ev(() => { wpPick('13-A3-3'); wpSearch('TST-06'); wpPickProd('TST-06'); });
+    const no = await ev(() => ({ auto: WP_BRAUTO, br: !!document.querySelector('.wp-br') }));
+    t('④ อ่านแบรนด์ไม่ออก = กางปุ่มให้เลือกเอง ไม่ใช่ปล่อยตัน',
+      no.auto === false && no.br === true, JSON.stringify(no));
+
+    /* แตะช่องอื่น = แบรนด์ที่ค้างอยู่ไม่ได้มาจากชื่อสินค้าของช่องนี้
+       ⛔ ห้ามขึ้นว่า "อ่านจากชื่อสินค้าให้แล้ว" ทั้งที่ไม่ได้อ่านจากช่องนี้ — เป็นการโกหกคนใช้ */
+    await ev(() => { wpPick('13-A1-3'); wpSearch('TST-01'); wpPickProd('TST-01'); });
+    await ev(() => wpPick('13-B5-3'));
+    const moved2 = await ev(() => ({ auto: WP_BRAUTO, auto_box: !!document.querySelector('.wp-brauto') }));
+    t('④ แตะช่องอื่นแล้วเลิกอ้างว่าแบรนด์มาจากชื่อสินค้า',
+      moved2.auto === false && moved2.auto_box === false, JSON.stringify(moved2));
+
+    await ev(() => { wpPick('13-A1-3'); wpSearch('TST-01'); wpPickProd('TST-01'); wpClrProd(); });
     t('④ กดเอาออกแล้วรหัสหลุด', (await ev(() => WP_PC)) === '');
 
     /* ยังไม่ได้อัปไฟล์สต็อก = บอกให้พิมพ์ปริมาตรเอง ไม่ใช่ช่องค้นเปล่า ๆ ที่กดแล้วไม่มีอะไร */

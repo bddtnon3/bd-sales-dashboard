@@ -2932,6 +2932,19 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
 .wp-act .wp-x{background:#fff;border-color:var(--line);color:var(--muted)}
 .wp-hint{font-size:13px;color:var(--muted);margin-top:8px}
 /* แบรนด์ */
+/* 🪧 ป้ายใหญ่กลางจอ "กำลังดูคลังไหน ชั้นไหน" — เจ้าของสั่ง 2 ม.ค. 70
+   ทีมคลังยืนดูจากระยะห่าง ตัวเล็กอ่านไม่ออก · ติดไปกับกระดาษที่พิมพ์ด้วย */
+.wp-now{text-align:center;margin:14px 0 2px;font-weight:800;font-size:30px;line-height:1.25;
+  letter-spacing:.3px;color:var(--blue)}
+.wp-now i{font-style:normal;color:var(--ink);opacity:.35;margin:0 10px;font-weight:600}
+@media(max-width:480px){.wp-now{font-size:23px;margin-top:10px}}
+/* แถว "แบรนด์ที่อ่านได้" — ปกติไม่ต้องให้คนกดเลือก โชว์ผลที่อ่านได้พอ */
+.wp-brauto{display:flex;align-items:center;gap:9px;margin-bottom:10px;flex-wrap:wrap}
+.wp-brauto img{height:24px;width:42px;object-fit:contain;flex:0 0 42px}
+.wp-brauto .tag{border-radius:8px;padding:6px 11px;font-size:14px;font-weight:700}
+.wp-brauto .why{color:var(--muted);font-size:13px}
+.wp-brauto button{margin-left:auto;border:1.5px solid var(--line);background:#fff;border-radius:8px;
+  padding:6px 11px;font-size:14px;cursor:pointer;color:var(--blue);font-weight:600}
 .wp-br{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .wp-br button{border:1.5px solid transparent;border-radius:8px;padding:6px 11px;font-size:14px;
   font-weight:800;cursor:pointer}
@@ -2949,7 +2962,7 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
 }
 /* 🖨 พิมพ์ลงไวท์บอร์ด 90×120 ซม. (ใบโจทย์ข้อ 9) — เอาทุกอย่างที่กดได้ออก เหลือแต่ผัง */
 @media print{
-  .wp-bar,.wp-edit,.wp-br,.wp-brnew,.wp-act,.wp-guess,.wp-pk{display:none!important}
+  .wp-bar,.wp-edit,.wp-br,.wp-brauto,.wp-brnew,.wp-act,.wp-guess,.wp-pk{display:none!important}
   .wp-plan{border:none;padding:0;overflow:visible}
   .wp-slot{cursor:default}
 }
@@ -36847,6 +36860,8 @@ let WP_BRAND="";            /* แบรนด์ที่เลือกใน�
 let WP_PC="";               /* รหัสสินค้าที่เลือกจากไฟล์ dcode */
 let WP_PN="";               /* ชื่อสินค้าของรหัสนั้น (ไว้โชว์ในแผงกรอกเท่านั้น ไม่ขึ้นบนผัง) */
 let WP_Q="";                /* คำค้นในช่องค้นสินค้า */
+let WP_BRAUTO=false;        /* แบรนด์ตอนนี้มาจากการอ่านชื่อสินค้า (ไม่ใช่คนกดเลือก) */
+let WP_BROPEN=false;        /* คนกด "เปลี่ยนแบรนด์" แล้ว — กางปุ่มให้เลือกเอง */
 
 function wpCfg(){return Object.assign({},WP_DEF,(WPLAN&&WPLAN.cfg)||{});}
 function wpCode(wh,col,lock,level){return String(wh)+"-"+String(col)+String(lock)+"-"+String(level);}
@@ -36902,8 +36917,21 @@ function wpCanEdit(){const r=(S.user&&S.user.role)||"";return r==="wh"||r==="man
  * 🏷 แบรนด์ + ปริมาตร ที่อ่านจากชื่อสินค้าในไฟล์ของ dcode
  *    เดาไม่ออกต้องคืนค่าว่าง ห้ามเดามั่ว — คนกรอกแก้ทับได้เสมอ
  * ------------------------------------------------------------------------- */
+const WP_TH={"โอโม":"OMO","บรีส":"Breeze","คอมฟอร์ท":"Comfort","คอมฟอร์ต":"Comfort",
+ "ซันไลต์":"Sunlight","ซันไลท์":"Sunlight","ซันซิล":"Sunsilk","เคลียร์":"Clear","โดฟ":"Dove",
+ "วาสลีน":"Vaseline","พอนด์":"Pond's","ลักส์":"Lux","ลักซ์":"Lux","วิม":"Vim","คนอร์":"Knorr",
+ "เบสท์ฟู้ด":"Best Foods","เบสฟู้ด":"Best Foods","ซิตร้า":"Citra","ซิตรา":"Citra",
+ "เทรซาเม่":"TRESemmé","โปรแม็กซ์":"Promax","โปรแมกซ์":"Promax"};
+const WP_VTH={"มิลลิลิตร":"ML","มล.":"ML","มล":"ML","ซีซี":"CC","กิโลกรัม":"KG","กก.":"KG","กก":"KG",
+ "กรัม":"G","ก.":"G","ลิตร":"L","ล.":"L"};
+const WP_VTH_RE=new RegExp("(\\d+(?:[.,]\\d+)?)\\s*("+Object.keys(WP_VTH)
+  .sort((a,b)=>b.length-a.length).map(u=>u.replace(".","\\.")).join("|")+")","g");
 function wpBrandOf(name){
-  const s=String(name||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  const raw=String(name||"");
+  if(!raw)return "";
+  const th=Object.keys(WP_TH).sort((a,b)=>b.length-a.length);
+  for(const k of th)if(raw.indexOf(k)>=0)return WP_TH[k];
+  const s=raw.toUpperCase().replace(/[^A-Z0-9]/g,"");
   if(!s)return "";
   const keys=Object.keys(WP_LOGO).sort((a,b)=>b.length-a.length);
   for(const k of keys){
@@ -36913,11 +36941,14 @@ function wpBrandOf(name){
   return "";
 }
 function wpVolOf(name,packSize){
-  const s=String(name||"").toUpperCase();
-  const re=/(\d+(?:[.,]\d+)?)\s*(ML|CC|KG|GR|GM|G|L)\b/g;
-  let m,last=null;
-  while((m=re.exec(s))!==null)last=m;
-  if(last)return last[1].replace(",",".")+last[2];
+  const raw=String(name||""),s=raw.toUpperCase();
+  let best=null,m;
+  const take=(mm,u)=>{if(!best||mm.index>best.i)best={i:mm.index,t:mm[1].replace(",",".")+u};};
+  const reEn=/(\d+(?:[.,]\d+)?)\s*(ML|CC|KG|GR|GM|G|L)\b/g;
+  while((m=reEn.exec(s))!==null)take(m,m[2]);
+  WP_VTH_RE.lastIndex=0;
+  while((m=WP_VTH_RE.exec(raw))!==null)take(m,WP_VTH[m[2]]);
+  if(best)return best.t;
   const ps=parseInt(packSize,10);
   return isFinite(ps)&&ps>0?"แพ็ค "+ps:"";
 }
@@ -36961,6 +36992,11 @@ function wpWhBar(){
     c.levels.map(l=>`<button type="button" class="${l===WP_LV?"on":""}" onclick="wpLevel(${l})">ชั้น ${l}</button>`).join("")+
     `</div><button type="button" class="wp-x" style="padding:9px 14px;border:1.5px solid var(--line);`+
     `border-radius:10px;background:#fff;font-size:14px;cursor:pointer" onclick="window.print()">🖨 พิมพ์ผัง</button></div>`;
+}
+/* 🪧 บอกชัด ๆ ว่ากำลังดูคลังไหน ชั้นไหน (เจ้าของสั่ง 2 ม.ค. 70)
+   ปุ่มเล็ก ๆ ด้านบนอย่างเดียวไม่พอ คนกดแล้วไม่แน่ใจว่าเปลี่ยนไปหรือยัง */
+function wpNowBar(wh){
+  return `<div class="wp-now">โกดัง ${esc(String(wh))}<i>·</i>ชั้น ${esc(String(WP_LV))}</div>`;
 }
 /* ป้ายเตือนว่าขนาดยังยืมของโกดัง 15 มา — ใบโจทย์ข้อ 12.1 สั่งห้ามเดาขนาดของ 12·13·14 */
 function wpGuessBar(){
@@ -37011,8 +37047,18 @@ function wpPlanHtml(wh){
   h+=`<div class="wp-door">▲ ประตูคลัง ▲</div></div>`;
   return h;
 }
+/* 🏷 แบรนด์ — เจ้าของสั่ง 2 ม.ค. 70 "ใส่โลโก้ให้อัตโนมัติ ไม่ต้องให้คนกดเลือก"
+   อ่านจากชื่อสินค้าได้ = โชว์ผลที่อ่านได้เฉย ๆ ไม่ต้องกดอะไร
+   อ่านไม่ออก (หรือกด "เปลี่ยน") = กางปุ่มให้เลือกเอง ⛔ ห้ามปล่อยให้ตัน เลือกเองไม่ได้ */
 function wpBrandPick(){
   const br=wpBrands();
+  if(WP_BRAUTO&&WP_BRAND&&!WP_BROPEN){
+    const c=br[WP_BRAND]||{bg:"#6B7686",fg:"#FFFFFF"};
+    return `<div class="wp-brauto">`+wpLogoImg(WP_BRAND,"")+
+      `<span class="tag" style="background:${c.bg};color:${c.fg}">${esc(WP_BRAND)}</span>`+
+      `<span class="why">อ่านจากชื่อสินค้าให้แล้ว</span>`+
+      `<button type="button" onclick="wpOpenBrand()">เปลี่ยนแบรนด์</button></div>`;
+  }
   return `<div class="wp-br">`+Object.keys(br).map(k=>
     `<button type="button" class="${k===WP_BRAND?"on":""}" style="background:${br[k].bg};color:${br[k].fg}"`+
     ` onclick="wpSetBrand(&quot;${esc(k)}&quot;)">${esc(k)}</button>`).join("")+`</div>`;
@@ -37092,7 +37138,7 @@ function renderWplan(){
   if(tabs)tabs.innerHTML="";
   const c=wpCfg();
   if(c.levels.indexOf(WP_LV)<0)WP_LV=c.levels[0];
-  body.innerHTML=wpWhBar()+wpGuessBar()+wpSumBar(WP_CUR)+wpPlanHtml(WP_CUR)+
+  body.innerHTML=wpWhBar()+wpNowBar(WP_CUR)+wpGuessBar()+wpSumBar(WP_CUR)+wpPlanHtml(WP_CUR)+
     wpEditHtml()+wpNewBrandHtml();
 }
 function wpGo(w){if(WP_WH.indexOf(w)<0)return;WP_CUR=w;WP_SEL=null;WP_MV=null;renderWplan();}
@@ -37108,11 +37154,12 @@ function wpPick(code){
   if(!WP_MV){
     WP_BRAND=(p&&p.brand)||WP_BRAND;
     WP_PC=(p&&p.pcode)||"";
-    WP_PN="";WP_Q="";
+    WP_PN="";WP_Q="";WP_BRAUTO=false;WP_BROPEN=false;
   }
   renderWplan();
 }
-function wpSetBrand(b){WP_BRAND=b;renderWplan();}
+function wpSetBrand(b){WP_BRAND=b;WP_BRAUTO=false;renderWplan();}
+function wpOpenBrand(){WP_BROPEN=true;renderWplan();}
 /* พิมพ์ในช่องค้น: วาดเฉพาะรายการผลลัพธ์ ⛔ ห้าม renderWplan ทั้งหน้า ไม่งั้นโฟกัสหลุดทุกตัวอักษร */
 function wpSearch(v){
   WP_Q=String(v==null?"":v);
@@ -37124,13 +37171,14 @@ function wpPickProd(code){
   if(!p)return;
   WP_PC=p.c;WP_PN=p.n;WP_Q="";
   const b=wpBrandOf(p.n);
+  WP_BRAUTO=!!b;WP_BROPEN=false;
   if(b)WP_BRAND=b;
   const vol=wpVolOf(p.n,p.f);
   renderWplan();
   const el=document.getElementById("wpSize");
   if(el&&vol&&!el.value)el.value=vol;
 }
-function wpClrProd(){WP_PC="";WP_PN="";renderWplan();}
+function wpClrProd(){WP_PC="";WP_PN="";WP_BRAUTO=false;WP_BROPEN=false;renderWplan();}
 function wpStartMove(){WP_MV=WP_SEL;toast("เลือกช่องปลายทางที่จะย้ายไป",2200);renderWplan();}
 function wpCancelMove(){WP_MV=null;renderWplan();}
 

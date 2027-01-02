@@ -19,7 +19,7 @@ import { readFileSync, readdirSync } from "fs";
 import {
   WH_LIST, WH_BD, WH_MIRROR, WPLAN_DEF, BRAND_COLORS, BRAND_LOGO,
   slotCode, parseSlot, slotsOf, colOrder, lockList, isMirrored,
-  caseNum, countWh, caseText, brandFromName, volOf,
+  caseNum, countWh, caseText, brandFromName, volOf, BRAND_TH,
   canWrite, putPallet, clearPallet, movePallet, putBrand, brandsOf, gridOf,
 } from "../lib/wplan.js";
 
@@ -285,12 +285,35 @@ console.log("\n⑦ รหัสช่อง · สินค้า · โลโ�
   t("ชื่อที่ไม่มีแบรนด์ที่รู้จัก = ว่าง ไม่ใช่เดามั่ว", brandFromName("XYZ SOAP 90G") === "");
   t("ชื่อว่าง = ว่าง", brandFromName("") === "" && brandFromName(null) === "");
 
+  /* 🇹🇭 ชื่อสินค้าจริงในไฟล์ของ dcode เป็นภาษาไทย — เจ้าของส่งภาพหน้าจอมายืนยัน 2 ม.ค. 70
+     ว่าต้องกดเลือกแบรนด์เองทุกครั้ง เพราะตัวอ่านเดิมอ่านแต่อังกฤษ
+     (ชื่อข้างล่างพิมพ์ตามรูปแบบที่เห็น แต่เป็นสินค้าสมมุติ ไม่ใช่รหัสจริง — repo นี้ public) */
+  t("อ่านแบรนด์จากชื่อไทยได้",
+    brandFromName("โอโมน้ำยาล้างจานสูตรทดสอบ12X3X400มล") === "OMO",
+    brandFromName("โอโมน้ำยาล้างจานสูตรทดสอบ12X3X400มล"));
+  t("อ่านแบรนด์ไทยตัวอื่นได้ด้วย",
+    brandFromName("บรีสผงซักฟอกทดสอบ") === "Breeze" &&
+    brandFromName("คอมฟอร์ทน้ำยาปรับผ้านุ่มทดสอบ") === "Comfort" &&
+    brandFromName("วาสลีนโลชั่นทดสอบ") === "Vaseline");
+  t("ชื่อไทยที่ไม่รู้จัก = ว่าง ไม่ใช่เดามั่ว", brandFromName("สบู่ทดสอบยี่ห้อหนึ่ง") === "");
+  t("ตารางคำอ่านไทยชี้ไปที่แบรนด์ที่มีโลโก้จริงทุกตัว",
+    Object.values(BRAND_TH).every((v) => !!BRAND_LOGO[v]),
+    Object.values(BRAND_TH).filter((v) => !BRAND_LOGO[v]).join(", "));
+
   /* 📐 ปริมาตรบนฉลาก */
   t("อ่านปริมาตรตัวท้ายสุดของชื่อ", volOf("OMO PLUS SS 3000G") === "3000G", volOf("OMO PLUS SS 3000G"));
   t("อ่านมิลลิลิตรได้", volOf("BREEZE EXCEL 800ML") === "800ML");
   t("จุดทศนิยมอ่านได้", volOf("SUNLIGHT 1.8L") === "1.8L", volOf("SUNLIGHT 1.8L"));
   t("ไม่มีปริมาตรในชื่อ แต่รู้ขนาดบรรจุ = บอกเป็นแพ็ค", volOf("DOVE BAR", 12) === "แพ็ค 12");
   t("ไม่รู้อะไรเลย = ว่าง ไม่ใช่เดา", volOf("DOVE BAR") === "" && volOf("", 0) === "");
+  /* 🇹🇭 หน่วยไทยบนฉลาก — แปลงเป็นหน่วยสั้นอังกฤษ เพื่อให้ทั้งผังใช้หน่วยชุดเดียวกัน */
+  t("อ่านมิลลิลิตรไทยได้", volOf("โอโมน้ำยาล้างจานทดสอบ12X3X400มล") === "400ML",
+    volOf("โอโมน้ำยาล้างจานทดสอบ12X3X400มล"));
+  t("อ่านกรัมไทยได้", volOf("บรีสผงซักฟอกทดสอบ 2500 กรัม") === "2500G");
+  t("อ่านกิโลกรัมไทยได้ ไม่สับกับกรัม", volOf("สินค้าทดสอบ 1.5 กิโลกรัม") === "1.5KG",
+    volOf("สินค้าทดสอบ 1.5 กิโลกรัม"));
+  t("อ่านลิตรไทยได้", volOf("ซันไลต์ทดสอบ 3.6ลิตร") === "3.6L");
+  t("ชื่อไทยที่ไม่มีหน่วย = ว่าง ไม่ใช่เดา", volOf("สบู่ทดสอบยี่ห้อหนึ่ง") === "");
 
   /* พาเลทเก็บรหัสสินค้าได้ และรหัสต้องรอดข้ามการบันทึก */
   const q = blank();
@@ -344,6 +367,10 @@ console.log("\n⑧ สำเนาในหน้าเว็บตรงกั�
   const tLogo = evalLit(grab("WP_LOGO"));
   t("ตารางโลโก้ตรงกันทุกชื่อไฟล์",
     jsonEq(tLogo, JSON.parse(JSON.stringify(BRAND_LOGO))), JSON.stringify(tLogo && Object.keys(tLogo).length));
+
+  const tTh = evalLit(grab("WP_TH"));
+  t("ตารางคำอ่านไทยตรงกันทั้งสองฝั่ง",
+    jsonEq(tTh, JSON.parse(JSON.stringify(BRAND_TH))), JSON.stringify(tTh && Object.keys(tTh).length));
 
   /* รหัสช่องต้องประกอบเหมือนกันทั้งสองฝั่ง — เทียบจากสูตรในหน้าเว็บจริง ๆ */
   const codeFn = /function wpCode\(wh,col,lock,level\)\{([^}]*)\}/.exec(tpl);
