@@ -34,8 +34,10 @@
  * แล้วรัน:  node test/browser/fonts.test.cjs
  */
 const fs = require('fs'); const path = require('path'); const http = require('http');
-const { chromium } = require('playwright-core');
-const BROWSER = require('./_chrome.cjs').chromePath();
+/* ⚠️ โหลดเบราว์เซอร์เฉพาะตอนเทสหน้าจริง — โหมด --src (ที่ CI รัน) เป็น Node เปล่า ไม่มี playwright-core ให้ */
+const SRC_ONLY = process.argv.indexOf('--src') >= 0;
+const { chromium } = SRC_ONLY ? {} : require('playwright-core');
+const BROWSER = SRC_ONLY ? '' : require('./_chrome.cjs').chromePath();
 const ROOT = path.resolve(__dirname, '..', '..');
 const PORT = 8771;
 const ORIGIN = 'https://bd-fonts.test/';
