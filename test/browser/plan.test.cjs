@@ -45,8 +45,15 @@ const seed=`
 /* 🔴 เลขแดงงานค้างขึ้นสองจุด: `#planBadge` บนปุ่มหมวดใหญ่ และ `#planBadge2` บนปุ่มหมวดปฏิทิน
    ปุ่มหมวดใหญ่ยังไม่เปิดให้คนทำงานจริงจนถึง 1 ธ.ค. 69 (ดู TAB_SUP_FROM) บางบัญชีจึงมีแค่จุดเดียว
    เทสต์ต้องอ่าน "จุดไหนก็ได้ที่มีอยู่" ไม่ใช่ผูกกับจุดเดียว ไม่งั้นพังตามวันที่เปิดใช้ */
-const bdg=`window.bdgTxt=()=>{const a=document.getElementById('planBadge'),
-    b=document.getElementById('planBadge2');
+/* ⏸ 2 ม.ค. 70 หมวด 🗓 ปฏิทินงาน ถูกปิดไม่ให้เห็นบนเว็บ (เจ้าของสั่ง "ยังไม่ได้ใช้")
+   ⇒ ไม่มีปุ่มแท็บให้ติดป้ายตัวเลขอีกแล้ว แต่ **ตัวนับงานค้างยังต้องถูกเฝ้าเหมือนเดิม**
+   เทสต์จึงสร้างที่ติดป้ายขึ้นเองแล้วสั่ง plBadge() นับ — ไม่ใช่ลบด่านทิ้ง
+   ▶️ เปิดหมวดกลับมาเมื่อไหร่ เทสต์ชุดนี้ใช้ได้ทันที ไม่ต้องแก้อะไร */
+const bdg=`window.bdgTxt=()=>{
+  let a=document.getElementById('planBadge');
+  if(!a){a=document.createElement('span');a.id='planBadge';document.body.appendChild(a);}
+  if(typeof plBadge==='function')plBadge();
+  const b=document.getElementById('planBadge2');
   return ((a&&a.innerText)||'')||((b&&b.innerText)||'');};`;
 const mgr=`S.user={id:'manager',role:'manager',name:'ผู้จัดการ'};
   document.querySelectorAll('.admin-upload').forEach(e=>e.style.display='');`;

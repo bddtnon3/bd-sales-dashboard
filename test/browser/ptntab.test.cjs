@@ -277,9 +277,15 @@ function READ(o) {
       S.user = { id: 'manager', role: 'manager', name: 'ผู้จัดการ', code: '' };
       return { h: h, tabs: tb };
     });
-    t('① หัวหน้าเซลล์ (sup) เปิดได้จริง — ไม่ขึ้นข้อความปฏิเสธ และมีแท็บย่อยครบ',
-      !/บัญชีนี้เปิดส่วนนี้ไม่ได้/.test(sup.h) && (sup.tabs.match(/ptnSetSec\(/g) || []).length === 5,
-      txt(sup.h).slice(0, 80) + ' | tabs=' + (sup.tabs.match(/ptnSetSec\(/g) || []).length);
+    /* ⏸ 2 ม.ค. 70 เจ้าของสั่ง "ในหมวดคู่ค้า choice เหลือแค่ สต็อคร้าน choice ไปเลยก็พอ"
+       ⇒ PTN_SECS เหลือหน้าเดียว และแถบปุ่มถูกซ่อน (ปุ่มเดียวโดด ๆ คือขยะบนจอ)
+       ⛔ โค้ดของอีกสี่หน้ายังอยู่ครบ — ด่านข้างล่างที่เปิดหน้าตรง ๆ ยังเฝ้ามันอยู่เหมือนเดิม */
+    t('① หัวหน้าเซลล์ (sup) เปิดได้จริง — ไม่ขึ้นข้อความปฏิเสธ',
+      !/บัญชีนี้เปิดส่วนนี้ไม่ได้/.test(sup.h), txt(sup.h).slice(0, 80));
+    t('① เหลือหน้าเดียว จึงไม่มีแถบปุ่มให้กด',
+      (sup.tabs.match(/ptnSetSec\(/g) || []).length === 0,
+      'ปุ่ม=' + (sup.tabs.match(/ptnSetSec\(/g) || []).length);
+
     /* ⚡ ดึงเดี๋ยวนี้ — เจ้าของสั่งเปิดให้ sup เอง 21 ธ.ค. 69 (ดูด่านเต็มใน §⑩) */
     t('① …และ sup เห็นปุ่ม ⚡ ดึงเดี๋ยวนี้ ด้วย', /ptnForce/.test(sup.h), txt(sup.h).slice(0, 60));
   }
@@ -621,7 +627,7 @@ function READ(o) {
     });
     t('⑪ 390px: ไม่มีกล่องไหนล้นขอบ #ptnView', m.over <= 1, m.over + 'px ' + m.who);
     t('⑪ 390px: หน้าไม่เลื่อนซ้ายขวา', m.doc <= m.win + 1, m.doc + '/' + m.win);
-    t('⑪ มีแท็บย่อยครบ 5 หน้า', m.tabs === 5, m.tabs);
+    t('⑪ ไม่มีแถบปุ่มแท็บย่อยแล้ว (เหลือหน้าเดียว)', m.tabs === 0, m.tabs);
     const fold = await ev(() => {
       const th = document.querySelector('#ptnBody .ptn-t thead');
       const td = document.querySelector('#ptnBody .ptn-t tbody td');
@@ -637,9 +643,12 @@ function READ(o) {
   {
     const h = await openCmp(READ(), SELLIN());
     const T = txt(h);
-    t('⑫ หน้าเทียบอยู่อันที่สอง ถัดจาก 🔌 สถานะท่อ', await ev(() =>
-      Array.from(document.querySelectorAll('#ptnTabs button')).map((b) => b.textContent.trim())[1] || ''
-    ) === '⚖️ เทียบ sell-in / sell-out', '');
+    /* ⏸ หน้าเทียบถูกปิดไม่ให้กดเข้าจากแถบปุ่ม 2 ม.ค. 70 — แต่ **โค้ดยังอยู่ครบ**
+       ด่านนี้เปิดหน้าตรง ๆ แล้ววัดว่ายังวาดได้จริง จะได้รู้ทันทีถ้ามันพังระหว่างปิดอยู่
+       (ทั้งหมวด ⑫ ข้างล่างนี้คือด่านของหน้าเทียบ ยังทำงานเหมือนเดิมทุกข้อ) */
+    t('⑫ หน้าเทียบยังวาดได้อยู่ แม้จะปิดไม่ให้กดเข้าแล้ว',
+      (await ev(() => PTN_SECS.map((x) => x[0]).indexOf('cmp'))) < 0 && T.length > 50,
+      'ยาว ' + T.length + ' ตัวอักษร');
     /* ① ช่วงวันมาจาก **คำตอบของเขา** ⛔ ไม่ใช่นาฬิกาวันนี้ และถูกส่งไปในคำขอจริง */
     t('⑫ ช่วงที่เทียบมาจากคำตอบ sell-out ที่ดึงมาได้ ⛔ ไม่ใช่นาฬิกาวันนี้',
       /ช่วงที่เทียบ: 2026-11-10 ถึง 2026-12-14/.test(T), T.slice(0, 300));
@@ -807,7 +816,7 @@ function READ(o) {
     });
     t('⑭ 390px: หน้าเทียบไม่มีกล่องไหนล้นขอบ', m.over <= 1, m.over + 'px ' + m.who);
     t('⑭ 390px: หน้าไม่เลื่อนซ้ายขวา', m.doc <= m.win + 1, m.doc + '/' + m.win);
-    t('⑭ มีแท็บย่อยครบ 5 หน้า', m.tabs === 5, m.tabs);
+    t('⑭ ไม่มีแถบปุ่มแท็บย่อยแล้ว (เหลือหน้าเดียว)', m.tabs === 0, m.tabs);
     const fold = await ev(() => {
       const th = document.querySelector('#ptnBody .ptn-t thead');
       const td = document.querySelector('#ptnBody .ptn-t tbody td');

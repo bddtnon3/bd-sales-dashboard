@@ -4097,10 +4097,11 @@ function bkHtml(){
  
  
  
-const PTN_SECS=[["pipe","🔌 สถานะท่อ"],["cmp","⚖️ เทียบ sell-in / sell-out"],
-  ["stock","📦 สต็อกร้าน Choice"],["promo","🎁 โปรของ Choice"],["sales","💰 ขายออกของ Choice"]];
+ 
+const PTN_SECS=[["stock","📦 สต็อกร้าน Choice"]];
+ 
 const PTN_QMAX=300;           
-let PTNV={sec:"pipe",q:"",d:null,busy:0,err:"",load:0,low:0};
+let PTNV={sec:"stock",q:"",d:null,busy:0,err:"",load:0,low:0};
 function ptnSetSec(k){PTNV.sec=k;ptnPaint();}
 function ptnFeedOf(r){const F=(PTNV.d&&PTNV.d.feeds)||{};return F[r]||{state:"never"};}
 function ptnRecOf(r){const f=ptnFeedOf(r);return (f.state==="ok"&&f.rec)?f.rec:null;}
@@ -4725,7 +4726,8 @@ function ptnBodyHtml(){
 }
 function ptnPaint(){
   const tb=document.getElementById("ptnTabs"),bd=document.getElementById("ptnBody");
-  if(tb)tb.innerHTML=PTN_SECS.map(([k,nm])=>'<button type="button" class="tab2'+(PTNV.sec===k?" on":"")+
+   
+  if(tb)tb.innerHTML=PTN_SECS.length<2?"":PTN_SECS.map(([k,nm])=>'<button type="button" class="tab2'+(PTNV.sec===k?" on":"")+
     '" onclick="ptnSetSec(\''+k+'\')">'+nm+'</button>').join("");
   if(bd)bd.innerHTML=ptnBodyHtml()+
     '<div class="ptn-foot"><button class="btn-ghost btn-mini" onclick="ptnLoad()"'+(PTNV.busy?" disabled":"")+
@@ -5483,7 +5485,8 @@ const TAB_GROUPS=[
    
   {k:"order",nm:"🛒 การสั่งของ",tabs:[
     {t:"order",nm:"ภาพรวมสั่งของ"},
-    {t:"pos",nm:"📊 วิเคราะห์การสั่งของ",role:"manager"},
+ 
+     
     {t:"ordhist",nm:"📊 ประวัติการสั่งของ"},
      
     {t:"borrow",nm:"🤝 ยืม/คืนสินค้า",site:"main",role:"manager"}]},
@@ -5515,7 +5518,8 @@ const TAB_GROUPS=[
    
   {k:"dtd",nm:"💸 DT Discount",tabs:[
     {t:"dtd",nm:"DT Discount",role:["manager","sup"]}]},
-  {k:"plan",nm:"🗓 ปฏิทินงาน",badge:true,tabs:[{t:"plan",nm:"ปฏิทินงาน"}]},
+ 
+   
   {k:"shop",nm:"🏪 สมัครร้านค้าใหม่",nmSales:"🏪 ร้านใหม่ของฉัน",tabs:[
     {t:"lead",nm:"ใบสมัครร้านค้า",role:"manager"},
     {t:"myshop",nm:"ร้านใหม่ของฉัน",role:"sales"}]},
@@ -5526,8 +5530,9 @@ const TAB_GROUPS=[
   {k:"safe",nm:"🛡 ความปลอดภัยข้อมูล",tabs:[
     {t:"safe",nm:"สำรอง & กู้ข้อมูล",role:"manager"}]},
    
+   
   {k:"ptn",nm:"🤝 คู่ค้า Choice",tabs:[
-    {t:"ptn",nm:"คู่ค้า Choice",role:["manager","sup"]}]},
+    {t:"ptn",nm:"📦 สต็อกร้าน Choice",role:["manager","sup"]}]},
    
   {k:"wplan",nm:"🏭 แปลนคลัง",tabs:[
     {t:"wplan",nm:"ผังพาเลท",role:["wh","manager"]}]},
@@ -5568,7 +5573,8 @@ function tabOk(x){
  
 function bumSiteOk(){return BD_SITE==="admin";}
  
-const ADMIN_SITE_GROUPS=["sales","order","brw","otrk","spord","dtd","stock","price","plan","dcode","safe","ptn"];
+ 
+const ADMIN_SITE_GROUPS=["sales","order","brw","otrk","spord","dtd","stock","price","dcode","safe","ptn"];
 function tabGrpOnSite(g){
   if(BD_SITE==="admin")return ADMIN_SITE_GROUPS.indexOf(g.k)>=0;
   return g.site!=="admin";
@@ -5592,7 +5598,7 @@ function siteInit(){
   const lu=document.getElementById("u");if(lu)lu.placeholder="admin1";
   const ll=document.querySelector("#login .login-card label");if(ll)ll.textContent="ชื่อผู้ใช้ (เช่น admin1 หรือ manager)";
   const lh=document.getElementById("loginHint");
-  if(lh)lh.innerHTML="ยอดขาย · สั่งของ · สต็อก · ปฏิทิน · DCODE<br>สำหรับแอดมินและผู้จัดการเท่านั้น (manager · admin1–admin4)<br>ข้อมูลชุดเดียวกับเว็บทีมขาย อัพที่เว็บไหนก็เห็นทั้งสองเว็บ";
+  if(lh)lh.innerHTML="ยอดขาย · สั่งของ · สต็อก · DCODE<br>สำหรับแอดมินและผู้จัดการเท่านั้น (manager · admin1–admin4)<br>ข้อมูลชุดเดียวกับเว็บทีมขาย อัพที่เว็บไหนก็เห็นทั้งสองเว็บ";
   const lj=document.getElementById("loginJoin");
   if(lj){lj.href="/";lj.innerHTML="📊 ทีมขาย? <b>ไปที่เว็บทีมขาย</b>";}
 }

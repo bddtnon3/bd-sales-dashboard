@@ -4845,10 +4845,17 @@ function bkHtml(){
  * ==========================================================================*/
 /* ⚖️ หน้าเทียบอยู่ **อันที่สอง** โดยตั้งใจ — มันคือเหตุผลที่โปรเจกต์นี้มีอยู่ ส่วน 🔌 ยังอยู่หน้าแรก
    เพราะถ้าท่อยังไม่ติด ทุกหน้าหลังจากนั้นก็ว่างเปล่า และคนต้องรู้ก่อนว่าทำไม */
-const PTN_SECS=[["pipe","🔌 สถานะท่อ"],["cmp","⚖️ เทียบ sell-in / sell-out"],
-  ["stock","📦 สต็อกร้าน Choice"],["promo","🎁 โปรของ Choice"],["sales","💰 ขายออกของ Choice"]];
+/* ⏸ ปิดไม่ให้เห็น 2 ม.ค. 70 — เจ้าของสั่ง: "เอากลุ่มพวกนี้ออกไปจากเว็บ ปัจจุบันไม่ได้ใช้อะไรเลย"
+   ⛔ ไม่ได้ลบโค้ดและ **ไม่ได้ลบข้อมูล** — ของที่เคยกรอกไว้ยังอยู่ครบในที่เก็บ
+      (วัดแล้ว: ลบโค้ดทิ้งจริงประหยัดได้แค่ ~67 KB จาก 2 MB = 3.3% ไม่คุ้มความเสี่ยง)
+   ▶️ จะเปิดกลับมา: เอาเครื่องหมายคอมเมนต์ออกจากบรรทัดข้างล่าง แค่นั้น
+   ⚠️ build.cjs ตัดคอมเมนต์ก่อนเสิร์ฟ ⇒ บรรทัดที่ปิดไว้ไม่กินที่บนหน้าเว็บจริงเลย */
+const PTN_SECS=[["stock","📦 สต็อกร้าน Choice"]];
+/* ของเดิมทั้งห้าหน้า:
+   [["pipe","🔌 สถานะท่อ"],["cmp","⚖️ เทียบ sell-in / sell-out"],
+    ["stock","📦 สต็อกร้าน Choice"],["promo","🎁 โปรของ Choice"],["sales","💰 ขายออกของ Choice"]] */
 const PTN_QMAX=300;          /* เพดานแถวที่วาด — ⛔ จำนวนจริงอ่านจาก rows.length เสมอ */
-let PTNV={sec:"pipe",q:"",d:null,busy:0,err:"",load:0,low:0};
+let PTNV={sec:"stock",q:"",d:null,busy:0,err:"",load:0,low:0};
 function ptnSetSec(k){PTNV.sec=k;ptnPaint();}
 function ptnFeedOf(r){const F=(PTNV.d&&PTNV.d.feeds)||{};return F[r]||{state:"never"};}
 function ptnRecOf(r){const f=ptnFeedOf(r);return (f.state==="ok"&&f.rec)?f.rec:null;}
@@ -5550,7 +5557,8 @@ function ptnBodyHtml(){
 }
 function ptnPaint(){
   const tb=document.getElementById("ptnTabs"),bd=document.getElementById("ptnBody");
-  if(tb)tb.innerHTML=PTN_SECS.map(([k,nm])=>'<button type="button" class="tab2'+(PTNV.sec===k?" on":"")+
+  /* เหลือหน้าเดียว = ไม่ต้องมีแถบปุ่มให้กด (ปุ่มเดียวโดด ๆ คือขยะบนจอ) */
+  if(tb)tb.innerHTML=PTN_SECS.length<2?"":PTN_SECS.map(([k,nm])=>'<button type="button" class="tab2'+(PTNV.sec===k?" on":"")+
     '" onclick="ptnSetSec(\''+k+'\')">'+nm+'</button>').join("");
   if(bd)bd.innerHTML=ptnBodyHtml()+
     '<div class="ptn-foot"><button class="btn-ghost btn-mini" onclick="ptnLoad()"'+(PTNV.busy?" disabled":"")+
@@ -6291,7 +6299,12 @@ const TAB_GROUPS=[
      ข้าง ๆ อีกสองหน้า (27 พ.ย. 69) · ทุกคนดูได้ตามที่เขาสั่งไว้ตั้งแต่ตอนทำหน้านี้ */
   {k:"order",nm:"🛒 การสั่งของ",tabs:[
     {t:"order",nm:"ภาพรวมสั่งของ"},
-    {t:"pos",nm:"📊 วิเคราะห์การสั่งของ",role:"manager"},
+/* ⏸ ปิดไม่ให้เห็น 2 ม.ค. 70 — เจ้าของสั่ง: "เอากลุ่มพวกนี้ออกไปจากเว็บ ปัจจุบันไม่ได้ใช้อะไรเลย"
+   ⛔ ไม่ได้ลบโค้ดและ **ไม่ได้ลบข้อมูล** — ของที่เคยกรอกไว้ยังอยู่ครบในที่เก็บ
+      (วัดแล้ว: ลบโค้ดทิ้งจริงประหยัดได้แค่ ~67 KB จาก 2 MB = 3.3% ไม่คุ้มความเสี่ยง)
+   ▶️ จะเปิดกลับมา: เอาเครื่องหมายคอมเมนต์ออกจากบรรทัดข้างล่าง แค่นั้น
+   ⚠️ build.cjs ตัดคอมเมนต์ก่อนเสิร์ฟ ⇒ บรรทัดที่ปิดไว้ไม่กินที่บนหน้าเว็บจริงเลย */
+    /* {t:"pos",nm:"📊 วิเคราะห์การสั่งของ",role:"manager"}, */
     {t:"ordhist",nm:"📊 ประวัติการสั่งของ"},
     /* 🤝 ยืม/คืนสินค้า — เจ้าของสั่ง 10 ธ.ค. 69: *"ส่วนเวป manager ก็เอาไว้ใต้การสั่งของเหมือนเดิม"*
        site:"main" จึงขึ้นเฉพาะเว็บหลัก ส่วนเว็บแอดมินได้เป็น "หมวดใหญ่" ของตัวเอง (กลุ่ม brw ข้างล่าง)
@@ -6360,7 +6373,12 @@ const TAB_GROUPS=[
      เพราะ sup เป็น team role และ tabOk ปิดทุกแท็บที่ไม่เอ่ยชื่อ role นั้นไว้ตรง ๆ */
   {k:"dtd",nm:"💸 DT Discount",tabs:[
     {t:"dtd",nm:"DT Discount",role:["manager","sup"]}]},
-  {k:"plan",nm:"🗓 ปฏิทินงาน",badge:true,tabs:[{t:"plan",nm:"ปฏิทินงาน"}]},
+/* ⏸ ปิดไม่ให้เห็น 2 ม.ค. 70 — เจ้าของสั่ง: "เอากลุ่มพวกนี้ออกไปจากเว็บ ปัจจุบันไม่ได้ใช้อะไรเลย"
+   ⛔ ไม่ได้ลบโค้ดและ **ไม่ได้ลบข้อมูล** — ของที่เคยกรอกไว้ยังอยู่ครบในที่เก็บ
+      (วัดแล้ว: ลบโค้ดทิ้งจริงประหยัดได้แค่ ~67 KB จาก 2 MB = 3.3% ไม่คุ้มความเสี่ยง)
+   ▶️ จะเปิดกลับมา: เอาเครื่องหมายคอมเมนต์ออกจากบรรทัดข้างล่าง แค่นั้น
+   ⚠️ build.cjs ตัดคอมเมนต์ก่อนเสิร์ฟ ⇒ บรรทัดที่ปิดไว้ไม่กินที่บนหน้าเว็บจริงเลย */
+  /* {k:"plan",nm:"🗓 ปฏิทินงาน",badge:true,tabs:[{t:"plan",nm:"ปฏิทินงาน"}]}, */
   {k:"shop",nm:"🏪 สมัครร้านค้าใหม่",nmSales:"🏪 ร้านใหม่ของฉัน",tabs:[
     {t:"lead",nm:"ใบสมัครร้านค้า",role:"manager"},
     {t:"myshop",nm:"ร้านใหม่ของฉัน",role:"sales"}]},
@@ -6385,8 +6403,10 @@ const TAB_GROUPS=[
         เบราว์เซอร์ของเซลล์ยังโหลดข้อมูลคู่ค้าได้อยู่ดี — กฎ "ซ่อนหน้าแต่ยังส่งข้อมูล = ละคร")
      ส่วนปุ่ม ⚡ ดึงเดี๋ยวนี้ **ยังเป็นของเจ้าของคนเดียว** (bdOwner) เพราะมันข้ามรอบ 10 นาที
      ที่มีไว้เป็นมารยาทกับเครื่องของคู่ค้า — กฎเดียวกับปุ่มสำรอง/นำเข้าของหน้า 🛡 */
+  /* ⏸ 2 ม.ค. 70 เหลือหน้าเดียวคือสต็อกร้าน Choice — เปลี่ยนแค่ "ชื่อที่แสดง"
+     ⛔ คีย์หน้ายังเป็น "ptn" เหมือนเดิม ห้ามเปลี่ยน ไม่งั้นประวัติการเปิดหน้าของทุกคนพัง */
   {k:"ptn",nm:"🤝 คู่ค้า Choice",tabs:[
-    {t:"ptn",nm:"คู่ค้า Choice",role:["manager","sup"]}]},
+    {t:"ptn",nm:"📦 สต็อกร้าน Choice",role:["manager","sup"]}]},
   /* 🏭 แปลนคลังพาเลท — หมวดใหม่ 2 ม.ค. 70 ตามที่เจ้าของเลือกเอง
      ("หมวดใหม่ 🏭 แปลนคลัง (ทีมคลัง + เจ้าของ)") · ทีมคลัง role wh เปิดได้ และผู้จัดการเปิดได้ด้วย
      ⚠️ ต้องระบุ role เป็นอาร์เรย์ ไม่งั้น tabOk ปิดประตูใส่ทีมคลัง (ดูหมายเหตุที่ TEAM_ROLES) */
@@ -6451,7 +6471,8 @@ function bumSiteOk(){return BD_SITE==="admin";}
    สต็อค ปฏิทิน แค่ 4 ตัวนี้ก็พอ เอาให้ข้อมูลเหมือนเดิมให้หมดนะ และเพิ่มหัวข้อนึงเข้าไปหน่อย
    นั่นคือ DCODE"*) — แท็บย่อยในกลุ่มยังอยู่ครบเหมือนเว็บเดิม ไม่ได้ตัดอะไรออก
    เว็บเดิม = ทุกกลุ่มเหมือนเดิมทุกอย่าง ยกเว้นกลุ่มที่ติด site:"admin" (DCODE) */
-const ADMIN_SITE_GROUPS=["sales","order","brw","otrk","spord","dtd","stock","price","plan","dcode","safe","ptn"];
+/* ⏸ "plan" ถูกปิดไปพร้อมกลุ่มปฏิทิน 2 ม.ค. 70 — เปิดกลับมาต้องใส่คืนที่นี่ด้วย */
+const ADMIN_SITE_GROUPS=["sales","order","brw","otrk","spord","dtd","stock","price","dcode","safe","ptn"];
 function tabGrpOnSite(g){
   if(BD_SITE==="admin")return ADMIN_SITE_GROUPS.indexOf(g.k)>=0;
   return g.site!=="admin";
@@ -6481,7 +6502,7 @@ function siteInit(){
   const lu=document.getElementById("u");if(lu)lu.placeholder="admin1";
   const ll=document.querySelector("#login .login-card label");if(ll)ll.textContent="ชื่อผู้ใช้ (เช่น admin1 หรือ manager)";
   const lh=document.getElementById("loginHint");
-  if(lh)lh.innerHTML="ยอดขาย · สั่งของ · สต็อก · ปฏิทิน · DCODE<br>สำหรับแอดมินและผู้จัดการเท่านั้น (manager · admin1–admin4)<br>ข้อมูลชุดเดียวกับเว็บทีมขาย อัพที่เว็บไหนก็เห็นทั้งสองเว็บ";
+  if(lh)lh.innerHTML="ยอดขาย · สั่งของ · สต็อก · DCODE<br>สำหรับแอดมินและผู้จัดการเท่านั้น (manager · admin1–admin4)<br>ข้อมูลชุดเดียวกับเว็บทีมขาย อัพที่เว็บไหนก็เห็นทั้งสองเว็บ";
   const lj=document.getElementById("loginJoin");
   if(lj){lj.href="/";lj.innerHTML="📊 ทีมขาย? <b>ไปที่เว็บทีมขาย</b>";}
 }

@@ -97,7 +97,9 @@ const BROWSER=require('./_chrome.cjs').chromePath();
    const cells=r=>[...r.querySelectorAll('td')].map(td=>td.textContent.trim());
    return {open:!document.getElementById('ordhistView').classList.contains('hidden'),
      /* ยกขึ้นมาเป็นแท็บใหญ่แล้ว ต้องไม่เหลือแท็บย่อยเดิมไว้ให้เข้าสองทาง (27 พ.ย. 69) */
-     tab:TAB_GROUPS.filter(g=>g.k==='order')[0].tabs.map(x=>x.t).join(',')==='order,pos,ordhist,borrow'
+     /* ⏸ 2 ม.ค. 70 เจ้าของสั่งปิด 📊 วิเคราะห์การสั่งของ (pos) — "ยังไม่ได้ใช้"
+        ประวัติการสั่งของยังเป็นแท็บของตัวเองเหมือนเดิม แค่ไม่มี pos คั่นกลางแล้ว */
+     tab:TAB_GROUPS.filter(g=>g.k==='order')[0].tabs.map(x=>x.t).join(',')==='order,ordhist,borrow'
        &&!document.querySelector('#ordSubTabs button[data-k="hist"]'),
      rows:body.length,r2:cells(body[1]),r4:cells(body[3]),
      sun:body.filter(r=>r.classList.contains('sun')).length,

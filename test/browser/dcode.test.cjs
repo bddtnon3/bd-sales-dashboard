@@ -145,17 +145,22 @@ const STATE=`JSON.stringify({DATA,STORE,KPI,ORDERS,STOCKD,REQUESTS,MASTER,ANALYT
  /* 28 พ.ย. 69: ราคา & ทุน ขึ้นเว็บแอดมินด้วย เพราะ 📉 ต้นทุน (ไฟล์ BUM) ย้ายมาอยู่ที่นี่ที่เดียว
     (เจ้าของ: *"ในเวปของเซลล์ให้เอาข้อมูล bum ออกไปนะ ใส่แค่หัวเสือก็พอ"*) */
  t('🛠 เว็บแอดมินมี ยอดขาย · การสั่งของ · สต็อก · ราคา&ทุน · สถานะออเดอร์ · ออเดอร์พิเศษ · DT Discount · ปฏิทิน + DCODE',
-   tabsA.top.join(',')==='sales,order,brw,stock,price,otrk,spord,dtd,plan,dcode,safe,ptn',tabsA.top.join(','));
+   tabsA.top.join(',')==='sales,order,brw,stock,price,otrk,spord,dtd,dcode,safe,ptn',tabsA.top.join(','));
  t('🔑 เว็บแอดมินเห็นทั้งแคตาลอคหัวเสือและต้นทุน BUM',
    (tabsA.subs.price||[]).join(',')==='price,cost',JSON.stringify(tabsA.subs.price));
  t('🗂 เว็บแอดมินมีปุ่มใหญ่ครบทุกปุ่มที่มีหมวดเหลืออยู่',
    tabsA.sup.join(',')==='buy,sell,etc',tabsA.sup.join(','));
  t('...แท็บย่อยในกลุ่มยังอยู่ครบเหมือนเว็บเดิม ("เอาให้ข้อมูลเหมือนเดิมให้หมด")',
    /* 9 ธ.ค. 69: กลุ่มยอดขายมี 🎯 เป้ารายหมวด (butgt) เพิ่ม — แอดมินต้องเห็นเป้ารายหมวดด้วย */
-   tabsA.subs.sales.join(',')==='sales,butgt,ana'&&tabsA.subs.order.join(',')==='order,pos,ordhist'&&
+   /* ⏸ 2 ม.ค. 70 เจ้าของสั่งปิด 📊 วิเคราะห์การสั่งของ (pos) — "ยังไม่ได้ใช้"
+      โค้ดหน้านั้นยังอยู่ครบ แค่ไม่มีทางกดเข้า ▶️ เปิดกลับมาต้องใส่ "pos" คืนตรงนี้ */
+   tabsA.subs.sales.join(',')==='sales,butgt,ana'&&tabsA.subs.order.join(',')==='order,ordhist'&&
    tabsA.subs.stock.join(',')==='stock,strep,cstock'&&tabsA.subs.spord.join(',')==='spord'&&
-   tabsA.subs.plan.join(',')==='plan'&&tabsA.subs.dcode.join(',')==='dcode',
+   /* ⏸ "plan" ไม่มีในรายชื่อหมวดแล้ว จึงไม่มีแท็บย่อยให้เทียบ */
+   tabsA.subs.dcode.join(',')==='dcode',
    JSON.stringify(tabsA.subs));
+ /* ⬇️ ด่านนี้ "เปิดหน้าตรง ๆ" ทุกหน้ารวมทั้ง pos กับ plan ที่ถูกปิดไม่ให้กดเข้า
+    ⇒ ถ้าโค้ดสองหน้านั้นพังระหว่างที่ปิดอยู่ จะรู้ทันทีตรงนี้ ไม่ใช่ตอนเปิดกลับมา */
  const pagesA=await ev(()=>{const bad=[];
    ['sales','ana','order','pos','stock','spord','cstock','plan','dcode'].forEach(k=>{
      try{_switchTab(k);if(document.getElementById(k+'View').classList.contains('hidden'))bad.push(k+':ซ่อนอยู่');}
@@ -183,7 +188,10 @@ const STATE=`JSON.stringify({DATA,STORE,KPI,ORDERS,STOCKD,REQUESTS,MASTER,ANALYT
    const fieldTab=CURTAB,fieldRow=[...document.querySelectorAll('#tabTop .tab')].map(b=>b.dataset.grp);
    switchSuper('buy');
    const buyTab=CURTAB,buyRow=[...document.querySelectorAll('#tabTop .tab')].map(b=>b.dataset.grp);
-   switchTab('plan');
+   /* ⏸ เคยใช้หน้า 'plan' วัดข้อนี้ · 2 ม.ค. 70 หมวดปฏิทินถูกปิด จึงย้ายมาใช้ 'safe'
+      ซึ่งอยู่ใต้ปุ่มใหญ่ "อื่น ๆ" เหมือนกัน — ด่านนี้เฝ้า "ปุ่มใหญ่ที่สว่างคำนวณจากหน้าที่เปิด"
+      ไม่ได้เฝ้าหน้าปฏิทิน จึงเปลี่ยนหน้าที่ใช้วัดได้โดยไม่เสียความหมายของด่าน */
+   switchTab('safe');
    const planSup=[...document.querySelectorAll('#tabSup .tab.on')].map(b=>b.dataset.sup).join('');
    switchGroup('dcode');
    window.tabSupOn=R;renderTabs();
@@ -200,8 +208,11 @@ const STATE=`JSON.stringify({DATA,STORE,KPI,ORDERS,STOCKD,REQUESTS,MASTER,ANALYT
     15 ธ.ค. 69 เพิ่ม "ptn" (🤝 คู่ค้า Choice — หน้าจอของกระจกที่ตัวดึงเก็บไว้) → 15 กลุ่ม
      2 ม.ค. 70 เพิ่ม "wplan" (🏭 แปลนคลัง — ผังพาเลทโกดัง 12·13·14 ของทีมคลัง) → 16 กลุ่ม
     ตัวเลขนี้ขยับตาม TAB_GROUPS ทุกครั้งที่เพิ่ม/ซ่อน/ย้ายกลุ่ม */
- t('เว็บเดิม: กลุ่มแท็บเหมือนเดิมทุกกลุ่ม (16 กลุ่ม) ไม่มี DCODE',
-   tabsM.m.join(',')==='sales,pjp,kpi,promo,order,psib,stock,price,otrk,spord,dtd,plan,shop,safe,ptn,wplan',tabsM.m.join(','));
+ /* ⏸ 2 ม.ค. 70 เจ้าของสั่งปิดหมวด 🗓 ปฏิทินงาน ("ยังไม่ได้ใช้ เดี๋ยวจะใช้ค่อยกลับมาสั่ง")
+   ⇒ "plan" หายไปจากรายชื่อหมวดทั้งสองเว็บ · โค้ดและข้อมูลของหน้าปฏิทินยังอยู่ครบ
+   ▶️ เปิดกลับมาเมื่อไหร่ ต้องใส่ "plan" คืนในสามบรรทัดของไฟล์นี้ด้วย */
+t('เว็บเดิม: กลุ่มแท็บเหมือนเดิมทุกกลุ่ม (15 กลุ่ม) ไม่มี DCODE',
+   tabsM.m.join(',')==='sales,pjp,kpi,promo,order,psib,stock,price,otrk,spord,dtd,shop,safe,ptn,wplan',tabsM.m.join(','));
  /* 🛡 ความปลอดภัยข้อมูล — role manager เท่านั้น (เซลล์/ซุป/ทีมคลัง ไม่เห็น) */
  t('🛡 เซลล์ไม่เห็นหมวดความปลอดภัยข้อมูล',tabsM.s.indexOf('safe')<0,tabsM.s.join(','));
  t('เว็บเดิม: เซลล์ก็ไม่เห็น DCODE',tabsM.s.indexOf('dcode')<0&&tabsM.s.length>=8,tabsM.s.join(','));
@@ -309,7 +320,7 @@ const STATE=`JSON.stringify({DATA,STORE,KPI,ORDERS,STOCKD,REQUESTS,MASTER,ANALYT
    who:document.getElementById('uName').textContent,tok:localStorage.getItem('bd_token'),
    tabs:tabVisible().map(x=>x.g.k).join(',')}));
  t('🔓 บัญชี admin1 (สิทธิ์ manager) เข้าเว็บแอดมินได้ แล้วเห็นครบทุกกลุ่มของเว็บแอดมิน',
-   g3.app&&g3.T==='MGR.TOKEN'&&g3.tabs==='sales,order,brw,stock,price,otrk,spord,dtd,plan,dcode,safe,ptn',JSON.stringify(g3)+' '+dialogs.join(' | '));
+   g3.app&&g3.T==='MGR.TOKEN'&&g3.tabs==='sales,order,brw,stock,price,otrk,spord,dtd,dcode,safe,ptn',JSON.stringify(g3)+' '+dialogs.join(' | '));
  t('...ล็อกอินชุดเดียวกับเว็บเดิม (/api/login + /api/data ตัวเดียวกัน)',
    API.calls.indexOf('/api/login')>=0&&API.calls.indexOf('/api/data')>=0,API.calls.join(' '));
  /* เจ้าของสั่ง: "ใช้รหัสแอดมินเข้าได้เท่านั้นนะ ที่ตั้งไว้ 4 คน รวมถึง manager ด้วย เข้าได้หมด" */
