@@ -2596,10 +2596,13 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
 .wp-hint{font-size:13px;color:var(--muted);margin-top:8px}
  
  
-.wp-now{text-align:center;margin:14px 0 2px;font-weight:800;font-size:30px;line-height:1.25;
-  letter-spacing:.3px;color:var(--blue)}
-.wp-now i{font-style:normal;color:var(--ink);opacity:.35;margin:0 10px;font-weight:600}
-@media(max-width:480px){.wp-now{font-size:23px;margin-top:10px}}
+.wp-now{display:block;text-align:center;margin:14px 0 12px;padding:11px 16px;border-radius:14px;
+  background:var(--blue);color:#FFFFFF;border:3px solid #0B3E8F;
+  font-weight:800;font-size:32px;line-height:1.25;letter-spacing:.4px;
+  box-shadow:0 3px 14px rgba(11,62,143,.30);
+  -webkit-print-color-adjust:exact;print-color-adjust:exact}
+.wp-now i{font-style:normal;color:#FFFFFF;opacity:.6;margin:0 12px;font-weight:600}
+@media(max-width:480px){.wp-now{font-size:24px;margin-top:10px;padding:10px 10px;border-radius:12px}}
  
 .wp-brauto{display:flex;align-items:center;gap:9px;margin-bottom:10px;flex-wrap:wrap}
 .wp-brauto img{height:24px;width:42px;object-fit:contain;flex:0 0 42px}
@@ -2625,6 +2628,9 @@ select.ld-st{padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;fo
  
 @media print{
   .wp-bar,.wp-edit,.wp-br,.wp-brauto,.wp-brnew,.wp-act,.wp-guess,.wp-pk{display:none!important}
+   
+  .wp-now{background:#FFFFFF!important;color:#000000!important;border:3px solid #000000!important;
+    box-shadow:none!important}
   .wp-plan{border:none;padding:0;overflow:visible}
   .wp-slot{cursor:default}
 }
@@ -30898,7 +30904,7 @@ function renderDtd(){
  
 const WP_WH=["12","13","14"];
 const WP_BD=["12","13","14"];
-const WP_MIRROR={"12":true,"13":false,"14":true};    
+ 
 const WP_DEF={w:14.00,d:18.67,dimKnown:false,cols:["A","B","C","D"],locks:6,levels:[3,4]};
 const WP_COLORS={"OMO":{bg:"#D1021C",fg:"#FFFFFF"},"Breeze":{bg:"#0B5FC1",fg:"#FFFFFF"},
   "Comfort":{bg:"#E0218A",fg:"#FFFFFF"},"Sunlight":{bg:"#7AB317",fg:"#11300A"},
@@ -30933,7 +30939,7 @@ function wpParse(code){
 function wpLocks(){const n=parseInt(wpCfg().locks,10),o=[];
   for(let i=1;i<=(isFinite(n)&&n>0?n:6);i++)o.push(i);return o;}
  
-function wpCols(wh){const a=wpCfg().cols.slice();return WP_MIRROR[String(wh)]?a.reverse():a;}
+function wpCols(wh){return wpCfg().cols.slice();}    
 function wpSlots(wh,lv){
   const c=wpCfg(),out=[],lvs=(lv===undefined||lv===null)?c.levels:[parseInt(lv,10)];
   for(const col of wpCols(wh))for(const lock of wpLocks())for(const level of lvs)
@@ -31103,11 +31109,12 @@ function wpPlanHtml(wh){
  
 function wpBrandPick(){
   const br=wpBrands();
-  if(WP_BRAUTO&&WP_BRAND&&!WP_BROPEN){
+   
+  if(WP_BRAND&&!WP_BROPEN){
     const c=br[WP_BRAND]||{bg:"#6B7686",fg:"#FFFFFF"};
     return `<div class="wp-brauto">`+wpLogoImg(WP_BRAND,"")+
       `<span class="tag" style="background:${c.bg};color:${c.fg}">${esc(WP_BRAND)}</span>`+
-      `<span class="why">อ่านจากชื่อสินค้าให้แล้ว</span>`+
+      (WP_BRAUTO?`<span class="why">อ่านจากชื่อสินค้าให้แล้ว</span>`:"")+
       `<button type="button" onclick="wpOpenBrand()">เปลี่ยนแบรนด์</button></div>`;
   }
   return `<div class="wp-br">`+Object.keys(br).map(k=>

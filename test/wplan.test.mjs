@@ -17,8 +17,8 @@
  * ==========================================================================*/
 import { readFileSync, readdirSync } from "fs";
 import {
-  WH_LIST, WH_BD, WH_MIRROR, WPLAN_DEF, BRAND_COLORS, BRAND_LOGO,
-  slotCode, parseSlot, slotsOf, colOrder, lockList, isMirrored,
+  WH_LIST, WH_BD, WPLAN_DEF, BRAND_COLORS, BRAND_LOGO,
+  slotCode, parseSlot, slotsOf, colOrder, lockList,
   caseNum, countWh, caseText, brandFromName, volOf, BRAND_TH,
   canWrite, putPallet, clearPallet, movePallet, putBrand, brandsOf, gridOf,
 } from "../lib/wplan.js";
@@ -48,33 +48,31 @@ console.log("\n🏭 แปลนคลังพาเลท — ตัวคิ�
 /* ========================================================================
  * ① ผังพลิกซ้าย-ขวาแล้วยังตรงกัน
  * ======================================================================*/
-console.log("① ผังแม่ชุดเดียว แล้วพลิกเอา");
+console.log("① ผังชุดเดียว เรียงเหมือนกันทุกโกดัง (เลิกพลิกซ้าย-ขวาแล้ว)");
 {
   t("หน้านี้มีแต่โกดังของบีดี 3 หลัง (12·13·14) — โกดัง 15 ของ Choice ถูกเอาออกแล้ว",
     WH_BD.join() === "12,13,14" && WH_LIST.join() === "12,13,14", WH_LIST.join());
-  t("ไม่มีโกดัง 15 หลงเหลือในตารางพลิกผัง", WH_MIRROR["15"] === undefined);
 
-  t("12 พลิกกับ 13", isMirrored("12") !== isMirrored("13"));
+  /* 🔄 ใบโจทย์รอบแรกสั่งให้ 12 พลิกกับ 13 · 14 พลิกกับ 15
+     เจ้าของเห็นของจริงแล้วสั่งกลับ 2 ม.ค. 70: "ไล่ A B C D จากซ้ายไปขวาเหมือนคลัง 13"
+     ⛔ ด่านพวกนี้เฝ้าไม่ให้การพลิกกลับมาเอง */
+  const all = WH_LIST.map((w) => colOrder(w).join());
+  t("ทุกโกดังเรียง A·B·C·D ซ้าย→ขวาเหมือนกันหมด",
+    all.every((x) => x === "A,B,C,D"), WH_LIST.map((w, i) => w + "=" + all[i]).join(" · "));
+  t("ไม่มีโกดังไหนเรียงกลับหลัง (ไม่มีการพลิกหลงเหลือ)",
+    all.every((x) => x !== "D,C,B,A"), all.join(" / "));
 
-  const master = colOrder("13");          /* ผังแม่ = ฝั่งที่แถว A อยู่ซ้ายสุด */
-  const flip = colOrder("12");
-  t("ผังแม่แถวเรียง A·B·C·D ซ้าย→ขวา", master.join() === "A,B,C,D", master.join());
-  t("หลังที่พลิกเรียงกลับกันพอดี", flip.join() === master.slice().reverse().join(), flip.join());
-  t("พลิกแล้วชื่อแถวยังเป็นชุดเดิม ไม่ได้เปลี่ยนชื่อ",
-    flip.slice().sort().join() === master.slice().sort().join());
-
-  /* 🔑 หัวใจของข้อนี้: พลิกแค่ "ลำดับที่วาด" — รหัสช่องห้ามเปลี่ยนแม้แต่ตัวเดียว */
+  /* 🔑 การพลิกเป็นเรื่อง "ภาพที่วาด" ล้วน ๆ — เอาออกแล้วรหัสช่องต้องไม่ขยับแม้แต่ตัวเดียว */
   const p = blank();
   putPallet(p, "12-A4-3", { brand: "OMO", cases: 10 });
-  t("แถว A ของหลังที่พลิก ก็ยังชื่อ A ในรหัสช่อง (ไปโผล่อีกฝั่งของภาพเท่านั้น)",
+  t("แถว A ของโกดัง 12 ก็ยังชื่อ A ในรหัสช่องเหมือนเดิม",
     !!p.pallets["12-A4-3"] && at({ v: parseSlot("12-A4-3") }, "v").col === "A");
 
   const g12 = gridOf(p, "12", null, 3), g13 = gridOf(blank(), "13", null, 3);
   t("ภาพของสองหลังมีจำนวนช่องเท่ากันเป๊ะ",
     g12.locks.length === g13.locks.length && (at(g12.locks, 0).cells || []).length === (at(g13.locks, 0).cells || []).length);
-  t("ภาพบอกเองว่าหลังนี้พลิกอยู่", g12.mirror === true && g13.mirror === false);
-  t("ช่องแรกซ้ายสุดของสองหลังคนละแถวกัน (ภาพพลิกกันจริง)",
-    at(at(g12.locks, 0).cells, 0).col !== at(at(g13.locks, 0).cells, 0).col,
+  t("ช่องซ้ายสุดของทุกหลังเป็นแถวเดียวกัน (A)",
+    at(at(g12.locks, 0).cells, 0).col === "A" && at(at(g13.locks, 0).cells, 0).col === "A",
     "12 ซ้ายสุด=" + at(at(g12.locks, 0).cells, 0).col + " · 13 ซ้ายสุด=" + at(at(g13.locks, 0).cells, 0).col);
   t("ภาพบอกด้วยว่ากำลังดูชั้นไหน", g12.level === 3 && gridOf(blank(), "13", null, 4).level === 4);
 
@@ -349,8 +347,11 @@ console.log("\n⑧ สำเนาในหน้าเว็บตรงกั�
   const jsonEq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const evalLit = (src) => { try { return src === null ? null : (0, eval)("(" + src + ")"); } catch { return null; } };
 
-  const tMirror = evalLit(grab("WP_MIRROR"));
-  t("WP_MIRROR ในหน้าเว็บตรงกับ WH_MIRROR", jsonEq(tMirror, WH_MIRROR), JSON.stringify(tMirror));
+  /* 🪞 ห้ามมีตารางพลิกผังโผล่กลับมาในหน้าเว็บ และห้ามมีการ reverse แถว */
+  t("หน้าเว็บไม่มีตารางพลิกผังหลงเหลือ", !/WP_MIRROR/.test(tpl));
+  const colsFn = /function wpCols\(wh\)\{([^}]*)\}/.exec(tpl);
+  t("หน้าเว็บเรียงแถวเหมือนกันทุกโกดัง ไม่มีการพลิก",
+    !!colsFn && !/reverse/.test(colsFn[1]), colsFn ? colsFn[1].trim() : "(หาไม่เจอ)");
 
   const tWh = evalLit(grab("WP_WH")), tBd = evalLit(grab("WP_BD"));
   t("รายชื่อโกดังตรงกัน และไม่มี 15 โผล่ในหน้าเว็บ",

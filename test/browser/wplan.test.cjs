@@ -118,12 +118,13 @@ const MASTFIX = () => ({ date: '2570-01-02', items: {
     t('① ไม่มีปุ่มโกดัง 15 ให้กดแล้ว', whs.every((x) => !/15|Choice/.test(x)), whs.join(','));
     t('① มีแค่โกดัง 12 · 13 · 14', whs.join('|') === 'โกดัง 12|โกดัง 13|โกดัง 14', whs.join(','));
 
-    /* 🪞 พลิกซ้าย-ขวา: 12 วาดแถวกลับด้าน แต่รหัสช่องห้ามเปลี่ยน */
+    /* 🔄 เคยพลิกซ้าย-ขวาให้โกดัง 12 · เจ้าของสั่งเลิก 2 ม.ค. 70 "ไล่ A B C D เหมือนคลัง 13"
+       ⛔ ด่านพวกนี้เฝ้าไม่ให้การพลิกกลับมาเอง และเฝ้าว่ารหัสช่องไม่ขยับตาม */
     await open('12', PLAN(), 4);
     const head12 = await ev(() => Array.from(document.querySelectorAll('#wplanBody .wp-head div'))
       .map((e) => e.textContent.trim()).filter(Boolean));
-    t('① โกดัง 12 เป็นผังพลิก แถวเรียงกลับกัน', head12.join('') === 'DCBA', head12.join(','));
-    t('① พลิกแล้วจำนวนช่องเท่าเดิม',
+    t('① โกดัง 12 ก็เรียง A B C D ซ้าย→ขวา เหมือนโกดัง 13', head12.join('') === 'ABCD', head12.join(','));
+    t('① จำนวนช่องยังเท่าเดิม',
       (await ev(() => document.querySelectorAll('#wplanBody .wp-slot').length)) === 24);
 
     /* ของที่คีย์ไว้ช่อง 12-B1-4 ต้องยังอยู่ที่แถว B ล็อก 1 เหมือนเดิม */
@@ -137,8 +138,19 @@ const MASTFIX = () => ({ date: '2570-01-02', items: {
     });
     t('① ของที่คีย์ไว้ช่อง 12-B1-4 ยังอยู่ล็อก 1',
       !!where && where.lock === '1', where ? JSON.stringify(where) : '(หาไม่เจอ)');
-    t('① และแถว B ของหลังที่พลิกไปโผล่ช่องที่สามจากซ้าย',
-      !!where && where.col === 3, where ? String(where.col) : '');
+    /* ช่องแรกของแถวคือเลขล็อก ⇒ แถว A อยู่ลำดับ 1 · B=2 · C=3 · D=4 */
+    t('① แถว B อยู่ช่องที่สองจากซ้าย (ไม่ได้พลิก)',
+      !!where && where.col === 2, where ? String(where.col) : '');
+
+    const h13 = await open('13', PLAN(), 4);
+    const head13 = await ev(() => Array.from(document.querySelectorAll('#wplanBody .wp-head div'))
+      .map((e) => e.textContent.trim()).filter(Boolean));
+    t('① หัวคอลัมน์ของ 12 กับ 13 เหมือนกันเป๊ะ', head12.join('') === head13.join(''),
+      head12.join('') + ' vs ' + head13.join(''));
+    await open('14', PLAN(), 4);
+    const head14 = await ev(() => Array.from(document.querySelectorAll('#wplanBody .wp-head div'))
+      .map((e) => e.textContent.trim()).filter(Boolean));
+    t('① โกดัง 14 ก็เรียงเหมือนกัน ไม่ได้พลิก', head14.join('') === 'ABCD', head14.join(','));
   }
 
   /* ======================================================================
@@ -164,6 +176,27 @@ const MASTFIX = () => ({ date: '2570-01-02', items: {
       now ? now.t : '(ไม่มีป้าย)');
     t('② ป้ายนั้นตัวใหญ่จริง (≥ 22px) และอยู่กลางจอ',
       !!now && now.px >= 22 && now.mid === 'center', now ? now.px + 'px · ' + now.mid : '');
+
+    /* 🎨 เจ้าของสั่งซ้ำ 2 ม.ค. 70 "ทำให้ชัดกว่านี้ มีสีกรอบ สีพื้น สีตัวอักษรที่เตะตากว่านี้"
+       ⛔ ตัวหนังสือสีเดียวบนพื้นขาวไม่ผ่าน — ต้องมีพื้นทึบ + กรอบ + ตัวอักษรตัดกับพื้นจริง */
+    const look = await ev(() => {
+      const e = document.querySelector('.wp-now'); if (!e) return null;
+      const g = getComputedStyle(e);
+      const num = (c) => (String(c).match(/[\d.]+/g) || []).map(Number);
+      const lum = (c) => { const [r, gg, b] = num(c).slice(0, 3).map((v) => {
+        v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+        return 0.2126 * r + 0.7152 * gg + 0.0722 * b; };
+      const a = lum(g.backgroundColor), b = lum(g.color);
+      const alpha = num(g.backgroundColor)[3];
+      return { solid: alpha === undefined || alpha >= 1,
+        ratio: +(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)).toFixed(2)),
+        bw: parseFloat(g.borderTopWidth) || 0 };
+    });
+    t('② ป้ายมีพื้นสีทึบ ไม่ใช่ตัวหนังสือลอยบนพื้นขาว', !!look && look.solid === true,
+      JSON.stringify(look));
+    t('② ตัวอักษรตัดกับพื้นชัด (อัตราส่วน ≥ 4.5 ตามเกณฑ์อ่านง่าย)',
+      !!look && look.ratio >= 4.5, look ? look.ratio + ':1' : '');
+    t('② มีกรอบรอบป้ายจริง (≥ 2px)', !!look && look.bw >= 2, look ? look.bw + 'px' : '');
 
     await ev(() => wpLevel(4));
     h = await body();
@@ -248,7 +281,7 @@ const MASTFIX = () => ({ date: '2570-01-02', items: {
     t('④ หน้าจอโชว์สินค้าที่เลือกไว้ พร้อมปุ่มเอาออก',
       /TST-01/.test(await body()) && /เอาออก/.test(txt(await body())));
 
-    t('④ อ่านแบรนด์ได้แล้วไม่ต้องให้คนกดเลือกแบรนด์อีก',
+    t('④ มีแบรนด์แล้ว = ไม่มีปุ่มแบรนด์ให้งง (เจ้าของสั่ง 2 ม.ค. 70)',
       (await ev(() => !!document.querySelector('.wp-brauto') &&
                       !document.querySelector('.wp-br'))) === true);
     t('④ แต่ยังเปลี่ยนแบรนด์เองได้อยู่ ไม่ได้ปิดตาย', /เปลี่ยนแบรนด์/.test(txt(await body())));
@@ -268,19 +301,28 @@ const MASTFIX = () => ({ date: '2570-01-02', items: {
       JSON.stringify(th));
     t('④ ชื่อสินค้าภาษาไทย ก็อ่านปริมาตรให้เอง', th.size === '400ML', th.size);
 
-    /* อ่านไม่ออก = ต้องกางปุ่มให้เลือกเอง ⛔ ห้ามตัน */
+    /* ยังไม่มีแบรนด์เลย + อ่านชื่อสินค้าไม่ออก = ต้องกางปุ่มให้เลือกเอง ⛔ ห้ามตัน
+       ⚠️ ต้องเปิดหน้าใหม่ ไม่งั้นแบรนด์ที่เลือกไว้ก่อนหน้ายังค้างอยู่ */
+    await open('13', PLAN(), 3, ISLFIX(), MASTFIX());
     await ev(() => { wpPick('13-A3-3'); wpSearch('TST-06'); wpPickProd('TST-06'); });
-    const no = await ev(() => ({ auto: WP_BRAUTO, br: !!document.querySelector('.wp-br') }));
-    t('④ อ่านแบรนด์ไม่ออก = กางปุ่มให้เลือกเอง ไม่ใช่ปล่อยตัน',
-      no.auto === false && no.br === true, JSON.stringify(no));
+    const no = await ev(() => ({ brand: WP_BRAND, auto: WP_BRAUTO,
+      br: !!document.querySelector('.wp-br') }));
+    t('④ ไม่มีแบรนด์ และอ่านไม่ออก = กางปุ่มให้เลือกเอง ไม่ใช่ปล่อยตัน',
+      no.brand === '' && no.auto === false && no.br === true, JSON.stringify(no));
+
+    /* กลับมาสภาพมีสินค้าที่อ่านแบรนด์ออก สำหรับด่านข้อถัดไป */
+    await ev(() => { wpPick('13-A1-3'); wpSearch('TST-01'); wpPickProd('TST-01'); });
 
     /* แตะช่องอื่น = แบรนด์ที่ค้างอยู่ไม่ได้มาจากชื่อสินค้าของช่องนี้
        ⛔ ห้ามขึ้นว่า "อ่านจากชื่อสินค้าให้แล้ว" ทั้งที่ไม่ได้อ่านจากช่องนี้ — เป็นการโกหกคนใช้ */
     await ev(() => { wpPick('13-A1-3'); wpSearch('TST-01'); wpPickProd('TST-01'); });
     await ev(() => wpPick('13-B5-3'));
-    const moved2 = await ev(() => ({ auto: WP_BRAUTO, auto_box: !!document.querySelector('.wp-brauto') }));
+    const moved2 = await ev(() => ({ auto: WP_BRAUTO,
+      box: !!document.querySelector('.wp-brauto'),
+      why: (document.querySelector('.wp-brauto .why') || {}).textContent || '' }));
     t('④ แตะช่องอื่นแล้วเลิกอ้างว่าแบรนด์มาจากชื่อสินค้า',
-      moved2.auto === false && moved2.auto_box === false, JSON.stringify(moved2));
+      moved2.auto === false && moved2.why === '', JSON.stringify(moved2));
+    t('④ แต่ก็ยังไม่กางปุ่มมาให้งง แค่ไม่มีคำอธิบาย', moved2.box === true, JSON.stringify(moved2));
 
     await ev(() => { wpPick('13-A1-3'); wpSearch('TST-01'); wpPickProd('TST-01'); wpClrProd(); });
     t('④ กดเอาออกแล้วรหัสหลุด', (await ev(() => WP_PC)) === '');
